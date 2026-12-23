@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A part of a comparison: all totals, one category, or the types of one group. CompareAdapter puts
+     bars (item_compare_bar.xml) or shares (item_compare_share.xml) into it. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingVertical="8dp">
+
+    <LinearLayout
+        android:id="@+id/heading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp">
+
+      <androidsamples.java.ManageExpenses.CategoryIconView
+          android:id="@+id/icon"
+          android:layout_width="40dp"
+          android:layout_height="40dp"
+          android:layout_marginEnd="16dp" />
+
+      <androidsamples.java.ManageExpenses.AmountRow
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1">
+
+        <TextView
+            android:id="@+id/title"
+            style="@style/RowTitle"
+            tools:text="Groceries" />
+
+        <TextView
+            android:id="@+id/amount"
+            style="@style/RowAmount"
+            tools:text="1,250.00" />
+      </androidsamples.java.ManageExpenses.AmountRow>
+    </LinearLayout>
+
+    <androidsamples.java.ManageExpenses.BarView
+        android:id="@+id/bar"
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp" />
+
+    <LinearLayout
+        android:id="@+id/rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/note"
+        style="@style/RowDetail"
+        android:layout_marginBottom="4dp"
+        android:paddingHorizontal="16dp"
+        tools:text="@string/compare_below_zero" />
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>
