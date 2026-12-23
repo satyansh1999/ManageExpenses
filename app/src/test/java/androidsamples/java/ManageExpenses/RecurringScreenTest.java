@@ -419,6 +419,10 @@ public class RecurringScreenTest {
         RuntimeEnvironment.setFontScale(2);
         pictures("recurring_font2");
         Screens.close();
+        mActivity = Screens.open();
+        openExpense(addExpense(YearMonth.from(mToday), "Rent", mToday)); // three buttons on top
+        Screens.picture(mActivity, "recurring_font2_expense_editor");
+        Screens.close();
         RuntimeEnvironment.setFontScale(1);
         RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
         pictures("recurring_land");
