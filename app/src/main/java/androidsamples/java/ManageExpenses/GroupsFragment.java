@@ -93,12 +93,12 @@ public class GroupsFragment extends Fragment implements MenuProvider {
         mViewModel.exported.observe(getViewLifecycleOwner(), result -> {
             if (result == null) return;
             mViewModel.exported.setValue(null);
-            showMessage(describeExport(result));
+            showMessage(describeExport(result), result.error != null);
         });
         mViewModel.imported.observe(getViewLifecycleOwner(), result -> {
             if (result == null) return;
             mViewModel.imported.setValue(null);
-            showMessage(describeImport(result));
+            showMessage(describeImport(result), result.error != null || result.unreadable > 0);
         });
 
         // Files are not filtered by type: many phones do not recognise CSV files as such.
@@ -188,8 +188,13 @@ public class GroupsFragment extends Fragment implements MenuProvider {
         Log.w(TAG, what + " failed: " + error.getClass().getName());
     }
 
-    private void showMessage(String text) {
+    /** @param mustBeSeen keeps the message until the user closes it; for anything that went wrong */
+    private void showMessage(String text, boolean mustBeSeen) {
+        Snackbar message = Snackbar.make(mBinding.getRoot(), text,
+            mustBeSeen ? Snackbar.LENGTH_INDEFINITE : Snackbar.LENGTH_LONG);
         // The default of two lines cuts off an import result in a large font.
-        Snackbar.make(mBinding.getRoot(), text, Snackbar.LENGTH_LONG).setTextMaxLines(6).show();
+        message.setTextMaxLines(6);
+        if (mustBeSeen) message.setAction(android.R.string.ok, v -> message.dismiss());
+        message.show();
     }
 }
