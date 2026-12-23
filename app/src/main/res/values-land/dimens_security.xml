@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Smaller, so that the keypad fits the height of the screen. -->
+  <dimen name="pin_pad_key_size">56dp</dimen>
+</resources>

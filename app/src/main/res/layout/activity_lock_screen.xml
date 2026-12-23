@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Completely black. The hidden zones are defined in PinPadView. -->
+<androidsamples.java.ManageExpenses.PinPadView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/lock_pad"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/security_lock_screen"
+    android:defaultFocusHighlightEnabled="false"
+    tools:context=".LockScreenActivity"
+    tools:targetApi="o" />

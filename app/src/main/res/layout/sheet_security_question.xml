@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- See SecurityQuestionSheet, which shows only the parts that it needs. -->
+<androidx.core.widget.NestedScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingHorizontal="24dp"
+      android:paddingTop="24dp"
+      android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:id="@+id/question_part"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+      <TextView
+          android:id="@+id/question_title"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:textAppearance="?attr/textAppearanceHeadlineSmall"
+          android:textColor="?attr/colorOnSurface"
+          tools:text="@string/security_forgotten_title" />
+
+      <TextView
+          android:id="@+id/question_message"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:textAppearance="?attr/textAppearanceBodyMedium"
+          android:textColor="?attr/colorOnSurfaceVariant"
+          tools:text="@string/security_forgotten_message" />
+
+      <!-- For a forgotten PIN -->
+      <TextView
+          android:id="@+id/question_text"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="16dp"
+          android:textAppearance="?attr/textAppearanceTitleMedium"
+          android:textColor="?attr/colorOnSurface" />
+
+      <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/forgotten_answer_layout"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:hint="@string/security_answer">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/forgotten_answer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:importantForAutofill="no"
+            android:inputType="textVisiblePassword|textNoSuggestions"
+            android:maxLength="200"
+            android:saveEnabled="false" />
+      </com.google.android.material.textfield.TextInputLayout>
+
+      <!-- For changing the question -->
+      <include
+          android:id="@+id/question_form"
+          layout="@layout/view_security_question_form" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/question_new_pin"
+        layout="@layout/view_pin_pad_entry" />
+
+    <com.google.android.material.progressindicator.LinearProgressIndicator
+        android:id="@+id/question_progress"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:indeterminate="true"
+        android:visibility="invisible" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+      <Button
+          android:id="@+id/question_cancel"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/cancel" />
+
+      <Button
+          android:id="@+id/question_submit"
+          style="@style/Widget.Material3.Button.TonalButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="8dp"
+          tools:text="@string/save" />
+    </LinearLayout>
+  </LinearLayout>
+</androidx.core.widget.NestedScrollView>

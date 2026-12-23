@@ -8,5 +8,6 @@ public class ManageExpensesApp extends Application {
         super.onCreate();
         ThemePrefs.applyMode(this);
         ExpenseRepository.init(this);
+        AppLock.init(this);
     }
 }

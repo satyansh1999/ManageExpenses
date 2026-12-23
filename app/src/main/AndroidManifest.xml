@@ -25,6 +25,17 @@
       </intent-filter>
     </activity>
 
+    <!-- The app lock, see docs/SECURITY.md. -->
+    <activity
+        android:name=".LockScreenActivity"
+        android:exported="false"
+        android:launchMode="singleTop"
+        android:theme="@style/Theme.ManageExpenses.LockScreen" />
+    <activity
+        android:name=".PinSetupActivity"
+        android:exported="false"
+        android:launchMode="singleTop" />
+
   </application>
 
 </manifest>

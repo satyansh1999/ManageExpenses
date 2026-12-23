@@ -13,6 +13,7 @@ import android.os.Looper;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -26,11 +27,13 @@ import org.junit.rules.ExternalResource;
 import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -62,10 +65,21 @@ public final class Screens extends ExternalResource {
         RuntimeEnvironment.setQualifiers(PHONE);
         RuntimeEnvironment.setFontScale(1);
         Application app = ApplicationProvider.getApplicationContext();
+        forgetActivitiesOfOtherTests();
         // Every test has its own files, but the repository of the test before may still be there.
         ExpenseRepository.setInstance(null);
         ExpenseRepository.init(app);
         use(ColourTheme.NAVY, ThemePrefs.Mode.LIGHT);
+    }
+
+    /**
+     * AppCompat remembers every activity that was not closed, for example by a test of the app lock,
+     * and creates all of them again when the mode changes. Theirs belong to a main thread that no
+     * longer exists, so that fails, now and then, depending on the garbage collector.
+     */
+    private static void forgetActivitiesOfOtherTests() {
+        ReflectionHelpers.<Collection<?>>getStaticField(
+            AppCompatDelegate.class, "sActivityDelegates").clear();
     }
 
     /** An activity left open would react to the changes of the next test. */
