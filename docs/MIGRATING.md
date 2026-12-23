@@ -1,13 +1,17 @@
-# Moving to version 6
+# Moving to version 7
 
-How to move from an older version to 6.0.0 without losing data. There are two ways:
+How to move from an older version to 7.0.0 without losing data. There are two ways:
 
-1. **Install over the old app.** Version 6 converts the database when you open it, from version 2, 3, 4 or 5. This keeps every expense, and it is the way to try first.
+1. **Install over the old app.** Version 7 converts the database when you open it, from version 2, 3, 4, 5 or 6. This keeps every expense, and it is the way to try first.
 2. **Export, uninstall, install, import.** Only if Android refuses the first way.
 
 Export in both cases. The CSV file is your safety copy, and the conversion cannot be undone.
 
 ## Step 1: export from the old version
+
+**Version 6**
+
+In the settings (the gear), under "Data", choose "Export to CSV" and save under a new name.
 
 **Version 5**
 
@@ -38,7 +42,7 @@ adb pull /sdcard/ManageExpenses/expenses.csv
 
 Also write down the totals of a few groups, to compare them later.
 
-## Step 3: install version 6 over the old app
+## Step 3: install version 7 over the old app
 
 Do not uninstall the old app. Connect the phone and run this in the project folder:
 
@@ -49,7 +53,7 @@ Do not uninstall the old app. Connect the phone and run this in the project fold
 If you have an APK file instead, use `adb install -r` and the path of the file.
 
 - **It is installed.** Open the app and compare your groups and totals. You are done; no import is needed. Keep the CSV file.
-- **It fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.** The old app was signed with another key, usually because it was built on another computer. The old app and its data are still there. If you can, build version 6 on that computer. Otherwise go to step 4.
+- **It fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.** The old app was signed with another key, usually because it was built on another computer. The old app and its data are still there. If you can, build version 7 on that computer. Otherwise go to step 4.
 
 If Android Studio offers to uninstall the old app, answer no until you have finished steps 1 and 2: uninstalling deletes the data.
 
@@ -57,16 +61,18 @@ If Android Studio offers to uninstall the old app, answer no until you have fini
 
 Uninstalling deletes the data in the app. From then on the CSV file is all you have, so test it first.
 
-1. Install version 6 on an emulator or another phone, import the file there, and compare the groups and totals. The message after the import says how many expenses were added and how many rows could not be read.
+1. Install version 7 on an emulator or another phone, import the file there, and compare the groups and totals. The message after the import says how many expenses were added and how many rows could not be read.
 2. If rows could not be read, the message leads to a list that shows each of them and the reason. See whether you can correct them there; you will do the same on your phone in step 5.
 3. Uninstall the old app from your phone.
-4. Install version 6 with `./gradlew installDebug`.
-5. Copy the file to the phone. In the app, open the settings (the gear), choose "Import from CSV" and pick the file. Correct the rows that could not be read.
-6. Compare the groups and totals, then export once from version 6. Its files contain categories and types as well, and an identifier for each expense, which files from versions 2 to 4 lack.
+4. Install version 7 with `./gradlew installDebug`.
+5. Copy the file to the phone. In the app, open the settings (the gear), choose "Import" and pick the file. Correct the rows that could not be read.
+6. Compare the groups and totals, then make an encrypted backup. It contains everything, and an identifier for each expense, which files from versions 2 to 4 lack.
 
 ## What can look different
 
-After an update from any version:
+After an update from version 6, everything looks as before. The app lock, the automatic backup and recurring expenses are off or empty until you set them up. "Export to CSV" and "Import" have moved to the section "Backup" of the settings.
+
+After an update from version 5 or older:
 
 - Groups named like a month, such as "Mar 2026", "March 2026", "Mar'26" or "2026-03", are month groups. They keep their name and are sorted by month. All others are custom groups, also a month without a year, such as "May". You can change the kind of a group by editing it.
 - All expenses have the category and the type "Not set". You can select many at once to set them; see [FEATURES.md](FEATURES.md#several-expenses-at-once).
@@ -74,19 +80,27 @@ After an update from any version:
 
 After an update from version 2, 3 or 4:
 
-- A total can be higher than before. Version 4 did not show expenses titled "_" and did not count them in the total; version 6 does both.
+- A total can be higher than before. Version 4 did not show expenses titled "_" and did not count them in the total; version 7 does both.
 - A group can appear that version 4 did not show. Version 4 hid groups that had expenses but no group row of their own, for example after an import.
 - Expenses without a group are in a group called "Ungrouped".
-- An expense can be dated 1 January 1970, with its original date in the title. This happens if version 6 cannot read the date, for example because versions 1 to 3 wrote the month in a language that the phone no longer uses. Before opening version 6 for the first time, set the phone to the language it had then. For an import the same applies, but there such rows go to the list of unreadable rows.
+- An expense can be dated 1 January 1970, with its original date in the title. This happens if version 7 cannot read the date, for example because versions 1 to 3 wrote the month in a language that the phone no longer uses. Before opening version 7 for the first time, set the phone to the language it had then. For an import the same applies, but there such rows go to the list of unreadable rows.
 - An amount with more than two decimals is rounded to two.
 
 ## Importing after updating
 
 If you updated in step 3, importing the file from step 1 adds nothing, because everything is already there. This holds only until you change something. An expense that you deleted comes back. Files from versions 2 to 4 have no identifiers, so with them an expense that you edited, or whose group you renamed, is added a second time. See [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 
+## Moving to another phone
+
+1. On the old phone, open the settings of the app, choose "Encrypted backup" and copy the file to the new phone.
+2. On the new phone, install the app, choose "Import" in its settings, pick the file and enter the password.
+3. Compare the groups and totals. Then turn on the app lock and the automatic backup again if you use them, and choose the colours; these settings are not in the backup.
+
+Keep the old phone as it is until you have compared them.
+
 ## Version 1
 
-Version 1 has another application id, so Android treats it as a different app. Version 6 is installed next to it and cannot see its data. Because version 1 has no export either, its expenses have to be typed in again.
+Version 1 has another application id, so Android treats it as a different app. Version 7 is installed next to it and cannot see its data. Because version 1 has no export either, its expenses have to be typed in again.
 
 ## Going back
 
