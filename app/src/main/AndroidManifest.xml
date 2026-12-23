@@ -30,7 +30,38 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data
+          android:name="android.app.shortcuts"
+          android:resource="@xml/shortcuts" />
     </activity>
+
+    <!-- Adds an expense from the widget or the shortcut, without the PIN. In a task of its own, so
+         that nothing of the app is behind it. -->
+    <activity
+        android:name=".QuickAddActivity"
+        android:excludeFromRecents="true"
+        android:exported="false"
+        android:label="@string/new_expense"
+        android:launchMode="singleTask"
+        android:taskAffinity=""
+        android:theme="@style/Theme.ManageExpenses.QuickAdd"
+        android:windowSoftInputMode="adjustResize" />
+
+    <receiver
+        android:name=".MonthWidget"
+        android:exported="false"
+        android:label="@string/widget_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <!-- Each of these can change the month or how the amount is written. -->
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+          android:name="android.appwidget.provider"
+          android:resource="@xml/month_widget_info" />
+    </receiver>
 
     <!-- The app lock, see docs/SECURITY.md. -->
     <activity

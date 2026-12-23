@@ -136,6 +136,37 @@ final class RecurringExpenses {
     }
 
     /**
+     * Pauses all rules. What was due until now is added first, as for a single rule.
+     *
+     * @return the ids of the paused rules, without those that were paused already or have ended
+     */
+    @NonNull
+    List<UUID> pauseAll(@NonNull LocalDateTime now) {
+        List<UUID> paused = new ArrayList<>();
+        for (RecurringRule rule : mRules.allRules()) {
+            addDue(rule, now);
+            if (!rule.isRunning(now.toLocalDate())) continue;
+            mRules.updateRule(rule.with(rule.activeFrom, true, rule.createdAt));
+            paused.add(rule.id);
+        }
+        return paused;
+    }
+
+    /**
+     * Takes back {@link #pauseAll}: the rules go on as if they had never been paused. Leaves out those
+     * that have been deleted since.
+     */
+    void undoPause(@NonNull List<UUID> ids, @NonNull LocalDateTime now) {
+        for (UUID id : ids) {
+            RecurringRule rule = mRules.findRule(id);
+            if (rule == null || !rule.paused) continue;
+            RecurringRule active = rule.with(rule.activeFrom, false, rule.createdAt);
+            mRules.updateRule(active);
+            addDue(active, now);
+        }
+    }
+
+    /**
      * Today, or a later day for which something has been added already. The latter also helps if the
      * clock is wrong at the moment: without it, a clock that is years behind would later make the
      * changed rule add all these years.

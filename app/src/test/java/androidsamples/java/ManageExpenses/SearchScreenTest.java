@@ -19,7 +19,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.google.android.material.chip.Chip;
-import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.Before;
@@ -195,7 +194,7 @@ public class SearchScreenTest {
         Taps.twice(sheet().requireView().findViewById(R.id.from));
         assertEquals(1, sheet().getChildFragmentManager().getFragments().size());
         mActivity = Screens.recreate(); // the calendar must still know who asked
-        ok();
+        Taps.confirmDate(sheet());
         LocalDate today = LocalDate.now();
         String date = ActiveFilters.formatDate(mActivity, today);
         assertEquals("From: " + date, text(R.id.from));
@@ -487,14 +486,6 @@ public class SearchScreenTest {
 
     private void save() {
         sheet().requireView().findViewById(R.id.save).performClick();
-        Screens.settle();
-    }
-
-    /** Agrees to the day that the calendar has selected. */
-    private void ok() {
-        MaterialDatePicker<?> calendar = (MaterialDatePicker<?>) Taps.dialogOf(sheet());
-        calendar.requireDialog().findViewById(com.google.android.material.R.id.confirm_button)
-            .performClick();
         Screens.settle();
     }
 

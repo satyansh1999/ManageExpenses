@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -122,6 +123,8 @@ public class SettingsFragment extends Fragment {
             SettingsFragmentDirections.openLabels(true, getString(R.string.settings_categories))));
         mBinding.types.setOnClickListener(v -> Ui.navigate(this,
             SettingsFragmentDirections.openLabels(false, getString(R.string.settings_types))));
+        mBinding.recurring.setOnClickListener(v -> Ui.navigate(this,
+            SettingsFragmentDirections.openRecurring()));
     }
 
     private void setUpAppLock() {
@@ -202,6 +205,7 @@ public class SettingsFragment extends Fragment {
             () -> ExpenseRepository.getInstance().deleteAll(undo::offer));
 
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> enableData());
+        mViewModel.rules.observe(getViewLifecycleOwner(), rules -> enableData());
         mTransfers.busy.observe(getViewLifecycleOwner(), busy -> {
             mBinding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
             enableData();
@@ -215,16 +219,26 @@ public class SettingsFragment extends Fragment {
         mBinding.exportCsv.setEnabled(hasGroups && !busy);
         mBinding.encryptedBackup.setEnabled(!busy);
         mBinding.importCsv.setEnabled(!busy);
-        mBinding.deleteAll.setEnabled(hasGroups && !busy);
+        // The question says how many recurring expenses will be paused.
+        mBinding.deleteAll.setEnabled(hasGroups && !busy && mViewModel.rules.getValue() != null);
     }
 
     private void confirmDeleteAll() {
         List<ExpenseGroup> groups = mViewModel.groups.getValue();
-        if (groups == null) return;
+        List<RecurringItem> rules = mViewModel.rules.getValue();
+        if (groups == null || rules == null) return;
         int count = groups.size();
+        String message = getResources().getQuantityString(
+            R.plurals.delete_all_message, count, count, TrashItem.DAYS_KEPT);
+        int running = 0;
+        LocalDate today = LocalDate.now();
+        for (RecurringItem item : rules) if (item.rule.isRunning(today)) running++;
+        if (running > 0) {
+            message += " " + getResources().getQuantityString(
+                R.plurals.rules_will_be_paused, running, running);
+        }
         ConfirmDialog.askToDelete(this, CONFIRM_DELETE_ALL, getString(R.string.delete_all_title),
-            getResources().getQuantityString(R.plurals.delete_all_message, count, count, TrashItem.DAYS_KEPT),
-            getString(R.string.delete_all));
+            message, getString(R.string.delete_all));
     }
 
     private void setUpAbout() {

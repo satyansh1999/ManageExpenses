@@ -21,7 +21,6 @@ import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.exifinterface.media.ExifInterface;
 import androidx.fragment.app.DialogFragment;
@@ -29,6 +28,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.work.testing.WorkManagerTestInitHelper;
 
 import com.google.android.material.textfield.TextInputLayout;
 
@@ -46,6 +46,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -72,6 +73,9 @@ public class NotePhotoEditorTest {
     public void openApp() {
         // It remembers the directories of the test before.
         ReflectionHelpers.<Map<?, ?>>getStaticField(FileProvider.class, "sCache").clear();
+        // A new rule starts the background work.
+        WorkManagerTestInitHelper.initializeTestWorkManager(
+            ApplicationProvider.getApplicationContext());
         addCameraApp();
         mRepository = ExpenseRepository.getInstance();
         mTrip = Screens.addGroup("Goa trip");
@@ -138,10 +142,10 @@ public class NotePhotoEditorTest {
         openNew();
         Taps.twice(view(R.id.add_photo));
         assertEquals(1, screen().getChildFragmentManager().getFragments().size());
-        assertEquals("Take a photo", options().getAdapter().getItem(0));
-        assertEquals("Choose photos", options().getAdapter().getItem(1));
+        assertEquals("Take a photo", Taps.options(screen()).getAdapter().getItem(0));
+        assertEquals("Choose photos", Taps.options(screen()).getAdapter().getItem(1));
         mActivity = Screens.recreate();
-        chooseOption(1);
+        Taps.choose(screen(), 1);
         Intent picker = nextIntent().intent;
         assertEquals(MediaStore.ACTION_PICK_IMAGES, picker.getAction());
         assertEquals("image/*", picker.getType());
@@ -179,7 +183,7 @@ public class NotePhotoEditorTest {
         openExisting(only().id);
         waitForPhotos(2);
         view(R.id.add_photo).performClick();
-        chooseOption(1);
+        Taps.choose(screen(), 1);
         ShadowActivity.IntentForResult picker = nextIntent();
         assertEquals("no more than fit",
             3, picker.intent.getIntExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, 0));
@@ -239,7 +243,7 @@ public class NotePhotoEditorTest {
     public void whenAndroidClosesTheAppBehindThePicker_theResultArrives() throws Exception {
         openNew();
         view(R.id.add_photo).performClick();
-        chooseOption(1);
+        Taps.choose(screen(), 1);
         ShadowActivity.IntentForResult picker = nextIntent();
         mActivity = Screens.restart();
         answer(picker, Activity.RESULT_OK, new Intent().setData(picture()));
@@ -337,7 +341,7 @@ public class NotePhotoEditorTest {
         Screens.settle();
         shadowOf(mApp).checkActivities(true);
         removeCameraApp(); // uninstalled in this moment
-        chooseOption(0);
+        Taps.choose(screen(), 0);
         assertEquals("There is no app on this phone that can do this.", text(R.id.photo_problem));
         shadowOf(mApp).checkActivities(false);
         view(R.id.add_photo).performClick();
@@ -500,7 +504,7 @@ public class NotePhotoEditorTest {
         answer(camera, Activity.RESULT_OK, null);
         waitForPhotos(1);
         view(R.id.add_photo).performClick();
-        chooseOption(1);
+        Taps.choose(screen(), 1);
         Screens.leaveAndReturn(() -> clock.advance(60_000));
         assertFalse(AppLock.isLocked());
 
@@ -591,14 +595,74 @@ public class NotePhotoEditorTest {
                 .findViewById(R.id.note_or_photos).getContentDescription()));
     }
 
+    @Test
+    public void repeating_takesTheNoteOver_butNotThePhotos() throws Exception {
+        UUID id = addWithPhotos(2);
+        openExisting(id);
+        waitForPhotos(2);
+        type(R.id.note, "not saved yet");
+        view(R.id.repeat).performClick();
+        Fragment repeat = Taps.dialogOf(screen());
+        View save = repeat.requireView().findViewById(R.id.save);
+        Screens.waitUntil(save::isEnabled);
+        TextView note = repeat.requireView().findViewById(R.id.note);
+        assertEquals("from the beach", note.getText().toString());
+        save.performClick();
+        Taps.confirm(repeat); // to add those of the months since then
+        Screens.waitUntil(() -> !Taps.hasDialog(screen()));
+
+        // The editor below is as it was.
+        assertEquals("not saved yet", text(R.id.note));
+        waitForPhotos(2);
+        assertEquals(2, photosOf(id).size());
+        Screens.waitUntil(() -> items().size() > 1);
+        for (ExpenseItem item : items()) {
+            assertTrue(item.isRecurring);
+            assertEquals("from the beach", item.expense.note);
+            assertEquals(item.expense.id.equals(id) ? 2 : 0, item.photoCount);
+        }
+        save();
+        assertClosed();
+    }
+
+    @Test
+    public void rows_haveBothIcons_sideBySide() throws Exception {
+        repeatOnce(addWithPhotos(1));
+        Ui.navigate(screen(), GroupsFragmentDirections.openGroup(mTrip, "Goa trip"));
+        Screens.settle();
+        View row = Taps.rowIn(screen().requireView(), R.id.list, "Lunch");
+        View recurring = row.findViewById(R.id.recurring_icon);
+        View photo = row.findViewById(R.id.note_or_photos);
+        assertTrue(recurring.isShown());
+        assertTrue(photo.isShown());
+        assertEquals("Recurring", recurring.getContentDescription());
+        assertEquals("Has a note and 1 photo", photo.getContentDescription());
+        assertTrue(recurring.getRight() <= photo.getLeft());
+    }
+
+    /** Makes a rule from the expense that adds no other. */
+    private void repeatOnce(UUID id) {
+        LocalDate day = DATE.toLocalDate();
+        RecurringRule rule = RecurringRule.create("Lunch", 1_250, null, null, null, mTrip,
+            RecurringRule.Unit.MONTH, 1, day, day);
+        assertTrue(Await.<RecurringResult>result(
+            done -> mRepository.addRuleFrom(id, rule, done)).isSaved());
+    }
+
+    private List<ExpenseItem> items() {
+        return Await.value(mRepository.getExpenseItems(mTrip));
+    }
+
     // Pictures to look at
 
     @Test
     public void pictures() throws Exception {
         UUID id = addWithPhotos(3);
-        add(new Expense(UUID.randomUUID(), mTrip, "Taxi", DATE, 34_050)
+        repeatOnce(id); // so that its row has both icons
+        add(new Expense(UUID.randomUUID(), mTrip, "Taxi", DATE.minusDays(1), 34_050)
             .withNote("to the airport"), Collections.emptyList());
-        add(new Expense(UUID.randomUUID(), mTrip, "Tea", DATE, 1_050), Collections.emptyList());
+        add(new Expense(UUID.randomUUID(), mTrip, "Tea", DATE.minusDays(2), 1_050),
+            Collections.emptyList());
         String[] names = {"light", "dark", "large_font", "large_font_landscape", "landscape"};
         for (String name : names) {
             Screens.close();
@@ -680,16 +744,6 @@ public class NotePhotoEditorTest {
         shadowOf(mApp.getPackageManager()).removeActivity(camera());
     }
 
-    private android.widget.ListView options() {
-        return ((AlertDialog) Taps.dialogOf(screen()).requireDialog()).getListView();
-    }
-
-    private void chooseOption(int index) {
-        android.widget.ListView options = options();
-        options.performItemClick(options.getChildAt(index), index, index);
-        Screens.settle();
-    }
-
     private ShadowActivity.IntentForResult nextIntent() {
         Screens.settle();
         ShadowActivity.IntentForResult next = shadowOf(mActivity).getNextStartedActivityForResult();
@@ -706,7 +760,7 @@ public class NotePhotoEditorTest {
 
     private void pick(Uri... pictures) {
         view(R.id.add_photo).performClick();
-        chooseOption(1);
+        Taps.choose(screen(), 1);
         Intent data = new Intent();
         ClipData clip = ClipData.newRawUri(null, pictures[0]);
         for (int i = 1; i < pictures.length; i++) clip.addItem(new ClipData.Item(pictures[i]));
@@ -716,7 +770,7 @@ public class NotePhotoEditorTest {
 
     private ShadowActivity.IntentForResult openCamera() {
         view(R.id.add_photo).performClick();
-        chooseOption(0);
+        Taps.choose(screen(), 0);
         ShadowActivity.IntentForResult camera = nextIntent();
         assertEquals(MediaStore.ACTION_IMAGE_CAPTURE, camera.intent.getAction());
         return camera;

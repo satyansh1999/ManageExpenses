@@ -82,7 +82,11 @@ public class Undo extends ViewModel {
         if (offer.groupName != null) return resources.getString(R.string.group_deleted, offer.groupName);
         int groups = offer.token.groupCount();
         int count = groups > 0 ? groups : offer.token.expenseCount();
-        return resources.getQuantityString(
+        String deleted = count == 0 ? "" : resources.getQuantityString(
             groups > 0 ? R.plurals.groups_deleted : R.plurals.expenses_deleted, count, count);
+        int paused = offer.token.pausedRuleCount();
+        if (paused == 0) return deleted;
+        String text = resources.getQuantityString(R.plurals.rules_paused, paused, paused);
+        return deleted.isEmpty() ? text : deleted + ". " + text;
     }
 }

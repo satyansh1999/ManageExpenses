@@ -29,6 +29,7 @@ final class LabelFields {
     private final ViewLabelFieldsBinding mBinding;
     private final Runnable mOnChanged;
     private final LabelChoice mChoice;
+    private final boolean mHidesData;
     private Runnable mOnLoaded = () -> {};
     private List<Category> mCategories = new ArrayList<>();
     private List<SpendType> mTypes = new ArrayList<>();
@@ -40,13 +41,14 @@ final class LabelFields {
         mChoice = choice;
         mOnChanged = onChanged;
         ExpenseRepository repository = ExpenseRepository.getInstance();
+        mHidesData = QuickAddActivity.hidesData(screen.requireActivity());
         repository.getCategories().observe(screen.getViewLifecycleOwner(), categories -> {
-            mCategories = categories;
+            mCategories = mHidesData ? BuiltInLabels.unchanged(categories) : categories;
             show();
             mOnLoaded.run();
         });
         repository.getTypes().observe(screen.getViewLifecycleOwner(), types -> {
-            mTypes = types;
+            mTypes = mHidesData ? BuiltInLabels.unchangedTypes(types) : types;
             show();
         });
         binding.category.setOnClickListener(v -> pick(PickerSheet.categories(CATEGORY),
@@ -81,9 +83,16 @@ final class LabelFields {
     private void onCategoryPicked(PickerSheet.Picked picked) {
         Category before = category(mChoice.category());
         if (picked.noChange) mChoice.leaveCategory(before);
-        else mChoice.chooseCategory(category(picked.id()), before);
+        else mChoice.chooseCategory(withKnownType(category(picked.id())), before);
         show();
         mOnChanged.run();
+    }
+
+    /** The usual type may be one that must not be shown here, and then must not be chosen unseen. */
+    @Nullable
+    private Category withKnownType(@Nullable Category c) {
+        if (!mHidesData || c == null || type(c.usualTypeId) != null) return c;
+        return new Category(c.id, c.name, c.icon, c.colour, null, c.position);
     }
 
     private void onTypePicked(PickerSheet.Picked picked) {

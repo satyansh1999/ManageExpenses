@@ -69,6 +69,15 @@
     <item name="actionModeCloseDrawable">@drawable/ic_close</item>
   </style>
 
+  <!-- Nothing but the sheet, over the launcher. The sheet itself darkens what is behind it. -->
+  <style name="Theme.ManageExpenses.QuickAdd">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowAnimationStyle">@null</item>
+  </style>
+
   <style name="ThemeOverlay.ManageExpenses.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog" />
 
   <!-- For questions before something is deleted: the button that does it is red. -->

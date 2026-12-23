@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A recurring expense. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.RowCard"
+    android:checkable="false">
+
+  <LinearLayout
+      style="@style/RowContent"
+      android:paddingEnd="4dp"
+      tools:ignore="RtlSymmetry">
+
+    <androidsamples.java.ManageExpenses.CategoryIconView
+        android:id="@+id/icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="16dp" />
+
+    <androidsamples.java.ManageExpenses.AmountRow
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/title"
+            style="@style/RowTitle"
+            tools:text="Rent" />
+
+        <TextView
+            android:id="@+id/interval"
+            style="@style/RowDetail"
+            tools:text="Every month" />
+
+        <TextView
+            android:id="@+id/state"
+            style="@style/RowDetail"
+            tools:text="Next: Fri, Jan 1, 2027" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/amount"
+          style="@style/RowAmount"
+          tools:text="12,000.00" />
+    </androidsamples.java.ManageExpenses.AmountRow>
+
+    <ImageButton
+        android:id="@+id/pause"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="4dp"
+        android:background="?attr/actionBarItemBackground"
+        tools:ignore="ContentDescription"
+        tools:src="@drawable/ic_pause" />
+  </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

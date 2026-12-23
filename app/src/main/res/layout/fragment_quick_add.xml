@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- Shrinks and scrolls when the keyboard leaves too little room, so that the buttons stay. -->
+  <androidx.core.widget.NestedScrollView
+      android:id="@+id/fields"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+      <TextView
+          android:id="@+id/heading"
+          style="@style/SheetHeading"
+          android:gravity="center_vertical"
+          android:minHeight="56dp"
+          android:text="@string/new_expense" />
+
+      <include
+          android:id="@+id/expense"
+          layout="@layout/view_expense_fields" />
+
+      <com.google.android.material.button.MaterialButton
+          android:id="@+id/date"
+          style="@style/Widget.ManageExpenses.Button.Picker"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          app:icon="@drawable/ic_calendar"
+          tools:text="Mon, Jan 1, 2024" />
+
+      <com.google.android.material.button.MaterialButton
+          android:id="@+id/group"
+          style="@style/Widget.ManageExpenses.Button.Picker"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          app:icon="@drawable/ic_groups"
+          tools:text="Group: Mar 2026" />
+
+      <!-- Instead of the button while the app lock is on. -->
+      <TextView
+          android:id="@+id/group_hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          tools:text="@string/group_of_date_hint" />
+
+      <TextView
+          android:id="@+id/error"
+          style="@style/FieldError"
+          android:accessibilityLiveRegion="polite"
+          tools:text="@string/save_failed" />
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+
+  <include
+      android:id="@+id/bottom"
+      layout="@layout/expense_editor_bottom" />
+
+</LinearLayout>

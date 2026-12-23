@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the launcher shows when the user chooses a widget (Android 12 and later): month_widget.xml
+     with sample text. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:theme="@style/Theme.ManageExpenses">
+
+  <LinearLayout
+      android:id="@+id/widget_texts"
+      android:layout_width="0dp"
+      android:layout_height="match_parent"
+      android:layout_weight="1"
+      android:gravity="center_vertical"
+      android:orientation="vertical"
+      android:paddingVertical="@dimen/widget_padding_top"
+      android:paddingStart="@dimen/widget_padding_side"
+      android:paddingEnd="0dp">
+
+    <TextView
+        android:id="@+id/widget_month"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/widget_name"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="12sp" />
+
+    <TextView
+        android:id="@+id/widget_amount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:text="@string/widget_sample_amount"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="20sp" />
+  </LinearLayout>
+
+  <ImageButton
+      android:id="@+id/widget_add"
+      android:layout_width="@dimen/widget_button"
+      android:layout_height="match_parent"
+      android:background="?android:attr/selectableItemBackground"
+      android:contentDescription="@string/new_expense"
+      android:padding="4dp"
+      android:scaleType="centerInside"
+      android:src="@drawable/ic_widget_add" />
+
+</LinearLayout>

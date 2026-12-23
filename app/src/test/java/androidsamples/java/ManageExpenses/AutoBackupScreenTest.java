@@ -12,7 +12,6 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -116,10 +115,7 @@ public class AutoBackupScreenTest {
     }
 
     private void choose(int row, int option) {
-        tap(row);
-        AlertDialog dialog = (AlertDialog) Taps.dialogOf(screen()).requireDialog();
-        dialog.getListView().performItemClick(null, option, option);
-        Screens.settle();
+        Taps.choose(screen(), mActivity.findViewById(row), option);
         Screens.waitUntil(() -> !Taps.hasDialog(screen()));
         waitUntilIdle();
     }

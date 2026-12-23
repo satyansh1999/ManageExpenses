@@ -2,14 +2,10 @@ package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
 import android.graphics.Rect;
-import android.text.Editable;
-import android.text.InputFilter;
-import android.text.TextWatcher;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 
-import java.text.NumberFormat;
 import java.util.List;
 
 import androidsamples.java.ManageExpenses.databinding.ViewNotePhotosBinding;
@@ -20,8 +16,6 @@ import androidsamples.java.ManageExpenses.databinding.ViewNotePhotosBinding;
  */
 final class NotePhotoFields {
     private static final String ADD_PHOTO = "add_photo";
-    /** From here on, a counter shows how much of the note is left. */
-    private static final int COUNTER_FROM = Expense.MAX_NOTE_LENGTH - 200;
 
     private final EditorSheet mScreen;
     private final ViewNotePhotosBinding mBinding;
@@ -59,38 +53,12 @@ final class NotePhotoFields {
     }
 
     private void setUpNote() {
-        mBinding.note.setFilters(new InputFilter[] {
-            new InputFilter.LengthFilter(Expense.MAX_NOTE_LENGTH)});
-        mBinding.noteLayout.setCounterMaxLength(Expense.MAX_NOTE_LENGTH);
-        mBinding.note.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                showNoteLength(text.length());
-            }
-        });
+        NoteLimit.setUp(mBinding.noteLayout, mBinding.note);
         mBinding.addNote.setOnClickListener(v -> {
             mViewModel.openNote();
             show();
             mScreen.showKeyboard(mBinding.note);
         });
-    }
-
-    private void showNoteLength(int length) {
-        boolean near = length >= COUNTER_FROM;
-        if (near != mBinding.noteLayout.isCounterEnabled()) {
-            mBinding.noteLayout.setCounterEnabled(near);
-        }
-        // The field takes nothing more, which would look like a fault without a word about it. One
-        // less, because half an emoji is left out.
-        mBinding.noteLayout.setHelperText(length >= Expense.MAX_NOTE_LENGTH - 1
-            ? mScreen.getString(R.string.note_full,
-                NumberFormat.getIntegerInstance().format(Expense.MAX_NOTE_LENGTH)) : null);
     }
 
     /** The user should see that something happens. In portrait, the photos are below the edge. */

@@ -329,11 +329,7 @@ public class LabelsScreenTest {
     }
 
     private void chooseUsualType(int index) {
-        view(R.id.usual_type).performClick();
-        AlertDialog dialog = question();
-        dialog.getListView().performItemClick(
-            dialog.getListView().getChildAt(index), index, index);
-        Screens.settle();
+        Taps.choose(Screens.screen(mActivity), view(R.id.usual_type), index);
     }
 
     private TextView message() {
