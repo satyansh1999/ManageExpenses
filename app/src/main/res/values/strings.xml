@@ -1,22 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="app_name">SpendWise</string>
-  <string name="add_entry">Add a new entry</string>
-  <string name="title_label">Title</string>
-  <string name="date">Date</string>
-  <string name="start_time">Start Time</string>
-  <string name="end_time">End Time</string>
-  <string name="save_label">Save</string>
-  <string name="to">To</string>
-  <string name="record_entry">Record Entry</string>
-  <string name="share">Share</string>
-  <string name="info">Information</string>
+  <string name="app_name">ManageExpenses</string>
+
+  <string name="cancel">Cancel</string>
   <string name="delete">Delete</string>
-  <string name="group">Group</string>
-  <string name="rs">Rs.</string>
-  <string name="amount">Amount</string>
-  <string name="total">Total :</string>
-  <string name="edit">Edit</string>
-  <string name="export_data">Export Data</string>
-  <string name="import_data">Import Data</string>
-    <string name="delete_data">Delete Data</string>
+  <string name="save">Save</string>
+
+  <!-- Groups -->
+  <string name="no_groups">No groups yet.\nTap + to create one.</string>
+  <string name="new_group">New group</string>
+  <string name="rename_group">Rename group</string>
+  <string name="rename_group_named">Rename %1$s</string>
+  <string name="group_name">Group name</string>
+  <string name="group_name_missing">Enter a name</string>
+  <string name="group_name_taken">There is already a group with this name</string>
+  <string name="delete_all">Delete all</string>
+  <string name="delete_all_title">Delete all groups?</string>
+  <plurals name="delete_all_message">
+    <item quantity="one">%1$d group and all its expenses will be deleted. This cannot be undone.</item>
+    <item quantity="other">%1$d groups and all their expenses will be deleted. This cannot be undone.</item>
+  </plurals>
+
+  <!-- Export and import -->
+  <string name="export_csv">Export to CSV</string>
+  <string name="import_csv">Import from CSV</string>
+  <string name="import_message">Choose a CSV file that was exported from this app. Its expenses are added to the ones you already have.</string>
+  <string name="choose_file">Choose file</string>
+  <plurals name="exported">
+    <item quantity="one">Exported %1$d expense.</item>
+    <item quantity="other">Exported %1$d expenses.</item>
+  </plurals>
+  <string name="export_failed">Export failed. The file could not be written.</string>
+  <plurals name="imported">
+    <item quantity="one">Added %1$d expense.</item>
+    <item quantity="other">Added %1$d expenses.</item>
+  </plurals>
+  <plurals name="import_already_present">
+    <item quantity="one">%1$d was already in the app.</item>
+    <item quantity="other">%1$d were already in the app.</item>
+  </plurals>
+  <plurals name="import_unreadable">
+    <item quantity="one">%1$d row could not be read.</item>
+    <item quantity="other">%1$d rows could not be read.</item>
+  </plurals>
+  <string name="import_failed">Import failed. Nothing was added. Check that the file was exported from this app.</string>
+
+  <!-- Expenses of a group -->
+  <string name="total">Total</string>
+  <string name="no_expenses">No expenses in this group yet.\nTap + to add one.</string>
+  <!-- Expenses from old versions of the app may have no title. -->
+  <string name="no_title">(no title)</string>
+  <string name="show_oldest_first">Show oldest first</string>
+  <string name="show_newest_first">Show newest first</string>
+  <string name="oldest_first">Oldest first</string>
+  <string name="newest_first">Newest first</string>
+  <string name="delete_group">Delete group</string>
+  <string name="delete_group_title">Delete this group?</string>
+  <string name="delete_empty_group_message">“%1$s” has no expenses. This cannot be undone.</string>
+  <plurals name="delete_group_message">
+    <item quantity="one">“%1$s” and its %2$d expense will be deleted. This cannot be undone.</item>
+    <item quantity="other">“%1$s” and its %2$d expenses will be deleted. This cannot be undone.</item>
+  </plurals>
+
+  <!-- One expense -->
+  <string name="new_expense">New expense</string>
+  <string name="edit_expense">Edit expense</string>
+  <string name="expense_title">Title</string>
+  <string name="expense_amount">Amount</string>
+  <string name="expense_date">Date: %1$s</string>
+  <string name="title_missing">Enter a title</string>
+  <plurals name="title_too_long">
+    <item quantity="one">Use at most %1$d character</item>
+    <item quantity="other">Use at most %1$d characters</item>
+  </plurals>
+  <string name="amount_missing">Enter an amount</string>
+  <string name="amount_unreadable">Enter a number up to %1$s</string>
+  <string name="amount_not_positive">Enter an amount above zero</string>
+  <string name="delete_expense">Delete expense</string>
+  <string name="delete_expense_title">Delete this expense?</string>
+  <string name="delete_expense_message">“%1$s” will be deleted. This cannot be undone.</string>
 </resources>
