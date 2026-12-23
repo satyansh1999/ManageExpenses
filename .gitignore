@@ -1,15 +1,31 @@
-*.iml
+# Build output
 .gradle
-/local.properties
+.kotlin
+build/
+.cxx
+.externalNativeBuild
+/captures
+
+# Settings of this computer
+local.properties
+
+# Android Studio
+*.iml
+/.idea/assetWizardSettings.xml
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
-/.idea/workspace.xml
 /.idea/navEditor.xml
-/.idea/assetWizardSettings.xml
+/.idea/workspace.xml
+
+# Eclipse
+.classpath
+.project
+.settings/
+
+# Signing keys must never be committed
+*.jks
+*.keystore
+keystore.properties
+
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
