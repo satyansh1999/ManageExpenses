@@ -42,6 +42,7 @@ The data layer:
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
 | `Converters` | Tells Room how to store dates and ids |
 | `PhotoStore`, `PhotoDao`, `ExpensePhoto` | The files of photos, and which expense they belong to |
+| `NoteExcerpt` | The part of a note that a search has found |
 | `RecurringRule`, `RecurringOccurrence`, `RecurringDao` | A recurring expense, and the days for which it has been added |
 | `RecurringDates` | Works out the days of a rule |
 | `RecurringExpenses` | Adds what is due, exactly once, and changes rules |
@@ -52,7 +53,7 @@ The data layer:
 | `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
 | `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `SearchFilter`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `SearchFilter`, `NoteExcerpt`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -79,6 +80,9 @@ The screens:
 | `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense |
+| `NotePhotoFields`, `PhotoStrip` | The note and the photos in that sheet |
+| `EditedPhotos`, `PhotoSources` | Which photos the edited expense will have, and how they come from the camera or the photo picker; see [Photos](#photos) |
+| `PhotoViewer`, `ZoomView`, `PhotoZoom` | The photos on the full screen. `PhotoZoom` has the calculations, in plain Java |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
 | `PickerSheet`, `DatePicker` | Choosing categories, types, groups or a date |
 | `Undo` | Offers Undo after something was moved to the trash. Belongs to the activity, so the message outlives the screen and a rotation |
@@ -153,7 +157,7 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from |
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
-| `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask` | Questions. `askToDelete` has a red button |
+| `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask`, `.askWhatToDo` | Questions. `askToDelete` has a red button, `askWhatToDo` a list of actions of which none is selected |
 | `Ui.showMessage`, `Ui.showLastingMessage` | A message at the bottom, with a button if wanted. It stays when the screen changes |
 | `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
 | `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`) |
@@ -211,6 +215,10 @@ A photo is copied before its expense is saved. Until then no row in the database
 - no row refers to it,
 - the running app has not added it, and no restored screen has called `keep` for it,
 - it is at least 7 days old.
+
+In the editor, `EditedPhotos` holds the list of photos. Adding stores a file at once, removing only marks the photo, and nothing else happens until Save hands the ids to the repository. The new files are deleted when the user closes the sheet without saving. That is decided in `onDestroy` of the fragment and not in `onCleared` of the view model: Android also clears view models when it closes the activity behind the camera to get memory, and then the editor comes back and needs its files. A copy that was interrupted by this starts again with the same id, so it cannot leave a second file.
+
+`PhotoSources` opens the camera and the photo picker, always through `AppLock.openExternal`. Neither needs a permission: the camera app writes into one file that it is given access to, and the picker gives access to the chosen pictures only. `<queries>` in the manifest is there to find out whether there is a camera app.
 
 Whoever changes both files and rows takes `PhotoStore.filesLock` first and starts the transaction inside it, never the other way round. Otherwise two threads could wait for each other.
 
@@ -354,13 +362,15 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `BackupTest`, `AutoBackupTest`, `UpkeepTest` | Backups that are damaged, fail half way or meet other data; the automatic backup with a folder that can disappear; the background work |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
+| `NoteExcerptTest`, `PhotoZoomTest` | What a search shows of a note, and where a zoomed photo is |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |
+| `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
-`Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app.
+`Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app. `Screens.recreate` stands for a rotation. `Screens.restart` stands for Android closing the app in the background: only the saved state survives.
 
 ## Names that must stay
 
