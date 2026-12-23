@@ -14,7 +14,7 @@ Known limitations of version 6.0.0.
 ## Categories and types
 
 - An expense has at most one category and one type, and cannot be split between two.
-- Deleting a category or a type cannot be undone. This also affects expenses in the trash, which the question before does not count.
+- Deleting a category or a type cannot be undone. This also affects expenses in the trash.
 - CSV files contain only the names. After an import on another phone, categories that you added or changed have to get their icon, colour and usual type again.
 - The names that the app starts with are English in every language, and so are the names of month groups.
 
@@ -33,12 +33,16 @@ Known limitations of version 6.0.0.
 ## Backup
 
 - The app does not export by itself. Your own copies are only as recent as your last export.
+- The trash relies on the clock of the phone. If the clock goes back by more than a day or forward by more than 30 days, also because you did not open the app for so long, everything in the trash is kept for 30 more days. A clock that is wrong by less than 30 days, or for several days, can shorten or extend the time.
+- Recurring expenses rely on the clock too. If it is up to a year ahead, those of the days until then are added and have to be deleted by hand; they are not added again when their day really comes. If it is more than a year ahead, also because the app did not run for so long, they are added only when the app runs on a later day with a clock that still fits. A clock that stays wrong by years for longer than a day is taken for right. The first start after installing the app has nothing to compare the clock with.
 - What has left the trash can come back only from an exported file. CSV files do not contain the trash.
 - If the phone's storage is full, nothing can be saved. The app says so and keeps what it had.
 - If an export fails while it replaces an existing file, that file can be lost. Save every export under a new name; the suggested name is always new.
 - There is no synchronisation between devices. Data moves only through a CSV file or Android's own backup and transfer.
 - A row of an imported file that could not be read is kept with at most 5,000 characters.
 - Files without IDs, from versions 2 to 4, can add expenses twice if something was edited in the app since; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
+- Files from versions 2 and 3 have no times. Importing such a file first and then one from version 4 with the same data adds expenses twice; the other way round adds nothing.
+- If two unreadable rows have the same ID, they stand for the same expense. Once you have added one, the other leaves the list.
 
 ## Updating
 

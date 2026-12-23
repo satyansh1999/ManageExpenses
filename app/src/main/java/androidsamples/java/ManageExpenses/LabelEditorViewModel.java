@@ -33,8 +33,11 @@ public class LabelEditorViewModel extends ViewModel {
     final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
     // Set back to null once the screen has reacted.
     final MutableLiveData<LabelResult> saved = new MutableLiveData<>();
-    /** How many expenses use the category or type that the user wants to delete. */
-    final MutableLiveData<Integer> affected = new MutableLiveData<>();
+    /**
+     * How many expenses use the category or type that the user wants to delete: first those outside
+     * the trash, then those in it.
+     */
+    final MutableLiveData<int[]> affected = new MutableLiveData<>();
     final MutableLiveData<Boolean> deleted = new MutableLiveData<>();
 
     private final ExpenseRepository.Callback<LabelResult> mAfterSaving =
@@ -173,11 +176,14 @@ public class LabelEditorViewModel extends ViewModel {
     void countAffected() {
         if (isBusy() || isNew()) return;
         busy.setValue(true);
+        int[] counts = {0, -1};
         ExpenseRepository.Callback<Integer> callback = new ExpenseRepository.Callback<>() {
             @Override
-            public void onResult(Integer count) {
+            public void onResult(Integer all) {
                 busy.setValue(false);
-                affected.setValue(count);
+                if (counts[1] < 0) return; // the trash could not be counted
+                counts[0] = all - counts[1];
+                affected.setValue(counts);
             }
 
             @Override
@@ -185,6 +191,7 @@ public class LabelEditorViewModel extends ViewModel {
                 busy.setValue(false);
             }
         };
+        mRepository.countInTrash(mArgs.getLabelId(), inTrash -> counts[1] = inTrash);
         if (isCategory()) mRepository.countExpensesWithCategory(mArgs.getLabelId(), callback);
         else mRepository.countExpensesWithType(mArgs.getLabelId(), callback);
     }

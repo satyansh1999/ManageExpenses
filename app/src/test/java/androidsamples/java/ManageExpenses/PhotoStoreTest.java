@@ -283,9 +283,12 @@ public class PhotoStoreTest {
         mRepository.purgeTrash();
         photosOf(tea);
         assertTrue(exists(c));
-        mNow = mNow.plusDays(2);
-        mRepository.purgeTrash();
-        photosOf(tea);
+        for (int i = 0; i < 2; i++) { // the first start after the 30 days, and one that confirms it
+            assertTrue(exists(c));
+            mNow = mNow.plusDays(2);
+            mRepository.purgeTrash();
+            photosOf(tea);
+        }
         assertFalse(exists(c));
     }
 

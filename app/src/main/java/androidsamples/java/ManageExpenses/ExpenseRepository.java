@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteFullException;
 import android.net.Uri;
 import android.os.Handler;
@@ -20,7 +21,6 @@ import androidx.lifecycle.Transformations;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -41,6 +41,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -88,6 +89,14 @@ public class ExpenseRepository {
 
     /** SQLite on old Android versions allows no more than 999 values in one statement. */
     private static final int MAX_IDS = 500;
+
+    /** The file and key of what {@link #checkClock} remembers. */
+    private static final String TRASH_PREFS = "trash";
+    private static final String KEY_CLOCK = "clock";
+    /** The last such time that fitted to the one before it. Not there after an update from v6. */
+    private static final String KEY_CONFIRMED_CLOCK = "confirmed_clock";
+    /** If the clock goes ahead by more days, no recurring expenses are added at first. */
+    private static final int MAX_DAYS_AHEAD = 366;
 
     private static ExpenseRepository sInstance;
 
@@ -335,12 +344,12 @@ public class ExpenseRepository {
 
     /** Moves a group with its expenses to the trash. */
     public void deleteGroup(@NonNull UUID id, @NonNull Callback<UndoToken> callback) {
-        change(callback, () -> trashGroups(Collections.singletonList(id)));
+        changeTrash(callback, () -> trashGroups(Collections.singletonList(id)));
     }
 
     /** Moves all groups and expenses to the trash. */
     public void deleteAll(@NonNull Callback<UndoToken> callback) {
-        change(callback, () -> {
+        changeTrash(callback, () -> {
             List<UUID> ids = new ArrayList<>();
             for (ExpenseGroup group : mDao.allGroups()) ids.add(group.id);
             return trashGroups(ids);
@@ -389,16 +398,22 @@ public class ExpenseRepository {
     }
 
     /**
-     * Adds an expense. Adding the same id twice, as a double tap may do, adds it once.
+     * Adds an expense. Adding the same id twice, as a double tap may do, adds it once; the second
+     * time it gets the new content, as {@link #updateExpense(Expense, Callback)} does. The user may
+     * have changed it after it was saved, if Android closed the app before the editor was gone.
      *
      * @param callback receives false if its group has been deleted
      */
     public void addExpense(@NonNull Expense expense, @NonNull Callback<Boolean> callback) {
-        addExpense(expense, Collections.emptyList(), callback);
+        change(callback, () -> {
+            if (mDao.findGroup(expense.groupId) == null) return false;
+            saveNew(expense, expense.groupId, null);
+            return true;
+        });
     }
 
     /**
-     * Adds an expense with photos.
+     * Adds an expense with photos. The second time, it has only the photos that are in the list then.
      *
      * @param photoIds from {@link PhotoStore#add}, in the order to show them; at most
      *     {@link PhotoStore#MAX_PER_EXPENSE}
@@ -409,14 +424,15 @@ public class ExpenseRepository {
         List<UUID> photos = new ArrayList<>(photoIds);
         changeWithPhotos(callback, photos, () -> {
             if (mDao.findGroup(expense.groupId) == null) return false;
-            insertNew(expense, expense.groupId, photos);
+            saveNew(expense, expense.groupId, photos);
             return true;
         });
     }
 
     /**
      * Adds an expense to the group of the month of its date, which is created if there is none. For
-     * quick adding. The {@link Expense#groupId} is ignored.
+     * quick adding. The {@link Expense#groupId} is ignored. Adding the same id twice is as for
+     * {@link #addExpense(Expense, List, Callback)}; the group changes only if the month does.
      *
      * @param photoIds as for {@link #addExpense(Expense, List, Callback)}
      * @param callback receives the group
@@ -425,18 +441,28 @@ public class ExpenseRepository {
                                   @NonNull Callback<ExpenseGroup> callback) {
         List<UUID> photos = new ArrayList<>(photoIds);
         changeWithPhotos(callback, photos, () -> {
+            YearMonth month = YearMonth.from(expense.date);
             Expense known = mDao.findExpense(expense.id); // double tap
-            if (known != null) return mDao.findGroup(known.groupId);
-            ExpenseGroup group = mRecurring.monthGroup(YearMonth.from(expense.date), now());
-            insertNew(expense, group.id, photos);
+            ExpenseGroup group = known != null && YearMonth.from(known.date).equals(month)
+                ? mDao.findGroup(known.groupId) : mRecurring.monthGroup(month, now());
+            saveNew(expense, group.id, photos);
             return group;
         });
     }
 
-    private void insertNew(Expense expense, UUID groupId, List<UUID> photos) {
-        boolean isNew = mDao.insertExpenseIfNew(
-            withExistingLabels(withCleanNote(expense.restoredTo(groupId), null))) != -1;
-        if (isNew) savePhotos(expense.id, photos);
+    /**
+     * Saves an expense that an editor regards as new. If it is there already, it is changed.
+     *
+     * @param photos all that it has afterwards; null leaves those that it has
+     */
+    private void saveNew(Expense expense, UUID groupId, @Nullable List<UUID> photos) {
+        Expense stored = mDao.findExpenseOrTrash(expense.id);
+        Expense saved = withExistingLabels(withCleanNote(
+            expense.restoredTo(groupId), stored == null ? null : stored.note));
+        if (stored == null) mDao.insertExpenses(Collections.singletonList(saved));
+        else mDao.updateExpense(saved);
+        if (photos != null) savePhotos(expense.id, photos);
+        mDao.deleteSettledImportRows();
     }
 
     /**
@@ -527,19 +553,21 @@ public class ExpenseRepository {
      */
     private <T> void changeWithPhotos(@NonNull Callback<T> callback, Collection<UUID> saved,
                                       @NonNull Callable<T> work) {
-        mExecutor.execute(() -> run(callback, () -> {
-            Set<UUID> removed = new HashSet<>();
-            T result = inTransaction(() -> {
-                List<UUID> before = mDatabase.photoDao().allIds();
-                T value = work.call();
-                removed.addAll(before);
-                removed.removeAll(mDatabase.photoDao().allIds());
-                return value;
-            });
-            if (!Boolean.FALSE.equals(result)) mPhotos.release(saved);
-            mPhotos.deleteUnused(removed);
-            return result;
-        }));
+        mExecutor.execute(() -> run(callback, () -> withPhotos(saved, work)));
+    }
+
+    private <T> T withPhotos(Collection<UUID> saved, Callable<T> work) throws Exception {
+        Set<UUID> removed = new HashSet<>();
+        T result = inTransaction(() -> {
+            List<UUID> before = mDatabase.photoDao().allIds();
+            T value = work.call();
+            removed.addAll(before);
+            removed.removeAll(mDatabase.photoDao().allIds());
+            return value;
+        });
+        if (!Boolean.FALSE.equals(result)) mPhotos.release(saved);
+        mPhotos.deleteUnused(removed);
+        return result;
     }
 
     /** A category or type may have been deleted while the editor was open. */
@@ -600,7 +628,7 @@ public class ExpenseRepository {
     public void deleteExpenses(@NonNull Collection<UUID> expenseIds,
                                @NonNull Callback<UndoToken> callback) {
         List<UUID> requested = new ArrayList<>(expenseIds);
-        change(callback, () -> {
+        changeTrash(callback, () -> {
             List<UUID> ids = activeAmong(requested);
             LocalDateTime time = now();
             for (List<UUID> part : inParts(ids)) mDao.trashExpenses(part, time);
@@ -635,6 +663,7 @@ public class ExpenseRepository {
             for (UUID id : token.groupIds) complete &= restoreGroup(id) != null;
             int expenses = 0;
             for (List<UUID> part : inParts(token.expenseIds)) expenses += mDao.restoreExpenses(part);
+            mDao.deleteSettledImportRows();
             return complete && expenses == token.expenseIds.size();
         });
     }
@@ -653,6 +682,7 @@ public class ExpenseRepository {
         change(callback, () -> {
             if (item.isGroup) {
                 ExpenseGroup group = restoreGroup(item.id);
+                mDao.deleteSettledImportRows();
                 return new RestoreResult(group != null, null, newName(item.name, group));
             }
             Expense expense = mDao.findExpenseOrTrash(item.id);
@@ -661,8 +691,9 @@ public class ExpenseRepository {
             }
             ExpenseGroup trashedGroup = mDao.findTrashedGroup(expense.groupId);
             mDao.restoreExpenses(Collections.singletonList(item.id));
-            if (trashedGroup == null) return new RestoreResult(true, null, null);
-            ExpenseGroup group = restoreGroup(trashedGroup.id);
+            ExpenseGroup group = trashedGroup == null ? null : restoreGroup(trashedGroup.id);
+            mDao.deleteSettledImportRows();
+            if (group == null) return new RestoreResult(true, null, null);
             return new RestoreResult(true, group, newName(trashedGroup.name, group));
         });
     }
@@ -703,14 +734,89 @@ public class ExpenseRepository {
         });
     }
 
-    /** Deletes for good what has been in the trash for {@link TrashItem#DAYS_KEPT} days. */
+    /**
+     * Deletes for good what has been in the trash for {@link TrashItem#DAYS_KEPT} days. Called at
+     * the start of the app, also when Android starts it in the background, and once a day while it
+     * runs. Goes by the time of an earlier day, not by the present one: what was not due then has to
+     * wait, because the clock may be wrong just now.
+     */
     void purgeTrash() {
-        changeWithPhotos(done -> {}, Collections.emptyList(), () -> {
-            LocalDateTime until = now().minusDays(TrashItem.DAYS_KEPT);
+        mExecutor.execute(() -> run(done -> {}, this::purgeTrashNow));
+    }
+
+    /** As {@link #purgeTrash}, on the thread of the caller. Never call it in a transaction. */
+    @WorkerThread
+    boolean purgeTrashNow() throws Exception {
+        LocalDateTime earlier = checkClock();
+        if (earlier == null) return false;
+        LocalDateTime until = earlier.minusDays(TrashItem.DAYS_KEPT);
+        return withPhotos(Collections.emptyList(), () -> {
             mDao.deleteExpensesTrashedUntil(until);
             mDao.deleteGroupsTrashedUntil(until);
             return true;
         });
+    }
+
+    /** As {@link #change}, for changes that date something in the trash. */
+    private <T> void changeTrash(Callback<T> callback, Callable<T> work) {
+        mExecutor.execute(() -> run(callback, () -> {
+            checkClock();
+            return inTransaction(work);
+        }));
+    }
+
+    /**
+     * Compares the clock with its time at an earlier start or deletion. The clock of a phone can be
+     * wrong for a while, for example in 1970 after the battery was empty. If it went back, or
+     * forward by more than an item is kept, nobody knows how long the trash is really there, so
+     * everything in it is dated now and gets its full time again. After a long time without the
+     * app that is longer than needed, but nothing is lost. A clock that is wrong by fewer days
+     * cannot be told from days without the app. A day back is normal: the user may travel.
+     *
+     * <p>Who looks first on a day decides for that day, so {@link #purgeTrash} has to come before
+     * everything else that calls this. Several threads do. Never call it in a transaction.
+     *
+     * @return the earlier time if it can be trusted and at least a day has passed since, else null
+     */
+    @Nullable
+    private synchronized LocalDateTime checkClock() throws Exception {
+        SharedPreferences prefs = mContext.getSharedPreferences(TRASH_PREFS, Context.MODE_PRIVATE);
+        String stored = prefs.getString(KEY_CLOCK, null);
+        LocalDateTime earlier = stored == null ? null : LocalDateTime.parse(stored);
+        LocalDateTime now = now();
+        boolean plausible = earlier != null && !now.isBefore(earlier.minusDays(1))
+            && !now.isAfter(earlier.plusDays(TrashItem.DAYS_KEPT));
+        if (plausible && now.isBefore(earlier.plusDays(1))) return null;
+        if (!plausible) {
+            inTransaction(() -> {
+                mDao.dateTrashedExpenses(now);
+                mDao.dateTrashedGroups(now);
+                return true;
+            });
+        }
+        SharedPreferences.Editor edit = prefs.edit().putString(KEY_CLOCK, now.toString());
+        if (plausible || earlier == null) {
+            edit.putString(KEY_CONFIRMED_CLOCK, now.toString());
+        } else if (!prefs.contains(KEY_CONFIRMED_CLOCK)) {
+            edit.putString(KEY_CONFIRMED_CLOCK, stored);
+        }
+        edit.apply(); // last, in case the dating fails
+        return plausible ? earlier : null;
+    }
+
+    /**
+     * The last day for which recurring expenses are added: today, unless the clock has gone ahead by
+     * more than {@link #MAX_DAYS_AHEAD} days since it was last known to be right. Then it may be
+     * wrong, and a daily rule would add thousands of expenses. The rest is added when the app is
+     * started on a later day and the clock still fits. Never call this in a transaction.
+     */
+    private LocalDate lastDueDay() throws Exception {
+        checkClock();
+        SharedPreferences prefs = mContext.getSharedPreferences(TRASH_PREFS, Context.MODE_PRIVATE);
+        LocalDateTime confirmed = LocalDateTime.parse(
+            prefs.getString(KEY_CONFIRMED_CLOCK, prefs.getString(KEY_CLOCK, null)));
+        LocalDateTime now = now();
+        return (now.isAfter(confirmed.plusDays(MAX_DAYS_AHEAD)) ? confirmed : now).toLocalDate();
     }
 
     // Categories and types
@@ -756,13 +862,21 @@ public class ExpenseRepository {
         return LabelResult.SAVED;
     }
 
-    /** Counts the expenses that would become "Not set", to tell the user before deleting. */
+    /**
+     * Counts the expenses that would become "Not set", to tell the user before deleting. Includes
+     * those in the trash; see {@link #countInTrash}.
+     */
     public void countExpensesWithCategory(@NonNull UUID id, @NonNull Callback<Integer> callback) {
         mExecutor.execute(() -> run(callback, () -> mDao.countWithCategory(id)));
     }
 
+    /** Counts the expenses in the trash that have this category or type. */
+    public void countInTrash(@NonNull UUID labelId, @NonNull Callback<Integer> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDao.countInTrash(labelId)));
+    }
+
     /**
-     * Deletes a category for good. Its expenses become "Not set".
+     * Deletes a category for good. Its expenses become "Not set", also in the trash.
      *
      * @param callback receives the number of these expenses
      */
@@ -845,7 +959,7 @@ public class ExpenseRepository {
      * it once.
      */
     public void addRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, () -> mRecurring.add(rule, null, now()));
+        changeRules(callback, lastDay -> mRecurring.add(rule, null, now()));
     }
 
     /**
@@ -854,7 +968,7 @@ public class ExpenseRepository {
      */
     public void addRuleFrom(@NonNull UUID expenseId, @NonNull RecurringRule rule,
                             @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, () -> mRecurring.add(rule, expenseId, now()));
+        changeRules(callback, lastDay -> mRecurring.add(rule, expenseId, now()));
     }
 
     /**
@@ -862,13 +976,13 @@ public class ExpenseRepository {
      * are, and nothing is added for days before today, even if the rule now starts earlier.
      */
     public void updateRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, () -> mRecurring.update(rule, now()));
+        changeRules(callback, lastDay -> mRecurring.update(rule, lastDay, now()));
     }
 
     /** Pauses a rule or lets it go on. The days that pass during a pause are not made up for. */
     public void setRulePaused(@NonNull UUID id, boolean paused,
                               @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, () -> mRecurring.setPaused(id, paused, now()));
+        changeRules(callback, lastDay -> mRecurring.setPaused(id, paused, lastDay, now()));
     }
 
     /**
@@ -880,17 +994,24 @@ public class ExpenseRepository {
         change(callback, () -> mDatabase.recurringDao().deleteRule(id) > 0);
     }
 
-    private void changeRules(Callback<RecurringResult> callback, Callable<RecurringResult> work) {
+    /** @param work receives {@link #lastDueDay} */
+    private void changeRules(Callback<RecurringResult> callback,
+                             Function<LocalDate, RecurringResult> work) {
         mExecutor.execute(() -> run(callback, () -> {
-            RecurringResult result = inTransaction(work);
+            LocalDate lastDay = lastDueDay();
+            RecurringResult result = inTransaction(() -> {
+                RecurringResult r = work.apply(lastDay);
+                if (r.added > 0) mDao.deleteSettledImportRows();
+                return r;
+            });
             if (result.isSaved()) mOnRulesChanged.run();
             return result;
         }));
     }
 
     /**
-     * Adds all recurring expenses whose day has come. {@link Upkeep} does this when the app is opened
-     * and in the background; calling it more often does no harm.
+     * Adds all recurring expenses whose day has come; see {@link #lastDueDay}. {@link Upkeep} does
+     * this when the app is opened and in the background; calling it more often does no harm.
      *
      * @param callback receives the number of expenses added
      */
@@ -901,7 +1022,12 @@ public class ExpenseRepository {
     /** As {@link #addDueExpenses}, on the thread of the caller. */
     @WorkerThread
     int addDueExpensesNow() throws Exception {
-        return inTransaction(() -> mRecurring.addDue(now()));
+        LocalDate lastDay = lastDueDay();
+        return inTransaction(() -> {
+            int added = mRecurring.addDue(lastDay, now());
+            if (added > 0) mDao.deleteSettledImportRows();
+            return added;
+        });
     }
 
     /** Whether there is a rule that is not paused. */
@@ -1009,8 +1135,10 @@ public class ExpenseRepository {
                               @NonNull Callback<BackupResult> callback) {
         char[] copy = password.clone();
         mBackupExecutor.execute(() -> {
-            BackupResult result =
-                BackupResult.of(() -> mBackupJob.restore(new UriFile(mContext, file), copy, now()));
+            BackupResult result = BackupResult.of(() -> {
+                checkClock(); // as in changeTrash: a backup has a trash, too
+                return mBackupJob.restore(new UriFile(mContext, file), copy, now());
+            });
             Arrays.fill(copy, '\0');
             if (result.error == null) addDueAfterRestore();
             deliver(callback, result);
@@ -1104,11 +1232,11 @@ public class ExpenseRepository {
     }
 
     private TransferResult readCsv(Uri file) throws Exception {
-        CsvBackup.Contents contents;
-        try (InputStream in = mContext.getContentResolver().openInputStream(file)) {
+        CsvBackup.Contents contents = CsvBackup.read(() -> {
+            InputStream in = mContext.getContentResolver().openInputStream(file);
             if (in == null) throw new IOException("Cannot open the file for reading");
-            contents = CsvBackup.read(new InputStreamReader(in, StandardCharsets.UTF_8));
-        }
+            return in;
+        });
         ImportPlan plan = inTransaction(() -> {
             ImportPlan p = carryOut(contents);
             mDao.deleteSettledImportRows();
@@ -1143,7 +1271,8 @@ public class ExpenseRepository {
 
     /**
      * Adds the expense of an unreadable row as the user corrected it, and takes the row off the
-     * list. Keeps the id, category, type and note that the row has.
+     * list. Keeps the id, category, type and note that the row has. Never changes an expense that is
+     * not in the trash: if one has the id of the row by now, the new expense gets another id.
      *
      * @param groupName a group with this name is created if there is none
      * @param callback receives false if the row is no longer on the list
@@ -1158,6 +1287,17 @@ public class ExpenseRepository {
             // the user has decided to add it.
             UUID id = stored.expenseId != null ? stored.expenseId : UUID.randomUUID();
             String group = LegacyMigration.groupName(groupName.trim());
+            Expense inApp = mDao.findExpense(id);
+            if (inApp != null) {
+                if (inApp.title.equals(title) && inApp.date.equals(date)
+                    && inApp.amountMinor == amountMinor
+                    && (stored.note == null || stored.note.equals(inApp.note))
+                    && mDao.findGroup(inApp.groupId).name.equals(group)) {
+                    mDao.markImportRowFixed(stored.id, id);
+                    return true;
+                }
+                id = UUID.randomUUID();
+            }
             CsvBackup.Row corrected =
                 new CsvBackup.Row(group, date, amountMinor, title, id, false);
             if (stored.categoryName != null) corrected.category = stored.categoryName;
@@ -1166,12 +1306,14 @@ public class ExpenseRepository {
             CsvBackup.Contents contents = new CsvBackup.Contents();
             contents.rows.add(corrected);
             ImportPlan plan = carryOut(contents);
-            // If the app had the expense, in the trash or since a moment ago, it gets the values
-            // that the user has just entered.
+            // If the app had the expense in the trash, it gets the values that the user has just
+            // entered.
             Expense saved = mDao.findExpenseOrTrash(id);
             mDao.updateExpense(new Expense(id, plan.groupIdOf(group), title, date, amountMinor,
-                saved.categoryId, saved.typeId, null, saved.note));
+                saved.categoryId, saved.typeId, null,
+                saved.note != null ? saved.note : stored.note));
             mDao.markImportRowFixed(stored.id, id);
+            mDao.deleteSettledImportRows();
             return true;
         });
     }

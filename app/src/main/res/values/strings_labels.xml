@@ -36,6 +36,14 @@
     <item quantity="one">%1$d expense uses it and will be “Not set”.</item>
     <item quantity="other">%1$d expenses use it and will be “Not set”.</item>
   </plurals>
+  <plurals name="labels_expenses_and_trash_affected">
+    <item quantity="one">%1$d expense, and %2$d in the trash, use it and will be “Not set”.</item>
+    <item quantity="other">%1$d expenses, and %2$d in the trash, use it and will be “Not set”.</item>
+  </plurals>
+  <plurals name="labels_trash_affected">
+    <item quantity="one">%1$d expense in the trash uses it and will be “Not set”.</item>
+    <item quantity="other">%1$d expenses in the trash use it and will be “Not set”.</item>
+  </plurals>
   <plurals name="labels_categories_affected">
     <item quantity="one">%1$d category will no longer have a usual type.</item>
     <item quantity="other">%1$d categories will no longer have a usual type.</item>

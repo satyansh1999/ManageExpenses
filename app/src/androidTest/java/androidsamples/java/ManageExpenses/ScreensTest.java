@@ -270,7 +270,7 @@ public class ScreensTest {
 
     private void openTrip() {
         waitFor(withText("Trip"));
-        onView(rowWith("Trip")).perform(tap(1));
+        tapRow("Trip");
         waitFor(withId(R.id.sort));
     }
 
@@ -281,9 +281,17 @@ public class ScreensTest {
 
     private void openExpense(String title) {
         waitFor(withText(title));
-        onView(rowWith(title)).perform(tap(1));
+        tapRow(title);
         waitFor(withText(R.string.edit_expense));
         waitFor(allOf(withId(R.id.save), isEnabled()));
+    }
+
+    /**
+     * Taps a row once it is there exactly once: while a list fades from the old to the new version
+     * of a row, for example because its total arrived, both are in the list.
+     */
+    private static void tapRow(String text) {
+        retry(() -> onView(rowWith(text)).perform(tap(1)));
     }
 
     /** The list row, which has the click listener, around a text. */

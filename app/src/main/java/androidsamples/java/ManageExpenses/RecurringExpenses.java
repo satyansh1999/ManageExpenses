@@ -32,16 +32,19 @@ final class RecurringExpenses {
         mRules = database.recurringDao();
     }
 
-    /** @return the number of expenses added */
-    int addDue(@NonNull LocalDateTime now) {
+    /**
+     * @param lastDay today, or an earlier day if the clock may be wrong
+     * @return the number of expenses added
+     */
+    int addDue(@NonNull LocalDate lastDay, @NonNull LocalDateTime now) {
         int added = 0;
-        for (RecurringRule rule : mRules.allRules()) added += addDue(rule, now);
+        for (RecurringRule rule : mRules.allRules()) added += addDue(rule, lastDay, now);
         return added;
     }
 
-    private int addDue(RecurringRule rule, LocalDateTime now) {
+    private int addDue(RecurringRule rule, LocalDate lastDay, LocalDateTime now) {
         if (rule.paused) return 0;
-        List<LocalDate> due = rule.datesUntil(now.toLocalDate());
+        List<LocalDate> due = rule.datesUntil(lastDay);
         if (due.isEmpty()) return 0;
         Set<LocalDate> done = new HashSet<>(mRules.daysOf(rule.id));
         ExpenseGroup fixedGroup = rule.groupId == null ? null : mDao.findGroup(rule.groupId);
@@ -106,44 +109,46 @@ final class RecurringExpenses {
             done.add(new RecurringOccurrence(rule.id, rule.startDate, first.id));
             mRules.insertOccurrences(done);
         }
-        return new RecurringResult(RecurringResult.Status.SAVED, addDue(saved, now));
+        return new RecurringResult(RecurringResult.Status.SAVED, addDue(saved, now.toLocalDate(), now));
     }
 
     /** Changes a rule. What was due until now is added first, as the rule was before. */
     @NonNull
-    RecurringResult update(@NonNull RecurringRule rule, @NonNull LocalDateTime now) {
+    RecurringResult update(@NonNull RecurringRule rule, @NonNull LocalDate lastDay,
+                           @NonNull LocalDateTime now) {
         RecurringRule old = mRules.findRule(rule.id);
         if (old == null) return new RecurringResult(RecurringResult.Status.GONE, 0);
         RecurringResult.Status status = check(rule, old);
         if (status != RecurringResult.Status.SAVED) return new RecurringResult(status, 0);
-        int added = addDue(old, now);
-        RecurringRule saved = clean(rule).with(activeFromNow(old, now), old.paused, old.createdAt);
+        int added = addDue(old, lastDay, now);
+        RecurringRule saved = clean(rule).with(activeFrom(old, lastDay), old.paused, old.createdAt);
         mRules.updateRule(saved);
-        return new RecurringResult(RecurringResult.Status.SAVED, added + addDue(saved, now));
+        return new RecurringResult(RecurringResult.Status.SAVED, added + addDue(saved, lastDay, now));
     }
 
     /** Pauses a rule or lets it go on. Days that pass meanwhile are never added. */
     @NonNull
-    RecurringResult setPaused(@NonNull UUID id, boolean paused, @NonNull LocalDateTime now) {
+    RecurringResult setPaused(@NonNull UUID id, boolean paused, @NonNull LocalDate lastDay,
+                              @NonNull LocalDateTime now) {
         RecurringRule old = mRules.findRule(id);
         if (old == null) return new RecurringResult(RecurringResult.Status.GONE, 0);
         if (old.paused == paused) return new RecurringResult(RecurringResult.Status.SAVED, 0);
-        int added = addDue(old, now);
+        int added = addDue(old, lastDay, now);
         RecurringRule saved =
-            old.with(paused ? old.activeFrom : activeFromNow(old, now), paused, old.createdAt);
+            old.with(paused ? old.activeFrom : activeFrom(old, now.toLocalDate()), paused,
+                old.createdAt);
         mRules.updateRule(saved);
-        return new RecurringResult(RecurringResult.Status.SAVED, added + addDue(saved, now));
+        return new RecurringResult(RecurringResult.Status.SAVED, added + addDue(saved, lastDay, now));
     }
 
     /**
-     * Today, or a later day for which something has been added already. The latter also helps if the
+     * The given day, or a later one for which something has been added already. The latter also helps if the
      * clock is wrong at the moment: without it, a clock that is years behind would later make the
      * changed rule add all these years.
      */
-    private LocalDate activeFromNow(RecurringRule rule, LocalDateTime now) {
-        LocalDate today = now.toLocalDate();
+    private LocalDate activeFrom(RecurringRule rule, LocalDate day) {
         LocalDate last = mRules.lastDayOf(rule.id);
-        return last != null && last.isAfter(today) ? last : today;
+        return last != null && last.isAfter(day) ? last : day;
     }
 
     private RecurringResult.Status check(RecurringRule rule, @Nullable RecurringRule old) {

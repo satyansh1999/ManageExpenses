@@ -191,13 +191,13 @@ public class ExpenseEditorFragment extends EditorSheet {
                 getLayoutInflater(), mBinding.suggestions, true);
             Category category = mLabelFields.category(suggestion.categoryId);
             if (category == null) {
-                row.icon.showNotSet();
+                row.suggestionIcon.showNotSet();
             } else {
-                row.icon.show(CategoryLook.Icon.of(category.icon),
+                row.suggestionIcon.show(CategoryLook.Icon.of(category.icon),
                     CategoryLook.Colour.of(category.colour));
             }
-            row.title.setText(suggestion.title);
-            row.amount.setText(Ui.formatAmount(requireContext(), suggestion.amountMinor));
+            row.suggestionTitle.setText(suggestion.title);
+            row.suggestionAmount.setText(Ui.formatAmount(requireContext(), suggestion.amountMinor));
             row.getRoot().setOnClickListener(v -> use(suggestion));
         }
     }

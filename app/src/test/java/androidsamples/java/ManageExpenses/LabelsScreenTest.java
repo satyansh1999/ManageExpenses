@@ -27,6 +27,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -167,6 +168,36 @@ public class LabelsScreenTest {
             ExpenseRepository.getInstance().getExpenses(group), list -> list.size() == 3)) {
             assertNull(expense.categoryId);
         }
+    }
+
+    @Test
+    public void deletingALabel_countsTheTrashToo() {
+        ExpenseRepository repository = ExpenseRepository.getInstance();
+        UUID group = Screens.addGroup("Goa trip");
+        List<UUID> ids = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Expense expense = new Expense(UUID.randomUUID(), group, "Lunch",
+                LocalDateTime.of(2026, 3, 1, 10, i), 100, null, BuiltInLabels.NEED);
+            ids.add(expense.id);
+            Await.<Boolean>result(callback -> repository.addExpense(expense, callback));
+        }
+        Await.<UndoToken>result(c -> repository.deleteExpenses(ids.subList(0, 3), c));
+        open(R.id.types, 3);
+        rowAt(0).performClick();
+        waitUntilReady();
+        view(R.id.delete).performClick();
+        Screens.waitUntil(() -> childDialogs() == 1);
+        String rest = " 6 categories will no longer have a usual type. This cannot be undone.";
+        assertEquals("1 expense, and 3 in the trash, use it and will be “Not set”." + rest,
+            question().<TextView>findViewById(android.R.id.message).getText().toString());
+        question().getButton(DialogInterface.BUTTON_NEGATIVE).performClick();
+        Screens.settle();
+
+        Await.<UndoToken>result(c -> repository.deleteGroup(group, c));
+        view(R.id.delete).performClick();
+        Screens.waitUntil(() -> childDialogs() == 1);
+        assertEquals("4 expenses in the trash use it and will be “Not set”." + rest,
+            question().<TextView>findViewById(android.R.id.message).getText().toString());
     }
 
     @Test

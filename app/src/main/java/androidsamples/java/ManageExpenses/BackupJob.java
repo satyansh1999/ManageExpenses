@@ -241,6 +241,7 @@ final class BackupJob {
         mDatabase.photoDao().insert(plan.newPhotos);
         mDatabase.recurringDao().insertRules(plan.newRules);
         mDatabase.recurringDao().insertOccurrences(plan.occurrences);
+        dao.deleteSettledImportRows();
     }
 
     /** Deletes what a restore has left behind, for example when the app was closed. */

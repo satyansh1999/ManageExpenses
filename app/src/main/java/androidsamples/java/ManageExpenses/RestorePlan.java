@@ -190,7 +190,7 @@ final class RestorePlan {
             }
             mGroupIds.put(group.id, group.id);
             newGroups.add(new ExpenseGroup(group.id, group.name, group.createdAt, group.kind,
-                group.month, group.startDate, group.endDate, notExpired(group.trashedAt)));
+                group.month, group.startDate, group.endDate, inTrashSince(group.trashedAt)));
             if (group.trashedAt == null) {
                 activeByName.put(group.name, group.id);
                 mActiveGroups.add(group.id);
@@ -200,12 +200,13 @@ final class RestorePlan {
 
     /**
      * What has been in the trash too long would be deleted at the next start of the app, before the
-     * user has seen it. It gets its 30 days again.
+     * user has seen it. It gets its 30 days again. So does what is dated in the future, because a
+     * clock was wrong: it would stay for years.
      */
     @Nullable
-    private LocalDateTime notExpired(@Nullable LocalDateTime trashedAt) {
-        return trashedAt == null || trashedAt.plusDays(TrashItem.DAYS_KEPT).isAfter(mNow)
-            ? trashedAt : mNow;
+    private LocalDateTime inTrashSince(@Nullable LocalDateTime trashedAt) {
+        return trashedAt == null || (trashedAt.plusDays(TrashItem.DAYS_KEPT).isAfter(mNow)
+            && !trashedAt.isAfter(mNow)) ? trashedAt : mNow;
     }
 
     private void planExpenses() throws BackupException {
@@ -232,7 +233,7 @@ final class RestorePlan {
                 if (trashedAt == null && mActiveGroups.contains(groupId)) trashedAt = trashedWithGroup;
                 newExpenses.add(new Expense(expense.id, groupId, expense.title, expense.date,
                     expense.amountMinor, mCategoryIds.get(expense.categoryId),
-                    mTypeIds.get(expense.typeId), notExpired(trashedAt), expense.note));
+                    mTypeIds.get(expense.typeId), inTrashSince(trashedAt), expense.note));
             } else if (!trashed
                 && (known.trashedAt != null || groupTrashedInApp.get(known.groupId) != null)) {
                 restoredExpenses.add(known.restoredTo(

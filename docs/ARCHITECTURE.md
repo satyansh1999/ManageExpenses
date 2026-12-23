@@ -191,12 +191,13 @@ The repository is a singleton that `ManageExpensesApp` creates at the start of t
 
 ## Trash and undo
 
-Deleting sets `trashed_at`. After 30 days, the start of the app removes the row for good.
+Deleting sets `trashed_at`. After 30 days, a start of the app removes the row for good.
 
 - An expense is in the trash if it has a `trashed_at` **or its group has one**. Deleting a group marks only the group. A query for what the user sees must check both.
 - Restoring a group therefore brings back the expenses it had, but not those that were deleted one by one before.
 - Restoring an expense whose group is in the trash brings the group back too, and with it the expenses it had when it was deleted. Expenses that had been deleted one by one before stay in the trash.
 - A restored group whose name has been taken in the meantime gets a new name with a number.
+- The clock of a phone can be wrong. `checkClock` in `ExpenseRepository` remembers its time in the preferences file `trash`. An item goes only if it was already due at an earlier start, at least a day before. If the clock went back, or forward by more than 30 days, everything in the trash is dated anew. A run of the background work counts as a start. The first check on a day uses up that day, so `purgeTrash` has to come before anything else that checks the clock.
 - `UndoToken` holds the ids of one deletion. Undo restores exactly these.
 - Exports leave the trash out. Imports take it into account; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 
@@ -223,6 +224,7 @@ A `RecurringRule` says what to add and when. Its days are counted from the first
 - **Changing** a rule first adds what was due with the old values, then moves `active_from` to today. Earlier expenses stay as they are.
 - **Pausing** works in the same way: the days of the pause are not made up.
 - **Deleting** a rule leaves its expenses and its rows in `recurring_occurrences`, so they keep their icon.
+- **A wrong clock** could add thousands of expenses. If the clock is more than 366 days ahead of the last time that `checkClock` could confirm, days after that time are not added yet. They are added once the app has run on a later day and the clock still fits, so nothing is missing after a long time without the app. A new rule is not held back, because its screen says how many expenses it adds.
 - An expense goes to its fixed group or, if there is none or it was deleted, to the month group of its date, which is created if missing.
 
 ## Backups
@@ -352,6 +354,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
 | `NotesTest`, `PhotoStoreTest`, `RecurringTest` | Notes, real pictures, and that recurring expenses are added exactly once |
 | `BackupTest`, `AutoBackupTest`, `UpkeepTest` | Backups that are damaged, fail half way or meet other data; the automatic backup with a folder that can disappear; the background work |
+| `DataSafetyTest`, `EditorSafetyTest` | That nothing is lost or changed: random use of the app, failures in the middle, wrong clocks, odd files, 10,000 expenses |
+| `DataSafetyV7Test` | The same for notes, photos, recurring expenses, encrypted backups and the background work |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |

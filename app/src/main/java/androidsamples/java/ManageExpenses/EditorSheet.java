@@ -79,7 +79,9 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        rememberFocus(); // old versions of Android save before they stop
+        // Old versions of Android save before they stop. Newer ones have stopped and hidden the
+        // dialog by now, and while a physical keyboard is used the first field then has the focus.
+        if (mFocused == View.NO_ID) rememberFocus();
         outState.putInt(FOCUSED, mFocused);
     }
 

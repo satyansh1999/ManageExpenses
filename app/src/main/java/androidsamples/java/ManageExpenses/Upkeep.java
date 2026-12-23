@@ -21,6 +21,10 @@ import java.util.concurrent.TimeUnit;
  * trash. It happens when the app is opened, once a day, and in the background while the app is
  * closed. Both ways may overlap, as each task checks by itself whether it has been done.
  *
+ * <p>For the trash, a run in the background counts as a start of the app. The process may be days
+ * old by then, and it is what notices early that the clock has changed. The trash always comes
+ * first; see {@code checkClock} in {@link ExpenseRepository}.
+ *
  * <p>The background work exists only for users who have a recurring expense or the automatic backup.
  * It needs no network. Android decides when exactly it runs, and may delay it for hours.
  */
@@ -112,6 +116,11 @@ final class Upkeep {
             ExpenseRepository repository = ExpenseRepository.getInstance();
             AutoBackup backup = AutoBackup.getInstance();
             boolean failed = false;
+            try {
+                repository.purgeTrashNow();
+            } catch (Exception e) {
+                failed = true;
+            }
             try {
                 repository.addDueExpensesNow();
             } catch (Exception e) {

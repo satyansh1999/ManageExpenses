@@ -408,8 +408,14 @@ public class RepositoryV6Test {
         Await.result(c -> mRepository.loadExpense(UUID.randomUUID(), cast(c))); // it has no callback
     }
 
+    /** Starts the app after some days. */
+    private void startAfterDays(int days) {
+        mNow = mNow.plusDays(days);
+        purge();
+    }
+
     @Test
-    public void purgesAfter30Days() {
+    public void purgesWhatWasDueAtAnEarlierStart() {
         ExpenseGroup food = group("Food");
         ExpenseGroup trip = group("Trip");
         Expense tea = expense(food, "Tea", 5);
@@ -418,18 +424,26 @@ public class RepositoryV6Test {
         delete(tea);
         mNow = mNow.plusDays(1);
         delete(trip);
-        mNow = mNow.plusDays(29).minusSeconds(1);
-        purge();
+        startAfterDays(29); // tea is due, but this start alone does not count
+        startAfterDays(0);
         assertEquals(2, trash().size());
-        mNow = mNow.plusSeconds(1);
-        purge();
+        startAfterDays(1);
         assertNull(mDao.findExpenseOrTrash(tea.id));
         assertNotNull(mDao.findExpenseOrTrash(taxi.id));
-        mNow = mNow.plusDays(1);
-        purge();
+        startAfterDays(1);
         assertTrue(trash().isEmpty());
         assertEquals(Collections.singletonList(food), mDao.allGroupsAndTrash());
         assertEquals(Collections.singletonList(stays), mDao.allExpensesAndTrash());
+    }
+
+    /** The app is used every ten days only: that is enough for the trash to be emptied. */
+    @Test
+    public void purgesWithFewStarts() {
+        delete(expense(group("Food"), "Tea", 5));
+        for (int i = 0; i < 3; i++) startAfterDays(10);
+        assertEquals(1, trash().size());
+        startAfterDays(10);
+        assertTrue(trash().isEmpty());
     }
 
     @Test
@@ -437,14 +451,58 @@ public class RepositoryV6Test {
         ExpenseGroup food = group("Food");
         Expense tea = expense(food, "Tea", 5);
         delete(tea);
-        mNow = mNow.minusDays(10); // the clock was wrong before
+        mNow = mNow.minusHours(20); // travelled to another time zone
         delete(food);
-        mNow = mNow.plusDays(35);
+        mNow = mNow.plusDays(30).plusHours(10);
         purge();
+        startAfterDays(1);
         assertNotNull(mDao.findExpenseOrTrash(tea.id));
-        mNow = mNow.plusDays(5);
-        purge();
+        startAfterDays(1);
         assertTrue(mDao.allGroupsAndTrash().isEmpty());
+    }
+
+    /** Wrong clocks, each for several starts within a day. The trash gets its full time after it. */
+    @Test
+    public void aWrongClockNeverShortensTheTime() {
+        LocalDateTime right = mNow;
+        for (LocalDateTime wrong : new LocalDateTime[] {LocalDateTime.of(1970, 1, 1, 0, 5),
+            right.minusDays(45), right.plusDays(20), right.plusDays(400)}) {
+            mNow = right;
+            ExpenseGroup food = group("Food");
+            Expense before = expense(food, "Before", 5);
+            Expense during = expense(food, "During", 5);
+            ExpenseGroup trip = group("Trip");
+            delete(before);
+            startAfterDays(15);
+            mNow = wrong.plusDays(15);
+            for (int i = 0; i < 3; i++) purge();
+            delete(during);
+            delete(trip);
+            mNow = right.plusDays(15);
+            purge();
+            for (TrashItem item : trash()) {
+                assertEquals("shows the new date", mNow.plusDays(30), item.removalDate());
+            }
+            for (int day = 1; day <= 30; day++) startAfterDays(1);
+            assertEquals(wrong.toString(), 3, trash().size());
+            startAfterDays(1);
+            assertTrue(trash().isEmpty());
+            mDao.trashGroup(food.id, mNow);
+            mDao.deleteAllTrashedGroups();
+        }
+    }
+
+    /** After a long time without the app nobody knows whether the clock is right. */
+    @Test
+    public void aLongPauseStartsTheTimeAgain() {
+        delete(expense(group("Food"), "Tea", 5));
+        startAfterDays(200);
+        startAfterDays(1);
+        assertEquals(1, trash().size());
+        assertEquals(mNow.plusDays(29), trash().get(0).removalDate());
+        startAfterDays(29);
+        startAfterDays(1);
+        assertTrue(trash().isEmpty());
     }
 
     // Categories and types
@@ -482,8 +540,9 @@ public class RepositoryV6Test {
         Expense old = expense(food, "In the trash", 5).withLabels(FOOD, null);
         mDao.updateExpenses(Arrays.asList(tea, bus, old));
         delete(old);
-        assertEquals(1, (int) Await.<Integer>result(c -> mRepository.countExpensesWithCategory(FOOD, c)));
-        assertEquals(1, (int) Await.<Integer>result(c -> mRepository.deleteCategory(FOOD, c)));
+        assertEquals(2, (int) Await.<Integer>result(c -> mRepository.countExpensesWithCategory(FOOD, c)));
+        assertEquals(1, (int) Await.<Integer>result(c -> mRepository.countInTrash(FOOD, c)));
+        assertEquals(2, (int) Await.<Integer>result(c -> mRepository.deleteCategory(FOOD, c)));
         assertEquals(tea.withLabels(null, BuiltInLabels.NEED), mDao.findExpense(tea.id));
         assertNull(mDao.findExpenseOrTrash(old.id).categoryId);
         assertEquals(2, (int) Await.<Integer>result(
@@ -764,6 +823,129 @@ public class RepositoryV6Test {
         assertImport(V4 + new String(junk) + "\n", 0, 0, 1);
         assertEquals(1, importRows().size());
         assertEquals(5000, importRows().get(0).rawText.length());
+    }
+
+    private String fixture(String name) throws Exception {
+        return new String(Files.readAllBytes(new File("src/test/resources/" + name).toPath()),
+            StandardCharsets.UTF_8);
+    }
+
+    /** The same data: v4 with times, v3 without. Each has a damaged row at the end. */
+    @Test
+    public void exportOfV3AfterThatOfV4_addsNothing() throws Exception {
+        assertImport(fixture("export-v4.csv"), 38, 0, 1);
+        List<Expense> before = mDao.allExpenses();
+        for (int i = 0; i < 2; i++) {
+            assertEquals(0, importText(fixture("export-v3.csv")).expenses);
+            assertEquals(before, mDao.allExpenses());
+        }
+        // Out of the trash they come with their times.
+        Await.<UndoToken>result(mRepository::deleteAll);
+        assertEquals(37, importText(fixture("export-v3.csv")).expenses);
+        assertTrue(before.containsAll(mDao.allExpenses()));
+        assertEquals(38, mDao.allExpensesAndTrash().size());
+    }
+
+    /**
+     * Rows with a time do not stand for an expense at 00:00:00, so most of v4 is added; see
+     * DATA_FORMAT.md. After that both files are complete.
+     */
+    @Test
+    public void exportOfV4AfterThatOfV3_addsRowsWithATime() throws Exception {
+        String v3 = fixture("export-v3.csv");
+        String v4 = fixture("export-v4.csv");
+        assertEquals(37, importText(v3).expenses);
+        assertEquals(0, importText(v3).expenses);
+        assertEquals(35, importText(v4).expenses);
+        assertEquals(0, importText(v3).expenses);
+        assertEquals(0, importText(v4).expenses);
+        assertEquals(72, mDao.allExpensesAndTrash().size());
+    }
+
+    /** One of two equal expenses is in the trash. Those in use count first. */
+    @Test
+    public void rowsWithoutATimeAndTheTrash() throws Exception {
+        ExpenseGroup food = group("Food");
+        Expense first = expense(food, "Tea", 500);
+        Expense second = expense(food, "Tea", 500);
+        String row = "Food,Sun, Mar 01, 2026,5.0,Tea\n";
+        delete(second);
+        assertImport(row, 0, 1, 0);
+        assertEquals(Collections.singletonList(first), mDao.allExpenses());
+        assertImport(row + row, 1, 1, 0);
+        assertEquals(new HashSet<>(Arrays.asList(first, second)), new HashSet<>(mDao.allExpenses()));
+        assertImport(row + row + row, 1, 2, 0);
+        assertEquals(3, mDao.allExpensesAndTrash().size());
+    }
+
+    /** The row waits while its expense comes back: nothing is left to correct. */
+    @Test
+    public void rowsAreSettledWhenTheirExpenseComesBack() throws Exception {
+        ExpenseGroup food = group("Food");
+        Expense tea = expense(food, "Tea", 500);
+        String bad = V5 + "Food,someday,9.00,Bus," + tea.id + "\n";
+        for (int way = 0; way < 4; way++) {
+            UndoToken token = way == 2 ? delete(food) : delete(tea);
+            assertImport(bad, 0, 0, 1);
+            if (way == 0) assertTrue(undo(token));
+            else if (way == 1) assertTrue(restore(tea.id).restored);
+            else if (way == 2) assertTrue(restore(food.id).restored);
+            else assertTrue(Await.<Boolean>result(c -> mRepository.addExpense(tea, c)));
+            assertTrue("way " + way, importRows().isEmpty());
+            assertEquals(Collections.singletonList(tea), mDao.allExpenses());
+        }
+    }
+
+    /** Rows of a list from before rows were settled everywhere. */
+    @Test
+    public void correctedRowWithTheIdOfAnActiveExpense() throws Exception {
+        Expense tea = expense(group("Food"), "Tea", 500);
+        for (int i = 0; i < 2; i++) {
+            mDao.insertImportRows(Collections.singletonList(new ImportRow(0, 2, "row " + i,
+                ImportRow.Reason.DATE, "Food", "someday", "5.00", "Tea", tea.id, "", "", null)));
+        }
+        List<ImportRow> rows = importRows();
+        assertTrue("the same expense", add(rows.get(0), "Food", 500));
+        assertEquals(Collections.singletonList(tea), mDao.allExpensesAndTrash());
+        assertTrue("another one", add(rows.get(1), "Food", 900));
+        assertEquals(2, mDao.allExpenses().size());
+        assertTrue(mDao.allExpenses().contains(tea));
+    }
+
+    @Test
+    public void addingAgain_changesTheExpense() {
+        ExpenseGroup food = group("Food");
+        Expense tea = expense(food, "Tea", 500);
+        Expense coffee = new Expense(tea.id, group("Trip").id, "Coffee", DAY, 700);
+        assertTrue(Await.<Boolean>result(c -> mRepository.addExpense(coffee, c)));
+        assertEquals(Collections.singletonList(coffee), mDao.allExpensesAndTrash());
+        delete(coffee);
+        assertTrue(Await.<Boolean>result(c -> mRepository.addExpense(tea, c)));
+        assertEquals(Collections.singletonList(tea), mDao.allExpenses());
+    }
+
+    /** Text that is too long to load again. All text that a list loads together has to fit. */
+    @Test
+    public void textThatIsTooLong_isUnreadable() throws Exception {
+        String longest = new String(new char[100_000]).replace('\0', '\u0928'); // 3 bytes each
+        String tooLong = longest + "x";
+        String head = "Group,Date,Amount,Description,ID,Category,Type\n";
+        assertImport(head + longest + "," + DATE + ",1.00," + longest + ",," + longest + ","
+            + longest + "\n", 1, 0, 0);
+        UUID group = mDao.allGroups().get(0).id;
+        assertEquals(longest, Await.value(mRepository.getExpenseItems(group)).get(0).typeName);
+        assertImport(head + tooLong + "," + DATE + ",1.00,a,,,\nFood," + DATE + ",1.00,a,," + tooLong
+            + ",\nFood," + DATE + ",1.00," + tooLong + ",,,\nFood," + DATE + ",1.00,ok,,,\n", 1, 0, 3);
+        assertImport("Food,Sun, Mar 01, 2026,1.0,fine\nTrip,Sun, Mar 01, 2026,2.5," + tooLong + "\n",
+            1, 0, 1);
+        assertEquals(4, importRows().size());
+        for (ImportRow row : importRows()) {
+            assertEquals(ImportRow.Reason.TOO_LONG, row.reason);
+            assertNotNull(row.readDate());
+        }
+        ImportRow v3 = importRows().get(3);
+        assertEquals("Trip", v3.groupName);
+        assertEquals(250L, (long) v3.readAmount());
     }
 
     // Failures
