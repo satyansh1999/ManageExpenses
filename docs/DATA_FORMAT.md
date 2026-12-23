@@ -40,6 +40,7 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 
+- The encoding is found automatically: UTF-8; Windows-1252, in which Excel on Windows saves CSV files; or UTF-16 with a byte order mark. Single damaged letters in a UTF-8 file do not change how the rest is read.
 - A date without a time gets the time 00:00:00. The day of the week is not checked.
 - Versions 2 and 3 wrote month names in the language of the phone. English names are always understood, other languages only if the phone is set to that language during the import.
 - Commas in group names and titles are understood in files of versions 2 and 3 too, although they are not quoted.
@@ -47,6 +48,7 @@ Files exported by older versions stay importable in later versions. `OldExportsT
 - Empty titles, amounts of zero and negative amounts are imported, although the app does not accept them as input. A blank group name becomes "Ungrouped".
 - The columns after `Description` are found by their names in the header. They may be missing, and unknown ones are ignored.
 - A file that has neither one of the headers above nor any row that can be read is refused.
+- A row whose title, group, category or type has more than 100,000 characters counts as unreadable. The app could not load it again.
 - A file can have up to 20 million characters, which is more than 100,000 expenses.
 
 ## What an import does
@@ -61,15 +63,18 @@ It adds to the data in the app. It does not change or delete what is there.
 
 **Expenses without an ID** (files from versions 2 to 4) are matched by group, date with time, amount and title. Equal expenses are counted: if the file has three and the app has two, one is added.
 
+Files from versions 2 and 3 have only the day. Their rows match an expense of the same day whatever its time, but expenses with exactly equal dates are used up first. The other way round, a row with a time does not match an expense at 00:00:00, because it may be a second, equal expense of that day.
+
 **Expenses in the trash** that the file contains are taken out of the trash, as they were in the app, instead of being added a second time. If their group is in the trash as well, it comes back too, but only with the expenses in the file.
 
 It follows that:
 
 - Importing the same file twice adds nothing the second time.
+- If you import the same data first without and then with times, expenses that have a time are added a second time. An update from version 3 to 4 does not cause this: it stores 00:00:00, which version 4 then exports.
 - An expense that was edited, or whose group was renamed, since an old export without IDs is added again as a second expense.
 - An expense that was deleted in the app comes back, with or without an ID.
 
-**Rows that cannot be read**, because the date or the amount is missing or wrong, are counted and kept in the app, and the rest is imported. Each can then be corrected and added, or removed. Importing the file again does not list a row a second time, nor one that has been corrected.
+**Rows that cannot be read**, for example because the date or the amount is missing or wrong, are counted and kept in the app, and the rest is imported. Each can then be corrected and added, or removed. Importing the file again does not list a row a second time, nor one that has been corrected. A row with an ID leaves the list by itself when the expense with this ID is in the app again, for example out of the trash. Correcting a row never changes an expense that is not in the trash.
 
 **If the import fails**, for example because the file cannot be opened, nothing is imported.
 

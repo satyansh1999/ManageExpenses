@@ -40,7 +40,7 @@ An expense can have a **category**, which says what the money was spent on, and 
 - The app starts with the categories Food, Groceries, Travel, Rent, Bills, Shopping, Health, Entertainment, Education, Investment, Gifts and Other, and the types Need, Want and Savings/Investment.
 - A category can have a usual type. Choosing the category fills it in, unless you have already chosen a type yourself.
 - In the settings, under "Organise", you can add, rename, recolour and delete both, and choose the icon and the usual type of a category. There are 45 icons and 12 colours. Two categories cannot have the same name, and here "Food" and "food" are the same.
-- Before a category or type is deleted, the app says how many expenses use it. These become "Not set".
+- Before a category or type is deleted, the app says how many expenses use it, and how many of them are in the trash. These become "Not set".
 
 ## Several expenses at once
 
@@ -77,7 +77,7 @@ Filters work together. Each active filter is shown above the results and can be 
 
 - After deleting an expense, several or a group, a message offers "Undo" for 8 seconds. It brings back exactly what was there.
 - What you delete goes to the trash, in the settings under "Data". It no longer counts in any list, total or comparison, and it is not searched or exported.
-- The trash shows the day until which each entry is kept: 30 days after it was deleted. The app then removes it for good the next time it starts.
+- The trash shows the day until which each entry is kept: 30 days after it was deleted. After that day the app removes it for good at one of its next starts. If you have not opened the app for more than 30 days, or the clock of the phone was wrong, the 30 days start again.
 - You can restore entries one by one. If the group of an expense is in the trash too, it comes back as well, together with the expenses it had when it was deleted. If its name has been taken in the meantime, it gets a number, such as "Trip (2)". The app tells you in both cases.
 - You can also delete one entry for good or empty the trash. The app asks first.
 - "Delete all" in the settings moves all groups and expenses to the trash, after asking. Categories, types and exported files are not touched.

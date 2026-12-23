@@ -178,12 +178,13 @@ The repository is a singleton that `ManageExpensesApp` creates at the start of t
 
 ## Trash and undo
 
-Deleting sets `trashed_at`. After 30 days, the start of the app removes the row for good.
+Deleting sets `trashed_at`. After 30 days, a start of the app removes the row for good.
 
 - An expense is in the trash if it has a `trashed_at` **or its group has one**. Deleting a group marks only the group. A query for what the user sees must check both.
 - Restoring a group therefore brings back the expenses it had, but not those that were deleted one by one before.
 - Restoring an expense whose group is in the trash brings the group back too, and with it the expenses it had when it was deleted. Expenses that had been deleted one by one before stay in the trash.
 - A restored group whose name has been taken in the meantime gets a new name with a number.
+- The clock of a phone can be wrong. `checkClock` in `ExpenseRepository` remembers its time in the preferences file `trash`. An item goes only if it was already due at an earlier start, at least a day before. If the clock went back, or forward by more than 30 days, everything in the trash is dated anew.
 - `UndoToken` holds the ids of one deletion. Undo restores exactly these.
 - Exports leave the trash out. Imports take it into account; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 
@@ -278,6 +279,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest` | The logic without Android |
 | `CsvBackupTest`, `ImportPlanTest`, `OldExportsTest` | Reading, writing and importing files |
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
+| `DataSafetyTest`, `EditorSafetyTest` | That nothing is lost or changed: random use of the app, failures in the middle, wrong clocks, odd files, 10,000 expenses |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |

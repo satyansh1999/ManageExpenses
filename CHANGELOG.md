@@ -27,6 +27,8 @@ Changed:
 - "Delete all" moves everything to the trash instead of deleting it at once.
 - Exported files have five new columns: `Category`, `Type`, `Kind`, `From` and `To`.
 - Importing a file that contains an expense from the trash takes it out of the trash.
+- Importing a file from version 2 or 3, which has no times, no longer adds expenses again that the app has with a time on the same day.
+- Files in Windows-1252, as Excel saves them, and in UTF-16 are imported with the right letters.
 
 Project:
 
