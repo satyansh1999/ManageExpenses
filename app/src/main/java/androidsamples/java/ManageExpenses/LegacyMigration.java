@@ -59,9 +59,11 @@ final class LegacyMigration extends Migration {
 
         for (Row row : rows) {
             if (row.isGroup()) continue;
-            // An unreadable date is kept in the title, so that nothing the user typed is lost.
-            String title = row.date != null || row.rawDate.isEmpty()
-                ? row.text : (row.text + " (" + row.rawDate + ")").trim();
+            // A date or amount that the new table cannot hold is kept in the title, so that nothing
+            // the user typed is lost.
+            String title = row.text;
+            if (row.date == null) title = addNote(title, row.rawDate);
+            if (!isStorable(row.amount)) title = addNote(title, String.valueOf(row.amount));
             db.execSQL(
                 "INSERT INTO expenses (id, group_id, title, date, amount_minor) VALUES (?,?,?,?,?)",
                 new Object[] {row.id, groupIds.get(row.group), title,
@@ -90,11 +92,12 @@ final class LegacyMigration extends Migration {
             while (c.moveToNext()) {
                 Row row = new Row();
                 row.id = c.getString(0);
-                row.group = c.isNull(1) || c.getString(1).trim().isEmpty()
-                    ? UNNAMED_GROUP : c.getString(1);
+                row.group = groupName(c.isNull(1) ? "" : c.getString(1));
                 row.text = c.isNull(2) ? "" : c.getString(2);
                 row.rawDate = c.isNull(3) ? "" : c.getString(3);
                 row.date = LegacyDate.parse(row.rawDate);
+                // Migration 2 to 3 added this time to every date, even to an empty one.
+                if (row.date == null) row.rawDate = row.rawDate.replaceFirst(" 00:00:00$", "").trim();
                 row.amount = c.getDouble(4);
                 rows.add(row);
             }
@@ -130,12 +133,25 @@ final class LegacyMigration extends Migration {
         return ids;
     }
 
+    /** @return the name itself, or {@link #UNNAMED_GROUP} if it is blank */
+    static String groupName(String name) {
+        return name.trim().isEmpty() ? UNNAMED_GROUP : name;
+    }
+
+    private static String addNote(String title, String note) {
+        return note.isEmpty() ? title : (title + " (" + note + ")").trim();
+    }
+
+    private static boolean isStorable(double amount) {
+        return Math.abs(amount) <= Money.MAX_STORED_MINOR / 100.0;
+    }
+
     private static long toMinor(double amount) {
-        if (Double.isNaN(amount) || Double.isInfinite(amount)) return 0;
-        BigDecimal minor = BigDecimal.valueOf(amount).movePointRight(2)
-            .setScale(0, RoundingMode.HALF_UP);
-        // v1 to v3 had no upper limit; keep absurd values within what a long can hold.
-        BigDecimal limit = BigDecimal.valueOf(Long.MAX_VALUE / 1_000_000);
-        return minor.min(limit).max(limit.negate()).longValueExact();
+        if (Double.isNaN(amount)) return 0;
+        if (!isStorable(amount)) {
+            return amount > 0 ? Money.MAX_STORED_MINOR : -Money.MAX_STORED_MINOR;
+        }
+        return BigDecimal.valueOf(amount).movePointRight(2)
+            .setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
 }
