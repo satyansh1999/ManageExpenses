@@ -62,7 +62,7 @@ public final class CsvBackup {
      * Of a title or a name. Android cannot load a row of more than about 2 MB, and then every list
      * with it fails. No text that somebody typed is as long as this.
      */
-    private static final int MAX_TEXT = 100_000;
+    static final int MAX_TEXT = 100_000;
 
     private CsvBackup() {}
 

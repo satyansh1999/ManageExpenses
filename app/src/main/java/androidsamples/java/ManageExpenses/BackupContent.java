@@ -20,6 +20,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -308,7 +309,7 @@ final class BackupContent {
                 case "expenses":
                     readRows(json, f -> data.expenses.add(new Expense(
                         f.id("id"), f.id("group"), f.text("title"),
-                        Converters.toDateTime(f.text("date")), Long.parseLong(f.text("amount")),
+                        Converters.toDateTime(f.text("date")), f.amount(),
                         f.idOrNull("category"), f.idOrNull("type"),
                         Converters.toDateTime(f.textOrNull("trashed")), f.textOrNull("note"))));
                     break;
@@ -318,11 +319,11 @@ final class BackupContent {
                     break;
                 case "rules":
                     readRows(json, f -> data.rules.add(new RecurringRule(
-                        f.id("id"), f.text("title"), Long.parseLong(f.text("amount")),
+                        f.id("id"), f.text("title"), f.amount(),
                         f.idOrNull("category"), f.idOrNull("type"), f.textOrNull("note"),
                         f.idOrNull("group"), RecurringRule.Unit.valueOf(f.text("unit")),
-                        every(f.number("every")), Converters.toDay(f.text("start")),
-                        Converters.toDay(f.textOrNull("end")), Converters.toDay(f.text("activeFrom")),
+                        every(f.number("every")), start(f.text("start")),
+                        Converters.toDay(f.textOrNull("end")), activeFrom(f.text("activeFrom")),
                         Boolean.parseBoolean(f.text("paused")),
                         Converters.toDateTime(f.text("created")))));
                     break;
@@ -343,6 +344,21 @@ final class BackupContent {
     private static int every(int number) {
         if (number < 1 || number > RecurringRule.MAX_EVERY) throw new IllegalArgumentException();
         return number;
+    }
+
+    private static LocalDate start(String text) {
+        LocalDate day = Converters.toDay(text);
+        if (day.isBefore(RecurringRule.MIN_START) || day.isAfter(RecurringRule.MAX_START)) {
+            throw new IllegalArgumentException();
+        }
+        return day;
+    }
+
+    /** Can be far away if the clock was wrong, but no clock has more than four digits for the year. */
+    private static LocalDate activeFrom(String text) {
+        LocalDate day = Converters.toDay(text);
+        if (day.getYear() < 0 || day.getYear() > 9999) throw new IllegalArgumentException();
+        return day;
     }
 
     private static void readRows(JsonReader json, RowReader reader) throws IOException {
@@ -368,17 +384,22 @@ final class BackupContent {
         json.endArray();
     }
 
-    /** The values of one row. Throws a RuntimeException if one is missing or wrong. */
+    /**
+     * The values of one row. Throws a RuntimeException if one is missing or wrong. A text that is too
+     * long is cut: refusing it would make the whole backup useless.
+     */
     private static final class Fields {
         final Map<String, String> values = new HashMap<>();
 
         @Nullable
         String textOrNull(String name) {
-            return values.get(name);
+            String value = values.get(name);
+            return value == null || value.length() <= CsvBackup.MAX_TEXT ? value
+                : value.substring(0, CsvBackup.MAX_TEXT);
         }
 
         String text(String name) {
-            String value = values.get(name);
+            String value = textOrNull(name);
             if (value == null) throw new IllegalArgumentException(name);
             return value;
         }
@@ -391,6 +412,15 @@ final class BackupContent {
         UUID idOrNull(String name) {
             String value = values.get(name);
             return value == null ? null : UUID.fromString(value);
+        }
+
+        /** With more than this, the database could not add up the expenses of a group. */
+        long amount() {
+            long amount = Long.parseLong(text("amount"));
+            if (amount > Money.MAX_STORED_MINOR || amount < -Money.MAX_STORED_MINOR) {
+                throw new IllegalArgumentException();
+            }
+            return amount;
         }
 
         int number(String name) {

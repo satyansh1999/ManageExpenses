@@ -34,6 +34,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -171,9 +172,9 @@ public class BackupTest {
         dao().insertGroup(month);
         ExpenseGroup old = addGroup("Old");
         Expense fuel = new Expense(UUID.randomUUID(), trip.id, "Fuel \"\\\n\ud83d\ude97", DAY,
-            Long.MAX_VALUE, car, petrol, null, "note\n\u2028\u0001");
+            Money.MAX_STORED_MINOR, car, petrol, null, "note\n\u2028\u0001");
         dao().insertExpenses(Collections.singletonList(fuel));
-        Expense refund = addExpense(month, "Refund", Long.MIN_VALUE);
+        Expense refund = addExpense(month, "Refund", -Money.MAX_STORED_MINOR);
         Expense gone = addExpense(month, "Gone", 5);
         addExpense(old, "With its group", 6);
         trash(gone);
@@ -346,6 +347,51 @@ public class BackupTest {
         assertEquals(food, dao().allCategories().get(0));
     }
 
+    /** The built-in category whose name it got had been deleted, but a new phone has it again. */
+    @Test
+    public void builtInLabelsWithTheNameOfADeletedOne_keepItOnANewPhone() {
+        Category first = BuiltInLabels.CATEGORIES.get(0);
+        Category second = BuiltInLabels.CATEGORIES.get(1);
+        dao().deleteCategory(second.id);
+        dao().updateCategory(new Category(
+            first.id, second.name, first.icon, "red", null, first.position));
+        SpendType need = BuiltInLabels.TYPES.get(0);
+        SpendType want = BuiltInLabels.TYPES.get(1);
+        dao().deleteType(want.id);
+        dao().updateType(new SpendType(need.id, want.name, "pink", need.position));
+        Expense e = new Expense(
+            UUID.randomUUID(), addGroup("Food").id, "x", DAY, 1, first.id, need.id);
+        dao().insertExpenses(Collections.singletonList(e));
+        backUp();
+        newPhone();
+        restore();
+        ExpenseItem item = Await.value(mRepository.getExpenseItems(e.groupId)).get(0);
+        assertEquals(second.name, item.categoryName);
+        assertEquals(want.name, item.typeName);
+        List<String> names = new ArrayList<>();
+        for (Category c : dao().allCategories()) names.add(Texts.nameKey(c.name));
+        for (SpendType t : dao().allTypes()) names.add("type " + Texts.nameKey(t.name));
+        assertEquals("each name once", names.size(), new HashSet<>(names).size());
+    }
+
+    /** Two built-in ones with swapped names, and an own one with the old name of a third. */
+    @Test
+    public void swappedNamesOfBuiltInLabels_surviveANewPhone() throws IOException {
+        Category food = BuiltInLabels.CATEGORIES.get(0);
+        Category groceries = BuiltInLabels.CATEGORIES.get(1);
+        Category travel = BuiltInLabels.CATEGORIES.get(2);
+        dao().updateCategory(new Category(food.id, groceries.name, groceries.icon, "red", null, 0));
+        dao().updateCategory(new Category(groceries.id, food.name, food.icon, "pink", null, 1));
+        dao().updateCategory(new Category(travel.id, "Trips", travel.icon, "blue", null, 2));
+        Category own = new Category(UUID.randomUUID(), travel.name, "other", "grey", null, 12);
+        dao().insertCategories(Collections.singletonList(own));
+        backUp();
+        List<Object> before = everything();
+        newPhone();
+        restore();
+        assertEquals(before, everything());
+    }
+
     @Test
     public void oldTrash_isNotDeletedAtOnce() {
         ExpenseGroup food = addGroup("Food");
@@ -382,6 +428,24 @@ public class BackupTest {
         List<ExpensePhoto> photos = mDatabase.photoDao().of(tea.id);
         assertEquals(5, photos.size());
         assertEquals("after the ones that are there", first, photos.get(4).id);
+    }
+
+    /** Android's own backup brings the database to a new phone, but not the photos. */
+    @Test
+    public void photosWhoseFilesAreMissing_comeBack() throws IOException {
+        Expense tea = addExpense(addGroup("Food"), "Tea", 1);
+        UUID lost = addPhoto(tea, 0, (byte) 1, (byte) 2);
+        UUID there = addPhoto(tea, 1, (byte) 3);
+        backUp();
+        List<Object> before = everything();
+        assertTrue(mRepository.photos().file(lost).delete());
+        Files.write(mRepository.photos().file(there).toPath(), new byte[] {3});
+
+        BackupResult result = restore();
+        assertEquals(before, everything());
+        assertEquals(1, result.photos);
+        assertEquals(1, result.alreadyPresent);
+        assertEquals("nothing is missing any more", 0, restore().photos);
     }
 
     @Test
@@ -487,6 +551,45 @@ public class BackupTest {
         assertRestoreFails(Reason.DAMAGED, R.string.restore_damaged);
         writeFile(BackupContent.DATA_FILE, "{\"format\":2,\"groups\":\"different\"}");
         assertRestoreFails(Reason.UNSUPPORTED_VERSION, R.string.restore_newer_version);
+    }
+
+    private static String rule(String start, String activeFrom) {
+        return "\"rules\":[{\"id\":\"" + ID + "3\",\"title\":\"x\",\"amount\":1,"
+            + "\"unit\":\"DAY\",\"every\":1,\"start\":\"" + start + "\",\"activeFrom\":\""
+            + activeFrom + "\",\"paused\":false,\"created\":\"2026-03-01 08:00:00\"}]";
+    }
+
+    /** Whoever knows the password can put them there. They would make every start of the app fail. */
+    @Test
+    public void numbersThatTheAppCannotHandle_areRefused() throws IOException {
+        String max = String.valueOf(Long.MAX_VALUE);
+        String more = String.valueOf(Money.MAX_STORED_MINOR + 1);
+        String[] wrong = {
+            "{\"format\":1," + GROUP + "," + expense(max) + "}",
+            "{\"format\":1," + GROUP + "," + expense(more) + "}",
+            "{\"format\":1," + GROUP + "," + expense("-" + more) + "}",
+            "{\"format\":1," + rule("0001-01-01", "0001-01-01") + "}",
+            "{\"format\":1," + rule("+999999999-12-31", "2026-01-01") + "}",
+            "{\"format\":1," + rule("2026-01-01", "+999999999-12-31") + "}"};
+        for (String data : wrong) {
+            writeFile(BackupContent.DATA_FILE, data);
+            assertRestoreFails(Reason.DAMAGED, R.string.restore_damaged);
+        }
+        writeFile(BackupContent.DATA_FILE, "{\"format\":1," + GROUP + ","
+            + expense(String.valueOf(-Money.MAX_STORED_MINOR)) + "}");
+        assertEquals(1, restore().expenses);
+    }
+
+    /** A row of more than 2 MB can be written, but never read again. */
+    @Test
+    public void hugeTexts_doNotMakeTheAppUnusable() throws IOException {
+        char[] x = new char[3_000_000];
+        Arrays.fill(x, 'x');
+        writeFile(BackupContent.DATA_FILE, "{\"format\":1," + GROUP.replace("Food", new String(x))
+            + "," + expense("5").replace("Tea", new String(x)) + "}");
+        restore();
+        assertEquals(1, Await.value(mRepository.getGroupSummaries()).size());
+        assertEquals(1, dao().allExpensesAndTrash().size());
     }
 
     @Test

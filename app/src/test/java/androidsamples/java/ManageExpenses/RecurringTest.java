@@ -355,6 +355,20 @@ public class RecurringTest {
         assertNull(stored(rule).categoryId);
     }
 
+    /** Saved, but Android closed the app before the editor was gone; the user changes it and saves. */
+    @Test
+    public void savingANewRuleAgainWithOtherContent_changesIt() {
+        RecurringRule rule = monthly("2026-03-10");
+        assertEquals(1, add(rule).added);
+        RecurringResult again = add(rule.edited("New rent", 130_000, null, null, null, null,
+            Unit.MONTH, 1, rule.startDate, null));
+        assertEquals(Status.SAVED, again.status);
+        assertEquals(0, again.added);
+        assertEquals("New rent", stored(rule).title);
+        assertEquals(1, dueOn("2026-04-10"));
+        assertEquals(130_000, mDao.allExpenses().get(1).amountMinor);
+    }
+
     @Test
     public void deletedRule_leavesItsExpenses() {
         RecurringRule rule = monthly("2026-01-10");

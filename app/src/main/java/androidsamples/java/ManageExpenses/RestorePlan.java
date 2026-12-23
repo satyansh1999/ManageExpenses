@@ -23,7 +23,10 @@ import java.util.UUID;
 final class RestorePlan {
     final List<SpendType> newTypes = new ArrayList<>();
     final List<Category> newCategories = new ArrayList<>();
-    /** Built-in ones as the backup has them. Only for an app that has nothing in it yet. */
+    /**
+     * Built-in ones as the backup has them, to be stored in this order: one can be in it twice. Only
+     * for an app that has nothing in it yet.
+     */
     final List<SpendType> changedTypes = new ArrayList<>();
     final List<Category> changedCategories = new ArrayList<>();
     final List<ExpenseGroup> newGroups = new ArrayList<>();
@@ -33,6 +36,8 @@ final class RestorePlan {
     /** Expenses to take out of the trash, as they are afterwards. */
     final List<Expense> restoredExpenses = new ArrayList<>();
     final List<ExpensePhoto> newPhotos = new ArrayList<>();
+    /** Photos that the app has in its database, but whose file only the backup has. */
+    final Set<UUID> returnedPhotos = new HashSet<>();
     final List<RecurringRule> newRules = new ArrayList<>();
     /** All of the backup. The database leaves out those it has. */
     final List<RecurringOccurrence> occurrences;
@@ -51,7 +56,7 @@ final class RestorePlan {
     private final Set<UUID> mActiveGroups = new HashSet<>();
 
     /**
-     * @param availablePhotos photos of the backup whose file could be read
+     * @param availablePhotos photos whose file is missing in the app and could be read from the backup
      * @throws BackupException if an expense of the backup has no group
      */
     @NonNull
@@ -85,69 +90,100 @@ final class RestorePlan {
     }
 
     private void planTypes() {
-        Map<UUID, SpendType> byId = new HashMap<>();
+        Map<UUID, SpendType> inApp = new HashMap<>();
         Map<String, UUID> byName = new HashMap<>();
+        // Built-in ones that may still get the name and look that they have in the backup.
+        Set<UUID> changeable = new HashSet<>();
         int position = 0;
         for (SpendType t : mApp.types) {
-            byId.put(t.id, t);
+            inApp.put(t.id, t);
             byName.put(Texts.nameKey(t.name), t.id);
+            if (isAppEmpty() && BuiltInLabels.TYPES.contains(t)) changeable.add(t.id);
             position = Math.max(position, t.position + 1);
         }
         for (SpendType t : mBackup.types) {
+            SpendType old = inApp.get(t.id);
+            if (old == null) continue;
+            mTypeIds.put(t.id, t.id);
+            if (!changeable.remove(t.id) || t.equals(old)) continue;
             String key = Texts.nameKey(t.name);
             UUID sameName = byName.get(key);
-            SpendType inApp = byId.get(t.id);
-            if (inApp != null) {
-                mTypeIds.put(t.id, t.id);
-                boolean nameIsFree = sameName == null || sameName.equals(t.id);
-                if (isAppEmpty() && BuiltInLabels.TYPES.contains(inApp) && !t.equals(inApp)
-                    && nameIsFree) {
-                    byName.remove(Texts.nameKey(inApp.name));
-                    byName.put(key, t.id);
-                    changedTypes.add(new SpendType(t.id, t.name, t.colour, inApp.position));
-                }
-            } else if (sameName != null) {
-                mTypeIds.put(t.id, sameName);
+            if (sameName != null && !sameName.equals(t.id)) {
+                if (!changeable.contains(sameName)) continue;
+                // It was deleted before the backup, or gets another name below. Names must stay
+                // unique, so the two swap.
+                SpendType other = inApp.get(sameName);
+                SpendType swapped = new SpendType(
+                    other.id, old.name, old.colour, other.position);
+                inApp.put(other.id, swapped);
+                byName.put(Texts.nameKey(old.name), other.id);
+                changedTypes.add(swapped);
             } else {
-                newTypes.add(new SpendType(t.id, t.name, t.colour, position++));
-                byName.put(key, t.id);
-                mTypeIds.put(t.id, t.id);
+                byName.remove(Texts.nameKey(old.name));
             }
+            byName.put(key, t.id);
+            changedTypes.add(new SpendType(t.id, t.name, t.colour, old.position));
+        }
+        // Only now, because these join the one that has their name in the end.
+        for (SpendType t : mBackup.types) {
+            if (inApp.containsKey(t.id)) continue;
+            String key = Texts.nameKey(t.name);
+            UUID sameName = byName.get(key);
+            if (sameName == null) {
+                newTypes.add(new SpendType(t.id, t.name, t.colour, position++));
+                byName.put(key, sameName = t.id);
+            }
+            mTypeIds.put(t.id, sameName);
         }
     }
 
     private void planCategories() {
-        Map<UUID, Category> byId = new HashMap<>();
+        Map<UUID, Category> inApp = new HashMap<>();
         Map<String, UUID> byName = new HashMap<>();
+        // Built-in ones that may still get the name and look that they have in the backup.
+        Set<UUID> changeable = new HashSet<>();
         int position = 0;
         for (Category c : mApp.categories) {
-            byId.put(c.id, c);
+            inApp.put(c.id, c);
             byName.put(Texts.nameKey(c.name), c.id);
+            if (isAppEmpty() && BuiltInLabels.CATEGORIES.contains(c)) changeable.add(c.id);
             position = Math.max(position, c.position + 1);
         }
         for (Category c : mBackup.categories) {
+            Category old = inApp.get(c.id);
+            if (old == null) continue;
+            mCategoryIds.put(c.id, c.id);
+            if (!changeable.remove(c.id) || c.equals(old)) continue;
             String key = Texts.nameKey(c.name);
             UUID sameName = byName.get(key);
-            Category inApp = byId.get(c.id);
-            UUID usualType = mTypeIds.get(c.usualTypeId);
-            if (inApp != null) {
-                mCategoryIds.put(c.id, c.id);
-                boolean nameIsFree = sameName == null || sameName.equals(c.id);
-                if (isAppEmpty() && BuiltInLabels.CATEGORIES.contains(inApp) && !c.equals(inApp)
-                    && nameIsFree) {
-                    byName.remove(Texts.nameKey(inApp.name));
-                    byName.put(key, c.id);
-                    changedCategories.add(new Category(
-                        c.id, c.name, c.icon, c.colour, usualType, inApp.position));
-                }
-            } else if (sameName != null) {
-                mCategoryIds.put(c.id, sameName);
+            if (sameName != null && !sameName.equals(c.id)) {
+                if (!changeable.contains(sameName)) continue;
+                // It was deleted before the backup, or gets another name below. Names must stay
+                // unique, so the two swap.
+                Category other = inApp.get(sameName);
+                Category swapped = new Category(other.id, old.name, old.icon, old.colour,
+                    old.usualTypeId, other.position);
+                inApp.put(other.id, swapped);
+                byName.put(Texts.nameKey(old.name), other.id);
+                changedCategories.add(swapped);
             } else {
-                newCategories.add(new Category(
-                    c.id, c.name, c.icon, c.colour, usualType, position++));
-                byName.put(key, c.id);
-                mCategoryIds.put(c.id, c.id);
+                byName.remove(Texts.nameKey(old.name));
             }
+            byName.put(key, c.id);
+            changedCategories.add(new Category(
+                c.id, c.name, c.icon, c.colour, mTypeIds.get(c.usualTypeId), old.position));
+        }
+        // Only now, because these join the one that has their name in the end.
+        for (Category c : mBackup.categories) {
+            if (inApp.containsKey(c.id)) continue;
+            String key = Texts.nameKey(c.name);
+            UUID sameName = byName.get(key);
+            if (sameName == null) {
+                newCategories.add(new Category(
+                    c.id, c.name, c.icon, c.colour, mTypeIds.get(c.usualTypeId), position++));
+                byName.put(key, sameName = c.id);
+            }
+            mCategoryIds.put(c.id, sameName);
         }
     }
 
@@ -245,18 +281,20 @@ final class RestorePlan {
     }
 
     private void planPhotos(Set<UUID> available) {
-        Set<UUID> known = new HashSet<>();
+        Set<UUID> inApp = new HashSet<>();
         Map<UUID, Integer> counts = new HashMap<>();
         Map<UUID, Integer> positions = new HashMap<>();
         for (ExpensePhoto photo : mApp.photos) {
-            known.add(photo.id);
+            inApp.add(photo.id);
             counts.merge(photo.expenseId, 1, Integer::sum);
             positions.merge(photo.expenseId, photo.position + 1, Math::max);
         }
         Set<UUID> expenses = new HashSet<>();
         for (Expense expense : mApp.expenses) expenses.add(expense.id);
         for (Expense expense : newExpenses) expenses.add(expense.id);
+        Set<UUID> known = new HashSet<>(inApp);
         for (ExpensePhoto photo : mBackup.photos) {
+            if (inApp.contains(photo.id) && available.contains(photo.id)) returnedPhotos.add(photo.id);
             if (!expenses.contains(photo.expenseId) || !known.add(photo.id)) continue;
             if (!available.contains(photo.id)) {
                 photosMissing++;
