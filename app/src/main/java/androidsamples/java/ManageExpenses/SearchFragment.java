@@ -148,6 +148,7 @@ public class SearchFragment extends Fragment {
             mBinding.totalHeader.setAmount(result.totalMinor);
             mBinding.totalHeader.setDetail(
                 getResources().getQuantityString(R.plurals.search_count, count, count));
+            mAdapter.setSearchedText(result.filter.text());
             Ui.showList(mBinding.list, mAdapter, result.items);
         }
     }

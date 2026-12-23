@@ -9,7 +9,9 @@ import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.os.Looper;
+import android.os.Parcel;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -123,6 +125,33 @@ public final class Screens extends ExternalResource {
         sOpen.recreate();
         showBars(sOpen.get(), 0);
         return sOpen.get();
+    }
+
+    /**
+     * What happens when Android closes the app in the background, or only its activity, and the user
+     * comes back: nothing is left but the saved state, not even the view models.
+     */
+    @NonNull
+    static MainActivity restart() {
+        Bundle state = new Bundle();
+        sOpen.pause().stop().saveInstanceState(state).destroy();
+        // As through another process, so that only what can really be stored comes back.
+        Parcel parcel = Parcel.obtain();
+        parcel.writeBundle(state);
+        parcel.setDataPosition(0);
+        Bundle stored = parcel.readBundle(MainActivity.class.getClassLoader());
+        parcel.recycle();
+        sOpen = Robolectric.buildActivity(MainActivity.class).setup(stored);
+        showBars(sOpen.get(), 0);
+        return sOpen.get();
+    }
+
+    /** Another app comes to the front, and later this one again. */
+    static void leave(@NonNull Runnable meanwhile) {
+        sOpen.pause().stop();
+        meanwhile.run();
+        sOpen.restart().start().resume();
+        settle();
     }
 
     /** @param keyboard height in dp; 0 for none */
