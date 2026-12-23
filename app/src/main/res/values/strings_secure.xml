@@ -32,8 +32,8 @@
   </plurals>
   <string name="password_different">The passwords are different</string>
   <string name="password_missing">Enter the password</string>
-  <string name="password_warning">A lost password cannot be recovered. Without it, nobody can open the backup, not even you. Write it down in a safe place.</string>
-  <string name="password_save_message">Choose a password for this file. You need it to restore the backup, on this phone or another one.</string>
+  <string name="password_warning">A lost password cannot be recovered. Without it, nobody can open the backup, not even you.</string>
+  <string name="password_save_message">Choose a password for this file. You need it to restore the backup.</string>
   <string name="password_save_action">Save backup</string>
   <string name="password_restore_title">Restore backup</string>
   <string name="password_restore_message">This backup is encrypted. Enter the password that was chosen when it was made.</string>
