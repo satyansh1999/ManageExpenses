@@ -10,5 +10,86 @@
       android:id="@+id/settings_screen"
       android:name="androidsamples.java.ManageExpenses.SettingsFragment"
       android:label="@string/settings"
-      tools:layout="@layout/fragment_settings" />
+      tools:layout="@layout/fragment_settings">
+    <action
+        android:id="@+id/open_labels"
+        app:destination="@id/labels"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+    <action
+        android:id="@+id/open_trash"
+        app:destination="@id/trash_screen"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+  </fragment>
+
+  <!-- The categories if "categories" is true, else the types. -->
+  <fragment
+      android:id="@+id/labels"
+      android:name="androidsamples.java.ManageExpenses.LabelsFragment"
+      android:label="{title}"
+      tools:layout="@layout/fragment_labels">
+    <argument
+        android:name="categories"
+        app:argType="boolean" />
+    <argument
+        android:name="title"
+        app:argType="string" />
+    <action
+        android:id="@+id/edit_label"
+        app:destination="@id/label_editor" />
+  </fragment>
+
+  <!-- Adds a category or type, or edits one if labelId is given. -->
+  <dialog
+      android:id="@+id/label_editor"
+      android:name="androidsamples.java.ManageExpenses.LabelEditorFragment"
+      tools:layout="@layout/fragment_label_editor">
+    <argument
+        android:name="category"
+        app:argType="boolean" />
+    <argument
+        android:name="labelId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+  </dialog>
+
+  <fragment
+      android:id="@+id/trash_screen"
+      android:name="androidsamples.java.ManageExpenses.TrashFragment"
+      android:label="@string/settings_trash"
+      tools:layout="@layout/fragment_trash" />
+
+  <!-- Also opened by the message after an import; see TransferMessages. -->
+  <action
+      android:id="@+id/open_import_rows"
+      app:destination="@id/import_rows"
+      app:enterAnim="@anim/slide_in_right"
+      app:exitAnim="@anim/slide_out_left"
+      app:popEnterAnim="@anim/slide_in_left"
+      app:popExitAnim="@anim/slide_out_right" />
+
+  <fragment
+      android:id="@+id/import_rows"
+      android:name="androidsamples.java.ManageExpenses.ImportRowsFragment"
+      android:label="@string/import_rows"
+      tools:layout="@layout/fragment_import_rows">
+    <action
+        android:id="@+id/correct_import_row"
+        app:destination="@id/import_row_editor" />
+  </fragment>
+
+  <dialog
+      android:id="@+id/import_row_editor"
+      android:name="androidsamples.java.ManageExpenses.ImportRowEditorFragment"
+      tools:layout="@layout/fragment_import_row_editor">
+    <argument
+        android:name="rowId"
+        app:argType="long" />
+  </dialog>
 </navigation>

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- When the keyboard leaves too little room, the weight makes this part shrink and scroll, so
+       that the buttons below it stay visible. -->
+  <androidx.core.widget.NestedScrollView
+      android:id="@+id/editor_scroll"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:minHeight="56dp"
+          android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/heading"
+            style="@style/SheetHeading"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            tools:text="@string/labels_edit_category" />
+
+        <ImageButton
+            android:id="@+id/delete"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="-12dp"
+            android:background="?attr/actionBarItemBackground"
+            android:src="@drawable/ic_delete"
+            tools:ignore="ContentDescription" />
+      </LinearLayout>
+
+      <!-- What the category or type will look like, beside its name. -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:baselineAligned="false"
+          android:orientation="horizontal">
+
+        <androidsamples.java.ManageExpenses.CategoryIconView
+            android:id="@+id/preview_icon"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginTop="9dp"
+            android:layout_marginEnd="12dp" />
+
+        <View
+            android:id="@+id/preview_dot"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginTop="17dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/colour_dot" />
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/name_layout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="@string/labels_name">
+
+          <com.google.android.material.textfield.TextInputEditText
+              android:id="@+id/name"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:imeOptions="actionDone|flagNoExtractUi"
+              android:inputType="textCapSentences" />
+        </com.google.android.material.textfield.TextInputLayout>
+      </LinearLayout>
+
+      <!-- Only for categories. -->
+      <LinearLayout
+          android:id="@+id/usual_type_part"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/usual_type"
+            style="@style/Widget.ManageExpenses.Button.Picker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            app:icon="@drawable/ic_label"
+            tools:text="Usual type: Need" />
+
+        <TextView
+            style="@style/RowDetail"
+            android:layout_marginTop="4dp"
+            android:paddingHorizontal="16dp"
+            android:text="@string/labels_usual_type_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/colour_label"
+          style="@style/RowDetail"
+          android:layout_marginTop="20dp"
+          android:layout_marginBottom="4dp"
+          tools:text="Colour: Orange" />
+
+      <androidsamples.java.ManageExpenses.ChoiceGrid
+          android:id="@+id/colours"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content" />
+
+      <TextView
+          android:id="@+id/icon_label"
+          style="@style/RowDetail"
+          android:layout_marginTop="20dp"
+          android:layout_marginBottom="4dp"
+          tools:text="Icon: Restaurant" />
+
+      <androidsamples.java.ManageExpenses.ChoiceGrid
+          android:id="@+id/icons"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content" />
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+
+  <include
+      android:id="@+id/buttons"
+      layout="@layout/editor_buttons" />
+
+</LinearLayout>

@@ -81,7 +81,8 @@ public class MainActivity extends AppCompatActivity {
         });
         restoreScreenBelowDialog();
 
-        TransferMessages.observe(this, new ViewModelProvider(this).get(TransferViewModel.class));
+        TransferMessages.observe(
+            this, new ViewModelProvider(this).get(TransferViewModel.class), mNavController);
         // A change that could not be saved, for example because the storage is full.
         ExpenseRepository repository = ExpenseRepository.getInstance();
         repository.getFailure().observe(this, error -> {

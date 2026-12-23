@@ -30,6 +30,12 @@ import java.util.List;
 
 /** Small things that several screens need. */
 final class Ui {
+    /**
+     * How long a message with a button stays, in milliseconds. The "long" one of Android is less than
+     * three seconds, too short to read a sentence and then decide to undo.
+     */
+    private static final int WITH_BUTTON = 8_000;
+
     private Ui() {}
 
     /**
@@ -86,10 +92,22 @@ final class Ui {
         showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, android.R.string.ok, () -> {});
     }
 
+    /** As above, with another button. The user can also swipe the message away. */
+    static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text,
+                                   @StringRes int button, @NonNull Runnable action) {
+        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, button, action);
+    }
+
+    /** Takes away the message that is shown, if any, because it no longer matters. */
+    static void dismissMessage(@NonNull Activity activity) {
+        Object message = activity.findViewById(R.id.content).getTag();
+        if (message instanceof Snackbar) ((Snackbar) message).dismiss();
+    }
+
     /** Shows a message with a button, for example to undo what it tells. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
-        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action);
+        showSnackbar(activity, text, WITH_BUTTON, button, action);
     }
 
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
@@ -103,6 +121,7 @@ final class Ui {
             if (action != null) message.setAction(button, v -> action.run());
             View add = content.findViewById(R.id.add);
             if (add != null && add.isShown()) message.setAnchorView(add); // not over the + button
+            content.setTag(message); // for dismissMessage
             message.show();
         });
     }
