@@ -107,6 +107,15 @@
               app:summary="@string/settings_import_hint"
               app:title="@string/import_csv" />
 
+          <!-- Only while there are any. -->
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/unreadable_rows"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:visibility="gone"
+              app:icon="@drawable/ic_unreadable"
+              app:title="@string/import_rows" />
+
           <androidsamples.java.ManageExpenses.SettingRow
               android:id="@+id/trash"
               android:layout_width="match_parent"

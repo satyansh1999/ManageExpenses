@@ -5,6 +5,9 @@ import android.util.Log;
 
 import androidx.activity.ComponentActivity;
 import androidx.annotation.NonNull;
+import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
+import androidx.navigation.NavGraph;
 
 import androidsamples.java.ManageExpenses.ExpenseRepository.TransferResult;
 
@@ -14,7 +17,9 @@ final class TransferMessages {
 
     private TransferMessages() {}
 
-    static void observe(@NonNull ComponentActivity activity, @NonNull TransferViewModel transfers) {
+    /** @param navController leads to the rows that an import could not read */
+    static void observe(@NonNull ComponentActivity activity, @NonNull TransferViewModel transfers,
+                        @NonNull NavController navController) {
         transfers.exported.observe(activity, result -> {
             if (result == null) return;
             transfers.exported.setValue(null);
@@ -23,8 +28,13 @@ final class TransferMessages {
         transfers.imported.observe(activity, result -> {
             if (result == null) return;
             transfers.imported.setValue(null);
-            show(activity, describeImport(activity, result),
-                result.error != null || result.unreadable > 0);
+            String text = describeImport(activity, result);
+            if (result.unreadable > 0) {
+                Ui.showLastingMessage(activity, text, R.string.import_rows_show,
+                    () -> openUnreadableRows(navController));
+            } else {
+                show(activity, text, result.error != null);
+            }
         });
     }
 
@@ -35,6 +45,17 @@ final class TransferMessages {
         } else {
             Ui.showMessage(activity, text);
         }
+    }
+
+    /** Opens them on top of the settings, unless one of the screens there is open already. */
+    private static void openUnreadableRows(NavController navController) {
+        NavDestination current = navController.getCurrentDestination();
+        if (current == null || current.getId() == R.id.import_rows) return;
+        NavGraph graph = current.getParent();
+        if (graph == null || graph.getId() != R.id.nav_settings) {
+            navController.navigate(NavGraphDirections.openSettings());
+        }
+        navController.navigate(NavSettingsDirections.openImportRows());
     }
 
     private static String describeExport(Activity activity, TransferResult result) {

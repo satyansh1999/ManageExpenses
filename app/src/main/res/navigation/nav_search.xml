@@ -5,9 +5,17 @@
     android:id="@+id/nav_search"
     app:startDestination="@id/search">
 
+  <!-- Another tab opens it with a filter by
+       Ui.openTab(this, R.id.nav_search, new SearchFragmentArgs.Builder().setFilter(f).build().toBundle()) -->
   <fragment
       android:id="@+id/search"
       android:name="androidsamples.java.ManageExpenses.SearchFragment"
       android:label="@string/tab_search"
-      tools:layout="@layout/fragment_search" />
+      tools:layout="@layout/fragment_search">
+    <argument
+        android:name="filter"
+        android:defaultValue="@null"
+        app:argType="androidsamples.java.ManageExpenses.SearchFilter"
+        app:nullable="true" />
+  </fragment>
 </navigation>

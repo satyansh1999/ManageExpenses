@@ -9,8 +9,5 @@ public class SettingsViewModel extends ViewModel {
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
 
     final LiveData<List<ExpenseGroup>> groups = mRepository.getGroups();
-
-    void deleteAll() {
-        mRepository.deleteAll(undo -> {});
-    }
+    final LiveData<List<ImportRow>> unreadableRows = mRepository.getImportRows();
 }

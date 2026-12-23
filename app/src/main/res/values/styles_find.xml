@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parts of the sheet with the filters of the search. -->
+<resources>
+  <style name="FilterTitle">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">20dp</item>
+    <item name="android:layout_marginBottom">8dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
+    <item name="android:textColor">?attr/colorPrimary</item>
+  </style>
+
+  <style name="FilterRemove">
+    <item name="android:layout_width">48dp</item>
+    <item name="android:layout_height">48dp</item>
+    <item name="android:layout_marginEnd">-12dp</item>
+    <item name="android:background">?attr/actionBarItemBackground</item>
+    <item name="android:src">@drawable/ic_close</item>
+  </style>
+</resources>

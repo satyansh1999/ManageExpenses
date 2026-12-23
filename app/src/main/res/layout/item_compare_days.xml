@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The chart by day with its legend, which also has the amounts of the chosen day. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingHorizontal="16dp"
+      android:paddingTop="16dp"
+      android:paddingBottom="12dp">
+
+    <androidsamples.java.ManageExpenses.DayChartView
+        android:id="@+id/chart"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/compare_days_chart" />
+
+    <TextView
+        android:id="@+id/hint"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        android:text="@string/compare_days_hint" />
+
+    <androidsamples.java.ManageExpenses.AmountRow
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="56dp">
+
+      <TextView
+          android:id="@+id/title"
+          style="@style/RowTitle"
+          android:maxLines="4"
+          tools:text="@string/compare_days_until" />
+
+      <com.google.android.material.button.MaterialButton
+          android:id="@+id/reset"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="@string/compare_days_reset" />
+    </androidsamples.java.ManageExpenses.AmountRow>
+
+    <LinearLayout
+        android:id="@+id/rows"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

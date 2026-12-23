@@ -106,9 +106,10 @@ public class SettingsFragment extends Fragment {
     }
 
     private void setUpOrganise() {
-        // Until their screens exist.
-        mBinding.categories.setEnabled(false);
-        mBinding.types.setEnabled(false);
+        mBinding.categories.setOnClickListener(v -> Ui.navigate(this,
+            SettingsFragmentDirections.openLabels(true, getString(R.string.settings_categories))));
+        mBinding.types.setOnClickListener(v -> Ui.navigate(this,
+            SettingsFragmentDirections.openLabels(false, getString(R.string.settings_types))));
     }
 
     private void setUpData() {
@@ -121,10 +122,22 @@ public class SettingsFragment extends Fragment {
         ConfirmDialog.onConfirmed(this, CONFIRM_IMPORT,
             () -> mPickImportFile.launch(new String[] {"*/*"}));
 
-        mBinding.trash.setEnabled(false); // until its screen exists
+        mBinding.unreadableRows.setOnClickListener(v -> Ui.navigate(this,
+            NavSettingsDirections.openImportRows()));
+        mViewModel.unreadableRows.observe(getViewLifecycleOwner(), rows -> {
+            int count = rows.size();
+            mBinding.unreadableRows.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+            mBinding.unreadableRows.setSummary(getResources().getQuantityString(
+                R.plurals.import_rows_summary, count, count));
+        });
+
+        mBinding.trash.setOnClickListener(v -> Ui.navigate(this,
+            SettingsFragmentDirections.openTrash()));
 
         mBinding.deleteAll.setOnClickListener(v -> confirmDeleteAll());
-        ConfirmDialog.onConfirmed(this, CONFIRM_DELETE_ALL, mViewModel::deleteAll);
+        Undo undo = Undo.of(this);
+        ConfirmDialog.onConfirmed(this, CONFIRM_DELETE_ALL,
+            () -> ExpenseRepository.getInstance().deleteAll(undo::offer));
 
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> enableData());
         mTransfers.busy.observe(getViewLifecycleOwner(), busy -> {
@@ -147,7 +160,7 @@ public class SettingsFragment extends Fragment {
         if (groups == null) return;
         int count = groups.size();
         ConfirmDialog.askToDelete(this, CONFIRM_DELETE_ALL, getString(R.string.delete_all_title),
-            getResources().getQuantityString(R.plurals.delete_all_message, count, count),
+            getResources().getQuantityString(R.plurals.delete_all_message, count, count, TrashItem.DAYS_KEPT),
             getString(R.string.delete_all));
     }
 
