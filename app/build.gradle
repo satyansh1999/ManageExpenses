@@ -50,9 +50,11 @@ android {
     checkReleaseBuilds true
   }
 
-  // MigrationTest reads the old database layouts from here.
-  sourceSets {
-    androidTest.assets.srcDirs += "$projectDir/schemas"
+  testOptions {
+    unitTests {
+      // Robolectric needs the merged manifest and resources.
+      includeAndroidResources true
+    }
   }
 
   packaging {
@@ -93,9 +95,12 @@ dependencies {
 
   // Tests that run on the computer
   testImplementation 'junit:junit:4.13.2'
+  testImplementation 'androidx.test:core:1.6.1'
+  testImplementation 'androidx.test.ext:junit:1.2.1'
+  // Android itself, for tests of the database and the screens without a device.
+  testImplementation 'org.robolectric:robolectric:4.14.1'
 
   // Tests that run on a device
   androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
   androidTestImplementation 'androidx.test.ext:junit:1.2.1'
-  androidTestImplementation "androidx.room:room-testing:$room_version"
 }

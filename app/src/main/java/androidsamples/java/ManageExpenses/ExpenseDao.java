@@ -8,56 +8,124 @@ import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 import androidx.room.Update;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-/** All database access. The methods that return plain values must not run on the main thread. */
+/**
+ * All database access. The methods that return plain values must not run on the main thread.
+ *
+ * <p>"Active" means: not in the trash. An expense is active if neither it nor its group is there.
+ */
 @Dao
 public interface ExpenseDao {
-    @Query("SELECT * FROM expense_groups ORDER BY created_at DESC, name")
+    String ACTIVE_EXPENSES = "SELECT e.* FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL ";
+
+    String ACTIVE_ITEMS = "SELECT e.*, g.name AS group_name, c.name AS category_name, "
+        + "c.icon AS category_icon, c.colour AS category_colour, t.name AS type_name, "
+        + "t.colour AS type_colour "
+        + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "LEFT JOIN categories c ON c.id = e.category_id "
+        + "LEFT JOIN spend_types t ON t.id = e.type_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL ";
+
+    String SUMMARIES = "SELECT g.*, COALESCE(SUM(e.amount_minor), 0) AS total_minor, "
+        + "COUNT(e.id) AS expense_count, "
+        + "COALESCE(SUM(e.id IS NOT NULL AND e.category_id IS NULL), 0) AS without_category "
+        + "FROM expense_groups g LEFT JOIN expenses e ON e.group_id = g.id AND e.trashed_at IS NULL "
+        + "WHERE g.trashed_at IS NULL ";
+
+    String NEWEST_FIRST = "ORDER BY e.date DESC, e.id";
+
+    // Groups
+
+    @Query("SELECT * FROM expense_groups WHERE trashed_at IS NULL ORDER BY created_at DESC, name")
     LiveData<List<ExpenseGroup>> observeGroups();
 
+    /** Months first, latest first; then the other groups, newest first. */
+    @Query(SUMMARIES + "GROUP BY g.id ORDER BY g.kind = 'MONTH' DESC, g.month DESC, "
+        + "g.created_at DESC, g.name")
+    LiveData<List<GroupSummary>> observeGroupSummaries();
+
+    @Query(SUMMARIES + "AND g.id = :id GROUP BY g.id")
+    LiveData<GroupSummary> observeGroupSummary(UUID id);
+
+    @Query("SELECT COALESCE(SUM(e.amount_minor), 0) FROM expenses e "
+        + "JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL")
+    LiveData<Long> observeTotal();
+
     /** Emits null when the group does not exist or has been deleted. */
-    @Query("SELECT * FROM expense_groups WHERE id = :id")
+    @Query("SELECT * FROM expense_groups WHERE id = :id AND trashed_at IS NULL")
     LiveData<ExpenseGroup> observeGroup(UUID id);
 
-    /** Newest first. */
-    @Query("SELECT * FROM expenses WHERE group_id = :groupId ORDER BY date DESC, id")
-    LiveData<List<Expense>> observeExpenses(UUID groupId);
+    @Nullable
+    @Query("SELECT * FROM expense_groups WHERE id = :id AND trashed_at IS NULL")
+    ExpenseGroup findGroup(UUID id);
 
     @Nullable
-    @Query("SELECT * FROM expenses WHERE id = :id")
+    @Query("SELECT * FROM expense_groups WHERE name = :name AND trashed_at IS NULL")
+    ExpenseGroup findGroupByName(String name);
+
+    /** Active groups, oldest first, so that an import recreates them in the same order. */
+    @Query("SELECT * FROM expense_groups WHERE trashed_at IS NULL ORDER BY created_at, name")
+    List<ExpenseGroup> allGroups();
+
+    @Query("SELECT * FROM expense_groups")
+    List<ExpenseGroup> allGroupsAndTrash();
+
+    /** The caller must have checked that the name is free. */
+    @Insert
+    void insertGroup(ExpenseGroup group);
+
+    @Update
+    void updateGroup(ExpenseGroup group);
+
+    @Query("UPDATE expense_groups SET trashed_at = :now WHERE id = :id AND trashed_at IS NULL")
+    int trashGroup(UUID id, LocalDateTime now);
+
+    /** Deletes a group for good, and with it all its expenses. Only if it is in the trash. */
+    @Query("DELETE FROM expense_groups WHERE id = :id AND trashed_at IS NOT NULL")
+    int deleteTrashedGroup(UUID id);
+
+    // Expenses
+
+    /** Newest first. */
+    @Query("SELECT * FROM expenses e WHERE group_id = :groupId AND trashed_at IS NULL " + NEWEST_FIRST)
+    LiveData<List<Expense>> observeExpenses(UUID groupId);
+
+    @Query("SELECT * FROM expenses WHERE group_id IN (:groupIds) AND trashed_at IS NULL")
+    LiveData<List<Expense>> observeExpensesOf(List<UUID> groupIds);
+
+    @Query(ACTIVE_ITEMS + "AND e.group_id = :groupId " + NEWEST_FIRST)
+    LiveData<List<ExpenseItem>> observeItems(UUID groupId);
+
+    @Query(ACTIVE_ITEMS + NEWEST_FIRST)
+    LiveData<List<ExpenseItem>> observeAllItems();
+
+    /** Active expenses, oldest first. */
+    @Query(ACTIVE_EXPENSES + "ORDER BY e.date, e.id")
+    List<Expense> allExpenses();
+
+    @Query(ACTIVE_EXPENSES + NEWEST_FIRST)
+    List<Expense> allExpensesNewestFirst();
+
+    @Query("SELECT * FROM expenses")
+    List<Expense> allExpensesAndTrash();
+
+    /** @return null if there is none or it is in the trash */
+    @Nullable
+    @Query(ACTIVE_EXPENSES + "AND e.id = :id")
     Expense findExpense(UUID id);
 
     @Nullable
-    @Query("SELECT * FROM expense_groups WHERE name = :name")
-    ExpenseGroup findGroupByName(String name);
+    @Query("SELECT * FROM expenses WHERE id = :id")
+    Expense findExpenseOrTrash(UUID id);
 
-    /** Oldest first, so that an import recreates the groups in the same order. */
-    @Query("SELECT * FROM expense_groups ORDER BY created_at, name")
-    List<ExpenseGroup> allGroups();
-
-    @Query("SELECT * FROM expenses ORDER BY date, id")
-    List<Expense> allExpenses();
-
-    /** @return -1 if a group with this name already exists */
+    /** @return -1 if there is an expense with this id already */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    long insertGroup(ExpenseGroup group);
-
-    /** @return 0 if the group is gone or the name is taken */
-    @Query("UPDATE OR IGNORE expense_groups SET name = :name WHERE id = :id")
-    int renameGroup(UUID id, String name);
-
-    /** Also deletes the expenses of the group. */
-    @Query("DELETE FROM expense_groups WHERE id = :id")
-    void deleteGroup(UUID id);
-
-    /** Deletes all groups and with them all expenses. */
-    @Query("DELETE FROM expense_groups")
-    void deleteAll();
-
-    @Insert
-    void insertExpense(Expense expense);
+    long insertExpenseIfNew(Expense expense);
 
     @Insert
     void insertExpenses(List<Expense> expenses);
@@ -65,6 +133,156 @@ public interface ExpenseDao {
     @Update
     void updateExpense(Expense expense);
 
-    @Query("DELETE FROM expenses WHERE id = :id")
-    void deleteExpense(UUID id);
+    @Update
+    void updateExpenses(List<Expense> expenses);
+
+    @Query("UPDATE expenses SET category_id = :categoryId WHERE id IN (:ids)")
+    void setCategory(List<UUID> ids, @Nullable UUID categoryId);
+
+    @Query("UPDATE expenses SET type_id = :typeId WHERE id IN (:ids)")
+    void setType(List<UUID> ids, @Nullable UUID typeId);
+
+    @Query("UPDATE expenses SET group_id = :groupId WHERE id IN (:ids)")
+    void moveExpenses(List<UUID> ids, UUID groupId);
+
+    /** Those of the ids that are active expenses. */
+    @Query("SELECT e.id FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.id IN (:ids)")
+    List<UUID> activeAmong(List<UUID> ids);
+
+    // Trash
+
+    @Query("SELECT g.id AS id, 1 AS is_group, g.name AS name, NULL AS group_name, "
+        + "0 AS group_in_trash, g.trashed_at AS trashed_at, "
+        + "(SELECT COALESCE(SUM(amount_minor), 0) FROM expenses "
+        + "WHERE group_id = g.id AND trashed_at IS NULL) AS amount_minor, "
+        + "(SELECT COUNT(*) FROM expenses WHERE group_id = g.id AND trashed_at IS NULL) "
+        + "AS expense_count, "
+        + "(SELECT COUNT(*) FROM expenses WHERE group_id = g.id) AS all_expense_count "
+        + "FROM expense_groups g WHERE g.trashed_at IS NOT NULL "
+        + "UNION ALL "
+        + "SELECT e.id, 0, e.title, g.name, g.trashed_at IS NOT NULL, e.trashed_at, e.amount_minor, "
+        + "0, 0 FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NOT NULL "
+        + "ORDER BY trashed_at DESC, is_group DESC, name, id")
+    LiveData<List<TrashItem>> observeTrash();
+
+    @Nullable
+    @Query("SELECT * FROM expense_groups WHERE id = :id AND trashed_at IS NOT NULL")
+    ExpenseGroup findTrashedGroup(UUID id);
+
+    @Query("UPDATE expenses SET trashed_at = :now WHERE id IN (:ids)")
+    void trashExpenses(List<UUID> ids, LocalDateTime now);
+
+    @Query("UPDATE expenses SET trashed_at = NULL WHERE id IN (:ids)")
+    int restoreExpenses(List<UUID> ids);
+
+    /**
+     * Puts the expenses of a group that is in the trash there on their own, with the same date, so
+     * that they stay when the group is brought back.
+     */
+    @Query("UPDATE expenses SET trashed_at = "
+        + "(SELECT trashed_at FROM expense_groups WHERE id = :groupId) "
+        + "WHERE group_id = :groupId AND trashed_at IS NULL")
+    void separateFromTrashedGroup(UUID groupId);
+
+    /** Deletes an expense for good. Only if it is in the trash on its own. */
+    @Query("DELETE FROM expenses WHERE id = :id AND trashed_at IS NOT NULL")
+    int deleteTrashedExpense(UUID id);
+
+    @Query("DELETE FROM expenses WHERE trashed_at <= :until")
+    void deleteExpensesTrashedUntil(LocalDateTime until);
+
+    /**
+     * Spares a group with an expense that was deleted later than the group. That needs a clock that
+     * was set back, but the expense has been promised its full time.
+     */
+    @Query("DELETE FROM expense_groups WHERE trashed_at <= :until AND NOT EXISTS "
+        + "(SELECT 1 FROM expenses WHERE group_id = expense_groups.id AND trashed_at > :until)")
+    void deleteGroupsTrashedUntil(LocalDateTime until);
+
+    @Query("DELETE FROM expenses WHERE trashed_at IS NOT NULL")
+    void deleteAllTrashedExpenses();
+
+    @Query("DELETE FROM expense_groups WHERE trashed_at IS NOT NULL")
+    void deleteAllTrashedGroups();
+
+    // Categories and types
+
+    @Query("SELECT * FROM categories ORDER BY position, name")
+    LiveData<List<Category>> observeCategories();
+
+    @Query("SELECT * FROM categories ORDER BY position, name")
+    List<Category> allCategories();
+
+    @Insert
+    void insertCategory(Category category);
+
+    @Insert
+    void insertCategories(List<Category> categories);
+
+    @Update
+    void updateCategory(Category category);
+
+    /** Expenses and trash with this category become "Not set". */
+    @Query("DELETE FROM categories WHERE id = :id")
+    int deleteCategory(UUID id);
+
+    @Query("SELECT COUNT(*) FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.category_id = :id")
+    int countWithCategory(UUID id);
+
+    @Query("SELECT * FROM spend_types ORDER BY position, name")
+    LiveData<List<SpendType>> observeTypes();
+
+    @Query("SELECT * FROM spend_types ORDER BY position, name")
+    List<SpendType> allTypes();
+
+    @Insert
+    void insertType(SpendType type);
+
+    @Insert
+    void insertTypes(List<SpendType> types);
+
+    @Update
+    void updateType(SpendType type);
+
+    /** Expenses and trash with this type become "Not set"; so does the usual type of categories. */
+    @Query("DELETE FROM spend_types WHERE id = :id")
+    int deleteType(UUID id);
+
+    @Query("SELECT COUNT(*) FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.type_id = :id")
+    int countWithType(UUID id);
+
+    // Rows of imported files that could not be read
+
+    @Query("SELECT * FROM import_rows WHERE fixed_expense_id IS NULL ORDER BY id")
+    LiveData<List<ImportRow>> observeImportRows();
+
+    /** Including those that the user has corrected. */
+    @Query("SELECT * FROM import_rows")
+    List<ImportRow> allImportRows();
+
+    @Nullable
+    @Query("SELECT * FROM import_rows WHERE id = :id AND fixed_expense_id IS NULL")
+    ImportRow findImportRow(long id);
+
+    @Insert
+    void insertImportRows(List<ImportRow> rows);
+
+    @Query("UPDATE import_rows SET fixed_expense_id = :expenseId WHERE id = :id")
+    void markImportRowFixed(long id, UUID expenseId);
+
+    @Query("DELETE FROM import_rows WHERE id = :id AND fixed_expense_id IS NULL")
+    int deleteImportRow(long id);
+
+    @Query("DELETE FROM import_rows WHERE fixed_expense_id IS NULL")
+    int deleteImportRows();
+
+    /** Forgets rows whose expense has come into the app in another way. */
+    @Query("DELETE FROM import_rows WHERE fixed_expense_id IS NULL AND expense_id IN "
+        + "(SELECT e.id FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL)")
+    void deleteSettledImportRows();
 }

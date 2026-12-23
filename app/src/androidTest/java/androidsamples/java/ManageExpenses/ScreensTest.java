@@ -58,9 +58,9 @@ public class ScreensTest {
 
     @Before
     public void startWithOneGroup() {
-        mRepository.deleteAll();
+        mRepository.deleteAll(undo -> {});
         await(mRepository.getGroups(), List::isEmpty);
-        mRepository.addGroup("Trip", added -> {});
+        mRepository.addCustomGroup("Trip", null, null, added -> {});
         mTrip = await(mRepository.getGroups(), groups -> groups.size() == 1).get(0).id;
         mScenario = ActivityScenario.launch(MainActivity.class);
     }
@@ -68,7 +68,7 @@ public class ScreensTest {
     @After
     public void close() {
         mScenario.close();
-        mRepository.deleteAll();
+        mRepository.deleteAll(undo -> {});
     }
 
     // Double taps
@@ -250,7 +250,7 @@ public class ScreensTest {
     public void deletingTheOpenGroup_leavesItsScreen() {
         openTrip();
         openNewExpense();
-        mRepository.deleteGroup(mTrip);
+        mRepository.deleteGroup(mTrip, undo -> {});
         waitFor(withText(R.string.no_groups));
     }
 
@@ -260,7 +260,7 @@ public class ScreensTest {
     private static final int PICKER_CANCEL = com.google.android.material.R.id.cancel_button;
 
     private void addExpense(String title, long amountMinor) {
-        mRepository.addExpense(new Expense(UUID.randomUUID(), mTrip, title, DATE, amountMinor));
+        mRepository.addExpense(new Expense(UUID.randomUUID(), mTrip, title, DATE, amountMinor), saved -> {});
     }
 
     private void openTrip() {

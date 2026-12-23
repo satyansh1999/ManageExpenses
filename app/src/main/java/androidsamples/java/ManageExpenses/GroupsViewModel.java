@@ -37,6 +37,6 @@ public class GroupsViewModel extends ViewModel {
     }
 
     void deleteAll() {
-        mRepository.deleteAll();
+        mRepository.deleteAll(undo -> {});
     }
 }

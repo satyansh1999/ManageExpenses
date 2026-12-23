@@ -9,11 +9,8 @@ import static org.junit.Assert.assertTrue;
 import android.content.Context;
 import android.net.Uri;
 
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.Observer;
-import androidx.room.Room;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
 import org.junit.Before;
@@ -29,27 +26,24 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 
 /** Tests the repository together with the DAO and real files. */
 @RunWith(AndroidJUnit4.class)
 public class ExpenseRepositoryTest {
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
 
-    private final Context mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    private final Context mContext = ApplicationProvider.getApplicationContext();
     private final File mFile = new File(mContext.getCacheDir(), "repository-test.csv");
+    private LocalDateTime mNow = LocalDateTime.of(2026, 3, 15, 12, 0);
     private ExpenseDatabase mDatabase;
     private ExpenseDao mDao;
     private ExpenseRepository mRepository;
 
     @Before
     public void open() {
-        mDatabase = Room.inMemoryDatabaseBuilder(mContext, ExpenseDatabase.class).build();
+        mDatabase = ExpenseDatabase.builder(mContext, null).allowMainThreadQueries().build();
         mDao = mDatabase.expenseDao();
-        mRepository = new ExpenseRepository(mContext, mDatabase);
+        mRepository = new ExpenseRepository(mContext, mDatabase, () -> mNow);
     }
 
     @After
@@ -58,54 +52,40 @@ public class ExpenseRepositoryTest {
         mFile.delete();
     }
 
-    /** Runs a repository method and waits for its callback. */
-    static <T> T await(Consumer<ExpenseRepository.Callback<T>> method) throws InterruptedException {
-        CountDownLatch done = new CountDownLatch(1);
-        AtomicReference<T> value = new AtomicReference<>();
-        method.accept(result -> {
-            value.set(result);
-            done.countDown();
-        });
-        assertTrue("no callback", done.await(30, TimeUnit.SECONDS));
-        return value.get();
-    }
-
-    private static <T> T firstValue(LiveData<T> data) throws InterruptedException {
-        AtomicReference<Observer<T>> observer = new AtomicReference<>();
-        try {
-            return await(callback -> {
-                observer.set(callback::onResult);
-                InstrumentationRegistry.getInstrumentation()
-                    .runOnMainSync(() -> data.observeForever(observer.get()));
-            });
-        } finally {
-            InstrumentationRegistry.getInstrumentation()
-                .runOnMainSync(() -> data.removeObserver(observer.get()));
-        }
-    }
-
     private ExpenseGroup addGroup(String name, LocalDateTime createdAt) {
         ExpenseGroup group = new ExpenseGroup(UUID.randomUUID(), name, createdAt);
-        assertTrue(mDao.insertGroup(group) != -1);
+        mDao.insertGroup(group);
         return group;
     }
 
     private Expense addExpense(ExpenseGroup group, String title, LocalDateTime date, long amount) {
         Expense expense = new Expense(UUID.randomUUID(), group.id, title, date, amount);
-        mDao.insertExpense(expense);
+        mDao.insertExpenses(Collections.singletonList(expense));
         return expense;
     }
 
-    private Expense load(UUID id) throws InterruptedException {
-        return await(callback -> mRepository.loadExpense(id, callback));
+    private boolean add(String name) {
+        GroupResult result =
+            Await.result(callback -> mRepository.addCustomGroup(name, null, null, callback));
+        return result.isSaved();
     }
 
-    private ExpenseRepository.TransferResult exportFile() throws InterruptedException {
-        return await(callback -> mRepository.exportCsv(Uri.fromFile(mFile), callback));
+    private boolean rename(UUID id, String name) {
+        GroupResult result = Await.result(
+            callback -> mRepository.changeToCustomGroup(id, name, null, null, callback));
+        return result.isSaved();
     }
 
-    private ExpenseRepository.TransferResult importFile() throws InterruptedException {
-        return await(callback -> mRepository.importCsv(Uri.fromFile(mFile), callback));
+    private Expense load(UUID id) {
+        return Await.result(callback -> mRepository.loadExpense(id, callback));
+    }
+
+    private ExpenseRepository.TransferResult exportFile() {
+        return Await.result(callback -> mRepository.exportCsv(Uri.fromFile(mFile), callback));
+    }
+
+    private ExpenseRepository.TransferResult importFile() {
+        return Await.result(callback -> mRepository.importCsv(Uri.fromFile(mFile), callback));
     }
 
     private ExpenseRepository.TransferResult importText(String text) throws Exception {
@@ -124,74 +104,74 @@ public class ExpenseRepositoryTest {
     // Groups and expenses
 
     @Test
-    public void groupNamesAreUnique() throws InterruptedException {
-        assertTrue(await(callback -> mRepository.addGroup("Food", callback)));
-        assertFalse(await(callback -> mRepository.addGroup("Food", callback)));
-        assertTrue(await(callback -> mRepository.addGroup("food", callback)));
+    public void groupNamesAreUnique() {
+        assertTrue(add("Food"));
+        assertFalse(add("Food"));
+        assertTrue(add("food"));
         assertEquals(2, mDao.allGroups().size());
     }
 
     @Test
-    public void renameGroup() throws InterruptedException {
+    public void renameGroup() {
         ExpenseGroup food = addGroup("Food", DAY);
         ExpenseGroup trip = addGroup("Trip", DAY);
         Expense expense = addExpense(food, "Lunch", DAY, 1);
-        assertFalse(await(callback -> mRepository.renameGroup(food.id, "Trip", callback)));
+        assertFalse(rename(food.id, "Trip"));
         assertEquals(food, mDao.findGroupByName("Food"));
         assertEquals(trip, mDao.findGroupByName("Trip"));
-        assertTrue(await(callback -> mRepository.renameGroup(food.id, "Meals", callback)));
-        assertTrue(await(callback -> mRepository.renameGroup(food.id, "Meals", callback)));
+        assertTrue(rename(food.id, "Meals"));
+        assertTrue(rename(food.id, "Meals"));
         assertEquals(food.id, mDao.findGroupByName("Meals").id);
         assertEquals(expense, mDao.findExpense(expense.id));
-        assertFalse(await(callback -> mRepository.renameGroup(UUID.randomUUID(), "New", callback)));
+        assertFalse(rename(UUID.randomUUID(), "New"));
     }
 
     @Test
-    public void deleteGroup_deletesOnlyItsExpenses() throws InterruptedException {
+    public void deleteGroup_deletesOnlyItsExpenses() {
         ExpenseGroup food = addGroup("Food", DAY);
         ExpenseGroup trip = addGroup("Trip", DAY);
         Expense lunch = addExpense(food, "Lunch", DAY, 1);
         Expense train = addExpense(trip, "Train", DAY, 1);
-        mRepository.deleteGroup(food.id);
+        mRepository.deleteGroup(food.id, undo -> {});
         assertNull(load(lunch.id));
         assertEquals(Collections.singletonList(train), mDao.allExpenses());
         assertEquals(Collections.singletonList(trip), mDao.allGroups());
-        mRepository.deleteAll();
+        mRepository.deleteAll(undo -> {});
         assertNull(load(train.id));
         assertTrue(mDao.allGroups().isEmpty());
     }
 
     @Test
-    public void expenseCanBeChangedAndDeleted() throws InterruptedException {
+    public void expenseCanBeChangedAndDeleted() {
         ExpenseGroup food = addGroup("Food", DAY);
         Expense lunch = new Expense(UUID.randomUUID(), food.id, "Lunch", DAY, -1);
-        mRepository.addExpense(lunch);
+        mRepository.addExpense(lunch, saved -> {});
         assertEquals(lunch, load(lunch.id));
         Expense dinner = new Expense(lunch.id, food.id, "Dinner", DAY.plusHours(20), Money.MAX_MINOR);
-        mRepository.updateExpense(dinner);
+        mRepository.updateExpense(dinner, saved -> {});
         assertEquals(dinner, load(lunch.id));
-        mRepository.deleteExpense(lunch.id);
+        mRepository.deleteExpenses(Collections.singletonList(lunch.id), undo -> {});
         assertNull(load(lunch.id));
     }
 
     @Test
-    public void listsShowTheNewestFirst() throws InterruptedException {
+    public void listsShowTheNewestFirst() {
         ExpenseGroup old = addGroup("Old", DAY);
         ExpenseGroup recent = addGroup("Recent", DAY.plusYears(1));
         // Sorted as dates: as text of v4, "Fri" would come before "Mon".
         Expense monday = addExpense(old, "a", DAY, 1);
         Expense friday = addExpense(old, "b", DAY.plusDays(4), 1);
         Expense evening = addExpense(old, "c", DAY.plusHours(20), 1);
-        assertEquals(Arrays.asList(recent, old), firstValue(mRepository.getGroups()));
-        assertEquals(Arrays.asList(friday, evening, monday), firstValue(mRepository.getExpenses(old.id)));
-        assertEquals(old, firstValue(mRepository.getGroup(old.id)));
-        assertNull(firstValue(mRepository.getGroup(UUID.randomUUID())));
+        assertEquals(Arrays.asList(recent, old), Await.value(mRepository.getGroups()));
+        assertEquals(Arrays.asList(friday, evening, monday), Await.value(mRepository.getExpenses(old.id)));
+        assertEquals(old, Await.value(mRepository.getGroup(old.id)));
+        assertNull(Await.value(mRepository.getGroup(UUID.randomUUID())));
     }
 
     // Export and import
 
     @Test
-    public void exportThenImport_restoresEverything() throws InterruptedException {
+    public void exportThenImport_restoresEverything() {
         ExpenseGroup food = addGroup("Food, \"daily\"", DAY.plusDays(3));
         addGroup("Empty", DAY);
         addExpense(food, "a, \"b\" \\ \n\r\n \uD83C\uDF55 ", DAY.plusSeconds(1), 1250);
@@ -208,8 +188,14 @@ public class ExpenseRepositoryTest {
         assertResult(importFile(), 0, 7, 0);
         assertEquals(expenses, mDao.allExpenses());
 
-        mRepository.deleteAll();
-        assertResult(importFile(), 7, 0, 0);
+        // First from the trash, then into an empty app.
+        for (boolean empty : new boolean[] {false, true}) {
+            mRepository.deleteAll(undo -> {});
+            if (empty) Await.result(mRepository::emptyTrash);
+            assertResult(importFile(), 7, 0, 0);
+            assertEquals(groups, mDao.allGroups());
+            assertEquals(expenses, mDao.allExpenses());
+        }
         assertEquals(groups, mDao.allGroups());
         assertEquals(expenses, mDao.allExpenses());
         assertResult(importFile(), 0, 7, 0);
@@ -219,16 +205,16 @@ public class ExpenseRepositoryTest {
     public void export_replacesALongerFile() throws Exception {
         Files.write(mFile.toPath(), new byte[100_000]);
         assertResult(exportFile(), 0, 0, 0);
-        assertEquals("Group,Date,Amount,Description,ID\n",
+        assertEquals("Group,Date,Amount,Description,ID,Category,Type,Kind,From,To\n",
             new String(Files.readAllBytes(mFile.toPath()), StandardCharsets.UTF_8));
         assertResult(importFile(), 0, 0, 0);
     }
 
     @Test
-    public void export_reportsAFileThatCannotBeWritten() throws InterruptedException {
+    public void export_reportsAFileThatCannotBeWritten() {
         Uri nowhere = Uri.fromFile(new File(mContext.getCacheDir(), "missing/folder/x.csv"));
         ExpenseRepository.TransferResult result =
-            await(callback -> mRepository.exportCsv(nowhere, callback));
+            Await.result(callback -> mRepository.exportCsv(nowhere, callback));
         assertTrue(result.error instanceof IOException);
     }
 

@@ -19,14 +19,22 @@ public class GroupEditorViewModel extends ViewModel {
         if (mSaving) return; // double tap
         mSaving = true;
         ExpenseRepository repository = ExpenseRepository.getInstance();
-        ExpenseRepository.Callback<Boolean> callback = success -> {
-            mSaving = success; // once saved, the editor is closing: ignore further taps
-            saved.setValue(success);
+        ExpenseRepository.Callback<GroupResult> callback = new ExpenseRepository.Callback<>() {
+            @Override
+            public void onResult(GroupResult result) {
+                mSaving = result.isSaved(); // the editor is closing: ignore further taps
+                saved.setValue(result.isSaved());
+            }
+
+            @Override
+            public void onError(@NonNull Exception error) {
+                mSaving = false;
+            }
         };
         if (groupId == null) {
-            repository.addGroup(name, callback);
+            repository.addCustomGroup(name, null, null, callback);
         } else {
-            repository.renameGroup(groupId, name, callback);
+            repository.changeToCustomGroup(groupId, name, null, null, callback);
         }
     }
 }

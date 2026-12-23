@@ -1,28 +1,30 @@
 package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 
-import androidx.room.Room;
-import androidx.room.testing.MigrationTestHelper;
-import androidx.sqlite.db.SupportSQLiteDatabase;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -35,11 +37,7 @@ public class MigrationTest {
     private static final String DB = "migration-test";
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
 
-    @Rule
-    public final MigrationTestHelper mHelper = new MigrationTestHelper(
-        InstrumentationRegistry.getInstrumentation(), ExpenseDatabase.class);
-
-    private final Context mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
+    private final Context mContext = ApplicationProvider.getApplicationContext();
     private final Map<String, ExpenseGroup> mGroups = new HashMap<>();
     private final Map<UUID, Expense> mExpenses = new HashMap<>();
     private ExpenseDatabase mDatabase;
@@ -50,7 +48,7 @@ public class MigrationTest {
         mContext.deleteDatabase(DB);
     }
 
-    private static UUID insert(SupportSQLiteDatabase db, String group, String text, String date,
+    private static UUID insert(SQLiteDatabase db, String group, String text, String date,
                                double amount) {
         UUID id = UUID.randomUUID();
         db.execSQL("INSERT INTO diary_table (id, `group`, text, date, amount) VALUES (?,?,?,?,?)",
@@ -58,13 +56,22 @@ public class MigrationTest {
         return id;
     }
 
-    /** Validates the new tables, then opens the database as the app does. */
-    private void migrate() throws IOException {
-        mHelper.runMigrationsAndValidate(DB, 4, true, ExpenseDatabase.MIGRATIONS).close();
-        mDatabase = Room.databaseBuilder(mContext, ExpenseDatabase.class, DB)
-            .addMigrations(ExpenseDatabase.MIGRATIONS).build();
-        for (ExpenseGroup group : mDatabase.expenseDao().allGroups()) mGroups.put(group.name, group);
-        for (Expense expense : mDatabase.expenseDao().allExpenses()) mExpenses.put(expense.id, expense);
+    /** Opens the database as the app does. Room then checks every table, column and index. */
+    private void migrate() throws Exception {
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        ExpenseDao dao = mDatabase.expenseDao();
+        for (ExpenseGroup group : dao.allGroupsAndTrash()) mGroups.put(group.name, group);
+        for (Expense expense : dao.allExpensesAndTrash()) mExpenses.put(expense.id, expense);
+        assertEquals("nothing in the trash", mExpenses.size(), dao.allExpenses().size());
+        assertEquals(BuiltInLabels.CATEGORIES, dao.allCategories());
+        assertEquals(BuiltInLabels.TYPES, dao.allTypes());
+        try (Cursor c = mDatabase.query("PRAGMA foreign_key_check", null)) {
+            assertEquals(0, c.getCount());
+        }
+        try (Cursor c = mDatabase.query("PRAGMA integrity_check", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals("ok", c.getString(0));
+        }
     }
 
     private void assertExpense(UUID id, String group, String title, LocalDateTime date, long amount) {
@@ -72,10 +79,10 @@ public class MigrationTest {
     }
 
     /** The rows that can go wrong. Dates are written without a time before version 3. */
-    private void migrateDifficultRows(int version) throws IOException {
+    private void migrateDifficultRows(int version) throws Exception {
         String time = version < 3 ? "" : " 00:00:00";
         String day = "Mon, Jan 01, 2024" + time;
-        SupportSQLiteDatabase db = mHelper.createDatabase(DB, version);
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, version);
         if (version == 1) {
             // The app never created these in version 1, although 1.json lists them.
             db.execSQL("DROP INDEX index_diary_table_group");
@@ -145,33 +152,107 @@ public class MigrationTest {
     }
 
     @Test
-    public void from1() throws IOException {
+    public void from1() throws Exception {
         migrateDifficultRows(1);
     }
 
     @Test
-    public void from2() throws IOException {
+    public void from2() throws Exception {
         migrateDifficultRows(2);
     }
 
     @Test
-    public void from3() throws IOException {
+    public void from3() throws Exception {
         migrateDifficultRows(3);
     }
 
     @Test
-    public void from3_keepsTheTime() throws IOException {
-        SupportSQLiteDatabase db = mHelper.createDatabase(DB, 3);
+    public void from3_keepsTheTime() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 3);
         UUID id = insert(db, "Food", "Lunch", "Mon, Jan 01, 2024 13:45:07", 1);
         db.close();
         migrate();
         assertExpense(id, "Food", "Lunch", LocalDateTime.of(2024, 1, 1, 13, 45, 7), 100);
     }
 
+    // From v5 of the app
+
+    private static UUID insertGroup(SQLiteDatabase db, String name, LocalDateTime createdAt) {
+        UUID id = UUID.randomUUID();
+        db.execSQL("INSERT INTO expense_groups (id, name, created_at) VALUES (?,?,?)",
+            new Object[] {id.toString(), name, Converters.fromDateTime(createdAt)});
+        return id;
+    }
+
+    private static Expense insertExpense(SQLiteDatabase db, UUID group, String title,
+                                         LocalDateTime date, long amount) {
+        Expense expense = new Expense(UUID.randomUUID(), group, title, date, amount);
+        db.execSQL("INSERT INTO expenses (id, group_id, title, date, amount_minor) VALUES (?,?,?,?,?)",
+            new Object[] {expense.id.toString(), group.toString(), title,
+                Converters.fromDateTime(date), amount});
+        return expense;
+    }
+
     @Test
-    public void emptyDatabases() throws IOException {
-        for (int version = 1; version <= 3; version++) {
-            mHelper.createDatabase(DB, version).close();
+    public void from4_keepsEverything() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 4);
+        UUID march = insertGroup(db, "Mar 2026", DAY.plusSeconds(1));
+        UUID marchToo = insertGroup(db, "march 2026", DAY.plusSeconds(2));
+        UUID old = insertGroup(db, "Dec'25", DAY);
+        UUID trip = insertGroup(db, "Goa trip 2026", DAY.plusDays(400));
+        UUID may = insertGroup(db, "May", DAY);
+        List<Expense> expenses = new ArrayList<>();
+        for (UUID group : new UUID[] {march, marchToo, old, trip}) {
+            expenses.add(insertExpense(db, group, "Tea", DAY.plusSeconds(7), 500));
+            expenses.add(insertExpense(db, group, "Tea", DAY.plusSeconds(7), 500));
+            expenses.add(insertExpense(db, group, "", DAY, -Money.MAX_STORED_MINOR));
+            expenses.add(insertExpense(db, group, "a, \"b\"\n'c' \uD83C\uDF55", DAY, 0));
+        }
+        db.close();
+        migrate();
+
+        assertEquals(5, mGroups.size());
+        assertEquals(ExpenseGroup.month(march, "Mar 2026", DAY.plusSeconds(1), YearMonth.of(2026, 3)),
+            mGroups.get("Mar 2026"));
+        assertEquals(ExpenseGroup.month(marchToo, "march 2026", DAY.plusSeconds(2),
+            YearMonth.of(2026, 3)), mGroups.get("march 2026"));
+        assertEquals(ExpenseGroup.month(old, "Dec'25", DAY, YearMonth.of(2025, 12)),
+            mGroups.get("Dec'25"));
+        assertEquals(new ExpenseGroup(trip, "Goa trip 2026", DAY.plusDays(400)),
+            mGroups.get("Goa trip 2026"));
+        assertEquals(new ExpenseGroup(may, "May", DAY), mGroups.get("May"));
+        assertEquals(expenses.size(), mExpenses.size());
+        for (Expense expense : expenses) assertEquals(expense, mExpenses.get(expense.id));
+    }
+
+    /** The old unique index would make it impossible to delete a group and create it again. */
+    @Test
+    public void from4_allowsTheNameOfAGroupInTheTrash() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 4);
+        UUID food = insertGroup(db, "Food", DAY);
+        db.close();
+        migrate();
+        ExpenseRepository repository =
+            new ExpenseRepository(mContext, mDatabase, LocalDateTime::now);
+        repository.deleteGroup(food, undo -> {});
+        GroupResult again = Await.result(
+            callback -> repository.addCustomGroup("Food", LocalDate.of(2026, 1, 1), null, callback));
+        assertTrue(again.isSaved());
+        assertEquals(Collections.singletonList(again.group), mDatabase.expenseDao().allGroups());
+        assertFalse(again.group.id.equals(food));
+    }
+
+    /** A new database and an upgraded one must have the same tables. */
+    @Test
+    public void newDatabaseStartsWithTheBuiltInLabels() throws Exception {
+        migrate();
+        assertTrue(mGroups.isEmpty() && mExpenses.isEmpty());
+    }
+
+    @Test
+    public void emptyDatabases() throws Exception {
+        for (int version = 1; version <= 4; version++) {
+            OldDatabase.create(mContext, DB, version).close();
             migrate();
             assertTrue(mGroups.isEmpty() && mExpenses.isEmpty());
             mDatabase.close();
@@ -181,8 +262,8 @@ public class MigrationTest {
 
     /** 20,000 rows do not fit in one CursorWindow. */
     @Test
-    public void manyRows() throws IOException {
-        SupportSQLiteDatabase db = mHelper.createDatabase(DB, 3);
+    public void manyRows() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 3);
         db.beginTransaction();
         for (int i = 0; i < 20_000; i++) {
             insert(db, "Group " + i % 50, "A title of ordinary length, number " + i,
@@ -208,7 +289,7 @@ public class MigrationTest {
         double[] amounts = {12.5, 12.345, 0.1 + 0.2, 1.005, 2.675, 0.615, 1e7 + 0.125, 1234567.895, 3};
         StringBuilder v3 = new StringBuilder();
         StringBuilder v4 = new StringBuilder("Group,Date,Amount,Description\n");
-        SupportSQLiteDatabase db = mHelper.createDatabase(DB, 1);
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 1);
         int count = 0;
         for (String group : groups) {
             for (int i = -1; i < texts.length * amounts.length; i++) {
@@ -227,11 +308,12 @@ public class MigrationTest {
         migrate();
         assertEquals(count, mExpenses.size());
 
-        ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase);
+        ExpenseRepository repository =
+            new ExpenseRepository(mContext, mDatabase, LocalDateTime::now);
         File file = new File(mContext.getCacheDir(), "old.csv");
         for (String csv : new String[] {v3.toString(), v4.toString()}) {
             Files.write(file.toPath(), csv.getBytes(StandardCharsets.UTF_8));
-            ExpenseRepository.TransferResult result = ExpenseRepositoryTest.await(
+            ExpenseRepository.TransferResult result = Await.result(
                 callback -> repository.importCsv(Uri.fromFile(file), callback));
             assertNull(result.error);
             assertEquals(0, result.expenses);

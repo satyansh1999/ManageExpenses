@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.UUID;
 
 public class ImportPlanTest {
+    private static final List<Category> NO_CATEGORIES = Collections.emptyList();
+    private static final List<SpendType> NO_TYPES = Collections.emptyList();
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
     private static final String V4 = "Group,Date,Amount,Description\n";
     private static final String V5 = "Group,Date,Amount,Description,ID\n";
@@ -51,7 +53,7 @@ public class ImportPlanTest {
 
     private String export() throws IOException {
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, mGroups, mExpenses);
+        CsvBackup.write(out, mGroups, mExpenses, NO_CATEGORIES, NO_TYPES);
         return out.toString();
     }
 

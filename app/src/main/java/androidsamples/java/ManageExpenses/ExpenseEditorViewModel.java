@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.UUID;
 
 /**
@@ -85,14 +86,21 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (date == null) return;
         if (isNew()) {
             mRepository.addExpense(new Expense(
-                UUID.randomUUID(), mArgs.getGroupId(), title, date, amountMinor));
+                UUID.randomUUID(), mArgs.getGroupId(), title, date, amountMinor), saved -> {});
         } else {
-            mRepository.updateExpense(new Expense(
-                mArgs.getExpenseId(), mArgs.getGroupId(), title, date, amountMinor));
+            // Loaded again for its category and type, which this screen does not show.
+            mRepository.loadExpense(mArgs.getExpenseId(), old -> {
+                if (old == null) return;
+                mRepository.updateExpense(new Expense(old.id, old.groupId, title, date, amountMinor,
+                    old.categoryId, old.typeId), saved -> {});
+            });
         }
     }
 
     void delete() {
-        if (!isNew()) mRepository.deleteExpense(mArgs.getExpenseId());
+        if (!isNew()) {
+            mRepository.deleteExpenses(
+                Collections.singletonList(mArgs.getExpenseId()), undo -> {});
+        }
     }
 }

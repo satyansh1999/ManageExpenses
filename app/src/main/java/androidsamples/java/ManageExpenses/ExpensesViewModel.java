@@ -37,6 +37,6 @@ public class ExpensesViewModel extends ViewModel {
     }
 
     void deleteGroup() {
-        mRepository.deleteGroup(mGroupId);
+        mRepository.deleteGroup(mGroupId, undo -> {});
     }
 }

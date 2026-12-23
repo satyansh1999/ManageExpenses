@@ -67,7 +67,7 @@ final class LegacyMigration extends Migration {
             db.execSQL(
                 "INSERT INTO expenses (id, group_id, title, date, amount_minor) VALUES (?,?,?,?,?)",
                 new Object[] {row.id, groupIds.get(row.group), title,
-                    Converters.fromDate(row.dateOrUnknown()), toMinor(row.amount)});
+                    Converters.fromDateTime(row.dateOrUnknown()), toMinor(row.amount)});
         }
         db.execSQL("DROP TABLE diary_table");
     }
@@ -128,7 +128,7 @@ final class LegacyMigration extends Migration {
             ids.put(entry.getKey(), id);
             db.execSQL("INSERT INTO expense_groups (id, name, created_at) VALUES (?,?,?)",
                 new Object[] {id, entry.getKey(),
-                    Converters.fromDate(entry.getValue().dateOrUnknown())});
+                    Converters.fromDateTime(entry.getValue().dateOrUnknown())});
         }
         return ids;
     }
