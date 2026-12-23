@@ -27,7 +27,7 @@ Both are in the menu of the first screen.
 
 - "Export to CSV" writes all groups and expenses to one file, in a place you choose with the system file picker. The suggested name contains the date and time.
 - "Import from CSV" adds the content of a file to what is already in the app. Files exported by versions 2 to 5 are accepted, other files are refused.
-- Afterwards a message says how many expenses were added, how many were already in the app, and how many rows could not be read.
+- Afterwards a message says how many expenses were added, how many were already in the app, and how many rows could not be read. If anything went wrong, the message stays until you close it.
 - Importing the same file twice adds nothing the second time.
 - If an import fails, nothing is changed.
 

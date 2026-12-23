@@ -21,6 +21,8 @@ Known limitations of version 5.0.0.
 
 - The app does not export by itself. Your own copies are only as recent as your last export.
 - Deleting cannot be undone, except by importing a file that still has the expense.
+- If the phone's storage is full, saving an expense makes the app stop, and that expense is lost. Expenses saved before are not affected.
+- If an export fails while it replaces an existing file, that file can be lost. Save every export under a new name; the suggested name is always new.
 - There is no synchronisation between devices. Data moves only through a CSV file or Android's own backup and transfer.
 - Files without IDs, from versions 2 to 4, can add expenses twice if something was edited in the app since; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 
