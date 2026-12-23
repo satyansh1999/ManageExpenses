@@ -171,9 +171,9 @@ public class BackupTest {
         dao().insertGroup(month);
         ExpenseGroup old = addGroup("Old");
         Expense fuel = new Expense(UUID.randomUUID(), trip.id, "Fuel \"\\\n\ud83d\ude97", DAY,
-            Long.MAX_VALUE, car, petrol, null, "note\n\u2028\u0001");
+            Money.MAX_STORED_MINOR, car, petrol, null, "note\n\u2028\u0001");
         dao().insertExpenses(Collections.singletonList(fuel));
-        Expense refund = addExpense(month, "Refund", Long.MIN_VALUE);
+        Expense refund = addExpense(month, "Refund", -Money.MAX_STORED_MINOR);
         Expense gone = addExpense(month, "Gone", 5);
         addExpense(old, "With its group", 6);
         trash(gone);
@@ -487,6 +487,45 @@ public class BackupTest {
         assertRestoreFails(Reason.DAMAGED, R.string.restore_damaged);
         writeFile(BackupContent.DATA_FILE, "{\"format\":2,\"groups\":\"different\"}");
         assertRestoreFails(Reason.UNSUPPORTED_VERSION, R.string.restore_newer_version);
+    }
+
+    private static String rule(String start, String activeFrom) {
+        return "\"rules\":[{\"id\":\"" + ID + "3\",\"title\":\"x\",\"amount\":1,"
+            + "\"unit\":\"DAY\",\"every\":1,\"start\":\"" + start + "\",\"activeFrom\":\""
+            + activeFrom + "\",\"paused\":false,\"created\":\"2026-03-01 08:00:00\"}]";
+    }
+
+    /** Whoever knows the password can put them there. They would make every start of the app fail. */
+    @Test
+    public void numbersThatTheAppCannotHandle_areRefused() throws IOException {
+        String max = String.valueOf(Long.MAX_VALUE);
+        String more = String.valueOf(Money.MAX_STORED_MINOR + 1);
+        String[] wrong = {
+            "{\"format\":1," + GROUP + "," + expense(max) + "}",
+            "{\"format\":1," + GROUP + "," + expense(more) + "}",
+            "{\"format\":1," + GROUP + "," + expense("-" + more) + "}",
+            "{\"format\":1," + rule("0001-01-01", "0001-01-01") + "}",
+            "{\"format\":1," + rule("+999999999-12-31", "2026-01-01") + "}",
+            "{\"format\":1," + rule("2026-01-01", "+999999999-12-31") + "}"};
+        for (String data : wrong) {
+            writeFile(BackupContent.DATA_FILE, data);
+            assertRestoreFails(Reason.DAMAGED, R.string.restore_damaged);
+        }
+        writeFile(BackupContent.DATA_FILE, "{\"format\":1," + GROUP + ","
+            + expense(String.valueOf(-Money.MAX_STORED_MINOR)) + "}");
+        assertEquals(1, restore().expenses);
+    }
+
+    /** A row of more than 2 MB can be written, but never read again. */
+    @Test
+    public void hugeTexts_doNotMakeTheAppUnusable() throws IOException {
+        char[] x = new char[3_000_000];
+        Arrays.fill(x, 'x');
+        writeFile(BackupContent.DATA_FILE, "{\"format\":1," + GROUP.replace("Food", new String(x))
+            + "," + expense("5").replace("Tea", new String(x)) + "}");
+        restore();
+        assertEquals(1, Await.value(mRepository.getGroupSummaries()).size());
+        assertEquals(1, dao().allExpensesAndTrash().size());
     }
 
     @Test

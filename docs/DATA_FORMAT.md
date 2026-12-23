@@ -125,6 +125,8 @@ All but the first two are lists. What is in the trash is included, with the time
 
 Unknown names and entries are skipped, so a later version can add some without changing `format`. It must raise `format` only if an older app would lose something important without noticing; older apps then refuse the file.
 
+A backup counts as damaged if an amount is larger than the app can store (9,223,372,036,854 in hundredths), if a rule starts before 1970 or after 2099, or if `activeFrom` is outside the years 0 to 9999. Texts of more than 100,000 characters are cut. The app never writes any of this.
+
 ### What a restore does
 
 It adds what the app does not have. It changes or deletes nothing, so restoring the same file twice adds nothing the second time.
