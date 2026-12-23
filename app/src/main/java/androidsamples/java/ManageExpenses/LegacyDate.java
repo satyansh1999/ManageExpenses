@@ -5,13 +5,14 @@ import androidx.annotation.Nullable;
 
 import java.time.DateTimeException;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,7 +22,8 @@ import java.util.regex.Pattern;
  */
 public final class LegacyDate {
     private static final List<String> MONTHS = Arrays.asList(
-        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec");
+        "january", "february", "march", "april", "may", "june",
+        "july", "august", "september", "october", "november", "december");
 
     // The day of the week is ignored. The month may be longer than three letters: v1 to v3 used the
     // phone's language, and some English variants write "Sept".
@@ -37,7 +39,7 @@ public final class LegacyDate {
         String trimmed = text.trim();
         Matcher m = ENGLISH.matcher(trimmed);
         if (m.matches()) {
-            int month = MONTHS.indexOf(m.group(1).substring(0, 3).toLowerCase(Locale.US)) + 1;
+            int month = englishMonth(m.group(1));
             if (month > 0) {
                 boolean hasTime = m.group(4) != null;
                 try {
@@ -56,13 +58,28 @@ public final class LegacyDate {
         return local != null ? local : parseInPhoneLanguage(trimmed, "EEE, MMM dd, yyyy");
     }
 
+    /**
+     * Compares the whole word, not just three letters: Finnish "marrask" is November, not March.
+     *
+     * @return 1 to 12, or 0 if the word is not the start of an English month name
+     */
+    private static int englishMonth(String word) {
+        String lower = word.toLowerCase(Locale.US);
+        for (int i = 0; i < MONTHS.size(); i++) {
+            if (MONTHS.get(i).startsWith(lower)) return i + 1;
+        }
+        return 0;
+    }
+
     @Nullable
     private static LocalDateTime parseInPhoneLanguage(String text, String pattern) {
         SimpleDateFormat format = new SimpleDateFormat(pattern, Locale.getDefault());
         format.setLenient(false);
+        // Not the phone's zone, where midnight may not exist on the day that summer time starts.
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
         ParsePosition end = new ParsePosition(0);
         Date date = format.parse(text, end);
         if (date == null || end.getIndex() != text.length()) return null;
-        return LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());
+        return LocalDateTime.ofInstant(date.toInstant(), ZoneOffset.UTC);
     }
 }
