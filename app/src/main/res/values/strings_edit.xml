@@ -125,4 +125,6 @@
     <item quantity="one">%1$d expense deleted</item>
     <item quantity="other">%1$d expenses deleted</item>
   </plurals>
+  <!-- Below an expense in the search: "Goa trip · Feb 14, 2026" -->
+  <string name="group_and_date">%1$s · %2$s</string>
 </resources>

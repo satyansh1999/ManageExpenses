@@ -292,6 +292,20 @@ public class SearchScreenTest {
     }
 
     @Test
+    public void rows_showGroupAndDate_withoutRepeatingTheMonth() {
+        UUID may = Screens.addGroup("May 2025");
+        UUID june = Screens.addGroup("Jun 2025");
+        add(may, "Cinema", 9, 100, null, null);
+        add(june, "Cinema early", 8, 100, null, null);
+        type("cinema");
+        waitForTitles("Cinema", "Cinema early");
+        assertEquals("May 2025 · 9 Fri", text(row("Cinema"), R.id.date));
+        assertEquals("Jun 2025 · May 8, 2025", text(row("Cinema early"), R.id.date));
+        assertEquals("May 2025, Fri, May 9, 2025",
+            row("Cinema").findViewById(R.id.date).getContentDescription());
+    }
+
+    @Test
     public void move_andDeleteWithUndo() {
         type("lunch");
         waitForTitles("Lunch box", "Café lunch");

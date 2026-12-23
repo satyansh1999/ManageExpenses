@@ -119,8 +119,8 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         }
         // Short enough for one line, and without saying the month twice: "Dec 2025 · 9 Tue".
         boolean inItsMonth = YearMonth.from(date).equals(Months.recognise(item.groupName));
-        row.date.setText(item.groupName + " · "
-            + (inItsMonth ? Ui.formatDay(date) : Ui.formatShortDate(context, date)));
+        row.date.setText(context.getString(R.string.group_and_date, item.groupName,
+            inItsMonth ? Ui.formatDay(date) : Ui.formatShortDate(context, date)));
         row.date.setContentDescription(item.groupName + ", " + full);
     }
 

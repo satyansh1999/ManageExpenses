@@ -49,7 +49,7 @@ The screens:
 |---|---|
 | `ManageExpensesApp` | The `Application` class. Creates the repository and applies light or dark mode |
 | `MainActivity` | The only activity: toolbar, current screen and tabs. Handles system bars and keyboard |
-| `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups |
+| `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups with their totals, the months below a header for each year |
 | `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
 | `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
@@ -64,10 +64,14 @@ The screens:
 | `TransferViewModel`, `TransferMessages` | A running export or import, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
 | `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
 | `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
-| `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total |
-| `GroupEditorFragment`, `GroupEditorViewModel` | Sheet that creates or renames a group |
-| `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits or deletes an expense |
-| `EditorSheet` | What both sheets have in common: keyboard, errors, no closing by accident |
+| `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter |
+| `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
+| `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
+| `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense |
+| `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
+| `PickerSheet`, `DatePicker` | Choosing categories, types, groups or a date |
+| `Undo` | Offers Undo after something was moved to the trash. Belongs to the activity, so the message outlives the screen and a rotation |
+| `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident |
 | `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing; lets the user choose one of a few options |
 | `Ui` | Safe navigation on double taps, opening a tab, messages, date format, updating lists |
 
@@ -89,10 +93,11 @@ SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragmen
                  --> ImportRowsFragment --> ImportRowEditorFragment (sheet)
 ```
 
-Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the two actions that work everywhere:
+Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the actions that work everywhere:
 
 ```java
 Ui.navigate(this, NavGraphDirections.editExpense(groupId).setExpenseId(expenseId)); // without id: a new one
+Ui.navigate(this, NavGraphDirections.editExpense(groupId).setCopyOf(expenseId)); // a duplicate
 Ui.navigate(this, NavGraphDirections.openSettings());
 Ui.openTab(this, R.id.nav_search, args); // another tab, starting afresh with arguments
 ```
@@ -134,6 +139,9 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `Widget.ManageExpenses.Chip.Choice`, `.Chip.Filter` | Chips to choose from; chips that show an active filter and remove it |
 | `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
 | `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
+| `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from |
+| `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
+| `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
 | `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask` | Questions. `askToDelete` has a red button |
 | `Ui.showMessage`, `Ui.showLastingMessage` | A message at the bottom, with a button if wanted. It stays when the screen changes |
 | `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
@@ -272,6 +280,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
+| `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |

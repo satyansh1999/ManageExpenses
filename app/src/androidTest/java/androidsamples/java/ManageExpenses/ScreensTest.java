@@ -77,9 +77,9 @@ public class ScreensTest {
     public void doubleTapOnGroup_opensItOnce() {
         waitFor(withText("Trip"));
         onView(rowWith("Trip")).perform(tap(2));
-        waitFor(withId(R.id.total));
+        waitFor(withId(R.id.sort));
         onView(withContentDescription("Navigate up")).perform(tap(1));
-        waitFor(withContentDescription("Rename Trip"));
+        waitFor(withContentDescription("Edit Trip"));
     }
 
     @Test
@@ -93,7 +93,7 @@ public class ScreensTest {
         waitUntilDatePickerClosed();
         onView(withId(R.id.cancel)).perform(tap(1));
         waitUntilGone(withText(R.string.new_expense));
-        onView(withId(R.id.total)).check(matches(isDisplayed()));
+        onView(withId(R.id.sort)).check(matches(isDisplayed()));
     }
 
     @Test
@@ -105,7 +105,7 @@ public class ScreensTest {
         waitFor(withText(R.string.edit_expense));
         onView(withId(R.id.cancel)).perform(tap(1));
         waitUntilGone(withText(R.string.edit_expense));
-        onView(withId(R.id.total)).check(matches(isDisplayed()));
+        onView(withId(R.id.sort)).check(matches(isDisplayed()));
     }
 
     @Test
@@ -207,18 +207,23 @@ public class ScreensTest {
         waitFor(withText("Trip"));
         onView(withId(R.id.add)).perform(tap(1));
         waitFor(withText(R.string.new_group));
+        waitFor(allOf(withId(R.id.save), isEnabled()));
+        onView(withId(R.id.kind_custom)).perform(tap(1)); // it starts with a month
+        waitFor(withId(R.id.name));
         onView(withId(R.id.save)).perform(tap(1));
         waitFor(withText(R.string.group_name_missing));
         onView(withId(R.id.name)).perform(replaceText(" Trip "));
         onView(withId(R.id.save)).perform(tap(1));
         waitFor(withText(R.string.group_name_taken));
+        waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.name)).perform(replaceText("Food"));
         onView(withId(R.id.save)).perform(tap(1));
         waitUntilGone(withText(R.string.new_group));
 
-        waitFor(withContentDescription("Rename Food"));
-        onView(withContentDescription("Rename Food")).perform(tap(1));
-        waitFor(withText(R.string.rename_group));
+        waitFor(withContentDescription("Edit Food"));
+        onView(withContentDescription("Edit Food")).perform(tap(1));
+        waitFor(withText(R.string.edit_group));
+        waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.name)).perform(replaceText("Trip"));
         onView(withId(R.id.save)).perform(tap(1));
         waitFor(withText(R.string.group_name_taken));
@@ -266,7 +271,7 @@ public class ScreensTest {
     private void openTrip() {
         waitFor(withText("Trip"));
         onView(rowWith("Trip")).perform(tap(1));
-        waitFor(withId(R.id.total));
+        waitFor(withId(R.id.sort));
     }
 
     private void openNewExpense() {
