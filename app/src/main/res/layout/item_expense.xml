@@ -26,15 +26,59 @@
             style="@style/RowTitle"
             tools:text="Lunch" />
 
-        <TextView
-            android:id="@+id/date"
-            style="@style/RowDetail"
-            tools:text="Mon, Jan 1, 2024" />
+        <!-- The weight makes a long date wrap instead of pushing the last icon out. -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            tools:ignore="UseCompoundDrawables">
+
+          <ImageView
+              android:id="@+id/recurring_icon"
+              android:layout_width="16dp"
+              android:layout_height="16dp"
+              android:layout_marginEnd="4dp"
+              android:contentDescription="@string/is_recurring"
+              android:src="@drawable/ic_repeat"
+              android:visibility="gone"
+              tools:visibility="visible" />
+
+          <TextView
+              android:id="@+id/date"
+              style="@style/RowDetail"
+              android:layout_width="wrap_content"
+              android:layout_marginTop="0dp"
+              android:layout_weight="1"
+              tools:ignore="InefficientWeight"
+              tools:text="Mon, Jan 1, 2024" />
+
+          <ImageView
+              android:id="@+id/note_or_photos"
+              android:layout_width="18dp"
+              android:layout_height="18dp"
+              android:layout_marginStart="6dp"
+              android:visibility="gone"
+              tools:ignore="ContentDescription"
+              tools:src="@drawable/ic_attachment"
+              tools:visibility="visible" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/labels"
             style="@style/RowDetail"
             tools:text="Food · Need" />
+
+        <!-- Only in the search. -->
+        <TextView
+            android:id="@+id/found_in_note"
+            style="@style/RowDetail"
+            android:ellipsize="end"
+            android:maxLines="3"
+            android:visibility="gone"
+            tools:text="Note: with a lot of sugar"
+            tools:visibility="visible" />
       </LinearLayout>
 
       <TextView

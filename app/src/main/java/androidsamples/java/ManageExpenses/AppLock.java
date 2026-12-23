@@ -16,6 +16,9 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The optional app lock, off until the user turns it on. This is all that the rest of the app needs
  * to know about it; docs/SECURITY.md explains how it works and what it cannot do.
@@ -31,6 +34,8 @@ final class AppLock {
     private static LockState sState;
     private static AppLockGuard sGuard;
     private static MutableLiveData<Boolean> sEnabled;
+    /** See {@link #whenUnlocked}. */
+    private static final List<Runnable> sWaiting = new ArrayList<>();
 
     private AppLock() {}
 
@@ -49,6 +54,7 @@ final class AppLock {
         sState = new LockState(clock);
         sGuard = new AppLockGuard(sState);
         sEnabled = new MutableLiveData<>(sPins.isPinSet());
+        sWaiting.clear();
         app.registerActivityLifecycleCallbacks(sGuard);
     }
 
@@ -101,6 +107,16 @@ final class AppLock {
             sState.cancelExternal();
             return false;
         }
+    }
+
+    /**
+     * Runs something at once, or as soon as the PIN has been entered. For messages that disappear by
+     * themselves: nobody would see them behind the lock screen, and nobody may.
+     */
+    @MainThread
+    static void whenUnlocked(@NonNull Runnable work) {
+        if (isLocked()) sWaiting.add(work);
+        else work.run();
     }
 
     // For the settings screen
@@ -157,6 +173,9 @@ final class AppLock {
     static void unlock() {
         sState.unlock();
         sGuard.onUnlocked();
+        List<Runnable> waiting = new ArrayList<>(sWaiting);
+        sWaiting.clear();
+        for (Runnable work : waiting) work.run();
     }
 
     @NonNull

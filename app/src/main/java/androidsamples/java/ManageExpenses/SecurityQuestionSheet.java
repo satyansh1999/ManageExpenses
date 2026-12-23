@@ -37,12 +37,14 @@ public class SecurityQuestionSheet extends SecureBottomSheet {
         /** Set by the correct answer. Kept only here, so it is gone when the sheet closes. */
         private PinManager.ResetToken token;
         private char[] newPin = {};
+        private final KeptSecrets answers = new KeptSecrets();
         private String error;
 
         @Override
         protected void onCleared() {
             digits.clear();
             Arrays.fill(newPin, '\0');
+            answers.wipe();
             token = null;
         }
     }
@@ -150,6 +152,20 @@ public class SecurityQuestionSheet extends SecureBottomSheet {
     public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
         super.onViewStateRestored(savedInstanceState);
         mForm.onRestored();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        mModel.answers.giveBack(mAnswer, mForm.answerField());
+    }
+
+    @Override
+    public void onStop() {
+        if (requireActivity().isChangingConfigurations()) {
+            mModel.answers.keep(mAnswer, mForm.answerField());
+        }
+        super.onStop();
     }
 
     private void showStep() {

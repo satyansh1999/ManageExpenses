@@ -1,11 +1,11 @@
 # Features
 
-What ManageExpenses 6.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 7.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
 - Three tabs: **Groups**, **Compare** and **Search**. Each remembers where you were. On a wide screen they are at the side, and they hide while the keyboard is open.
-- The gear at the top opens the settings.
+- The gear at the top opens the settings. While the app lock is on, there is a padlock next to it that locks at once.
 - What you have typed stays when you turn the phone, or when Android closes the app in the background.
 
 ## Groups
@@ -32,6 +32,40 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 **Sums.** The amount field works as a calculator: type `120+35` or `(80+40)/3`. A row above the keyboard has the keys for `+`, `-`, `×`, `÷` and brackets. The result is shown while you type and is saved rounded to two decimals.
 
 **Duplicate and move.** Duplicating opens a copy, dated like a new expense, to check before you save it. Moving puts the expense into another group.
+
+**Note and photos.** An expense can have a note of up to 2,000 characters, and up to 5 photos, for example of the receipt.
+
+- Photos are taken with the camera app or chosen from those on the phone. The app keeps a copy of its own, at most 2,048 pixels on the longer side and without the place where the picture was taken. The original of a chosen photo stays where it is.
+- The editor shows them small. Tapping one opens it over the whole screen, where you can zoom in.
+- A small icon in the list marks expenses that have a note or photos.
+- Photos stay with their expense in the trash and are deleted together with it.
+
+## Recurring expenses
+
+Rent, subscriptions and whatever else comes again. The settings have a list of them, under "Organise". It says how often each one comes and when next, or that it is paused or has ended.
+
+- A recurring expense has a title, an amount and, if you like, a category, a type and a note. It comes every day, week, month or year, or every so many of them, from a first day on and, if you like, until a last one.
+- The expense goes to the group of its month, which is created if it does not exist, or always to the same custom group.
+- The app adds it when its day has come. If the phone was off, or you have not opened the app for a while, it adds what is missing. Each one is added only once, also after restoring a backup or if you delete one of them.
+- One that comes on the 31st comes on the last day of shorter months.
+- If the first day has passed, the app asks before it adds the expenses since then.
+- You can change, pause and delete a recurring expense. This affects only the expenses still to come. What would have come during a pause is not added later.
+- A small icon marks the expenses that belong to a recurring one.
+
+**Repeat.** The button with the two arrows, at the top of an expense that you have opened, makes a recurring expense from it. The expense is the first one. The new one starts with its saved title, amount, category, type and note, not with changes that you have not saved yet, and without its photos. If the expense already belongs to a recurring one, the button opens that.
+
+## Adding from the home screen
+
+- The **widget** shows the total of the group of the current month and has a button to add an expense. Tapping the rest of it opens the app. Where there is little room, it shortens the amount, for example to "1.2M". Its colours are those of the theme Navy, light or dark like the home screen, whatever is chosen in the app.
+- Holding the app icon offers **New expense**.
+
+Both open only a small sheet over the home screen, with title, amount, category, type, date and group. A note and photos can be added later in the app. The expense goes to the group of the month of its date, which is created when you save if it does not exist; you can choose another group.
+
+While the [app lock](#app-lock) is on, the widget says "Amount hidden". Adding still needs no PIN, but the sheet then shows nothing that you have entered before:
+
+- There are no suggestions.
+- Only the categories and types that the app starts with are offered, and of these only the ones you have not renamed.
+- The expense always goes to the group of its month. You can move it later in the app.
 
 ## Categories and types
 
@@ -65,7 +99,7 @@ All amounts can also be read as text, and a screen reader gets a description of 
 
 ## Search
 
-Finds expenses in all groups by their title. Capital letters and accents make no difference. Filters narrow the result:
+Finds expenses in all groups by their title and their note. Capital letters and accents make no difference. Filters narrow the result:
 
 - first and last date,
 - lowest and highest amount,
@@ -80,21 +114,60 @@ Filters work together. Each active filter is shown above the results and can be 
 - The trash shows the day until which each entry is kept: 30 days after it was deleted. After that day the app removes it for good at one of its next starts. If you have not opened the app for more than 30 days, or the clock of the phone was wrong, the 30 days start again.
 - You can restore entries one by one. If the group of an expense is in the trash too, it comes back as well, together with the expenses it had when it was deleted. If its name has been taken in the meantime, it gets a number, such as "Trip (2)". The app tells you in both cases.
 - You can also delete one entry for good or empty the trash. The app asks first.
-- "Delete all" in the settings moves all groups and expenses to the trash, after asking. Categories, types and exported files are not touched.
+- "Delete all" in the settings moves all groups and expenses to the trash and pauses all recurring expenses, or they would soon fill the app again. It asks first and says how many there are. "Undo" lets those that it has paused go on, as if nothing had happened. Categories, types, exported files and backups are not touched.
 
-## Export and import
+## App lock
 
-Both are in the settings, under "Data".
+Off at first. In the settings, "App lock" turns it on: the app explains the lock screen, asks for a PIN and a security question, and lets you practise.
 
-- "Export to CSV" writes all groups and expenses, with their categories and types, to one file, in a place you choose with the system file picker. The suggested name contains the date and time.
-- "Import from CSV" adds the content of a file to what is already in the app. Files exported by versions 2 to 6 are accepted, other files are refused.
-- Afterwards a message says how many expenses were added, how many were already in the app, and how many rows could not be read. If anything went wrong, the message stays until you close it.
-- Importing the same file twice adds nothing the second time.
-- If an import fails, nothing is changed.
+- The lock screen is **completely black** and does not show that there is something to enter. Six zones along its edges stand for the digits 1 to 6, and the strip down the middle checks the PIN.
+- The PIN has 5 to 12 digits from 1 to 6. The simplest ones, such as 11111, are refused.
+- The app locks whenever you leave it, but not while you choose a file or take a photo for it, for up to 2 minutes. "Lock now", in the settings and at the top of the app, locks at once.
+- After several wrong tries you have to wait, longer each time.
+- If you have forgotten the PIN, hold the strip in the middle for 2 seconds and answer the security question. Then you can set a new PIN.
+- While the lock is on, the recent apps and screenshots do not show the app.
+- The settings also change the PIN and the question. This and turning the lock off need the PIN.
 
-**Unreadable rows.** If rows of a file could not be read, the message leads to a list of them, with the line number, the text of the row and the reason. You can correct the date, the amount, the title and the group and add the expense, or dismiss the row. The list stays until you have dealt with every row; as long as there are any, the settings show how many.
+What the lock protects and what it does not is in [SECURITY.md](SECURITY.md#1-what-is-protected-and-from-whom).
 
-The file format and the rules of an import are in [DATA_FORMAT.md](DATA_FORMAT.md).
+## Backup
+
+There are two kinds of files. Both are in the settings, under "Backup".
+
+| | Encrypted backup (`.mebackup`) | CSV file |
+|---|---|---|
+| Content | Everything except the settings: also photos, recurring expenses, the looks of categories and the trash | Groups and expenses with their categories, types and notes |
+| Who can read it | Only someone with the password | Every program, and everyone who has the file |
+| Good for | Keeping, and moving to a new phone | Working with the numbers in a spreadsheet |
+
+**Encrypted backup** asks where to save the file and then twice for a password of at least 8 characters. **A lost password cannot be recovered**, and the file is useless without it. The app reads the file again after writing it, to be sure that it is complete.
+
+**Import** adds the content of a file to what is already in the app. It takes encrypted backups, for which it asks for the password, and CSV files from version 2 on. Other files are refused.
+
+- What is already in the app stays as it is. Importing the same file twice adds nothing the second time.
+- What is in the trash now, but was not when the file was made, comes out of it. An encrypted backup also brings back photos that you have removed from an expense since.
+- Afterwards a message says what was added. If something is missing, such as rows that could not be read or photos for which there was no room, it says so and stays until you close it.
+- If an import fails, nothing is changed. If the password was wrong, you can enter it again.
+
+### Automatic backup
+
+Off at first. It makes backups by itself, daily, weekly or monthly, in a folder that you choose once.
+
+- It keeps the newest 5 files, or another number up to 100. It deletes only files that it has made itself.
+- The files are encrypted. You choose the password when you turn it on; the phone keeps it, encrypted. After a warning you can have CSV files instead.
+- "Back up now" makes one at once. The screen shows when the last one was made.
+- Android decides the exact time. If a backup is due when you open the app, it is made then.
+- If a backup fails, for example because the folder is gone, a message says so each time you open the app, and the settings show it too, until a backup succeeds.
+
+### Export to CSV
+
+Writes all groups and expenses to one file. The suggested name contains the date and time. The trash is not exported.
+
+### Unreadable rows
+
+If rows of a CSV file could not be read, the message leads to a list of them, with the line number, the text of the row and the reason. You can correct the date, the amount, the title and the group and add the expense, or dismiss the row. The list stays until you have dealt with every row; as long as there are any, the settings show how many.
+
+The file formats and the exact rules of an import are in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ## Appearance
 
@@ -104,4 +177,4 @@ The file format and the rules of an import are in [DATA_FORMAT.md](DATA_FORMAT.m
 
 ## Permissions and privacy
 
-The app asks for no permissions and has no internet permission, so it cannot send your data anywhere itself. Android's own backup can still copy the database to your Google account; see [LIMITATIONS.md](LIMITATIONS.md#privacy).
+The app never asks for a permission, not even for photos or the camera, because it uses the camera app and the pickers of the phone. It has no internet permission, so it cannot send your data anywhere itself. A few permissions that Android grants without asking are listed in [SECURITY.md](SECURITY.md#6-automatic-backup-photos-and-permissions). Android's own backup can still copy the database to your Google account; see [LIMITATIONS.md](LIMITATIONS.md#privacy).

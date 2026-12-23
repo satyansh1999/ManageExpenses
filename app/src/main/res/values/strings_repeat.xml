@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts for recurring expenses, quick adding and the widget. -->
+<resources>
+  <!-- The list of recurring expenses -->
+  <string name="recurring">Recurring expenses</string>
+  <string name="recurring_hint">Rent, subscriptions and whatever else comes again</string>
+  <string name="recurring_empty">No recurring expenses</string>
+  <string name="recurring_empty_hint">Tap + to add one. The app then adds the expense by itself whenever its day has come.</string>
+  <string name="new_recurring">New recurring expense</string>
+  <string name="edit_recurring">Edit recurring expense</string>
+  <string name="delete_recurring">Delete recurring expense</string>
+  <!-- "Every month · Goa trip" -->
+  <string name="interval_and_group">%1$s · %2$s</string>
+  <string name="group_in_trash">%1$s (in the trash)</string>
+  <string name="next_date">Next: %1$s</string>
+  <string name="rule_paused">Paused</string>
+  <string name="rule_ended">Ended</string>
+  <string name="pause_named">Pause %1$s</string>
+  <string name="resume_named">Resume %1$s</string>
+  <plurals name="every_days">
+    <item quantity="one">Every day</item>
+    <item quantity="other">Every %1$d days</item>
+  </plurals>
+  <plurals name="every_weeks">
+    <item quantity="one">Every week</item>
+    <item quantity="other">Every %1$d weeks</item>
+  </plurals>
+  <plurals name="every_months">
+    <item quantity="one">Every month</item>
+    <item quantity="other">Every %1$d months</item>
+  </plurals>
+  <plurals name="every_years">
+    <item quantity="one">Every year</item>
+    <item quantity="other">Every %1$d years</item>
+  </plurals>
+
+  <!-- A new or changed one -->
+  <string name="rule_edit_hint">Changes count from today on. Expenses that were already added stay as they are.</string>
+  <string name="rule_from_expense_hint">This expense is the first one. The next ones are added when their day has come.</string>
+  <string name="rule_exists_hint">This expense already repeats. Here you can change how.</string>
+  <string name="every">Every</string>
+  <string name="every_invalid">Enter a number from 1 to %1$d</string>
+  <string name="unit">Day, week, month or year</string>
+  <plurals name="unit_day">
+    <item quantity="one">day</item>
+    <item quantity="other">days</item>
+  </plurals>
+  <plurals name="unit_week">
+    <item quantity="one">week</item>
+    <item quantity="other">weeks</item>
+  </plurals>
+  <plurals name="unit_month">
+    <item quantity="one">month</item>
+    <item quantity="other">months</item>
+  </plurals>
+  <plurals name="unit_year">
+    <item quantity="one">year</item>
+    <item quantity="other">years</item>
+  </plurals>
+  <string name="rule_start">First on: %1$s</string>
+  <string name="rule_end">Until: %1$s</string>
+  <string name="rule_end_none">Until (optional)</string>
+  <string name="rule_start_out_of_range">Choose a first day between %1$d and %2$d</string>
+  <string name="group_of_each_month">Month of each expense</string>
+  <string name="rule_group_trashed">This group is in the trash. Until it is restored, the expenses go to the group of their month.</string>
+  <string name="rule_group_gone">This group no longer exists. Choose another one.</string>
+  <string name="rule_note">Note (optional)</string>
+  <string name="rule_gone">This recurring expense no longer exists</string>
+  <string name="add_past_title">Add earlier expenses?</string>
+  <plurals name="add_past_message">
+    <item quantity="one">The first day has passed. %1$d expense will be added now.</item>
+    <item quantity="other">The first day has passed. %1$d expenses will be added now, one for each date until today.</item>
+  </plurals>
+  <string name="add">Add</string>
+  <plurals name="rule_expenses_added">
+    <item quantity="one">%1$d expense added</item>
+    <item quantity="other">%1$d expenses added</item>
+  </plurals>
+  <string name="delete_rule_title">Delete this recurring expense?</string>
+  <string name="delete_rule_message">“%1$s” will not be added any more. The expenses that were already added stay. This cannot be undone.</string>
+
+  <!-- From an expense -->
+  <string name="repeat">Repeat</string>
+  <!-- "Every month. Next: Jan 5, 2027" -->
+  <string name="repeats">%1$s. %2$s</string>
+  <!-- The small icon in a row, read aloud -->
+  <string name="is_recurring">Recurring</string>
+
+  <!-- "Delete all" -->
+  <plurals name="rules_will_be_paused">
+    <item quantity="one">%1$d recurring expense will be paused, so that it is not added again.</item>
+    <item quantity="other">%1$d recurring expenses will be paused, so that they are not added again.</item>
+  </plurals>
+  <plurals name="rules_paused">
+    <item quantity="one">%1$d recurring expense paused</item>
+    <item quantity="other">%1$d recurring expenses paused</item>
+  </plurals>
+
+  <!-- Adding an expense from the launcher or the widget -->
+  <string name="group_of_date">Month of its date (%1$s)</string>
+  <string name="group_of_date_hint">Goes to the group of its month, %1$s</string>
+  <string name="quick_add_group_gone">The group was deleted. The expense now goes to the group of its month.</string>
+  <string name="quick_added">Expense added</string>
+  <string name="quick_added_to">Expense added to %1$s</string>
+
+  <!-- The widget -->
+  <string name="widget_name">This month</string>
+  <string name="widget_description">What you have spent this month, and a button to add an expense</string>
+  <string name="widget_sample_amount" translatable="false">12,345.00</string>
+  <!-- Read aloud: "Dec 2026, spent: 1,234.50" -->
+  <string name="widget_total">%1$s, spent: %2$s</string>
+  <!-- Instead of the amount while the app lock is on -->
+  <string name="widget_hidden">Amount hidden</string>
+  <!-- The same where there is less room -->
+  <string name="widget_hidden_short">Hidden</string>
+</resources>

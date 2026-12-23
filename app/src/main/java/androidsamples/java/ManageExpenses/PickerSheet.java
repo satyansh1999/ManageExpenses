@@ -57,6 +57,9 @@ public class PickerSheet extends BottomSheetDialogFragment {
     private static final String ARG_TITLE = "title";
     private static final String ARG_NOT_SET = "with_not_set";
     private static final String ARG_NO_CHANGE = "with_no_change";
+    /** The name of this choice, if there is one. */
+    private static final String ARG_BY_DATE = "by_date";
+    private static final String ARG_ONLY_CUSTOM = "only_custom";
     private static final String ARG_WITHOUT = "without";
     private static final String ARG_SEVERAL = "several";
     private static final String ARG_MIN = "min";
@@ -65,9 +68,10 @@ public class PickerSheet extends BottomSheetDialogFragment {
     private static final String CHOSEN = "chosen";
     private static final String RESULT_NAMES = "names";
 
-    /** Stand for these two choices among the ids of the chosen rows. */
+    /** Stand for these choices among the ids of the chosen rows. */
     private static final String NOT_SET = "not_set";
     private static final String NO_CHANGE = "no_change";
+    private static final String BY_DATE = "by_date";
 
     private static final int NO_LIMIT = Integer.MAX_VALUE;
 
@@ -90,13 +94,14 @@ public class PickerSheet extends BottomSheetDialogFragment {
             notSet = chosen.contains(NOT_SET);
             noChange = chosen.contains(NO_CHANGE);
             for (int i = 0; i < chosen.size(); i++) {
-                if (chosen.get(i).equals(NOT_SET) || chosen.get(i).equals(NO_CHANGE)) continue;
+                String key = chosen.get(i);
+                if (key.equals(NOT_SET) || key.equals(NO_CHANGE) || key.equals(BY_DATE)) continue;
                 ids.add(UUID.fromString(chosen.get(i)));
                 names.add(allNames.get(i));
             }
         }
 
-        /** For a single choice: null for "Not set" and "No change". */
+        /** For a single choice: null for "Not set", "No change" and the group of the date. */
         @Nullable
         UUID id() {
             return ids.isEmpty() ? null : ids.get(0);
@@ -132,6 +137,23 @@ public class PickerSheet extends BottomSheetDialogFragment {
         @NonNull
         Request withNoChange() {
             mArgs.putBoolean(ARG_NO_CHANGE, true);
+            return this;
+        }
+
+        /**
+         * Adds the month group of the date at the top, which need not exist yet. {@link Picked#id} is
+         * null if it is chosen.
+         */
+        @NonNull
+        Request withGroupOfDate(@NonNull String name) {
+            mArgs.putString(ARG_BY_DATE, name);
+            return this;
+        }
+
+        /** Leaves out the groups that stand for a month. */
+        @NonNull
+        Request onlyCustom() {
+            mArgs.putBoolean(ARG_ONLY_CUSTOM, true);
             return this;
         }
 
@@ -175,6 +197,12 @@ public class PickerSheet extends BottomSheetDialogFragment {
         }
 
         @NonNull
+        Request selectedGroupOfDate() {
+            mChosen.add(BY_DATE);
+            return this;
+        }
+
+        @NonNull
         Request selectedNoChange() {
             mChosen.add(NO_CHANGE);
             return this;
@@ -195,7 +223,7 @@ public class PickerSheet extends BottomSheetDialogFragment {
 
     /** A line of the list. */
     private static final class Row {
-        /** The id as text, or {@link #NOT_SET} or {@link #NO_CHANGE}. */
+        /** The id as text, or {@link #NOT_SET}, {@link #NO_CHANGE} or {@link #BY_DATE}. */
         final String key;
         final String name;
         @Nullable final String detail;
@@ -303,10 +331,11 @@ public class PickerSheet extends BottomSheetDialogFragment {
 
     private void observe(Kind kind) {
         ExpenseRepository repository = ExpenseRepository.getInstance();
+        boolean hidesData = QuickAddActivity.hidesData(requireActivity());
         if (kind == Kind.CATEGORY) {
             repository.getCategories().observe(getViewLifecycleOwner(), categories -> {
                 List<Row> rows = new ArrayList<>();
-                for (Category c : categories) {
+                for (Category c : hidesData ? BuiltInLabels.unchanged(categories) : categories) {
                     rows.add(new Row(c.id.toString(), c.name, null, icon -> icon.show(
                         CategoryLook.Icon.of(c.icon), CategoryLook.Colour.of(c.colour))));
                 }
@@ -315,7 +344,7 @@ public class PickerSheet extends BottomSheetDialogFragment {
         } else if (kind == Kind.TYPE) {
             repository.getTypes().observe(getViewLifecycleOwner(), types -> {
                 List<Row> rows = new ArrayList<>();
-                for (SpendType t : types) {
+                for (SpendType t : hidesData ? BuiltInLabels.unchangedTypes(types) : types) {
                     rows.add(new Row(t.id.toString(), t.name, null,
                         icon -> icon.showType(CategoryLook.Colour.of(t.colour))));
                 }
@@ -324,7 +353,9 @@ public class PickerSheet extends BottomSheetDialogFragment {
         } else {
             repository.getGroupSummaries().observe(getViewLifecycleOwner(), groups -> {
                 List<Row> rows = new ArrayList<>();
+                boolean onlyCustom = requireArguments().getBoolean(ARG_ONLY_CUSTOM);
                 for (GroupSummary g : groups) {
+                    if (hidesData || (onlyCustom && g.group.isMonth())) continue;
                     rows.add(new Row(g.group.id.toString(), g.group.name,
                         getResources().getQuantityString(
                             R.plurals.expense_count, g.expenseCount, g.expenseCount),
@@ -347,6 +378,10 @@ public class PickerSheet extends BottomSheetDialogFragment {
         if (args.getBoolean(ARG_NOT_SET)) {
             rows.add(new Row(NOT_SET, getString(R.string.not_set), null,
                 CategoryIconView::showNotSet));
+        }
+        String byDate = args.getString(ARG_BY_DATE);
+        if (byDate != null) {
+            rows.add(new Row(BY_DATE, byDate, null, icon -> icon.showPlain(R.drawable.ic_calendar)));
         }
         List<String> without = strings(args, ARG_WITHOUT);
         for (Row row : found) if (!without.contains(row.key)) rows.add(row);

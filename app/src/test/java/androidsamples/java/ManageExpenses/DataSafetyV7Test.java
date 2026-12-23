@@ -454,6 +454,19 @@ public class DataSafetyV7Test {
         assertEquals(1, startAt(right.plusDays(1)));
     }
 
+    @Test
+    public void deleteAllAndUndo_withTheClockYearsAhead_addNoRecurringExpenses() {
+        addDaily(mNow.toLocalDate());
+        LocalDateTime right = mNow;
+        mNow = right.plusYears(10);
+        UndoToken token = Await.result(mRepository::deleteAll);
+        assertEquals(1, token.pausedRuleCount());
+        assertEquals(1, mDao.allExpensesAndTrash().size());
+        Await.<Boolean>result(c -> mRepository.undo(token, c));
+        assertEquals(1, mDao.allExpenses().size());
+        assertEquals("goes on as before", 1, startAt(right.plusDays(1)));
+    }
+
     // Imported notes
 
     @Test

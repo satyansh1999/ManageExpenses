@@ -189,8 +189,16 @@ final class AppLockGuard implements Application.ActivityLifecycleCallbacks {
     }
 
     private static void setVisible(Activity activity, boolean visible) {
-        activity.findViewById(android.R.id.content)
-            .setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        int visibility = visible ? View.VISIBLE : View.INVISIBLE;
+        View content = activity.findViewById(android.R.id.content);
+        content.setVisibility(visibility);
+        // The bar for selected rows is beside the content, inside the same outermost view.
+        View decor = activity.getWindow().getDecorView();
+        View outermost = content;
+        while (outermost.getParent() instanceof View && outermost.getParent() != decor) {
+            outermost = (View) outermost.getParent();
+        }
+        outermost.setVisibility(visibility);
         if (activity instanceof FragmentActivity) {
             setDialogsVisible(((FragmentActivity) activity).getSupportFragmentManager(), visible);
         }

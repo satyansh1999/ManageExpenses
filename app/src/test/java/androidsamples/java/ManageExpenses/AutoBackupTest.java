@@ -10,15 +10,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
 
-import androidx.annotation.NonNull;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
-import androidx.work.Configuration;
-import androidx.work.ListenableWorker;
 import androidx.work.Worker;
-import androidx.work.WorkerFactory;
-import androidx.work.WorkerParameters;
-import androidx.work.testing.WorkManagerTestInitHelper;
 
 import org.junit.After;
 import org.junit.Before;
@@ -28,7 +22,6 @@ import org.junit.runner.RunWith;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.security.GeneralSecurityException;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.UUID;
@@ -51,55 +44,9 @@ public class AutoBackupTest {
     private ExpenseRepository mRepository;
     private AutoBackup mBackup;
 
-    /** Turns the text around instead of encrypting it. */
-    private static final class FakePasswordBox implements PasswordBox {
-        boolean lost;
-        boolean refuses;
-
-        @NonNull
-        @Override
-        public String seal(@NonNull char[] password) throws GeneralSecurityException {
-            if (refuses) throw new GeneralSecurityException();
-            lost = false;
-            return new StringBuilder(new String(password)).reverse().toString();
-        }
-
-        @NonNull
-        @Override
-        public char[] open(@NonNull String sealed) throws GeneralSecurityException {
-            if (lost) throw new GeneralSecurityException();
-            return new StringBuilder(sealed).reverse().toString().toCharArray();
-        }
-
-        @Override
-        public void destroy() {
-            lost = true;
-        }
-    }
-
-    private static final class NoWork extends Worker {
-        NoWork(Context context, WorkerParameters parameters) {
-            super(context, parameters);
-        }
-
-        @NonNull
-        @Override
-        public Result doWork() {
-            return Result.success();
-        }
-    }
-
     @Before
     public void open() {
-        // The real background work would use the instance of the app, not the one of this test.
-        WorkManagerTestInitHelper.initializeTestWorkManager(mContext,
-            new Configuration.Builder().setWorkerFactory(new WorkerFactory() {
-                @Override
-                public ListenableWorker createWorker(@NonNull Context context, @NonNull String name,
-                                                     @NonNull WorkerParameters parameters) {
-                    return new NoWork(context, parameters);
-                }
-            }).build());
+        NoWork.start(mContext);
         mFolder = FakeFolder.create();
         mBox = new FakePasswordBox();
         mDatabase = ExpenseDatabase.builder(mContext, null).allowMainThreadQueries().build();

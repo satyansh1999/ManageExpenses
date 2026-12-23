@@ -1,0 +1,158 @@
+package androidsamples.java.ManageExpenses;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.recyclerview.widget.DiffUtil;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.button.MaterialButton;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import androidsamples.java.ManageExpenses.databinding.ItemPhotoBinding;
+
+/** The thumbnails of {@link EditedPhotos}. */
+final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
+    private static final float REMOVED_ALPHA = 0.35f;
+
+    interface OnOpen {
+        /** @param start index of the photo that was tapped */
+        void open(List<UUID> ids, int start);
+    }
+
+    private final EditedPhotos mPhotos;
+    private final OnOpen mOnOpen;
+    private List<EditedPhotos.Item> mItems = new ArrayList<>();
+    private boolean mEnabled = true;
+
+    PhotoStrip(@NonNull EditedPhotos photos, @NonNull OnOpen onOpen) {
+        mPhotos = photos;
+        mOnOpen = onOpen;
+    }
+
+    void show(@NonNull List<EditedPhotos.Item> items) {
+        List<EditedPhotos.Item> before = mItems;
+        mItems = items;
+        DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return before.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return items.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldPosition, int newPosition) {
+                return before.get(oldPosition).id.equals(items.get(newPosition).id);
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPosition, int newPosition) {
+                return true; // see below
+            }
+        }).dispatchUpdatesTo(this);
+        // All of them, because each says which of how many it is. With a payload they change in
+        // place, so that TalkBack stays where it is.
+        notifyItemRangeChanged(0, items.size(), this);
+    }
+
+    void setEnabled(boolean enabled) {
+        if (enabled == mEnabled) return;
+        mEnabled = enabled;
+        notifyItemRangeChanged(0, mItems.size(), this);
+    }
+
+    @Override
+    public int getItemCount() {
+        return mItems.size();
+    }
+
+    @NonNull
+    @Override
+    public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        return new Holder(ItemPhotoBinding.inflate(
+            LayoutInflater.from(parent.getContext()), parent, false));
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull Holder holder, int position) {
+        ItemPhotoBinding view = holder.binding;
+        Context context = view.getRoot().getContext();
+        EditedPhotos.Item item = mItems.get(position);
+        view.progress.setVisibility(item.isAdding() ? View.VISIBLE : View.GONE);
+        view.photo.setImageAlpha(Math.round(255 * (item.isRemoved ? REMOVED_ALPHA : 1)));
+        view.photo.setEnabled(!item.isAdding());
+        view.photo.setOnClickListener(item.isAdding() ? null : v -> open(item));
+        view.photo.setClickable(!item.isAdding());
+        ViewCompat.replaceAccessibilityAction(view.photo, AccessibilityActionCompat.ACTION_CLICK,
+            context.getString(R.string.photo_open), null);
+        boolean missing = false;
+        if (item.isAdding()) {
+            view.photo.setImageDrawable(null);
+        } else if (mPhotos.hasThumbnail(item.id)) {
+            Bitmap thumbnail = mPhotos.thumbnail(item.id);
+            missing = thumbnail == null;
+            view.photo.setScaleType(
+                missing ? ImageView.ScaleType.CENTER : ImageView.ScaleType.CENTER_CROP);
+            if (missing) view.photo.setImageResource(R.drawable.ic_photo);
+            else view.photo.setImageBitmap(thumbnail);
+        } else {
+            view.photo.setImageDrawable(null);
+            // The shorter side has to fill the square, and a receipt can be long.
+            int size = 2 * context.getResources().getDimensionPixelSize(R.dimen.photo_thumbnail);
+            mPhotos.loadThumbnail(item.id, size, () -> onLoaded(item.id));
+        }
+
+        @StringRes int description = item.isAdding() ? R.string.photo_number_adding
+            : item.isRemoved ? R.string.photo_number_removed
+            : missing ? R.string.photo_number_missing : R.string.photo_number;
+        view.photo.setContentDescription(
+            context.getString(description, position + 1, mItems.size()));
+
+        MaterialButton change = (MaterialButton) view.change;
+        change.setIconResource(item.isRemoved ? R.drawable.ic_undo : R.drawable.ic_close);
+        change.setContentDescription(context.getString(item.isAdding() ? R.string.photo_stop_adding
+            : item.isRemoved ? R.string.photo_bring_back : R.string.photo_remove, position + 1));
+        change.setEnabled(mEnabled);
+        change.setOnClickListener(v -> {
+            if (item.isRemoved) mPhotos.bringBack(item.id);
+            else mPhotos.remove(item.id);
+        });
+    }
+
+    private void onLoaded(UUID id) {
+        for (int i = 0; i < mItems.size(); i++) {
+            if (mItems.get(i).id.equals(id)) notifyItemChanged(i, this);
+        }
+    }
+
+    private void open(EditedPhotos.Item tapped) {
+        List<UUID> ids = new ArrayList<>();
+        for (EditedPhotos.Item item : mItems) if (!item.isAdding()) ids.add(item.id);
+        int start = ids.indexOf(tapped.id);
+        if (start != -1) mOnOpen.open(ids, start);
+    }
+
+    static final class Holder extends RecyclerView.ViewHolder {
+        final ItemPhotoBinding binding;
+
+        Holder(@NonNull ItemPhotoBinding binding) {
+            super(binding.getRoot());
+            this.binding = binding;
+        }
+    }
+}

@@ -18,6 +18,7 @@ import androidx.annotation.WorkerThread;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Transformations;
+import androidx.room.InvalidationTracker;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -347,13 +348,21 @@ public class ExpenseRepository {
         changeTrash(callback, () -> trashGroups(Collections.singletonList(id)));
     }
 
-    /** Moves all groups and expenses to the trash. */
+    /**
+     * Moves all groups and expenses to the trash, and pauses all recurring expenses, which would
+     * otherwise soon fill the app again. {@link #undo} lets exactly those go on that this has paused.
+     */
     public void deleteAll(@NonNull Callback<UndoToken> callback) {
-        changeTrash(callback, () -> {
-            List<UUID> ids = new ArrayList<>();
-            for (ExpenseGroup group : mDao.allGroups()) ids.add(group.id);
-            return trashGroups(ids);
-        });
+        mExecutor.execute(() -> run(callback, () -> {
+            LocalDate lastDay = lastDueDay(); // checks the clock, as in changeTrash
+            return inTransaction(() -> {
+                // First, as this can still add an expense, which then goes to the trash as well.
+                List<UUID> paused = mRecurring.pauseAll(lastDay, now());
+                List<UUID> ids = new ArrayList<>();
+                for (ExpenseGroup group : mDao.allGroups()) ids.add(group.id);
+                return new UndoToken(trashGroups(ids).groupIds, Collections.emptyList(), paused);
+            });
+        }));
     }
 
     private UndoToken trashGroups(List<UUID> ids) {
@@ -653,19 +662,29 @@ public class ExpenseRepository {
     // Undo and trash
 
     /**
-     * Takes back a deletion: everything it moved to the trash is again where it was.
+     * Takes back a deletion: everything it moved to the trash is again where it was, and recurring
+     * expenses that it paused go on.
      *
      * @param callback receives false if some of it is no longer in the trash
      */
     public void undo(@NonNull UndoToken token, @NonNull Callback<Boolean> callback) {
-        change(callback, () -> {
-            boolean complete = true;
-            for (UUID id : token.groupIds) complete &= restoreGroup(id) != null;
-            int expenses = 0;
-            for (List<UUID> part : inParts(token.expenseIds)) expenses += mDao.restoreExpenses(part);
-            mDao.deleteSettledImportRows();
-            return complete && expenses == token.expenseIds.size();
-        });
+        mExecutor.execute(() -> run(callback, () -> {
+            LocalDate lastDay = lastDueDay();
+            return inTransaction(() -> {
+                boolean complete = true;
+                for (UUID id : token.groupIds) complete &= restoreGroup(id) != null;
+                int expenses = 0;
+                for (List<UUID> part : inParts(token.expenseIds)) {
+                    expenses += mDao.restoreExpenses(part);
+                }
+                // Late, as this can add an expense to one of the groups.
+                mRecurring.undoPause(token.pausedRuleIds, lastDay, now());
+                mDao.deleteSettledImportRows();
+                return complete && expenses == token.expenseIds.size();
+            });
+        }));
+        // The background work may have ended while everything was paused.
+        if (token.pausedRuleCount() > 0) scheduleUpkeepIfNeeded();
     }
 
     /** What is in the trash, latest deletion first. */
@@ -953,6 +972,25 @@ public class ExpenseRepository {
         mExecutor.execute(() -> run(callback, () -> mDatabase.recurringDao().findRule(id)));
     }
 
+    /** Loads the rule that an expense was added by or that was made from it; null if there is none. */
+    void loadRuleOf(@NonNull UUID expenseId, @NonNull Callback<RecurringRule> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDatabase.recurringDao().findRuleOf(expenseId)));
+    }
+
+    /**
+     * Prepares a rule that repeats an expense every month, for the editor. It is not saved: {@link
+     * #addRuleFrom} does that. The result is null if the expense does not exist.
+     */
+    void loadNewRuleFrom(@NonNull UUID expenseId, @NonNull Callback<RecurringRule> callback) {
+        change(callback, () -> {
+            Expense expense = mDao.findExpense(expenseId);
+            ExpenseGroup group = expense == null ? null : mDao.findGroup(expense.groupId);
+            return group == null ? null : RecurringRule.create(expense.title, expense.amountMinor,
+                expense.categoryId, expense.typeId, expense.note, group.isMonth() ? null : group.id,
+                RecurringRule.Unit.MONTH, 1, expense.date.toLocalDate(), null);
+        });
+    }
+
     /**
      * Adds a rule from {@link RecurringRule#create}, and at once the expenses of all its days until
      * today. {@link RecurringRule#countDue} says beforehand how many. Adding the same id twice adds
@@ -1104,6 +1142,28 @@ public class ExpenseRepository {
         mReadExecutor.execute(() -> run(callback, () -> mDao.totalOfMonth(month)));
     }
 
+    /**
+     * Runs {@code listener} on the main thread after every change that may change a total, for as
+     * long as the app runs. Several changes at the same moment are reported once.
+     */
+    void onTotalsChanged(@NonNull Runnable listener) {
+        InvalidationTracker.Observer observer =
+            new InvalidationTracker.Observer("expenses", "expense_groups") {
+                @Override
+                public void onInvalidated(@NonNull Set<String> tables) {
+                    mMainThread.removeCallbacks(listener);
+                    mMainThread.post(listener);
+                }
+            };
+        mExecutor.execute(() -> {
+            try {
+                mDatabase.getInvalidationTracker().addObserver(observer);
+            } catch (RuntimeException e) {
+                // The database cannot be opened. The screens tell that, and nothing can change.
+            }
+        });
+    }
+
     // Encrypted backup
 
     /**
@@ -1171,6 +1231,22 @@ public class ExpenseRepository {
             } catch (IOException | RuntimeException e) {
                 mMainThread.post(() -> callback.onError(e));
             }
+        });
+    }
+
+    /**
+     * Deletes a file that the file picker has just created for a backup, because the user does not
+     * want one after all. A file with content is not touched: it was there before.
+     */
+    public void deleteIfEmpty(@NonNull Uri file) {
+        mBackupExecutor.execute(() -> {
+            UriFile target = new UriFile(mContext, file);
+            try (InputStream in = target.openInput()) {
+                if (in.read() != -1) return;
+            } catch (IOException | RuntimeException e) {
+                return; // then it is not known to be empty
+            }
+            target.delete();
         });
     }
 

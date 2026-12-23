@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Note and photos of an expense; see NotePhotoFields. An expense without them has only the row of
+     two buttons, because most have neither. The note is last, as it can get long. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <LinearLayout
+      android:id="@+id/add_buttons"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:baselineAligned="false"
+      android:orientation="horizontal"
+      android:showDividers="middle"
+      android:divider="@drawable/space_8dp">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/add_note"
+        style="@style/Widget.ManageExpenses.Button.Picker"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:paddingEnd="8dp"
+        android:text="@string/add_note"
+        app:icon="@drawable/ic_note"
+        tools:ignore="RtlSymmetry" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/add_photo"
+        style="@style/Widget.ManageExpenses.Button.Picker"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:paddingEnd="8dp"
+        android:text="@string/add_photo"
+        app:icon="@drawable/ic_camera"
+        tools:ignore="RtlSymmetry" />
+  </LinearLayout>
+
+  <TextView
+      android:id="@+id/photo_problem"
+      style="@style/FieldError"
+      android:textAppearance="?attr/textAppearanceBodyMedium"
+      tools:text="@string/photo_unreadable" />
+
+  <TextView
+      android:id="@+id/photo_count"
+      style="@style/RowDetail"
+      android:layout_marginTop="12dp"
+      android:accessibilityLiveRegion="polite"
+      tools:text="Photos: 2 of 5" />
+
+  <!-- To the edges of the sheet, so that a photo that is cut off shows that there are more. -->
+  <androidx.recyclerview.widget.RecyclerView
+      android:id="@+id/photos"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginHorizontal="-24dp"
+      android:layout_marginTop="8dp"
+      android:layout_marginBottom="4dp"
+      android:clipToPadding="false"
+      android:orientation="horizontal"
+      android:paddingStart="24dp"
+      android:paddingEnd="16dp"
+      app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+      tools:ignore="RtlSymmetry"
+      tools:itemCount="2"
+      tools:listitem="@layout/item_photo" />
+
+  <TextView
+      android:id="@+id/removed_hint"
+      style="@style/RowDetail"
+      android:layout_marginTop="0dp"
+      android:accessibilityLiveRegion="polite"
+      android:text="@string/photos_removed_hint" />
+
+  <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/note_layout"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:hint="@string/note"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="top|start"
+        android:imeOptions="flagNoExtractUi"
+        android:inputType="textMultiLine|textCapSentences"
+        android:minLines="2" />
+  </com.google.android.material.textfield.TextInputLayout>
+
+</LinearLayout>

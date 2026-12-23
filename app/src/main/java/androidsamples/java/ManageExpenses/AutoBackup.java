@@ -188,6 +188,12 @@ public final class AutoBackup {
             new PasswordBox.Keystore(), LocalDateTime::now);
     }
 
+    /** For tests of screens. */
+    @VisibleForTesting
+    static void setInstance(@NonNull AutoBackup backup) {
+        sInstance = backup;
+    }
+
     @NonNull
     public static AutoBackup getInstance() {
         if (sInstance == null) throw new IllegalStateException("Call init first");
@@ -295,6 +301,18 @@ public final class AutoBackup {
         change(callback, () -> {
             mPrefs.edit().putBoolean(ENCRYPTED, false).remove(PASSWORD).commit();
             mPasswordBox.destroy();
+        }, null);
+    }
+
+    /**
+     * Goes back to encrypted files while the automatic backup is turned off, so without a password:
+     * {@link #turnOn} needs one then. While it is turned on, use {@link #setPassword}.
+     */
+    @MainThread
+    public void setEncryptedWhileOff(@NonNull ExpenseRepository.Callback<State> callback) {
+        change(callback, () -> {
+            if (state().enabled) throw new IllegalStateException("needs a password");
+            mPrefs.edit().putBoolean(ENCRYPTED, true).commit();
         }, null);
     }
 

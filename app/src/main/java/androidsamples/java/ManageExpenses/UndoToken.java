@@ -4,17 +4,28 @@ import androidx.annotation.NonNull;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-/** Remembers exactly what one deletion moved to the trash, for {@link ExpenseRepository#undo}. */
+/**
+ * Remembers exactly what one deletion moved to the trash, and which recurring expenses it paused, for
+ * {@link ExpenseRepository#undo}.
+ */
 public final class UndoToken {
     final List<UUID> groupIds;
     final List<UUID> expenseIds;
+    final List<UUID> pausedRuleIds;
 
     UndoToken(@NonNull Collection<UUID> groupIds, @NonNull Collection<UUID> expenseIds) {
+        this(groupIds, expenseIds, Collections.emptyList());
+    }
+
+    UndoToken(@NonNull Collection<UUID> groupIds, @NonNull Collection<UUID> expenseIds,
+              @NonNull Collection<UUID> pausedRuleIds) {
         this.groupIds = new ArrayList<>(groupIds);
         this.expenseIds = new ArrayList<>(expenseIds);
+        this.pausedRuleIds = new ArrayList<>(pausedRuleIds);
     }
 
     /** Groups moved to the trash. */
@@ -27,8 +38,13 @@ public final class UndoToken {
         return expenseIds.size();
     }
 
-    /** True if nothing was deleted, for example because it was gone already. */
+    /** Recurring expenses that were paused; only {@link ExpenseRepository#deleteAll} does that. */
+    public int pausedRuleCount() {
+        return pausedRuleIds.size();
+    }
+
+    /** True if nothing was deleted or paused, for example because it was gone already. */
     public boolean isEmpty() {
-        return groupIds.isEmpty() && expenseIds.isEmpty();
+        return groupIds.isEmpty() && expenseIds.isEmpty() && pausedRuleIds.isEmpty();
     }
 }

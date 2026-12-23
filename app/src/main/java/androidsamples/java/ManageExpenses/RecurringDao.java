@@ -34,6 +34,12 @@ public interface RecurringDao {
     @Query("SELECT * FROM recurring_rules WHERE id = :id")
     RecurringRule findRule(UUID id);
 
+    /** The rule that has added an expense or was made from it; the newest, if there are several. */
+    @Nullable
+    @Query("SELECT r.* FROM recurring_rules r JOIN recurring_occurrences o ON o.rule_id = r.id "
+        + "WHERE o.expense_id = :expenseId ORDER BY r.created_at DESC, r.id LIMIT 1")
+    RecurringRule findRuleOf(UUID expenseId);
+
     @Insert
     void insertRule(RecurringRule rule);
 

@@ -13,18 +13,15 @@ import androidx.lifecycle.ViewModel;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.List;
 import java.util.UUID;
 
 /**
- * The expense being added or edited. The typed title and amount are kept by their text fields;
- * everything else that must survive rotation and process death is in the {@link SavedStateHandle}.
+ * The expense being added or edited. The typed title, amount and note are kept by their text
+ * fields; everything else that must survive rotation and process death is in the {@link SavedStateHandle}.
  */
 public class ExpenseEditorViewModel extends ViewModel {
     /** Why the editor should close. */
     enum Outcome { SAVED, DELETED, GONE }
-
-    private static final int MAX_SUGGESTIONS = 5;
 
     /** Id of the expense in the database; missing for a new one. */
     private static final String STORED_ID = "stored_id";
@@ -38,19 +35,23 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** The group whose month the date of a new expense was made for. */
     private static final String DATE_FOR_GROUP = "date_for_group";
     private static final String LABELS = "labels";
+    private static final String PHOTOS = "photos";
+    /** Whether the user has opened the field for the note. */
+    private static final String NOTE_OPEN = "note_open";
     /** What the fields were filled with; missing until then. */
     private static final String FILLED_TITLE = "filled_title";
     private static final String FILLED_AMOUNT = "filled_amount";
-    /** The title that has been answered with suggestions, or needs none. */
-    private static final String ANSWERED_TITLE = "answered_title";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
     private final MutableLiveData<Expense> mLoaded = new MutableLiveData<>();
-    private final MutableLiveData<List<TitleSuggestion>> mSuggestions =
-        new MutableLiveData<>(Collections.emptyList());
     private final LabelChoice mLabels;
+    private final EditedPhotos mPhotos;
+    /** True only while a change is on its way to the database. */
+    private boolean mChanging;
+    private boolean mClosed;
 
+    final TitleSuggestions suggestions;
     /** The group that the expense is or will be in. Null if it has been deleted. */
     final LiveData<ExpenseGroup> group;
     /** True while a change is being saved, and once it has been: ignore further taps. */
@@ -60,6 +61,7 @@ public class ExpenseEditorViewModel extends ViewModel {
 
     public ExpenseEditorViewModel(@NonNull SavedStateHandle state) {
         mState = state;
+        suggestions = new TitleSuggestions(state);
         ExpenseEditorFragmentArgs args = ExpenseEditorFragmentArgs.fromSavedStateHandle(state);
         boolean restored = state.contains(NEW_ID); // after process death
         if (!restored) {
@@ -71,6 +73,11 @@ public class ExpenseEditorViewModel extends ViewModel {
         Bundle labels = state.get(LABELS);
         mLabels = labels == null ? LabelChoice.forOne(null, null) : new LabelChoice(labels);
         state.setSavedStateProvider(LABELS, () -> mLabels.toBundle());
+        Bundle photos = state.get(PHOTOS);
+        PhotoStore store = mRepository.photos();
+        mPhotos = photos == null ? new EditedPhotos(store) : new EditedPhotos(store, photos);
+        state.setSavedStateProvider(PHOTOS, () -> mPhotos.toBundle());
+        if (!mPhotos.isLoaded()) loadPhotos(args);
         group = Transformations.switchMap(state.<String>getLiveData(GROUP),
             id -> mRepository.getGroup(UUID.fromString(id)));
         if (isFilled()) return;
@@ -78,8 +85,27 @@ public class ExpenseEditorViewModel extends ViewModel {
         else if (!isNew()) mRepository.loadExpense(args.getExpenseId(), mLoaded::setValue);
     }
 
+    private void loadPhotos(ExpenseEditorFragmentArgs args) {
+        UUID id = args.getCopyOf() != null ? args.getCopyOf() : args.getExpenseId();
+        if (id == null) {
+            mPhotos.start(Collections.emptyList());
+            return;
+        }
+        mRepository.loadPhotoIds(id, ids -> {
+            // The user may have tapped "Duplicate" meanwhile.
+            if (isNew()) mPhotos.startCopy(ids);
+            else mPhotos.start(ids);
+        });
+    }
+
     boolean isNew() {
         return !mState.contains(STORED_ID);
+    }
+
+    /** Only for an expense that is not {@link #isNew}. */
+    @NonNull
+    UUID getStoredId() {
+        return UUID.fromString(mState.get(STORED_ID));
     }
 
     /** Whether this is a duplicate that has not been saved yet. */
@@ -98,7 +124,13 @@ public class ExpenseEditorViewModel extends ViewModel {
 
     /** Whether there is everything it takes to save, apart from what the user types. */
     boolean canSave() {
-        return canType() && getDateTime() != null && !Boolean.TRUE.equals(saving.getValue());
+        return canType() && getDateTime() != null && !Boolean.TRUE.equals(saving.getValue())
+            && !mPhotos.isAdding();
+    }
+
+    /** Whether photos may be added or removed. */
+    boolean canChangePhotos() {
+        return canType() && mPhotos.isLoaded() && !Boolean.TRUE.equals(saving.getValue());
     }
 
     /** The expense to put in the fields, or null if it no longer exists. */
@@ -119,6 +151,7 @@ public class ExpenseEditorViewModel extends ViewModel {
         mState.set(DATE_FOR_GROUP, expense.groupId.toString());
         mState.set(DATE, expense.date.toString());
         mLabels.set(expense.categoryId, expense.typeId);
+        if (expense.hasNote()) openNote();
     }
 
     boolean needsFilling() {
@@ -145,6 +178,19 @@ public class ExpenseEditorViewModel extends ViewModel {
     @NonNull
     LabelChoice labels() {
         return mLabels;
+    }
+
+    @NonNull
+    EditedPhotos photos() {
+        return mPhotos;
+    }
+
+    boolean isNoteOpen() {
+        return Boolean.TRUE.equals(mState.get(NOTE_OPEN));
+    }
+
+    void openNote() {
+        mState.set(NOTE_OPEN, true);
     }
 
     /** Null until the group of a new expense is known. */
@@ -189,32 +235,54 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (isNew() || !canSave() || current == null) return;
         mState.remove(STORED_ID);
         mState.set(IS_COPY, true);
+        mPhotos.turnIntoCopy();
         mState.remove(DATE_BY_HAND);
         mState.remove(DATE_FOR_GROUP);
         onGroupLoaded(current, now);
     }
 
-    void save(@NonNull String title, long amountMinor) {
+    void save(@NonNull String title, long amountMinor, @NonNull String note) {
         if (!canSave()) return;
-        saving.setValue(true);
+        startChange();
         UUID id = UUID.fromString(mState.get(isNew() ? NEW_ID : STORED_ID));
         Expense expense = new Expense(id, getGroupId(), title, getDateTime(), amountMinor,
-            mLabels.category(), mLabels.type());
+            mLabels.category(), mLabels.type()).withNote(note);
         ExpenseRepository.Callback<Boolean> callback =
             closing(saved -> saved ? Outcome.SAVED : Outcome.GONE);
-        if (isNew()) mRepository.addExpense(expense, callback);
-        else mRepository.updateExpense(expense, callback);
+        if (isNew()) mRepository.addExpense(expense, mPhotos.idsToSave(), callback);
+        else if (mPhotos.isLoaded()) {
+            mRepository.updateExpense(expense, mPhotos.idsToSave(), callback);
+        } else mRepository.updateExpense(expense, callback); // keeps the photos, whatever they are
     }
 
     /** @param undo of the activity, which shows the message once the editor has closed */
     void delete(@NonNull Undo undo) {
         if (isNew() || !canSave()) return;
-        saving.setValue(true);
+        startChange();
         mRepository.deleteExpenses(
             Collections.singletonList(UUID.fromString(mState.get(STORED_ID))), closing(token -> {
                 undo.offer(token);
                 return token.isEmpty() ? Outcome.GONE : Outcome.DELETED;
             }));
+    }
+
+    private void startChange() {
+        mChanging = true;
+        saving.setValue(true);
+    }
+
+    private void onChanged() {
+        mChanging = false;
+        if (mClosed) mPhotos.discardNew();
+    }
+
+    /**
+     * The user has left the editor, in whatever way. Photos that were not saved are deleted. Not
+     * while they are being saved: then it is not certain yet whether they are needed.
+     */
+    void onClosed() {
+        mClosed = true;
+        if (!mChanging) mPhotos.discardNew();
     }
 
     private interface ToOutcome<T> {
@@ -226,36 +294,15 @@ public class ExpenseEditorViewModel extends ViewModel {
         return new ExpenseRepository.Callback<>() {
             @Override
             public void onResult(T result) {
+                onChanged();
                 outcome.setValue(toOutcome.of(result));
             }
 
             @Override
             public void onError(@NonNull Exception error) {
+                onChanged();
                 saving.setValue(false);
             }
         };
-    }
-
-    // Suggestions
-
-    /** Earlier titles that match what is typed. */
-    @NonNull
-    LiveData<List<TitleSuggestion>> getSuggestions() {
-        return mSuggestions;
-    }
-
-    /** Also called when a rotation restores the field, which must not bring back old suggestions. */
-    void onTitleChanged(@NonNull String title) {
-        if (title.equals(mState.get(ANSWERED_TITLE))) return;
-        mState.set(ANSWERED_TITLE, title);
-        mRepository.suggestTitles(title, MAX_SUGGESTIONS, found -> {
-            if (title.equals(mState.get(ANSWERED_TITLE))) mSuggestions.setValue(found);
-        });
-    }
-
-    /** Call this before putting a title in the field that needs no suggestions. */
-    void expectTitle(@NonNull String title) {
-        mState.set(ANSWERED_TITLE, title);
-        mSuggestions.setValue(Collections.emptyList());
     }
 }

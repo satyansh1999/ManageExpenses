@@ -68,6 +68,10 @@ PINs and answers are kept as `char[]` and overwritten after use as far as possib
 Java runtime may still hold copies. They are never in saved state, so if Android closes the app
 during setup, it starts again from the beginning.
 
+The same holds for the passwords of backups. When the phone is turned, a typed password is handed to
+the new screen in memory (`KeptSecrets`) and overwritten there. The fields are closed to autofill and
+ask the keyboard not to learn from them.
+
 ## 3. Waits after wrong tries
 
 | Wrong PINs in a row | 1 to 4 | 5 | 6 | 7 | 8 | 9 | 10 and more |
@@ -101,16 +105,34 @@ or a notification:
    screen is rebuilt after turning the phone. **Lock now** locks at once.
 4. What was typed on the lock screen, and a check that is still running, are dropped when the user
    leaves it.
+5. Messages at the bottom of the screen may contain amounts and names. `Ui` holds them back until the
+   app is unlocked (`AppLock.whenUnlocked`).
 
 **Pickers and the camera.** Choosing a file, folder or photo and taking a picture happen in other
-apps. `AppLock.expectExternalScreen()` just before opening one keeps the app unlocked meanwhile. It
-holds for the next leaving only, must be used within 10 seconds, and ends after **2 minutes** away.
+apps. `AppLock.openExternal(...)`, or `expectExternalScreen()` just before opening one, keeps the app
+unlocked meanwhile. Files and folders are opened with `ExternalPicker`, which does this. It holds for
+the next leaving only, must be used within 10 seconds, and ends after **2 minutes** away.
 In those 2 minutes, someone who takes the phone can go back to the app without the PIN, also if the
 user pressed Home in the picker. If Android closes the app meanwhile, it is locked.
 
-**Exceptions.** Only an activity marked with `ShowsWhileLocked` may show while the app is locked
-(quick-add). It must show nothing that is already stored, and runs in a task of its own. Being in it
-does not unlock the app and does not keep it unlocked.
+**Exceptions.** Only an activity marked with `ShowsWhileLocked` may show while the app is locked. The
+only one is `QuickAddActivity`, which adds an expense from the widget or the shortcut without the PIN.
+It runs in a task of its own. Being in it does not unlock the app and does not keep it unlocked.
+While the lock is on, it shows nothing that the user has entered before (`QuickAddActivity.hidesData`):
+
+- There are no title suggestions and no choice of a group, and the message after saving does not name
+  the group.
+- Of the categories and types it offers only the built-in ones that still have their first name, so
+  one that is missing tells that it was renamed or deleted.
+- Turning the lock on closes a sheet that is open, and one that Android had saved before does not come
+  back.
+
+Anyone with the unlocked phone can therefore add expenses, but not read, change or delete any. What
+someone has typed into the sheet and not saved stays there until it is closed.
+
+**The widget** (`MonthWidget`) is drawn by the launcher, outside the app. While the lock is on it says
+"Amount hidden", and the amount is not handed to the launcher at all. Tapping it opens the app, which
+asks for the PIN.
 
 **The lock screen** (`PinPadView`): 1 and 2 are the top corners, 3 and 4 the left and right edge, 5
 and 6 the bottom corners. The strip down the middle checks the PIN; holding it for 2 seconds asks the
@@ -277,7 +299,10 @@ four that need no consent: `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SE
 
 - Without a phone: `LockStateTest` (when it locks), `PinManagerTest` (waits, restarts, clock changes,
   failed writes), `AppLockTest` (guard, closed app, dialogs, quick-add, pickers), `LockScreensTest`
-  (setup, lock screen, forgotten PIN, changes), `BackupCryptoTest` (every attack listed above),
+  (setup, lock screen, forgotten PIN, changes), `SettingsLockTest` (settings and menu; also searches the
+  code for pickers that would lock the app and for dialogs that are not fragments), `BackupScreensTest`
+  (passwords, also that none is in saved state), `AutoBackupScreenTest` (problems are told, also after
+  unlocking), `BackupCryptoTest` (every attack listed above),
   `CredentialHasherTest`, `PinRulesTest`, `PinBufferTest`, `BackupTest` (damaged and hostile files),
   `AutoBackupTest` (lost password, other files in the folder), `PhotoStoreTest` (nothing but pixels).
 - On a phone: `SecurityCryptoDeviceTest` runs the encryption with Android's own implementation.

@@ -6,21 +6,25 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.Parcel;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.test.core.app.ApplicationProvider;
@@ -29,11 +33,13 @@ import org.junit.rules.ExternalResource;
 import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -71,6 +77,7 @@ public final class Screens extends ExternalResource {
         // Every test has its own files, but the repository of the test before may still be there.
         ExpenseRepository.setInstance(null);
         ExpenseRepository.init(app);
+        AutoBackup.init(app); // uses the repository
         use(ColourTheme.NAVY, ThemePrefs.Mode.LIGHT);
     }
 
@@ -129,23 +136,89 @@ public final class Screens extends ExternalResource {
 
     /**
      * What Android does when it closes the app in the background to get memory, and the user comes
-     * back later. Unlike {@link #recreate}, the view models are lost: only what was saved is left.
+     * back later. Unlike {@link #restart()}, the repository starts again as well.
      */
     @NonNull
     static MainActivity closeInBackgroundAndReturn() {
         settle();
+        sOpen = restart(sOpen, MainActivity.class, () -> {
+            Application app = ApplicationProvider.getApplicationContext();
+            ExpenseRepository.setInstance(null);
+            ExpenseRepository.init(app);
+            AutoBackup.init(app);
+        });
+        return sOpen.get();
+    }
+
+    /** What Android would write to the storage before it closes the app in the background. */
+    @NonNull
+    static String savedState() {
         Bundle state = new Bundle();
-        sOpen.pause().stop().saveInstanceState(state).destroy();
+        sOpen.saveInstanceState(state);
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeBundle(state);
+            byte[] bytes = parcel.marshall();
+            // Without the zeros, texts of either encoding can be found in it.
+            return new String(bytes, StandardCharsets.ISO_8859_1).replace("\0", "");
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    /** The user leaves the app and comes back. */
+    static void leaveAndReturn(@NonNull Runnable whileAway) {
+        sOpen.pause().stop();
+        whileAway.run();
+        sOpen.restart().start().resume();
+        settle();
+    }
+
+    /**
+     * The user chooses something in the picker that the app has just opened, or nothing.
+     *
+     * @return what the app asked for
+     */
+    @NonNull
+    static Intent choose(@Nullable Uri chosen) {
+        settle();
+        ShadowActivity activity = shadowOf(sOpen.get());
+        Intent picker = activity.getNextStartedActivityForResult().intent;
+        sOpen.pause().stop().restart().start();
+        activity.receiveResult(picker, chosen == null ? Activity.RESULT_CANCELED
+            : Activity.RESULT_OK, chosen == null ? null : new Intent().setData(chosen));
+        sOpen.resume();
+        settle();
+        return picker;
+    }
+
+    /**
+     * What happens when Android closes the app in the background, or only its activity, and the user
+     * comes back: nothing is left but the saved state, not even the view models.
+     */
+    @NonNull
+    static MainActivity restart() {
+        sOpen = restart(sOpen, MainActivity.class, () -> {});
+        return sOpen.get();
+    }
+
+    /** As above, for another activity. */
+    @NonNull
+    static <T extends Activity> ActivityController<T> restart(
+            @NonNull ActivityController<T> open, @NonNull Class<T> type,
+            @NonNull Runnable whileAway) {
+        Bundle state = new Bundle();
+        open.pause().stop().saveInstanceState(state).destroy();
+        whileAway.run();
+        // As through another process, so that only what can really be stored comes back.
         Parcel parcel = Parcel.obtain();
         parcel.writeBundle(state);
         parcel.setDataPosition(0);
-        Bundle restored = parcel.readBundle(MainActivity.class.getClassLoader());
+        Bundle stored = parcel.readBundle(type.getClassLoader());
         parcel.recycle();
-        ExpenseRepository.setInstance(null);
-        ExpenseRepository.init(ApplicationProvider.getApplicationContext());
-        sOpen = Robolectric.buildActivity(MainActivity.class).setup(restored);
-        showBars(sOpen.get(), 0);
-        return sOpen.get();
+        ActivityController<T> again = Robolectric.buildActivity(type).setup(stored);
+        showBars(again.get(), 0);
+        return again;
     }
 
     /** @param keyboard height in dp; 0 for none */
@@ -218,7 +291,7 @@ public final class Screens extends ExternalResource {
     }
 
     /** Saves the activity, and the dialogs and sheets on top of it. */
-    static void picture(@NonNull MainActivity activity, @NonNull String name) {
+    static void picture(@NonNull FragmentActivity activity, @NonNull String name) {
         settle();
         showBars(activity, 0); // Robolectric takes them away when it lays out the window again
         View window = activity.getWindow().getDecorView();
