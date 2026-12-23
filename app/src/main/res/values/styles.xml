@@ -112,6 +112,17 @@
     <item name="android:textColor">?attr/colorOnSurface</item>
   </style>
 
+  <!-- An error below something that is not a text field. Shown with EditorSheet.showError. -->
+  <style name="FieldError">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">4dp</item>
+    <item name="android:accessibilityLiveRegion">polite</item>
+    <item name="android:textAppearance">?attr/textAppearanceBodySmall</item>
+    <item name="android:textColor">?attr/colorError</item>
+    <item name="android:visibility">gone</item>
+  </style>
+
   <!-- Chips to choose from, such as categories or types. -->
   <style name="Widget.ManageExpenses.Chip.Choice" parent="Widget.Material3.Chip.Filter">
     <item name="ensureMinTouchTargetSize">true</item>
@@ -132,6 +143,7 @@
     <item name="android:gravity">start|center_vertical</item>
     <item name="android:insetTop">0dp</item>
     <item name="android:insetBottom">0dp</item>
+    <item name="android:maxLines">3</item>
     <item name="android:minHeight">56dp</item>
     <item name="android:paddingStart">16dp</item>
     <item name="android:paddingEnd">16dp</item>
@@ -141,6 +153,21 @@
     <item name="iconTint">?attr/colorOnSurfaceVariant</item>
     <item name="shapeAppearance">?attr/shapeAppearanceCornerExtraSmall</item>
     <item name="strokeColor">?attr/colorOutline</item>
+  </style>
+
+  <!-- One of the keys for sums above the keyboard. -->
+  <style name="Widget.ManageExpenses.Button.Key" parent="Widget.Material3.Button.TextButton">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="android:minWidth">48dp</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:paddingStart">0dp</item>
+    <item name="android:paddingEnd">0dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceTitleLarge</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
   </style>
 
   <style name="Widget.ManageExpenses.Button.Dialog.Delete" parent="Widget.Material3.Button.TextButton.Dialog">

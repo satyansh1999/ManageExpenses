@@ -6,5 +6,6 @@ import androidx.lifecycle.ViewModel;
 import java.util.List;
 
 public class GroupsViewModel extends ViewModel {
-    final LiveData<List<ExpenseGroup>> groups = ExpenseRepository.getInstance().getGroups();
+    /** The months, latest first, then the custom groups. */
+    final LiveData<List<GroupSummary>> groups = ExpenseRepository.getInstance().getGroupSummaries();
 }

@@ -17,12 +17,13 @@
         app:exitAnim="@anim/slide_out_left"
         app:popEnterAnim="@anim/slide_in_left"
         app:popExitAnim="@anim/slide_out_right" />
-    <action
-        android:id="@+id/edit_group"
-        app:destination="@id/group_editor" />
   </fragment>
 
-  <!-- Creates a group, or renames one if groupId is given. -->
+  <action
+      android:id="@+id/edit_group"
+      app:destination="@id/group_editor" />
+
+  <!-- Creates a group, or changes one if groupId is given. -->
   <dialog
       android:id="@+id/group_editor"
       android:name="androidsamples.java.ManageExpenses.GroupEditorFragment"
@@ -32,10 +33,6 @@
         android:defaultValue="@null"
         app:argType="java.util.UUID"
         app:nullable="true" />
-    <argument
-        android:name="currentName"
-        android:defaultValue=""
-        app:argType="string" />
   </dialog>
 
   <fragment

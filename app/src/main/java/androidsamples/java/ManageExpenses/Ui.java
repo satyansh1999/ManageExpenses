@@ -3,6 +3,7 @@ package androidsamples.java.ManageExpenses;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
+import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.View;
 
@@ -26,7 +27,9 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 
 /** Small things that several screens need. */
 final class Ui {
@@ -127,6 +130,22 @@ final class Ui {
         return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
             | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_SHOW_YEAR
             | DateUtils.FORMAT_ABBREV_ALL);
+    }
+
+    /** For example "Jan 1, 2024", in the phone's language. */
+    @NonNull
+    static String formatShortDate(@NonNull Context context, @NonNull LocalDateTime date) {
+        long millis = date.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
+            | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_ALL);
+    }
+
+    /** For where the month is known: for example "1 Mon", in the phone's language. */
+    @NonNull
+    static String formatDay(@NonNull LocalDateTime date) {
+        Locale locale = Locale.getDefault();
+        return DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEd"), locale)
+            .format(date);
     }
 
     /**

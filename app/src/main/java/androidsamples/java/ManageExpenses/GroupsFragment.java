@@ -14,7 +14,7 @@ import java.util.List;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentGroupsBinding;
 
-/** The first screen: all groups. */
+/** The first screen: all groups with their totals. */
 public class GroupsFragment extends Fragment {
     private GroupsViewModel mViewModel;
     private FragmentGroupsBinding mBinding;
@@ -38,8 +38,7 @@ public class GroupsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mAdapter = new GroupAdapter(
             group -> Ui.navigate(this, GroupsFragmentDirections.openGroup(group.id, group.name)),
-            group -> Ui.navigate(this, GroupsFragmentDirections.editGroup()
-                .setGroupId(group.id).setCurrentName(group.name)));
+            group -> Ui.navigate(this, GroupsFragmentDirections.editGroup().setGroupId(group.id)));
         mBinding.list.setAdapter(mAdapter);
         mBinding.add.setOnClickListener(
             v -> Ui.navigate(this, GroupsFragmentDirections.editGroup()));
@@ -53,8 +52,19 @@ public class GroupsFragment extends Fragment {
         mBinding = null;
     }
 
-    private void showGroups(List<ExpenseGroup> groups) {
-        Ui.showList(mBinding.list, mAdapter, groups);
+    private void showGroups(List<GroupSummary> groups) {
+        long total = 0;
+        int expenses = 0;
+        for (GroupSummary group : groups) {
+            total += group.totalMinor;
+            expenses += group.expenseCount;
+        }
+        mBinding.totalHeader.setAmount(total);
+        mBinding.totalHeader.setDetail(getString(R.string.count_in_groups,
+            getResources().getQuantityString(R.plurals.expense_count, expenses, expenses),
+            getResources().getQuantityString(R.plurals.group_count, groups.size(), groups.size())));
+        mBinding.totalHeader.setVisibility(groups.isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.empty.setVisibility(groups.isEmpty() ? View.VISIBLE : View.GONE);
+        Ui.showList(mBinding.list, mAdapter, GroupAdapter.withHeaders(groups));
     }
 }

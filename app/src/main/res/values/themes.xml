@@ -83,6 +83,9 @@
   </style>
 
   <style name="Base.ThemeOverlay.ManageExpenses.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+    <!-- The default in dialogs forces one line on every button, whatever style the button has. That
+         is too short for a date in a large font. -->
+    <item name="materialButtonStyle">@style/Widget.Material3.Button</item>
     <item name="enableEdgeToEdge">true</item>
     <item name="android:windowSoftInputMode">adjustResize</item>
   </style>

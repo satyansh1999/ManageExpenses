@@ -18,6 +18,22 @@
         android:layout_height="wrap_content"
         app:label="@string/total"
         app:layout_scrollFlags="scroll" />
+
+    <!-- Selects the expenses without a category, to give them one. -->
+    <Button
+        android:id="@+id/without_category"
+        style="@style/Widget.Material3.Button.TonalButton.Icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="-8dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone"
+        app:icon="@drawable/ic_label"
+        app:layout_scrollFlags="scroll"
+        tools:text="3 without a category"
+        tools:visibility="visible" />
   </com.google.android.material.appbar.AppBarLayout>
 
   <!-- The bottom padding lets the last row scroll clear of the + button. -->

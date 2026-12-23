@@ -1,6 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts for groups, expenses and selections. -->
 <resources>
+  <!-- Groups -->
+  <string name="total_of_all_groups">Total of all groups</string>
+  <string name="count_in_groups">%1$s in %2$s</string>
+  <plurals name="group_count">
+    <item quantity="one">%1$d group</item>
+    <item quantity="other">%1$d groups</item>
+  </plurals>
+  <string name="custom_groups">Custom</string>
+  <string name="from_date">From %1$s</string>
+  <string name="until_date">Until %1$s</string>
+  <string name="edit_group">Edit group</string>
+  <string name="edit_group_named">Edit %1$s</string>
+
+  <!-- A new or changed group -->
+  <string name="kind_month">Month</string>
+  <string name="kind_custom">Custom</string>
+  <string name="kind_change_hint">The expenses of the group stay as they are.</string>
+  <string name="previous_year">Previous year</string>
+  <string name="next_year">Next year</string>
+  <string name="months_taken">Grey months already have a group.</string>
+  <string name="month_with_group">%1$s, already has a group</string>
+  <string name="month_taken">There is already a group for %1$s</string>
+  <string name="month_name_taken">There is already a group with the name “%1$s”</string>
+  <string name="start_date_none">Start date (optional)</string>
+  <string name="end_date_none">End date (optional)</string>
+  <string name="start_date">Start: %1$s</string>
+  <string name="end_date">End: %1$s</string>
+  <string name="remove_start_date">Remove start date</string>
+  <string name="remove_end_date">Remove end date</string>
+  <string name="end_before_start">The end date is before the start date</string>
+
+  <!-- Expenses of a group -->
+  <plurals name="without_category">
+    <item quantity="one">%1$d without a category</item>
+    <item quantity="other">%1$d without a category</item>
+  </plurals>
+
+  <!-- One expense -->
+  <string name="duplicate_expense">Duplicate expense</string>
+  <string name="copy_hint">A copy to change as you like. The original stays as it is.</string>
+  <string name="group_field">Group: %1$s</string>
+  <string name="expense_gone">This expense or its group no longer exists</string>
+  <string name="sum_result">= %1$s</string>
+  <string name="amount_invalid">Enter a number or a sum, such as 120+35</string>
+  <string name="amount_unfinished">The sum is not finished</string>
+  <string name="amount_division_by_zero">A sum cannot divide by zero</string>
+  <string name="amount_too_large">Enter an amount up to %1$s</string>
+  <!-- The keys for sums, read aloud -->
+  <string name="key_bracket_open">Opening bracket</string>
+  <string name="key_bracket_close">Closing bracket</string>
+  <string name="key_divided_by">Divided by</string>
+  <string name="key_times">Times</string>
+  <string name="key_minus">Minus</string>
+  <string name="key_plus">Plus</string>
+
   <!-- Selected expenses -->
   <plurals name="selected">
     <item quantity="one">%1$d selected</item>

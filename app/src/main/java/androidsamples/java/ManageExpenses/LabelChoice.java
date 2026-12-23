@@ -79,6 +79,19 @@ final class LabelChoice {
         return text == null ? null : UUID.fromString(text);
     }
 
+    /** Replaces everything by what an expense has, once it has been loaded. */
+    void set(@Nullable UUID category, @Nullable UUID type) {
+        mCategory = category;
+        mType = type;
+        mTypeByHand = false;
+    }
+
+    /** Takes over what an earlier expense had; what that one did not have set stays. */
+    void fill(@Nullable UUID category, @Nullable UUID type) {
+        if (category != null) mCategory = category;
+        if (type != null) mType = type;
+    }
+
     boolean changesCategory() {
         return mChangesCategory;
     }

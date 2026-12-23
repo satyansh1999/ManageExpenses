@@ -5,10 +5,16 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -22,6 +28,10 @@ import java.util.Objects;
  * stay on "adjust resize".
  */
 abstract class EditorSheet extends BottomSheetDialogFragment {
+    private static final String FOCUSED = "focused_field";
+
+    private int mFocused = View.NO_ID;
+
     /** Whether the user will certainly type, so that the keyboard may open with the sheet. */
     abstract boolean opensKeyboard();
 
@@ -41,6 +51,41 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
                     : WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN));
         }
         return dialog;
+    }
+
+    // The dialog is hidden before its state is saved, and hiding takes the focus away. Without this
+    // the field would not have it any more after a rotation or a visit to another app.
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) mFocused = savedInstanceState.getInt(FOCUSED, View.NO_ID);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        View field = mFocused == View.NO_ID ? null : requireView().findViewById(mFocused);
+        if (field != null) field.requestFocus();
+        mFocused = View.NO_ID;
+    }
+
+    @Override
+    public void onStop() {
+        rememberFocus();
+        super.onStop();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        rememberFocus(); // old versions of Android save before they stop
+        outState.putInt(FOCUSED, mFocused);
+    }
+
+    private void rememberFocus() {
+        View focused = getView() == null ? null : getView().findFocus();
+        if (focused != null) mFocused = focused.getId();
     }
 
     /**
@@ -70,13 +115,51 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         });
     }
 
+    /** Scrolls to the field with the cursor when the keyboard takes away room. */
+    static void keepFocusVisible(@NonNull View scrollView) {
+        scrollView.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                              oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top < oldBottom - oldTop) {
+                v.post(() -> {
+                    View field = v.findFocus();
+                    if (field == null) return;
+                    field.requestRectangleOnScreen(
+                        new Rect(0, 0, field.getWidth(), field.getHeight()));
+                });
+            }
+        });
+    }
+
     static void showError(@NonNull TextInputLayout field, @NonNull String error) {
         field.setError(error);
         field.requestFocus();
         scrollToEnd(field); // for when the error was there already
     }
 
-    private static void scrollToEnd(TextInputLayout field) {
+    /** For anything but a text field: shows the error in a text with the style FieldError. */
+    static void showError(@NonNull TextView view, @Nullable String error) {
+        view.setText(error);
+        view.setVisibility(error == null ? View.GONE : View.VISIBLE);
+        // Once it has its place.
+        if (error != null) view.post(() -> scrollToEnd(view));
+    }
+
+    /** Puts the cursor in a field that has just appeared, and opens the keyboard. */
+    final void showKeyboard(@NonNull EditText field) {
+        field.requestFocus();
+        keyboard(field).show(WindowInsetsCompat.Type.ime());
+    }
+
+    final void hideKeyboard() {
+        keyboard(requireView()).hide(WindowInsetsCompat.Type.ime());
+    }
+
+    private WindowInsetsControllerCompat keyboard(View view) {
+        return WindowCompat.getInsetsController(
+            Objects.requireNonNull(requireDialog().getWindow()), view);
+    }
+
+    private static void scrollToEnd(View field) {
         field.requestRectangleOnScreen(
             new Rect(0, field.getHeight() - 1, field.getWidth(), field.getHeight()));
     }

@@ -18,6 +18,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
 
+import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -83,8 +85,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         ItemExpenseBinding row = holder.binding;
         Context context = row.getRoot().getContext();
         row.title.setText(titleOf(context, item.expense.title));
-        String date = Ui.formatDate(context, item.expense.date);
-        row.date.setText(mShowsGroup ? item.groupName + " · " + date : date);
+        showDate(row, item);
         row.amount.setText(Ui.formatAmount(context, item.expense.amountMinor));
         showLabels(row, item);
 
@@ -106,6 +107,21 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         });
         ViewCompat.replaceAccessibilityAction(card, AccessibilityActionCompat.ACTION_LONG_CLICK,
             context.getString(R.string.select_expense), null);
+    }
+
+    private void showDate(ItemExpenseBinding row, ExpenseItem item) {
+        Context context = row.getRoot().getContext();
+        LocalDateTime date = item.expense.date;
+        String full = Ui.formatDate(context, date);
+        if (!mShowsGroup) {
+            row.date.setText(full);
+            return;
+        }
+        // Short enough for one line, and without saying the month twice: "Dec 2025 · 9 Tue".
+        boolean inItsMonth = YearMonth.from(date).equals(Months.recognise(item.groupName));
+        row.date.setText(item.groupName + " · "
+            + (inItsMonth ? Ui.formatDay(date) : Ui.formatShortDate(context, date)));
+        row.date.setContentDescription(item.groupName + ", " + full);
     }
 
     private static void showLabels(ItemExpenseBinding row, ExpenseItem item) {
@@ -134,7 +150,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
             spoken.append(item.typeName);
         }
         row.labels.setText(text);
-        row.labels.setContentDescription(spoken);
+        row.labels.setContentDescription(spoken.toString());
         row.labels.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
     }
 

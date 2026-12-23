@@ -28,7 +28,8 @@ final class LabelFields {
 
     private final ViewLabelFieldsBinding mBinding;
     private final Runnable mOnChanged;
-    private LabelChoice mChoice;
+    private final LabelChoice mChoice;
+    private Runnable mOnLoaded = () -> {};
     private List<Category> mCategories = new ArrayList<>();
     private List<SpendType> mTypes = new ArrayList<>();
 
@@ -42,6 +43,7 @@ final class LabelFields {
         repository.getCategories().observe(screen.getViewLifecycleOwner(), categories -> {
             mCategories = categories;
             show();
+            mOnLoaded.run();
         });
         repository.getTypes().observe(screen.getViewLifecycleOwner(), types -> {
             mTypes = types;
@@ -56,10 +58,9 @@ final class LabelFields {
         show();
     }
 
-    /** Shows another choice, for example once an expense has been loaded. */
-    void setChoice(@NonNull LabelChoice choice) {
-        mChoice = choice;
-        show();
+    /** @param listener runs whenever the categories have been loaded */
+    void setOnLoaded(@NonNull Runnable listener) {
+        mOnLoaded = listener;
     }
 
     void setEnabled(boolean enabled) {
@@ -92,9 +93,9 @@ final class LabelFields {
         mOnChanged.run();
     }
 
-    /** Null also if it has been deleted in the meantime. */
+    /** Null also if it has been deleted in the meantime, or is not loaded yet. */
     @Nullable
-    private Category category(@Nullable UUID id) {
+    Category category(@Nullable UUID id) {
         for (Category category : mCategories) if (category.id.equals(id)) return category;
         return null;
     }
@@ -105,7 +106,8 @@ final class LabelFields {
         return null;
     }
 
-    private void show() {
+    /** Call this after changing the {@link LabelChoice} from outside. */
+    void show() {
         Category category = category(mChoice.category());
         show(mBinding.category, R.string.category_field, mChoice.changesCategory(),
             category == null ? null : category.name,

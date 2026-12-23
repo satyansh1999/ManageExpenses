@@ -14,7 +14,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.NavDestination;
-import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -248,9 +247,7 @@ public class NavigationTest {
     // Helpers
 
     private void openTrip() {
-        RecyclerView list = mActivity.findViewById(R.id.list);
-        Screens.waitUntil(() -> list.getChildCount() == 1);
-        list.getChildAt(0).performClick();
+        Taps.rowIn(mActivity.getWindow().getDecorView(), R.id.list, "Goa trip").performClick();
         assertAt(R.id.expenses);
     }
 

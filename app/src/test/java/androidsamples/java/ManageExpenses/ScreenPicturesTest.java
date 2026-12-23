@@ -100,7 +100,7 @@ public class ScreenPicturesTest {
 
     private void allScreens(String prefix) {
         open();
-        waitForRows(4);
+        waitForRows(5); // with the header
         Screens.picture(mActivity, prefix + "groups");
         mActivity.findViewById(R.id.add).performClick();
         Screens.picture(mActivity, prefix + "new_group");
