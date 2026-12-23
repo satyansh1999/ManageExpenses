@@ -37,6 +37,9 @@ public class SettingsFragment extends Fragment {
     private TransferViewModel mTransfers;
     private FragmentSettingsBinding mBinding;
 
+    /** From the tap until the user is back: a second tap must not open another file picker. */
+    private boolean mPicking;
+
     private final ActivityResultLauncher<String> mPickExportFile = registerForActivityResult(
         new ActivityResultContracts.CreateDocument("text/csv"),
         file -> {
@@ -113,14 +116,14 @@ public class SettingsFragment extends Fragment {
     }
 
     private void setUpData() {
-        mBinding.exportCsv.setOnClickListener(v -> mPickExportFile.launch(
-            "expenses_" + FILE_NAME_DATE.format(LocalDateTime.now()) + ".csv"));
+        mBinding.exportCsv.setOnClickListener(v -> pickFile(() -> mPickExportFile.launch(
+            "expenses_" + FILE_NAME_DATE.format(LocalDateTime.now()) + ".csv")));
         mBinding.importCsv.setOnClickListener(v -> ConfirmDialog.ask(this, CONFIRM_IMPORT,
             getString(R.string.import_csv), getString(R.string.import_message),
             getString(R.string.choose_file)));
         // Files are not filtered by type: many phones do not recognise CSV files as such.
         ConfirmDialog.onConfirmed(this, CONFIRM_IMPORT,
-            () -> mPickImportFile.launch(new String[] {"*/*"}));
+            () -> pickFile(() -> mPickImportFile.launch(new String[] {"*/*"})));
 
         mBinding.unreadableRows.setOnClickListener(v -> Ui.navigate(this,
             NavSettingsDirections.openImportRows()));
@@ -144,6 +147,18 @@ public class SettingsFragment extends Fragment {
             mBinding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
             enableData();
         });
+    }
+
+    private void pickFile(Runnable open) {
+        if (mPicking) return;
+        mPicking = true;
+        open.run();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        mPicking = false;
     }
 
     private void enableData() {

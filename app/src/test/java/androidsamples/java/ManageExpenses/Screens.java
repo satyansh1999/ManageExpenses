@@ -9,7 +9,9 @@ import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.os.Bundle;
 import android.os.Looper;
+import android.os.Parcel;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -103,10 +105,31 @@ public final class Screens extends ExternalResource {
         return sOpen.get();
     }
 
-    /** Does what a rotation does, and what Android does after it closed the app in the background. */
+    /** Does what a rotation does. The view models stay. */
     @NonNull
     static MainActivity recreate() {
         sOpen.recreate();
+        showBars(sOpen.get(), 0);
+        return sOpen.get();
+    }
+
+    /**
+     * What Android does when it closes the app in the background to get memory, and the user comes
+     * back later. Unlike {@link #recreate}, the view models are lost: only what was saved is left.
+     */
+    @NonNull
+    static MainActivity closeInBackgroundAndReturn() {
+        settle();
+        Bundle state = new Bundle();
+        sOpen.pause().stop().saveInstanceState(state).destroy();
+        Parcel parcel = Parcel.obtain();
+        parcel.writeBundle(state);
+        parcel.setDataPosition(0);
+        Bundle restored = parcel.readBundle(MainActivity.class.getClassLoader());
+        parcel.recycle();
+        ExpenseRepository.setInstance(null);
+        ExpenseRepository.init(ApplicationProvider.getApplicationContext());
+        sOpen = Robolectric.buildActivity(MainActivity.class).setup(restored);
         showBars(sOpen.get(), 0);
         return sOpen.get();
     }

@@ -57,6 +57,7 @@ public class ImportRowEditorFragment extends EditorSheet {
         prepareForErrors(mBinding.titleLayout);
         prepareForErrors(mBinding.amountLayout);
         prepareForErrors(mBinding.groupLayout);
+        allowSums(mBinding.amount);
         mBinding.group.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -200,12 +201,14 @@ public class ImportRowEditorFragment extends EditorSheet {
         // What the file says is accepted as it is, as the import does: old versions allowed expenses
         // without a title and amounts of zero or less.
         Long fileAmount = ImportRowEditorViewModel.amountOf(row);
-        Long amount = fileAmount != null && amountText.equals(Money.format(fileAmount))
-            ? fileAmount : Money.parse(amountText);
+        boolean asInFile = fileAmount != null && amountText.equals(Money.format(fileAmount));
+        Calculator.Result typed = Calculator.evaluate(amountText);
+        long amount = asInFile ? fileAmount : typed.amountMinor;
         String titleError = title.equals(ImportRowEditorViewModel.titleOf(row))
             ? null : titleError(title);
-        String amountError = amount != null && amount.equals(fileAmount)
-            ? null : amountError(amountText, amount);
+        String amountError = asInFile ? null
+            : typed.status == Calculator.Status.OK && amount <= 0
+            ? getString(R.string.amount_not_positive) : describeError(typed);
 
         // From the bottom to the top, so that the first field with an error gets the focus.
         boolean dateMissing = mViewModel.getDateTime() == null;
@@ -231,15 +234,5 @@ public class ImportRowEditorFragment extends EditorSheet {
         if (title.isEmpty()) return getString(R.string.title_missing);
         return title.length() <= MAX_TITLE_LENGTH ? null : getResources().getQuantityString(
             R.plurals.title_too_long, MAX_TITLE_LENGTH, MAX_TITLE_LENGTH);
-    }
-
-    @Nullable
-    private String amountError(String text, @Nullable Long amount) {
-        if (text.isEmpty()) return getString(R.string.amount_missing);
-        if (amount == null) {
-            return getString(R.string.amount_unreadable,
-                Ui.formatAmount(requireContext(), Money.MAX_MINOR));
-        }
-        return amount > 0 ? null : getString(R.string.amount_not_positive);
     }
 }

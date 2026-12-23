@@ -9,6 +9,7 @@ import android.view.MenuItem;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.SystemBarStyle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -76,7 +77,19 @@ public class MainActivity extends AppCompatActivity {
         NavigationUI.setupWithNavController(mBinding.tabs, mNavController);
         mBinding.tabs.setOnItemReselectedListener(tab -> goToStartOf(tab.getItemId()));
         addMenuProvider(new SettingsMenu());
+        // Back from another tab leads to the first one the way a tap on it does. The navigation
+        // itself would show its first screen, but remember the group that was open there and bring
+        // it back at some later tap.
+        OnBackPressedCallback backToFirstTab = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                mBinding.tabs.setSelectedItemId(R.id.nav_groups);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, backToFirstTab);
         mNavController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            backToFirstTab.setEnabled(
+                destination.getId() == R.id.compare || destination.getId() == R.id.search);
             if (!(destination instanceof FloatingWindow)) onScreenChanged(destination);
         });
         restoreScreenBelowDialog();
@@ -88,8 +101,9 @@ public class MainActivity extends AppCompatActivity {
         ExpenseRepository repository = ExpenseRepository.getInstance();
         repository.getFailure().observe(this, error -> {
             if (error == null) return;
-            repository.failureShown();
-            Ui.showLastingMessage(this, getString(ExpenseRepository.describeFailure(error)));
+            Ui.showFailure(this, getString(ExpenseRepository.describeFailure(error)), () -> {
+                if (repository.getFailure().getValue() == error) repository.failureShown();
+            });
         });
     }
 
@@ -147,7 +161,8 @@ public class MainActivity extends AppCompatActivity {
         NavBackStackEntry below = mNavController.getPreviousBackStackEntry();
         ActionBar actionBar = getSupportActionBar();
         if (!(current instanceof FloatingWindow) || below == null || actionBar == null) return;
-        actionBar.setTitle(below.getDestination().fillInLabel(this, below.getArguments()));
+        String title = below.getDestination().fillInLabel(this, below.getArguments());
+        if (title != null) actionBar.setTitle(title); // else the screen sets it
         actionBar.setDisplayHomeAsUpEnabled(
             !mAppBarConfiguration.isTopLevelDestination(below.getDestination()));
         onScreenChanged(below.getDestination());

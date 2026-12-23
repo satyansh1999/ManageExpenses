@@ -72,7 +72,6 @@
     <item quantity="other">Use at most %1$d characters</item>
   </plurals>
   <string name="amount_missing">Enter an amount</string>
-  <string name="amount_unreadable">Enter a number up to %1$s</string>
   <string name="amount_not_positive">Enter an amount above zero</string>
   <string name="delete_expense">Delete expense</string>
   <string name="delete_expense_title">Delete this expense?</string>

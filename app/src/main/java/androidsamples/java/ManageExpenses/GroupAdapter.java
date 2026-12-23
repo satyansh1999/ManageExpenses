@@ -126,7 +126,7 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
             ItemSectionHeaderBinding header = (ItemSectionHeaderBinding) holder.binding;
             Context context = header.getRoot().getContext();
             header.sectionTitle.setText(row.year == null
-                ? context.getString(R.string.custom_groups) : String.valueOf(row.year));
+                ? context.getString(R.string.kind_custom) : String.valueOf(row.year));
             header.sectionAmount.setText(Ui.formatAmount(context, row.totalMinor));
         } else {
             bind((ItemGroupBinding) holder.binding, row.group);
