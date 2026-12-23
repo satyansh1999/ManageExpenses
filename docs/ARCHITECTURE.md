@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 5.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 6.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -19,18 +19,29 @@ The data layer:
 
 | Class | Purpose |
 |---|---|
-| `ExpenseGroup`, `Expense` | One row of each table. Immutable: to change an expense, build a new one with the same id |
+| `ExpenseGroup`, `Expense`, `Category`, `SpendType`, `ImportRow` | One row of each table. Immutable: to change an expense, build a new one with the same id |
 | `ExpenseDao` | All SQL queries |
 | `ExpenseDatabase` | The Room database and its migrations |
-| `LegacyMigration` | Converts the single table of version 4 to the two tables of version 5 |
+| `LegacyMigration` | From database 3 to 4: converts the single table to two |
+| `CategoriesMigration` | From database 4 to 5: adds categories, types, months, the trash and unreadable rows |
+| `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
+| `GroupResult`, `LabelResult`, `RestoreResult`, `UndoToken` | What a change returns |
+| `GroupSummary`, `ExpenseItem`, `TrashItem` | A group with its total, an expense with the names and looks of its labels, an entry of the trash |
+| `LabelChange` | Which of category and type to set, for one or many expenses |
+| `Months` | Names of months, the next free month, the date of a new expense |
+| `Calculator` | Works out what is typed into the amount field |
+| `SearchFilter`, `SearchResult`, `TitleSuggestion` | Search, and titles suggested while typing |
+| `Comparison` | Totals, shares and running totals of 2 to 12 groups |
+| `ComputedLiveData` | Computes a value in the background again whenever a table changes |
 | `CsvBackup` | Reads and writes CSV text |
 | `ImportPlan` | Decides which groups and expenses of a file are new |
 | `Money` | Converts between amounts as text and hundredths |
+| `Texts` | Compares names and titles: capital letters, accents, unique names |
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
 | `Converters` | Tells Room how to store dates and ids |
 
-`CsvBackup`, `ImportPlan`, `Money` and `LegacyDate` use nothing from Android except annotations, so they are tested on the computer.
+`CsvBackup`, `ImportPlan`, `Months`, `Calculator`, `SearchFilter`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -134,24 +145,42 @@ screen  --change---->  ExpenseRepository  -->  ExpenseDao  -->  SQLite
 ```
 
 - **Reading.** A screen observes `LiveData` from the repository. Room runs the query in the background and sends a new list whenever the table changes. A screen therefore never reloads after a change.
-- **Writing.** The repository runs changes one after the other on a single background thread. Methods with a callback deliver the result on the main thread.
+- **Writing.** The repository runs changes one after the other on a single background thread. Methods with a callback deliver the result on the main thread. An editor stays open until the callback has come.
+- **Failing.** A change that fails, for example because the storage is full, is rolled back completely. The callback gets `onError`, and `MainActivity` shows the message, so a screen only has to make its buttons work again.
 - **Export and import** use the same background thread, so they never overlap with another change.
 
 An import reads the whole file, then compares it with the database and adds what is new in one transaction. An export builds the whole file in memory before it opens the target, because opening empties a file that may be the only copy.
 
 The repository is a singleton that `ManageExpensesApp` creates at the start of the app.
 
+`Money.display`, or `Ui.formatAmount` in a screen, formats amounts to read, with the separators of the language. `Money.format` is for CSV files and the amount field.
+
+## Trash and undo
+
+Deleting sets `trashed_at`. After 30 days, the start of the app removes the row for good.
+
+- An expense is in the trash if it has a `trashed_at` **or its group has one**. Deleting a group marks only the group. A query for what the user sees must check both.
+- Restoring a group therefore brings back the expenses it had, but not those that were deleted one by one before.
+- Restoring an expense whose group is in the trash brings the group back with that expense only. The others stay in the trash, one by one.
+- A restored group whose name has been taken in the meantime gets a new name with a number.
+- `UndoToken` holds the ids of one deletion. Undo restores exactly these.
+- Exports leave the trash out. Imports take it into account; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
+
 ## Database
 
-Version 4 of the database, used by version 5 of the app. The file is called `diary_table`.
+Version 5 of the database, used by version 6 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
 | Column | Type | Content |
 |---|---|---|
 | `id` | TEXT, primary key | UUID |
-| `name` | TEXT, unique | Name of the group |
+| `name` | TEXT | Name of the group. The repository keeps the names outside the trash unique; an index cannot, because a group in the trash may have the same name |
 | `created_at` | TEXT | When the group was created |
+| `kind` | TEXT | `MONTH` or `CUSTOM` |
+| `month` | TEXT or null | Of a month group, as `2026-03` |
+| `start_date`, `end_date` | TEXT or null | Optional dates of a custom group, as `2026-03-31` |
+| `trashed_at` | TEXT or null | When the group was deleted |
 
 `expenses`
 
@@ -162,6 +191,23 @@ Version 4 of the database, used by version 5 of the app. The file is called `dia
 | `title` | TEXT | May be empty in data from older versions |
 | `date` | TEXT, index | When the money was spent |
 | `amount_minor` | INTEGER | Amount in hundredths: 12.50 is 1250 |
+| `category_id` | TEXT or null, index | `categories.id`; null is "Not set". Deleting a category sets it to null |
+| `type_id` | TEXT or null, index | `spend_types.id`, in the same way |
+| `trashed_at` | TEXT or null | When the expense itself was deleted |
+
+`categories`
+
+| Column | Type | Content |
+|---|---|---|
+| `id` | TEXT, primary key | UUID |
+| `name` | TEXT | Name |
+| `icon`, `colour` | TEXT | Keys of `CategoryLook` |
+| `usual_type_id` | TEXT or null, index | The type that choosing the category fills in |
+| `position` | INTEGER | Order in lists |
+
+`spend_types` has `id`, `name`, `colour` and `position`, with the same meaning.
+
+`import_rows` holds the rows of imported files that could not be read, until the user corrects or removes them: the line number, the text, the reason and whatever could be told apart. A corrected row stays, with the id of its expense in `fixed_expense_id`, so that importing the file again does not bring it up once more.
 
 Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text, this form sorts in date order, so SQL can do the sorting.
 
@@ -173,8 +219,11 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 2 | never released | Indices on `group` and `date` |
 | 3 | 4.0.0 | A time is added to dates that had none |
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
+| 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3 and 4.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4 and 5.
+
+Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
 
 ## Changing the tables
 
@@ -183,7 +232,7 @@ Room runs all missing migrations in order, so an update from v2 goes through 2, 
 3. Write a `Migration` from the old to the new version and add it to `MIGRATIONS`.
 4. Build once. Room writes the new layout to `app/schemas/androidsamples.java.ManageExpenses.ExpenseDatabase/<version>.json`. Commit this file.
 5. Compare the SQL of the migration with that file. Tables, columns and indices must match exactly, or Room refuses to open the database.
-6. Extend `MigrationTest` and run it on an emulator, never on a phone with real expenses; see [BUILDING.md](BUILDING.md#commands).
+6. Extend `MigrationTest`. It runs on the computer, with the SQLite of Android, and builds the old databases from the files in `app/schemas`. When Room opens the result, it also checks step 5.
 
 Never change a migration or a schema file that has been released, and never use `fallbackToDestructiveMigration`: it deletes the user's data when a migration is missing.
 
@@ -191,14 +240,28 @@ Never change a migration or a schema file that has been released, and never use 
 
 Files exported by versions 2 to 4 may be the only copy of someone's expenses. Every later version must be able to import them.
 
-`OldExportsTest` guards this promise. It imports two files in `app/src/test/resources/` and checks the number of expenses and their total:
+`OldExportsTest` guards this promise. It imports three files in `app/src/test/resources/` and checks the number of expenses and their total:
 
 - `export-v4.csv` was exported by the real version 4.
 - `export-v3.csv` has the same data in the format of versions 2 and 3.
+- `export-v5.csv` was written by the export code of version 5.0.0, before version 6 changed it.
 
-Never change these two files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
+Never change these files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
 
 `MigrationTest` checks the other half: it updates databases of all older versions with difficult rows, and checks that their old exports add nothing afterwards.
+
+## Tests
+
+| Test | What it checks |
+|---|---|
+| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest` | The logic without Android |
+| `CsvBackupTest`, `ImportPlanTest`, `OldExportsTest` | Reading, writing and importing files |
+| `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
+| `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
+| `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
+| `ScreensTest` in `androidTest` | The screens on a device |
+
+`Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app.
 
 ## Names that must stay
 

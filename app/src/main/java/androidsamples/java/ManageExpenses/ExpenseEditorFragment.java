@@ -151,7 +151,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         if (amountText.isEmpty()) {
             amountError = getString(R.string.amount_missing);
         } else if (amount == null) {
-            amountError = getString(R.string.amount_unreadable, 
+            amountError = getString(R.string.amount_unreadable,
                 Ui.formatAmount(requireContext(), Money.MAX_MINOR));
         } else if (amount <= 0) {
             amountError = getString(R.string.amount_not_positive);
