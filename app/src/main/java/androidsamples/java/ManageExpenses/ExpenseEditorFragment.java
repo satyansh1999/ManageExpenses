@@ -35,11 +35,28 @@ public class ExpenseEditorFragment extends EditorSheet {
     private ExpenseEditorViewModel mViewModel;
     private FragmentExpenseEditorBinding mBinding;
     private LabelFields mLabelFields;
+    private PhotoSources mPhotoSources;
+    private NotePhotoFields mNotePhotoFields;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mViewModel = new ViewModelProvider(this).get(ExpenseEditorViewModel.class);
+        mPhotoSources = new PhotoSources(this, mViewModel.photos());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        mPhotoSources.onBackInFront();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        // Not when Android closes the activity only to build it again later, maybe while the camera
+        // is open. That is why this is not in onCleared of the view model.
+        if (isRemoving() || requireActivity().isFinishing()) mViewModel.onClosed();
     }
 
     @Override
@@ -61,6 +78,8 @@ public class ExpenseEditorFragment extends EditorSheet {
         prepareForErrors(mBinding.titleLayout);
         prepareForErrors(mBinding.amountLayout);
         mLabelFields = new LabelFields(this, mBinding.labels, mViewModel.labels(), () -> {});
+        mNotePhotoFields =
+            new NotePhotoFields(this, mBinding.extras, mViewModel, mPhotoSources, this::showReady);
         setUpAmount();
         setUpSuggestions();
         setUpDateAndGroup();
@@ -95,6 +114,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mViewModel.expectTitle(expense.title);
         mBinding.title.setText(expense.title);
         mBinding.amount.setText(amount);
+        mBinding.extras.note.setText(expense.note);
         mViewModel.onFieldsFilled(expense, amount);
         mLabelFields.show();
         showReady();
@@ -113,6 +133,11 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.heading.setText(mViewModel.isCopy() ? R.string.duplicate_expense
             : isNew ? R.string.new_expense : R.string.edit_expense);
         mBinding.copyHint.setVisibility(mViewModel.isCopy() ? View.VISIBLE : View.GONE);
+        if (mViewModel.photos().originalHasPhotos()) {
+            String hint = getString(R.string.copy_hint) + " " + getString(R.string.copy_without_photos);
+            // Once, or TalkBack would say it again and again.
+            if (!hint.contentEquals(mBinding.copyHint.getText())) mBinding.copyHint.setText(hint);
+        }
         mBinding.duplicate.setVisibility(isNew ? View.GONE : View.VISIBLE);
         mBinding.delete.setVisibility(isNew ? View.GONE : View.VISIBLE);
 
@@ -122,6 +147,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mLabelFields.setEnabled(canType);
         mBinding.group.setEnabled(canType);
         mBinding.date.setEnabled(canType);
+        mNotePhotoFields.show();
         boolean canSave = mViewModel.canSave();
         mBinding.bottom.buttons.save.setEnabled(canSave);
         mBinding.duplicate.setEnabled(canSave);
@@ -263,7 +289,8 @@ public class ExpenseEditorFragment extends EditorSheet {
         if (amountError != null) showError(mBinding.amountLayout, amountError);
         if (titleError != null) showError(mBinding.titleLayout, titleError);
         if (amountError != null || titleError != null) return;
-        mViewModel.save(title, unchanged != null ? unchanged : result.amountMinor);
+        mViewModel.save(title, unchanged != null ? unchanged : result.amountMinor,
+            mBinding.extras.note.getText().toString());
     }
 
     @Nullable

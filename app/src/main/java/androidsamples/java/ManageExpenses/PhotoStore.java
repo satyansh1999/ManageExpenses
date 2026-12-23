@@ -38,7 +38,7 @@ import java.util.concurrent.Executors;
  *
  * <p><b>Adding photos to an expense.</b> {@link #add} copies a picture and returns its id. The screen
  * keeps the ids, in its saved state, and passes them to {@code addExpense} or {@code updateExpense}.
- * If the user cancels, it passes the new ones to {@link #discard}.
+ * If the user cancels, it passes the new ones to {@link #discard}. {@link EditedPhotos} does all this.
  *
  * <p><b>Files without an expense.</b> Until the expense is saved, no row refers to the file, just as
  * for one that a crash left behind. {@link #cleanUp} therefore deletes a file only if this process
@@ -117,13 +117,25 @@ public final class PhotoStore {
      */
     @MainThread
     public void add(@NonNull Uri picture, @NonNull ExpenseRepository.Callback<UUID> callback) {
+        add(picture, UUID.randomUUID(), callback);
+    }
+
+    /**
+     * As above, with an id that the screen has chosen and keeps in its saved state together with the
+     * picture. If Android closes the app meanwhile, the restored screen calls this again with the
+     * same id: a photo that was finished in the last moment is then not copied twice, which would
+     * fail for the camera, whose file is gone.
+     */
+    @MainThread
+    void add(@NonNull Uri picture, @NonNull UUID id,
+             @NonNull ExpenseRepository.Callback<UUID> callback) {
         mExecutor.execute(() -> {
-            UUID id = UUID.randomUUID();
             synchronized (mHeld) {
                 mHeld.add(id);
             }
             try {
-                store(picture, id);
+                if (!file(id).exists()) store(picture, id);
+                deleteIfFromCamera(picture);
             } catch (IOException | RuntimeException e) {
                 release(Collections.singleton(id));
                 mMainThread.post(() -> callback.onError(e));
@@ -190,7 +202,8 @@ public final class PhotoStore {
         return mContext.getPackageName() + ".files";
     }
 
-    private void deleteIfFromCamera(Uri picture) {
+    /** Deletes a picture of the camera that will not be used. Leaves all other pictures alone. */
+    void deleteIfFromCamera(@NonNull Uri picture) {
         if (authority().equals(picture.getAuthority()) && picture.getLastPathSegment() != null) {
             new File(mCameraDirectory, new File(picture.getLastPathSegment()).getName()).delete();
         }
@@ -283,7 +296,6 @@ public final class PhotoStore {
                 bitmap.recycle();
             }
             moveIn(unfinished, id);
-            deleteIfFromCamera(picture);
         } finally {
             copy.delete();
             unfinished.delete();
