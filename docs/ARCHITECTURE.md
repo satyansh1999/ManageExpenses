@@ -50,6 +50,11 @@ The screens:
 | `ManageExpensesApp` | The `Application` class. Creates the repository and applies light or dark mode |
 | `MainActivity` | The only activity: toolbar, current screen and tabs. Handles system bars and keyboard |
 | `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups |
+| `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
+| `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
+| `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
+| `ImportRowsFragment`, `ImportRowsViewModel`, `ImportRowAdapter` | The rows of imported files that could not be read |
+| `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
 | `CompareFragment`, `SearchFragment` | The first screens of the other two tabs |
 | `SettingsFragment`, `SettingsViewModel` | The settings, with export, import and delete all |
 | `TransferViewModel`, `TransferMessages` | A running export or import, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
@@ -74,6 +79,10 @@ GroupsFragment --tap--> ExpensesFragment CompareFragment    SearchFragment
 GroupEditorFragment (sheet)
 
 From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
+
+SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragment (sheet)
+                 --> TrashFragment
+                 --> ImportRowsFragment --> ImportRowEditorFragment (sheet)
 ```
 
 Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the two actions that work everywhere:
@@ -161,7 +170,7 @@ Deleting sets `trashed_at`. After 30 days, the start of the app removes the row 
 
 - An expense is in the trash if it has a `trashed_at` **or its group has one**. Deleting a group marks only the group. A query for what the user sees must check both.
 - Restoring a group therefore brings back the expenses it had, but not those that were deleted one by one before.
-- Restoring an expense whose group is in the trash brings the group back with that expense only. The others stay in the trash, one by one.
+- Restoring an expense whose group is in the trash brings the group back too, and with it the expenses it had when it was deleted. Expenses that had been deleted one by one before stay in the trash.
 - A restored group whose name has been taken in the meantime gets a new name with a number.
 - `UndoToken` holds the ids of one deletion. Undo restores exactly these.
 - Exports leave the trash out. Imports take it into account; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
@@ -259,6 +268,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
+| `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
 `Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app.
