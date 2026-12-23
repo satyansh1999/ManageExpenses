@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
@@ -442,5 +444,37 @@ public class CsvBackupTest {
         CsvBackup.Contents contents = read(out.toString());
         assertEquals(2, contents.rows.size());
         assertTrue(contents.rows.get(0).isGroup && contents.rows.get(1).isGroup);
+    }
+
+    private static List<String> titles(byte[] file) throws IOException {
+        List<String> titles = new ArrayList<>();
+        for (CsvBackup.Row row : CsvBackup.read(() -> new ByteArrayInputStream(file)).rows) {
+            titles.add(row.title);
+        }
+        return titles;
+    }
+
+    @Test
+    public void findsOutTheEncoding() throws IOException {
+        String text = "Group,Date,Amount,Description\n"
+            + "Food,\"Sun, Mar 01, 2026 08:00:00\",1.00,Caf\u00E9 \u20AC\n";
+        List<String> expected = Collections.singletonList("Caf\u00E9 \u20AC");
+        for (String charset : new String[] {"UTF-8", "windows-1252", "UTF-16"}) {
+            assertEquals(charset, expected, titles(text.getBytes(charset)));
+        }
+        assertEquals(expected, titles(("\uFEFF" + text).getBytes("UTF-8")));
+        assertEquals(expected, titles(("\uFEFF" + text).getBytes("UTF-16LE")));
+        assertThrows(CsvBackup.UnknownFormatException.class, () -> titles(new byte[0]));
+    }
+
+    /** The end of an older file, which v4 could leave there, began in the middle of a letter. */
+    @Test
+    public void oneDamagedLetterDoesNotDamageTheOthers() throws IOException {
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        file.write(("Group,Date,Amount,Description\n"
+            + "Food,\"Sun, Mar 01, 2026 08:00:00\",1.00,\u091A\u093E\u092F\n").getBytes("UTF-8"));
+        file.write(0xA4);
+        file.write("d,\"Sun, Mar 01, 2026 09:00:00\",1.00,old\n".getBytes("UTF-8"));
+        assertEquals(Arrays.asList("\u091A\u093E\u092F", "old"), titles(file.toByteArray()));
     }
 }

@@ -43,14 +43,14 @@ import java.util.stream.Collectors;
 
 /** Independent checks of the data layer before the release: nothing may get lost or change. */
 @RunWith(AndroidJUnit4.class)
-public class QaDataTest {
+public class DataSafetyTest {
     private static final LocalDateTime DAY = LocalDateTime.of(2026, 3, 1, 8, 0);
     private static final String[] ODD = {"Tea", "=1+1", "+91 98", "-5", "@x", "a,b", "say \"hi\"",
         "line\nbreak", "a\r\nb", "\uD83C\uDF55\uD83D\uDC68\u200D\uD83D\uDC69", "_", " x ", "", "'", "\\",
         "00000000-0000-4000-8000-000000000001", "Month", "Group,Date,Amount,Description"};
 
     private final Context mContext = ApplicationProvider.getApplicationContext();
-    private final File mFile = new File(mContext.getCacheDir(), "qa.csv");
+    private final File mFile = new File(mContext.getCacheDir(), "data-safety.csv");
     private LocalDateTime mNow = LocalDateTime.of(2026, 3, 15, 12, 0);
     private ExpenseDatabase mDatabase;
     private ExpenseDao mDao;
@@ -117,7 +117,7 @@ public class QaDataTest {
                 .sorted().collect(Collectors.toList()));
     }
 
-    // Suspicions
+    // Files, clocks and ids that are not as expected
 
     /** The import cuts huge unreadable rows for this reason, but not the titles of readable ones. */
     @Test
@@ -129,7 +129,9 @@ public class QaDataTest {
         importText("Group,Date,Amount,Description\nFood,\"Sun, Mar 01, 2026 08:00:00\",1.00,"
             + new String(text) + "\n");
         assertTrue(mDao.allExpensesAndTrash().contains(tea));
-        assertEquals(2, Await.value(mRepository.getExpenseItems(food.id)).size());
+        assertEquals(1, Await.value(mRepository.getExpenseItems(food.id)).size());
+        // Not lost: it waits for the user, who can shorten the title.
+        assertEquals(ImportRow.Reason.TOO_LONG, Await.value(mRepository.getImportRows()).get(0).reason);
         exportText();
     }
 
@@ -444,7 +446,7 @@ public class QaDataTest {
         };
         UUID cat = BuiltInLabels.CATEGORIES.get(0).id;
         for (String trigger : triggers) {
-            sql("CREATE TRIGGER fail " + trigger + " BEGIN SELECT RAISE(ABORT, 'qa'); END");
+            sql("CREATE TRIGGER fail " + trigger + " BEGIN SELECT RAISE(ABORT, 'test'); END");
             List<List<?>> before = everything();
             if (trigger.contains("UPDATE ON expenses")) {
                 Await.error(c -> mRepository.setLabels(many, LabelChange.NONE.category(cat), as(c)));
@@ -482,7 +484,7 @@ public class QaDataTest {
     /** If the last step of the upgrade fails, the old database is as it was and can be upgraded later. */
     @Test
     public void upgradeThatFailsAtTheEnd_leavesTheOldDatabase() throws Exception {
-        String name = "qa-upgrade";
+        String name = "failed-upgrade";
         SQLiteDatabase old = OldDatabase.create(mContext, name, 4);
         UUID g = UUID.randomUUID();
         old.execSQL("INSERT INTO expense_groups VALUES (?,?,?)",
@@ -490,7 +492,7 @@ public class QaDataTest {
         old.execSQL("INSERT INTO expenses VALUES (?,?,?,?,?)", new Object[] {
             UUID.randomUUID().toString(), g.toString(), "Tea", "2026-03-01 08:00:00", 5});
         old.execSQL("CREATE TRIGGER fail BEFORE UPDATE ON expense_groups "
-            + "BEGIN SELECT RAISE(ABORT, 'qa'); END");
+            + "BEGIN SELECT RAISE(ABORT, 'test'); END");
         old.close();
         ExpenseDatabase first = ExpenseDatabase.builder(mContext, name).allowMainThreadQueries().build();
         boolean failed = false;
@@ -770,7 +772,7 @@ public class QaDataTest {
         long start = System.nanoTime();
         work.run();
         long ms = (System.nanoTime() - start) / 1_000_000;
-        System.out.println("QA " + what + ": " + ms + " ms");
+        System.out.println(what + ": " + ms + " ms");
         assertTrue(what + " took " + ms + " ms", ms < 5000);
     }
 }

@@ -18,7 +18,7 @@ import java.util.UUID;
 /** Editing an expense must change only what the user changes. */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-public class QaEditorTest {
+public class EditorSafetyTest {
     @Rule public final Screens screens = new Screens();
 
     private static final LocalDateTime DATE = LocalDateTime.of(2026, 2, 14, 0, 0, 15);

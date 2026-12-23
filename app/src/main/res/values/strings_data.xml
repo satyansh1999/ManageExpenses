@@ -7,6 +7,7 @@
   <string name="import_reason_date_and_amount">Neither the date nor the amount can be read.</string>
   <string name="import_reason_columns">The row has too few columns.</string>
   <string name="import_reason_quotes">A quotation mark is not closed.</string>
+  <string name="import_reason_too_long">The title or a name is far too long.</string>
 
   <!-- A change that could not be written to the database -->
   <string name="save_failed">The change could not be saved.</string>

@@ -186,6 +186,12 @@ public interface ExpenseDao {
         + "WHERE group_id = :groupId AND trashed_at IS NULL")
     void separateFromTrashedGroup(UUID groupId);
 
+    @Query("UPDATE expenses SET trashed_at = :now WHERE trashed_at IS NOT NULL")
+    void dateTrashedExpenses(LocalDateTime now);
+
+    @Query("UPDATE expense_groups SET trashed_at = :now WHERE trashed_at IS NOT NULL")
+    void dateTrashedGroups(LocalDateTime now);
+
     /** Deletes an expense for good. Only if it is in the trash on its own. */
     @Query("DELETE FROM expenses WHERE id = :id AND trashed_at IS NOT NULL")
     int deleteTrashedExpense(UUID id);
@@ -228,8 +234,8 @@ public interface ExpenseDao {
     @Query("DELETE FROM categories WHERE id = :id")
     int deleteCategory(UUID id);
 
-    @Query("SELECT COUNT(*) FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
-        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.category_id = :id")
+    /** With those in the trash. */
+    @Query("SELECT COUNT(*) FROM expenses WHERE category_id = :id")
     int countWithCategory(UUID id);
 
     @Query("SELECT * FROM spend_types ORDER BY position, name")
@@ -251,9 +257,15 @@ public interface ExpenseDao {
     @Query("DELETE FROM spend_types WHERE id = :id")
     int deleteType(UUID id);
 
-    @Query("SELECT COUNT(*) FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
-        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.type_id = :id")
+    /** With those in the trash. */
+    @Query("SELECT COUNT(*) FROM expenses WHERE type_id = :id")
     int countWithType(UUID id);
+
+    /** @param id of a category or a type */
+    @Query("SELECT COUNT(*) FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE (e.trashed_at IS NOT NULL OR g.trashed_at IS NOT NULL) "
+        + "AND (e.category_id = :id OR e.type_id = :id)")
+    int countInTrash(UUID id);
 
     // Rows of imported files that could not be read
 

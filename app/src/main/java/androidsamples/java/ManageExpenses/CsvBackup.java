@@ -7,8 +7,13 @@ import com.opencsv.RFC4180Parser;
 import com.opencsv.RFC4180ParserBuilder;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -52,6 +57,11 @@ public final class CsvBackup {
         DateTimeFormatter.ofPattern("EEE, MMM dd, uuuu HH:mm:ss", Locale.US);
     /** Over 100,000 expenses. Stops a video picked by mistake from using up the memory. */
     private static final int MAX_CHARS = 20_000_000;
+    /**
+     * Of a title or a name. Android cannot load a row of more than about 2 MB, and then every list
+     * with it fails. No text that somebody typed is as long as this.
+     */
+    private static final int MAX_TEXT = 100_000;
 
     private CsvBackup() {}
 
@@ -66,6 +76,8 @@ public final class CsvBackup {
     static final class Row {
         final String group;
         final LocalDateTime date;
+        /** False if the file has only the day, as v2 and v3 wrote it. The time is then 00:00:00. */
+        boolean hasTime = true;
         final long amountMinor;
         final String title;
         /** Null in files from before v5. */
@@ -146,6 +158,59 @@ public final class CsvBackup {
         return plain ? field : '"' + field.replace("\"", "\"\"") + '"';
     }
 
+    /** Opens the file from its start; may be used several times. */
+    interface Source {
+        @NonNull
+        InputStream open() throws IOException;
+    }
+
+    /**
+     * Reads a file as {@link #read(Reader)} does, and finds out its encoding. The app writes UTF-8,
+     * but Excel saves CSV as Windows-1252, and some programs as UTF-16 with a byte order mark.
+     */
+    @NonNull
+    static Contents read(@NonNull Source file) throws IOException {
+        try (InputStream in = file.open()) {
+            int first = in.read();
+            int second = in.read();
+            if ((first == 0xFE && second == 0xFF) || (first == 0xFF && second == 0xFE)) {
+                return read(file, StandardCharsets.UTF_16);
+            }
+        }
+        try (InputStream in = file.open()) {
+            // This decoder fails at the first letter that is not UTF-8.
+            return read(new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()));
+        } catch (CharacterCodingException e) {
+            return read(file, isMostlyUtf8(file)
+                ? StandardCharsets.UTF_8 : Charset.forName("windows-1252"));
+        }
+    }
+
+    private static Contents read(Source file, Charset charset) throws IOException {
+        try (InputStream in = file.open()) {
+            return read(new InputStreamReader(in, charset));
+        }
+    }
+
+    /**
+     * v4 could leave the end of an older export in a file, which may begin in the middle of a
+     * letter. One such place must not damage all other letters of the file.
+     */
+    private static boolean isMostlyUtf8(Source file) throws IOException {
+        String text;
+        try (InputStream in = file.open()) {
+            Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8);
+            if (reader.read() == '\uFEFF') return true;
+            text = readAll(reader);
+        }
+        int balance = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\uFFFD') balance--;
+            else if (text.charAt(i) > 127) balance++;
+        }
+        return balance > 0;
+    }
+
     /**
      * Reads a file in any of the four layouts.
      *
@@ -206,25 +271,36 @@ public final class CsvBackup {
                         if (row == null) row = findRow(fields);
                     }
                 }
-                if (row != null) mContents.rows.add(row);
-                else addUnreadable(start, fields);
+                if (row == null) {
+                    addUnreadable(start, fields, false);
+                } else if (isTooLong(row)) {
+                    addUnreadable(start, fields != null ? fields : line.split(",", -1), true);
+                } else {
+                    mContents.rows.add(row);
+                }
             }
             if (!mHasHeader && mContents.rows.isEmpty()) throw new UnknownFormatException();
             return mContents;
         }
 
+        private static boolean isTooLong(Row row) {
+            return Math.max(Math.max(row.group.length(), row.title.length()),
+                Math.max(row.category.length(), row.type.length())) > MAX_TEXT;
+        }
+
         /** @param fields null if the quotes do not match */
-        private void addUnreadable(int start, @Nullable String[] fields) {
+        private void addUnreadable(int start, @Nullable String[] fields, boolean tooLong) {
             for (; mCountedTo < start; mCountedTo++) {
                 if (mText.charAt(mCountedTo) == '\n') mLine++;
             }
             String raw = withoutCr(mText.substring(start, Math.min(mPos - 1, mText.length())));
-            mContents.unreadableRows.add(describe(mLine, raw, fields));
+            mContents.unreadableRows.add(describe(mLine, raw, fields, tooLong));
             mContents.unreadable++;
         }
 
         /** Finds what can be told apart in a row that cannot be read. */
-        private ImportRow describe(int line, String raw, @Nullable String[] fields) {
+        private ImportRow describe(int line, String raw, @Nullable String[] fields,
+                                   boolean tooLong) {
             if (fields == null) {
                 return new ImportRow(0, line, raw, ImportRow.Reason.QUOTES, null, null, null, null,
                     null, null, null, null);
@@ -256,7 +332,8 @@ public final class CsvBackup {
             }
             boolean badDate = LegacyDate.parse(date) == null;
             boolean badAmount = parseAmount(amount) == null;
-            ImportRow.Reason reason = !badAmount ? ImportRow.Reason.DATE
+            ImportRow.Reason reason = tooLong ? ImportRow.Reason.TOO_LONG
+                : !badAmount ? ImportRow.Reason.DATE
                 : badDate ? ImportRow.Reason.DATE_AND_AMOUNT : ImportRow.Reason.AMOUNT;
             return new ImportRow(0, line, raw, reason, LegacyMigration.groupName(group), date.trim(),
                 amount.trim(), title, id, category, type, null);
@@ -362,6 +439,7 @@ public final class CsvBackup {
             String kind = extra(fields, titleEnd, "Kind").trim();
             Row row = newRow(fields[0], date, amount, join(fields, TITLE, titleEnd),
                 parseId(extra(fields, titleEnd, "ID")), !kind.isEmpty());
+            row.hasTime = fields[1].indexOf(':') >= 0;
             if (!row.isGroup) {
                 row.category = extra(fields, titleEnd, "Category").trim();
                 row.type = extra(fields, titleEnd, "Type").trim();
@@ -442,9 +520,11 @@ public final class CsvBackup {
                 LocalDateTime date = LegacyDate.parse(join(fields, i, i + 3));
                 if (date == null) continue;
                 Long amount = parseAmount(fields[i + 3]);
-                return amount == null ? null
-                    : newRow(join(fields, 0, i), date, amount, join(fields, i + 4, fields.length), null,
-                        false);
+                if (amount == null) return null;
+                Row row = newRow(join(fields, 0, i), date, amount,
+                    join(fields, i + 4, fields.length), null, false);
+                row.hasTime = fields[i + 2].indexOf(':') >= 0;
+                return row;
             }
             return null;
         }

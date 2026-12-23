@@ -71,7 +71,10 @@ public class TrashItem {
         this.allExpenseCount = allExpenseCount;
     }
 
-    /** From this moment on, the next start of the app deletes the item for good. */
+    /**
+     * Until this moment the item is certainly kept. After it, the app deletes the item for good at
+     * one of its next starts; see {@link ExpenseRepository#purgeTrash}.
+     */
     @NonNull
     public LocalDateTime removalDate() {
         return trashedAt.plusDays(DAYS_KEPT);

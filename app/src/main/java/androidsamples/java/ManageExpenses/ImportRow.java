@@ -32,7 +32,9 @@ public class ImportRow {
         /** Too few columns to be an expense. */
         COLUMNS(R.string.import_reason_columns),
         /** A quotation mark is opened but not closed. */
-        QUOTES(R.string.import_reason_quotes);
+        QUOTES(R.string.import_reason_quotes),
+        /** The title or a name is so long that the app could not load it again. */
+        TOO_LONG(R.string.import_reason_too_long);
 
         /** A sentence that explains the reason to the user. */
         @StringRes public final int text;

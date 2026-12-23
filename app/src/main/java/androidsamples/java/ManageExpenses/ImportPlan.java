@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Decides what an import adds to the app, so that importing the same file again adds nothing. Has no
@@ -232,59 +233,85 @@ final class ImportPlan {
         Set<UUID> groupsAfterwards = new HashSet<>(mActiveGroups);
         for (ExpenseGroup group : restoredGroups) groupsAfterwards.add(group.id);
 
-        // By content, for rows without an id. Counted, because two equal expenses may both be real.
-        Map<List<Object>, Integer> unmatched = new HashMap<>();
-        Map<List<Object>, Deque<Expense>> unmatchedTrash = new HashMap<>();
+        // For rows without an id. Each stands for one row only: two equal expenses may both be real.
+        Map<List<Object>, List<Expense>> unmatched = new HashMap<>();
+        Map<List<Object>, List<Expense>> unmatchedTrash = new HashMap<>();
         for (Expense expense : mApp.expenses) {
             mAppExpenses.put(expense.id, expense);
             boolean active = isActive(expense);
             if (active) mActiveExpenses.add(expense.id);
             if (fileIds.contains(expense.id)) continue;
             if (active) {
-                unmatched.merge(contentOf(expense, expense.groupId), 1, Integer::sum);
+                addTo(unmatched, expense);
             } else {
                 // If its group stays in the trash, it belongs to the group of the same name.
                 UUID groupId = groupsAfterwards.contains(expense.groupId) ? expense.groupId
                     : mGroupIds.get(namesInTrash.get(expense.groupId));
-                if (groupId == null) continue;
-                List<Object> content = contentOf(expense, groupId);
-                Deque<Expense> equal = unmatchedTrash.get(content);
-                if (equal == null) unmatchedTrash.put(content, equal = new ArrayDeque<>());
-                equal.add(expense.restoredTo(groupId));
+                if (groupId != null) addTo(unmatchedTrash, expense.restoredTo(groupId));
             }
         }
 
+        List<CsvBackup.Row> withoutId = new ArrayList<>();
         for (CsvBackup.Row row : rows) {
             if (row.isGroup) continue;
-            UUID groupId = groupIdOf(row.group);
-            if (row.id != null) {
-                Expense inApp = mAppExpenses.get(row.id);
-                if (mActiveExpenses.contains(row.id)) {
-                    alreadyPresent++;
-                } else if (inApp != null) {
-                    restore(inApp.restoredTo(
-                        groupsAfterwards.contains(inApp.groupId) ? inApp.groupId : groupId));
-                } else {
-                    add(row, row.id, groupId);
-                }
+            if (row.id == null) {
+                withoutId.add(row);
                 continue;
             }
-            List<Object> content = Arrays.asList(groupId, row.date, row.amountMinor, row.title);
-            Integer left = unmatched.get(content);
-            Deque<Expense> trashed = unmatchedTrash.get(content);
-            if (left != null && left > 0) {
-                unmatched.put(content, left - 1);
+            UUID groupId = groupIdOf(row.group);
+            Expense inApp = mAppExpenses.get(row.id);
+            if (mActiveExpenses.contains(row.id)) {
                 alreadyPresent++;
-            } else if (trashed != null && !trashed.isEmpty()) {
-                restore(trashed.remove());
+            } else if (inApp != null) {
+                restore(inApp.restoredTo(
+                    groupsAfterwards.contains(inApp.groupId) ? inApp.groupId : groupId));
             } else {
-                add(row, UUID.randomUUID(), groupId);
+                add(row, row.id, groupId);
             }
         }
+        // Equal times first, for all rows, so that no row takes the expense of another one.
+        withoutId = match(withoutId, unmatched, true, e -> alreadyPresent++);
+        withoutId = match(withoutId, unmatched, false, e -> alreadyPresent++);
+        withoutId = match(withoutId, unmatchedTrash, true, this::restore);
+        withoutId = match(withoutId, unmatchedTrash, false, this::restore);
+        for (CsvBackup.Row row : withoutId) add(row, UUID.randomUUID(), groupIdOf(row.group));
     }
 
-    private static List<Object> contentOf(Expense e, UUID groupId) {
-        return Arrays.asList(groupId, e.date, e.amountMinor, e.title);
+    /**
+     * Finds the expenses of rows without an id, and takes them out of the map.
+     *
+     * @param exact false to look at the day only, for the rows that have no time. A row with a time
+     *     never stands for an expense at 00:00:00: the two may be different, and leaving one out is
+     *     worse than having one twice.
+     * @return the rows for which there is no expense
+     */
+    private List<CsvBackup.Row> match(List<CsvBackup.Row> rows, Map<List<Object>, List<Expense>> app,
+                                      boolean exact, Consumer<Expense> onFound) {
+        List<CsvBackup.Row> rest = new ArrayList<>();
+        for (CsvBackup.Row row : rows) {
+            Expense found = null;
+            List<Expense> sameDay = exact || !row.hasTime ? app.get(contentOf(
+                groupIdOf(row.group), row.date, row.amountMinor, row.title)) : null;
+            for (int i = 0; sameDay != null && found == null && i < sameDay.size(); i++) {
+                if (!exact || sameDay.get(i).date.equals(row.date)) found = sameDay.remove(i);
+            }
+            if (found == null) rest.add(row);
+            else onFound.accept(found);
+        }
+        return rest;
+    }
+
+    private static void addTo(Map<List<Object>, List<Expense>> map, Expense e) {
+        List<Object> content = contentOf(e.groupId, e.date, e.amountMinor, e.title);
+        List<Expense> equal = map.get(content);
+        if (equal == null) map.put(content, equal = new ArrayList<>());
+        equal.add(e);
+    }
+
+    /** What must be equal, apart from the time. */
+    private static List<Object> contentOf(UUID groupId, LocalDateTime date, long amount,
+                                          String title) {
+        return Arrays.asList(groupId, date.toLocalDate(), amount, title);
     }
 
     private void restore(Expense expense) {

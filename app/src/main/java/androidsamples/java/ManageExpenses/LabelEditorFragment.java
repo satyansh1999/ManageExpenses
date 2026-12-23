@@ -96,7 +96,7 @@ public class LabelEditorFragment extends EditorSheet {
         mViewModel.affected.observe(getViewLifecycleOwner(), count -> {
             if (count == null) return;
             mViewModel.affected.setValue(null);
-            confirmDelete(count);
+            confirmDelete(count[0], count[1]);
         });
         mViewModel.deleted.observe(getViewLifecycleOwner(), deleted -> dismiss());
         showLook();
@@ -226,10 +226,20 @@ public class LabelEditorFragment extends EditorSheet {
         }
     }
 
-    private void confirmDelete(int expenses) {
-        String message = expenses == 0 ? getString(R.string.labels_no_expense_affected)
-            : getResources().getQuantityString(
+    private void confirmDelete(int expenses, int inTrash) {
+        String message;
+        if (expenses == 0 && inTrash == 0) {
+            message = getString(R.string.labels_no_expense_affected);
+        } else if (inTrash == 0) {
+            message = getResources().getQuantityString(
                 R.plurals.labels_expenses_affected, expenses, expenses);
+        } else if (expenses == 0) {
+            message = getResources().getQuantityString(
+                R.plurals.labels_trash_affected, inTrash, inTrash);
+        } else {
+            message = getResources().getQuantityString(
+                R.plurals.labels_expenses_and_trash_affected, expenses, expenses, inTrash);
+        }
         int categories = mViewModel.categoriesWithThisType();
         if (categories > 0) {
             message += " " + getResources().getQuantityString(

@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.sqlite.SQLiteFullException;
 import android.net.Uri;
 import android.os.Handler;
@@ -17,7 +18,6 @@ import androidx.lifecycle.Transformations;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
@@ -82,6 +82,10 @@ public class ExpenseRepository {
 
     /** SQLite on old Android versions allows no more than 999 values in one statement. */
     private static final int MAX_IDS = 500;
+
+    /** The file and key of what {@link #checkClock} remembers. */
+    private static final String TRASH_PREFS = "trash";
+    private static final String KEY_CLOCK = "clock";
 
     private static ExpenseRepository sInstance;
 
@@ -326,12 +330,12 @@ public class ExpenseRepository {
 
     /** Moves a group with its expenses to the trash. */
     public void deleteGroup(@NonNull UUID id, @NonNull Callback<UndoToken> callback) {
-        change(callback, () -> trashGroups(Collections.singletonList(id)));
+        changeTrash(callback, () -> trashGroups(Collections.singletonList(id)));
     }
 
     /** Moves all groups and expenses to the trash. */
     public void deleteAll(@NonNull Callback<UndoToken> callback) {
-        change(callback, () -> {
+        changeTrash(callback, () -> {
             List<UUID> ids = new ArrayList<>();
             for (ExpenseGroup group : mDao.allGroups()) ids.add(group.id);
             return trashGroups(ids);
@@ -380,14 +384,17 @@ public class ExpenseRepository {
     }
 
     /**
-     * Adds an expense. Adding the same id twice, as a double tap may do, adds it once.
+     * Adds an expense. Adding the same id twice, as a double tap may do, adds it once; the second
+     * time it gets the new content, as the user may have changed it after it was saved.
      *
      * @param callback receives false if its group has been deleted
      */
     public void addExpense(@NonNull Expense expense, @NonNull Callback<Boolean> callback) {
         change(callback, () -> {
             if (mDao.findGroup(expense.groupId) == null) return false;
-            mDao.insertExpenseIfNew(withExistingLabels(expense.restoredTo(expense.groupId)));
+            Expense added = withExistingLabels(expense.restoredTo(expense.groupId));
+            if (mDao.insertExpenseIfNew(added) < 0) mDao.updateExpense(added);
+            mDao.deleteSettledImportRows();
             return true;
         });
     }
@@ -465,7 +472,7 @@ public class ExpenseRepository {
     public void deleteExpenses(@NonNull Collection<UUID> expenseIds,
                                @NonNull Callback<UndoToken> callback) {
         List<UUID> requested = new ArrayList<>(expenseIds);
-        change(callback, () -> {
+        changeTrash(callback, () -> {
             List<UUID> ids = activeAmong(requested);
             LocalDateTime time = now();
             for (List<UUID> part : inParts(ids)) mDao.trashExpenses(part, time);
@@ -500,6 +507,7 @@ public class ExpenseRepository {
             for (UUID id : token.groupIds) complete &= restoreGroup(id) != null;
             int expenses = 0;
             for (List<UUID> part : inParts(token.expenseIds)) expenses += mDao.restoreExpenses(part);
+            mDao.deleteSettledImportRows();
             return complete && expenses == token.expenseIds.size();
         });
     }
@@ -518,6 +526,7 @@ public class ExpenseRepository {
         change(callback, () -> {
             if (item.isGroup) {
                 ExpenseGroup group = restoreGroup(item.id);
+                mDao.deleteSettledImportRows();
                 return new RestoreResult(group != null, null, newName(item.name, group));
             }
             Expense expense = mDao.findExpenseOrTrash(item.id);
@@ -526,8 +535,9 @@ public class ExpenseRepository {
             }
             ExpenseGroup trashedGroup = mDao.findTrashedGroup(expense.groupId);
             mDao.restoreExpenses(Collections.singletonList(item.id));
-            if (trashedGroup == null) return new RestoreResult(true, null, null);
-            ExpenseGroup group = restoreGroup(trashedGroup.id);
+            ExpenseGroup group = trashedGroup == null ? null : restoreGroup(trashedGroup.id);
+            mDao.deleteSettledImportRows();
+            if (group == null) return new RestoreResult(true, null, null);
             return new RestoreResult(true, group, newName(trashedGroup.name, group));
         });
     }
@@ -568,14 +578,60 @@ public class ExpenseRepository {
         });
     }
 
-    /** Deletes for good what has been in the trash for {@link TrashItem#DAYS_KEPT} days. */
+    /**
+     * Deletes for good what has been in the trash for {@link TrashItem#DAYS_KEPT} days. Called at
+     * the start of the app. Goes by the time of an earlier day, not by the present one: what was not
+     * due then has to wait, because the clock may be wrong just now.
+     */
     void purgeTrash() {
-        change(done -> {}, () -> {
-            LocalDateTime until = now().minusDays(TrashItem.DAYS_KEPT);
-            mDao.deleteExpensesTrashedUntil(until);
-            mDao.deleteGroupsTrashedUntil(until);
-            return true;
-        });
+        mExecutor.execute(() -> run(done -> {}, () -> {
+            LocalDateTime earlier = checkClock();
+            if (earlier == null) return false;
+            LocalDateTime until = earlier.minusDays(TrashItem.DAYS_KEPT);
+            return inTransaction(() -> {
+                mDao.deleteExpensesTrashedUntil(until);
+                mDao.deleteGroupsTrashedUntil(until);
+                return true;
+            });
+        }));
+    }
+
+    /** As {@link #change}, for changes that date something in the trash. */
+    private <T> void changeTrash(Callback<T> callback, Callable<T> work) {
+        mExecutor.execute(() -> run(callback, () -> {
+            checkClock();
+            return inTransaction(work);
+        }));
+    }
+
+    /**
+     * Compares the clock with its time at an earlier start or deletion. The clock of a phone can be
+     * wrong for a while, for example in 1970 after the battery was empty. If it went back, or
+     * forward by more than an item is kept, nobody knows how long the trash is really there, so
+     * everything in it is dated now and gets its full time again. After a long time without the
+     * app that is longer than needed, but nothing is lost. A clock that is wrong by fewer days
+     * cannot be told from days without the app. A day back is normal: the user may travel.
+     *
+     * @return the earlier time if it can be trusted and at least a day has passed since, else null
+     */
+    @Nullable
+    private LocalDateTime checkClock() throws Exception {
+        SharedPreferences prefs = mContext.getSharedPreferences(TRASH_PREFS, Context.MODE_PRIVATE);
+        String stored = prefs.getString(KEY_CLOCK, null);
+        LocalDateTime earlier = stored == null ? null : LocalDateTime.parse(stored);
+        LocalDateTime now = now();
+        boolean plausible = earlier != null && !now.isBefore(earlier.minusDays(1))
+            && !now.isAfter(earlier.plusDays(TrashItem.DAYS_KEPT));
+        if (plausible && now.isBefore(earlier.plusDays(1))) return null;
+        if (!plausible) {
+            inTransaction(() -> {
+                mDao.dateTrashedExpenses(now);
+                mDao.dateTrashedGroups(now);
+                return true;
+            });
+        }
+        prefs.edit().putString(KEY_CLOCK, now.toString()).apply(); // last, in case that fails
+        return plausible ? earlier : null;
     }
 
     // Categories and types
@@ -621,13 +677,21 @@ public class ExpenseRepository {
         return LabelResult.SAVED;
     }
 
-    /** Counts the expenses that would become "Not set", to tell the user before deleting. */
+    /**
+     * Counts the expenses that would become "Not set", to tell the user before deleting. Includes
+     * those in the trash; see {@link #countInTrash}.
+     */
     public void countExpensesWithCategory(@NonNull UUID id, @NonNull Callback<Integer> callback) {
         mExecutor.execute(() -> run(callback, () -> mDao.countWithCategory(id)));
     }
 
+    /** Counts the expenses in the trash that have this category or type. */
+    public void countInTrash(@NonNull UUID labelId, @NonNull Callback<Integer> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDao.countInTrash(labelId)));
+    }
+
     /**
-     * Deletes a category for good. Its expenses become "Not set".
+     * Deletes a category for good. Its expenses become "Not set", also in the trash.
      *
      * @param callback receives the number of these expenses
      */
@@ -786,11 +850,11 @@ public class ExpenseRepository {
     }
 
     private TransferResult readCsv(Uri file) throws Exception {
-        CsvBackup.Contents contents;
-        try (InputStream in = mContext.getContentResolver().openInputStream(file)) {
+        CsvBackup.Contents contents = CsvBackup.read(() -> {
+            InputStream in = mContext.getContentResolver().openInputStream(file);
             if (in == null) throw new IOException("Cannot open the file for reading");
-            contents = CsvBackup.read(new InputStreamReader(in, StandardCharsets.UTF_8));
-        }
+            return in;
+        });
         ImportPlan plan = inTransaction(() -> {
             ImportPlan p = carryOut(contents);
             mDao.deleteSettledImportRows();
@@ -825,7 +889,8 @@ public class ExpenseRepository {
 
     /**
      * Adds the expense of an unreadable row as the user corrected it, and takes the row off the
-     * list. Keeps the id, category and type that the row has.
+     * list. Keeps the id, category and type that the row has. Never changes an expense that is not
+     * in the trash: if one has the id of the row by now, the new expense gets another id.
      *
      * @param groupName a group with this name is created if there is none
      * @param callback receives false if the row is no longer on the list
@@ -840,6 +905,16 @@ public class ExpenseRepository {
             // the user has decided to add it.
             UUID id = stored.expenseId != null ? stored.expenseId : UUID.randomUUID();
             String group = LegacyMigration.groupName(groupName.trim());
+            Expense inApp = mDao.findExpense(id);
+            if (inApp != null) {
+                if (inApp.title.equals(title) && inApp.date.equals(date)
+                    && inApp.amountMinor == amountMinor
+                    && mDao.findGroup(inApp.groupId).name.equals(group)) {
+                    mDao.markImportRowFixed(stored.id, id);
+                    return true;
+                }
+                id = UUID.randomUUID();
+            }
             CsvBackup.Row corrected =
                 new CsvBackup.Row(group, date, amountMinor, title, id, false);
             if (stored.categoryName != null) corrected.category = stored.categoryName;
@@ -847,12 +922,13 @@ public class ExpenseRepository {
             CsvBackup.Contents contents = new CsvBackup.Contents();
             contents.rows.add(corrected);
             ImportPlan plan = carryOut(contents);
-            // If the app had the expense, in the trash or since a moment ago, it gets the values
-            // that the user has just entered.
+            // If the app had the expense in the trash, it gets the values that the user has just
+            // entered.
             Expense saved = mDao.findExpenseOrTrash(id);
             mDao.updateExpense(new Expense(id, plan.groupIdOf(group), title, date, amountMinor,
                 saved.categoryId, saved.typeId));
             mDao.markImportRowFixed(stored.id, id);
+            mDao.deleteSettledImportRows();
             return true;
         });
     }
