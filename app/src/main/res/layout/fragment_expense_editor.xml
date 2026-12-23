@@ -138,6 +138,13 @@
           android:layout_marginTop="8dp"
           app:icon="@drawable/ic_groups"
           tools:text="Group: Mar 2026" />
+
+      <include
+          android:id="@+id/extras"
+          layout="@layout/view_note_photos"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp" />
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 

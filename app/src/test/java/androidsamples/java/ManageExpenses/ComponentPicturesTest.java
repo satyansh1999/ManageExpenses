@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.graphics.Rect;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -58,12 +59,18 @@ public class ComponentPicturesTest {
         row.date.setText("Feb 14, 2026");
         row.amount.setText("12.50");
         Screens.picture(row.getRoot(), 328, "components_row");
-        assertTrue(row.amount.getTop() < row.date.getTop());
+        assertTrue(place(row, row.amount).top < place(row, row.date).top);
         int besideWidth = row.title.getWidth();
         row.amount.setText("99999999999999999.99");
         Screens.picture(row.getRoot(), 328, "components_row_large_amount");
-        assertTrue(row.amount.getTop() >= row.date.getTop() + row.date.getHeight());
+        assertTrue(place(row, row.amount).top >= place(row, row.date).bottom);
         assertTrue(row.title.getWidth() > besideWidth);
+    }
+
+    private static Rect place(ItemExpenseBinding row, View view) {
+        Rect place = new Rect(0, 0, view.getWidth(), view.getHeight());
+        row.getRoot().offsetDescendantRectToMyCoords(view, place);
+        return place;
     }
 
     @Test

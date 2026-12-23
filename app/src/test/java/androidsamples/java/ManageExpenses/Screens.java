@@ -175,6 +175,25 @@ public final class Screens extends ExternalResource {
         return picker;
     }
 
+    /**
+     * What happens when Android closes the app in the background, or only its activity, and the user
+     * comes back: nothing is left but the saved state, not even the view models.
+     */
+    @NonNull
+    static MainActivity restart() {
+        Bundle state = new Bundle();
+        sOpen.pause().stop().saveInstanceState(state).destroy();
+        // As through another process, so that only what can really be stored comes back.
+        Parcel parcel = Parcel.obtain();
+        parcel.writeBundle(state);
+        parcel.setDataPosition(0);
+        Bundle stored = parcel.readBundle(MainActivity.class.getClassLoader());
+        parcel.recycle();
+        sOpen = Robolectric.buildActivity(MainActivity.class).setup(stored);
+        showBars(sOpen.get(), 0);
+        return sOpen.get();
+    }
+
     /** @param keyboard height in dp; 0 for none */
     static void showBars(@NonNull Activity activity, int keyboard) {
         float dp = activity.getResources().getDisplayMetrics().density;

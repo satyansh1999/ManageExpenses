@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
@@ -24,13 +25,24 @@ public class ChoiceDialog extends DialogFragment {
     /** @param key names the question; pass the same one to {@link #onChosen} */
     static void ask(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
                     @NonNull String[] options, int current) {
+        show(screen, key, title, options, current);
+    }
+
+    /** As {@link #ask}, for things to do instead of values: without a mark at the current one. */
+    static void askWhatToDo(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
+                            @NonNull String[] options) {
+        show(screen, key, title, options, null);
+    }
+
+    private static void show(Fragment screen, String key, String title, String[] options,
+                             @Nullable Integer current) {
         FragmentManager fragments = screen.getChildFragmentManager();
         if (fragments.findFragmentByTag(key) != null) return; // double tap
         Bundle args = new Bundle();
         args.putString(ARG_KEY, key);
         args.putString(ARG_TITLE, title);
         args.putStringArray(ARG_OPTIONS, options);
-        args.putInt(ARG_CURRENT, current);
+        if (current != null) args.putInt(ARG_CURRENT, current);
         ChoiceDialog dialog = new ChoiceDialog();
         dialog.setArguments(args);
         dialog.showNow(fragments, key);
@@ -52,16 +64,21 @@ public class ChoiceDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Bundle args = requireArguments();
-        return new MaterialAlertDialogBuilder(requireContext())
+        String[] options = args.getStringArray(ARG_OPTIONS);
+        DialogInterface.OnClickListener onChosen = (dialog, which) -> {
+            dismiss();
+            Bundle result = new Bundle();
+            result.putInt(RESULT_INDEX, which);
+            getParentFragmentManager().setFragmentResult(args.getString(ARG_KEY), result);
+        };
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
             .setTitle(args.getString(ARG_TITLE))
-            .setSingleChoiceItems(args.getStringArray(ARG_OPTIONS), args.getInt(ARG_CURRENT),
-                (dialog, which) -> {
-                    dismiss();
-                    Bundle result = new Bundle();
-                    result.putInt(RESULT_INDEX, which);
-                    getParentFragmentManager().setFragmentResult(args.getString(ARG_KEY), result);
-                })
-            .setNegativeButton(R.string.cancel, null)
-            .create();
+            .setNegativeButton(R.string.cancel, null);
+        if (args.containsKey(ARG_CURRENT)) {
+            builder.setSingleChoiceItems(options, args.getInt(ARG_CURRENT), onChosen);
+        } else {
+            builder.setItems(options, onChosen);
+        }
+        return builder.create();
     }
 }

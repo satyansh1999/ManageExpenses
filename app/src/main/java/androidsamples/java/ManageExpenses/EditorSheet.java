@@ -123,8 +123,10 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
                 v.post(() -> {
                     View field = v.findFocus();
                     if (field == null) return;
-                    field.requestRectangleOnScreen(
-                        new Rect(0, 0, field.getWidth(), field.getHeight()));
+                    Rect needed = new Rect(0, 0, field.getWidth(), field.getHeight());
+                    // Of a long note at least the line with the cursor.
+                    if (field.getHeight() > v.getHeight()) field.getFocusedRect(needed);
+                    field.requestRectangleOnScreen(needed);
                 });
             }
         });

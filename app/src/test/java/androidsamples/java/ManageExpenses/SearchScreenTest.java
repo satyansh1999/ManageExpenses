@@ -26,6 +26,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.time.LocalDate;
@@ -77,6 +78,45 @@ public class SearchScreenTest {
         type("  ");
         Screens.waitUntil(() -> mActivity.findViewById(R.id.empty).isShown());
         assertTrue(shows("Find an expense"));
+    }
+
+    @Test
+    public void matchInTheNote_isShownInTheRow() {
+        Expense tea = new Expense(UUID.randomUUID(), mTrip, "Tea",
+            LocalDate.of(2025, 5, 5).atTime(12, 0), 2_000)
+            .withNote("We sat by the window of the Café\nand had cake for lunch with everybody else");
+        assertTrue(Await.<Boolean>result(done -> mRepository.addExpense(tea, done)));
+        type("lunch");
+        waitForTitles("Tea", "Lunch box", "Café lunch");
+        assertTrue(shows("Note: …had cake for lunch with everybody else"));
+        assertEquals(View.GONE, foundInNote("Lunch box").getVisibility());
+        Screens.picture(mActivity, "search_note");
+        type("cafe");
+        waitForTitles("Tea", "Café lunch");
+        assertEquals("Note: …window of the Café and had cake for lunch with everybody else",
+            foundInNote("Tea").getText().toString());
+        assertEquals("Has a note", row("Tea").findViewById(R.id.note_or_photos)
+            .getContentDescription());
+        type("tea");
+        waitForTitles("Tea");
+        assertEquals(View.GONE, foundInNote("Tea").getVisibility());
+        type("CAKE");
+        Screens.waitUntil(() -> foundInNote("Tea").isShown());
+        mActivity = Screens.recreate();
+        waitForTitles("Tea");
+        assertTrue(foundInNote("Tea").isShown());
+        Screens.close();
+        RuntimeEnvironment.setFontScale(2);
+        mActivity = Screens.open();
+        Ui.openTab(Screens.screen(mActivity), R.id.nav_search, null);
+        Screens.settle();
+        type("lunch");
+        waitForTitles("Tea", "Lunch box", "Café lunch");
+        Screens.picture(mActivity, "large_font_search_note");
+    }
+
+    private TextView foundInNote(String title) {
+        return row(title).findViewById(R.id.found_in_note);
     }
 
     @Test

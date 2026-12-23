@@ -1,9 +1,13 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
+import android.content.res.Resources;
+import android.graphics.Typeface;
+import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +21,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -28,7 +33,7 @@ import androidsamples.java.ManageExpenses.databinding.ItemExpenseBinding;
 /** A list of expenses with their categories and types. {@link ExpenseSelection} lets rows be selected. */
 class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
     /** Makes a row change in place instead of fading out and in. */
-    private static final Object SELECTION_CHANGED = new Object();
+    private static final Object IN_PLACE = new Object();
 
     private static final DiffUtil.ItemCallback<ExpenseItem> DIFF = new DiffUtil.ItemCallback<>() {
         @Override
@@ -45,6 +50,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
     private final Consumer<ExpenseItem> mOnOpen;
     private final boolean mShowsGroup;
     @Nullable private ExpenseSelection mSelection;
+    private String mSearchedText = "";
 
     /**
      * @param showsGroup whether the rows say which group the expense is in
@@ -63,7 +69,14 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
     }
 
     void onSelectionChanged() {
-        notifyItemRangeChanged(0, getItemCount(), SELECTION_CHANGED);
+        notifyItemRangeChanged(0, getItemCount(), IN_PLACE);
+    }
+
+    /** Rows that match it only in their note show that part of the note. */
+    void setSearchedText(@NonNull String text) {
+        if (text.equals(mSearchedText)) return;
+        mSearchedText = text;
+        notifyItemRangeChanged(0, getItemCount(), IN_PLACE);
     }
 
     @Override
@@ -88,6 +101,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         showDate(row, item);
         row.amount.setText(Ui.formatAmount(context, item.expense.amountMinor));
         showLabels(row, item);
+        showNoteAndPhotos(row, item);
 
         boolean selecting = mSelection != null && mSelection.isActive();
         boolean selected = selecting && mSelection.isSelected(item.expense.id);
@@ -152,6 +166,33 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         row.labels.setText(text);
         row.labels.setContentDescription(spoken.toString());
         row.labels.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private void showNoteAndPhotos(ItemExpenseBinding row, ExpenseItem item) {
+        Resources resources = row.getRoot().getResources();
+        int photos = item.photoCount;
+        row.noteOrPhotos.setVisibility(item.hasNoteOrPhotos() ? View.VISIBLE : View.GONE);
+        if (item.hasNoteOrPhotos()) {
+            row.noteOrPhotos.setImageResource(
+                photos > 0 ? R.drawable.ic_attachment : R.drawable.ic_note);
+            row.noteOrPhotos.setContentDescription(photos == 0
+                ? resources.getString(R.string.has_note)
+                : resources.getQuantityString(item.expense.hasNote()
+                    ? R.plurals.has_note_and_photos : R.plurals.has_photos, photos, photos));
+        }
+
+        NoteExcerpt found = NoteExcerpt.of(item.expense, mSearchedText);
+        row.foundInNote.setVisibility(found == null ? View.GONE : View.VISIBLE);
+        if (found == null) return;
+        String text = resources.getString(R.string.found_in_note, found.text);
+        int start = text.indexOf(found.text) + found.start; // the label may be longer elsewhere
+        SpannableString marked = new SpannableString(text);
+        marked.setSpan(new StyleSpan(Typeface.BOLD), start, start + found.length,
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        marked.setSpan(new ForegroundColorSpan(MaterialColors.getColor(
+                row.foundInNote, com.google.android.material.R.attr.colorOnSurface)),
+            start, start + found.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        row.foundInNote.setText(marked);
     }
 
     /** The title to show for an expense; old versions of the app allowed it to be empty. */

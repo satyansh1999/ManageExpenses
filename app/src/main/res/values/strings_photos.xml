@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notes and photos of expenses. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <!-- In the editor -->
+  <string name="note">Note</string>
+  <string name="add_note">Add note</string>
+  <!-- Below the note once nothing more fits; the number is written with separators. -->
+  <string name="note_full">A note can have up to %1$s characters</string>
+  <string name="add_photo">Add photo</string>
+  <string name="take_photo">Take a photo</string>
+  <string name="choose_photos">Choose photos</string>
+  <string name="photos_count">Photos: %1$d of %2$d</string>
+  <string name="photos_count_adding">Photos: %1$d of %2$d, adding…</string>
+  <string name="photos_removed_hint">Removed photos are deleted when you save.</string>
+  <string name="copy_without_photos">The photos of the original are not copied.</string>
+
+  <!-- Thumbnails, read aloud -->
+  <string name="photo_number">Photo %1$d of %2$d</string>
+  <string name="photo_number_removed">Photo %1$d of %2$d, removed</string>
+  <string name="photo_number_adding">Photo %1$d of %2$d, being added</string>
+  <string name="photo_number_missing">Photo %1$d of %2$d, cannot be shown</string>
+  <string name="photo_open">Show large</string>
+  <string name="photo_remove">Remove photo %1$d</string>
+  <string name="photo_bring_back">Bring back photo %1$d</string>
+  <string name="photo_stop_adding">Do not add photo %1$d</string>
+
+  <!-- What went wrong -->
+  <plurals name="photos_failed">
+    <item quantity="one">%1$d photo was not added. Last reason: %2$s</item>
+    <item quantity="other">%1$d photos were not added. Last reason: %2$s</item>
+  </plurals>
+  <plurals name="photos_too_many">
+    <item quantity="one">An expense can have up to %2$d photos. %1$d was not added.</item>
+    <item quantity="other">An expense can have up to %2$d photos. %1$d were not added.</item>
+  </plurals>
+  <string name="photos_no_room" tools:ignore="PluralsCandidate">An expense can have up to %1$d photos. Remove another one first.</string>
+  <string name="photos_no_app">There is no app on this phone that can do this.</string>
+
+  <!-- The large view -->
+  <string name="photo_position">%1$d of %2$d</string>
+  <string name="photo_missing">This photo can no longer be shown. Its file is missing or damaged.</string>
+  <string name="photo_close">Close</string>
+  <string name="photo_previous">Previous photo</string>
+  <string name="photo_next">Next photo</string>
+  <string name="photo_zoom_in">Zoom in</string>
+  <string name="photo_zoom_out">Zoom out</string>
+  <string name="photo_zoom">Zoom %1$d%%</string>
+  <string name="photo_move_left">Move to the left</string>
+  <string name="photo_move_right">Move to the right</string>
+  <string name="photo_move_up">Move up</string>
+  <string name="photo_move_down">Move down</string>
+
+  <!-- Rows of expenses -->
+  <string name="has_note">Has a note</string>
+  <plurals name="has_photos">
+    <item quantity="one">Has %1$d photo</item>
+    <item quantity="other">Has %1$d photos</item>
+  </plurals>
+  <plurals name="has_note_and_photos">
+    <item quantity="one">Has a note and %1$d photo</item>
+    <item quantity="other">Has a note and %1$d photos</item>
+  </plurals>
+  <!-- In the search, with the part of the note around what was searched for. -->
+  <string name="found_in_note">Note: %1$s</string>
+</resources>

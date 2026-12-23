@@ -181,6 +181,23 @@ public class ImportRowsScreenTest {
         assertEquals("keeps the time of the file", LocalDateTime.of(2026, 3, 2, 13, 45), tea.date);
     }
 
+    /** The sheet has no field for the note, so it must not get lost behind the user's back. */
+    @Test
+    public void correctingARow_keepsItsNote() throws Exception {
+        openRow(HEADER.replace("\n", ",Note\n"),
+            "Food,someday,12.50,Tea,,,,,,,\"with milk,\nno sugar\"\n");
+        view(R.id.date).performClick();
+        pick(LocalDate.of(2026, 3, 9));
+        field(R.id.amount).setText("13");
+        field(R.id.title).setText("Green tea");
+        view(R.id.save).performClick();
+        waitUntilEmpty();
+        Expense tea = Await.value(
+            ExpenseRepository.getInstance().getExpenses(groups().get(0).id)).get(0);
+        assertEquals(1300, tea.amountMinor);
+        assertEquals("with milk,\nno sugar", tea.note);
+    }
+
     /** Old versions allowed these, and an import without errors accepts them too. */
     @Test
     public void unusualValuesOfTheFile_canStay() throws Exception {
@@ -238,15 +255,23 @@ public class ImportRowsScreenTest {
     }
 
     private void importRows(String rows) throws Exception {
+        importRows(HEADER, rows);
+    }
+
+    private void importRows(String header, String rows) throws Exception {
         File file = new File(ApplicationProvider.getApplicationContext().getCacheDir(), "in.csv");
-        Files.write(file.toPath(), (HEADER + rows).getBytes(StandardCharsets.UTF_8));
+        Files.write(file.toPath(), (header + rows).getBytes(StandardCharsets.UTF_8));
         new ViewModelProvider(mActivity).get(TransferViewModel.class).importCsv(Uri.fromFile(file));
     }
 
     /** Imports one row and opens it in the editor. */
     private void openRow(String row) throws Exception {
+        openRow(HEADER, row);
+    }
+
+    private void openRow(String header, String row) throws Exception {
         openSettings();
-        importRows(row);
+        importRows(header, row);
         Screens.waitUntil(() -> mActivity.findViewById(R.id.unreadable_rows).isShown());
         mActivity.findViewById(R.id.unreadable_rows).performClick();
         waitForRows(1);
