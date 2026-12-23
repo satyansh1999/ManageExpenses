@@ -35,7 +35,7 @@ public class Undo extends ViewModel {
         }
     }
 
-    /** Null once undone. */
+    /** Null once undone, or once the message has gone. */
     private final MutableLiveData<Offer> mOffer = new MutableLiveData<>();
     /** True for a moment if an undo could not bring back everything. */
     private final MutableLiveData<Boolean> mIncomplete = new MutableLiveData<>(false);
@@ -62,7 +62,9 @@ public class Undo extends ViewModel {
             long left = offer == null ? 0 : offer.until - SystemClock.elapsedRealtime();
             if (left <= 0) return; // a rotation long after the message had gone
             Ui.showMessage(activity, describe(activity.getResources(), offer), (int) left,
-                R.string.undo, () -> undo.undo(offer));
+                R.string.undo, () -> undo.undo(offer), () -> {
+                    if (undo.mOffer.getValue() == offer) undo.mOffer.setValue(null);
+                });
         });
         undo.mIncomplete.observe(activity, incomplete -> {
             if (!incomplete) return;

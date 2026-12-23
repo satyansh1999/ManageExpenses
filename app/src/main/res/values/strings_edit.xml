@@ -8,7 +8,6 @@
     <item quantity="one">%1$d group</item>
     <item quantity="other">%1$d groups</item>
   </plurals>
-  <string name="custom_groups">Custom</string>
   <string name="from_date">From %1$s</string>
   <string name="until_date">Until %1$s</string>
   <string name="edit_group">Edit group</string>

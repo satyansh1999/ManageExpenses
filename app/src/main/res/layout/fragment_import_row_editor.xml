@@ -78,7 +78,7 @@
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="8dp"
-          android:hint="@string/import_row_group"
+          android:hint="@string/choose_group"
           app:endIconContentDescription="@string/import_row_choose_group"
           app:endIconDrawable="@drawable/ic_groups"
           app:endIconMode="custom">

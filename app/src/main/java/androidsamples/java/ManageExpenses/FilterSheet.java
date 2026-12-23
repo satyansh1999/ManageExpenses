@@ -18,7 +18,6 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.textfield.TextInputLayout;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -80,6 +79,8 @@ public class FilterSheet extends EditorSheet {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         prepareForErrors(mBinding.minLayout);
         prepareForErrors(mBinding.maxLayout);
+        allowSums(mBinding.min);
+        allowSums(mBinding.max);
         if (savedInstanceState == null) {
             showAmount(mBinding.min, mViewModel.get().minAmount());
             showAmount(mBinding.max, mViewModel.get().maxAmount());
@@ -231,20 +232,24 @@ public class FilterSheet extends EditorSheet {
     }
 
     private void apply() {
-        String minText = textOf(mBinding.min);
-        String maxText = textOf(mBinding.max);
-        Long min = Money.parse(minText);
-        Long max = Money.parse(maxText);
+        Calculator.Result minResult = Calculator.evaluate(textOf(mBinding.min));
+        Calculator.Result maxResult = Calculator.evaluate(textOf(mBinding.max));
+        Long min = amountOf(minResult);
+        Long max = amountOf(maxResult);
         boolean wrong = datesAreWrong();
         // Backwards, so that the first field with an error gets the focus.
-        if (!maxText.isEmpty() && max == null) {
-            wrong = showUnreadable(mBinding.maxLayout);
+        if (isWrong(maxResult)) {
+            showError(mBinding.maxLayout, Objects.requireNonNull(describeError(maxResult)));
+            wrong = true;
         } else if (min != null && max != null && max < min) {
             showError(mBinding.maxLayout, getString(R.string.filter_amounts_wrong,
                 Ui.formatAmount(requireContext(), min)));
             wrong = true;
         }
-        if (!minText.isEmpty() && min == null) wrong = showUnreadable(mBinding.minLayout);
+        if (isWrong(minResult)) {
+            showError(mBinding.minLayout, Objects.requireNonNull(describeError(minResult)));
+            wrong = true;
+        }
         if (datesAreWrong()) {
             mBinding.datesError.requestRectangleOnScreen(new Rect(
                 0, 0, mBinding.datesError.getWidth(), mBinding.datesError.getHeight()));
@@ -257,10 +262,14 @@ public class FilterSheet extends EditorSheet {
         dismiss();
     }
 
-    private boolean showUnreadable(TextInputLayout field) {
-        showError(field, getString(R.string.amount_unreadable,
-            Ui.formatAmount(requireContext(), Money.MAX_MINOR)));
-        return true;
+    /** An empty field is fine: it does not filter. */
+    private static boolean isWrong(Calculator.Result result) {
+        return result.status != Calculator.Status.OK && result.status != Calculator.Status.EMPTY;
+    }
+
+    @Nullable
+    private static Long amountOf(Calculator.Result result) {
+        return result.status == Calculator.Status.OK ? result.amountMinor : null;
     }
 
     private static String textOf(EditText field) {

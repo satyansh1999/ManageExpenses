@@ -4,7 +4,9 @@ import android.app.Dialog;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
+import android.text.method.DigitsKeyListener;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.EditText;
@@ -15,6 +17,9 @@ import androidx.annotation.Nullable;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -28,6 +33,8 @@ import java.util.Objects;
  * stay on "adjust resize".
  */
 abstract class EditorSheet extends BottomSheetDialogFragment {
+    /** What {@link Calculator} understands. */
+    private static final String AMOUNT_CHARACTERS = "0123456789.,+-*/()\u00D7\u00F7\u2212 ";
     private static final String FOCUSED = "focused_field";
 
     private int mFocused = View.NO_ID;
@@ -115,6 +122,53 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
                 field.setError(null);
             }
         });
+    }
+
+    /** The sheet that the user sees, or null. A question or picker may lie on top of it. */
+    @Nullable
+    static EditorSheet inFront(@NonNull FragmentActivity activity) {
+        return inFront(activity.getSupportFragmentManager());
+    }
+
+    @Nullable
+    private static EditorSheet inFront(FragmentManager fragments) {
+        EditorSheet found = null;
+        for (Fragment fragment : fragments.getFragments()) {
+            if (!fragment.isAdded() || fragment.getView() == null) continue;
+            if (fragment instanceof EditorSheet) found = (EditorSheet) fragment;
+            EditorSheet inside = inFront(fragment.getChildFragmentManager());
+            if (inside != null) found = inside;
+        }
+        return found;
+    }
+
+    /** Lets the user type what {@link Calculator} understands, with the number keyboard. */
+    static void allowSums(@NonNull EditText field) {
+        // The usual listener of a number field would drop a comma and the characters of a sum.
+        field.setKeyListener(DigitsKeyListener.getInstance(AMOUNT_CHARACTERS));
+        // "Signed" adds the minus on most keyboards.
+        field.setRawInputType(InputType.TYPE_CLASS_NUMBER
+            | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
+    }
+
+    /** Why this is not an amount, or null if it is one. */
+    @Nullable
+    final String describeError(@NonNull Calculator.Result result) {
+        switch (result.status) {
+            case OK:
+                return null;
+            case EMPTY:
+                return getString(R.string.amount_missing);
+            case UNFINISHED:
+                return getString(R.string.amount_unfinished);
+            case DIVISION_BY_ZERO:
+                return getString(R.string.amount_division_by_zero);
+            case TOO_LARGE:
+                return getString(R.string.amount_too_large,
+                    Ui.formatAmount(requireContext(), Money.MAX_MINOR));
+            default:
+                return getString(R.string.amount_invalid);
+        }
     }
 
     /** Scrolls to the field with the cursor when the keyboard takes away room. */

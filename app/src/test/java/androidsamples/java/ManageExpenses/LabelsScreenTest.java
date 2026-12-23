@@ -93,8 +93,9 @@ public class LabelsScreenTest {
         Screens.waitUntil(() -> destination() == R.id.labels);
         Category old = BuiltInLabels.CATEGORIES.get(3);
         assertEquals(new Category(old.id, "Home", "bank", "red", null, 3), categories().get(3));
-        assertEquals("Usual type: Not set",
-            rowAt(3).<TextView>findViewById(R.id.detail).getText().toString());
+        // The list follows the database a moment later.
+        Screens.waitUntil(() -> "Usual type: Not set".contentEquals(
+            rowAt(3).<TextView>findViewById(R.id.detail).getText()));
     }
 
     @Test
@@ -368,7 +369,7 @@ public class LabelsScreenTest {
     }
 
     private TextView message() {
-        return mActivity.findViewById(com.google.android.material.R.id.snackbar_text);
+        return Taps.snackbar(mActivity);
     }
 
     private int childDialogs() {

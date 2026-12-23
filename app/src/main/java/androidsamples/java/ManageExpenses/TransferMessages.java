@@ -5,6 +5,7 @@ import android.util.Log;
 
 import androidx.activity.ComponentActivity;
 import androidx.annotation.NonNull;
+import androidx.lifecycle.MutableLiveData;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.NavGraph;
@@ -22,29 +23,36 @@ final class TransferMessages {
                         @NonNull NavController navController) {
         transfers.exported.observe(activity, result -> {
             if (result == null) return;
-            transfers.exported.setValue(null);
-            show(activity, describeExport(activity, result), result.error != null);
+            show(activity, describeExport(activity, result), result.error != null,
+                () -> forget(transfers.exported, result));
         });
         transfers.imported.observe(activity, result -> {
             if (result == null) return;
-            transfers.imported.setValue(null);
             String text = describeImport(activity, result);
             if (result.unreadable > 0) {
                 Ui.showLastingMessage(activity, text, R.string.import_rows_show,
-                    () -> openUnreadableRows(navController));
+                    () -> openUnreadableRows(navController),
+                    () -> forget(transfers.imported, result));
             } else {
-                show(activity, text, result.error != null);
+                show(activity, text, result.error != null,
+                    () -> forget(transfers.imported, result));
             }
         });
     }
 
     /** @param mustBeSeen keeps the message until the user closes it; for anything that went wrong */
-    private static void show(Activity activity, String text, boolean mustBeSeen) {
+    private static void show(Activity activity, String text, boolean mustBeSeen, Runnable forget) {
         if (mustBeSeen) {
-            Ui.showLastingMessage(activity, text);
+            Ui.showLastingMessage(activity, text, forget);
         } else {
+            forget.run();
             Ui.showMessage(activity, text);
         }
+    }
+
+    /** Until this is called, the message comes back after a rotation. */
+    private static void forget(MutableLiveData<TransferResult> results, TransferResult result) {
+        if (results.getValue() == result) results.setValue(null); // else there is a newer one
     }
 
     /** Opens them on top of the settings, unless one of the screens there is open already. */

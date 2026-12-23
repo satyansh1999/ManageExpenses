@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -69,6 +70,15 @@ public class GroupEditorFragment extends EditorSheet {
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> onGroupsLoaded());
         mViewModel.saving.observe(getViewLifecycleOwner(), saving -> showReady());
         mViewModel.result.observe(getViewLifecycleOwner(), this::onResult);
+    }
+
+    /** The text of an error is saved with the views, but not that it was visible. */
+    @Override
+    public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
+        super.onViewStateRestored(savedInstanceState);
+        for (TextView error : new TextView[] {mBinding.monthError, mBinding.datesError}) {
+            error.setVisibility(error.length() == 0 ? View.GONE : View.VISIBLE);
+        }
     }
 
     @Override
@@ -162,7 +172,7 @@ public class GroupEditorFragment extends EditorSheet {
                 dismiss();
                 break;
             case NAME_MISSING:
-                showError(mBinding.nameLayout, getString(R.string.group_name_missing));
+                showError(mBinding.nameLayout, getString(R.string.name_missing));
                 break;
             case NAME_TAKEN:
                 if (isMonth) {
