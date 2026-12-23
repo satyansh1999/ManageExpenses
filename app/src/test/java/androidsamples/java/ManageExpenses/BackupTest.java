@@ -34,6 +34,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -344,6 +345,51 @@ public class BackupTest {
         addGroup("Something");
         restore();
         assertEquals(food, dao().allCategories().get(0));
+    }
+
+    /** The built-in category whose name it got had been deleted, but a new phone has it again. */
+    @Test
+    public void builtInLabelsWithTheNameOfADeletedOne_keepItOnANewPhone() {
+        Category first = BuiltInLabels.CATEGORIES.get(0);
+        Category second = BuiltInLabels.CATEGORIES.get(1);
+        dao().deleteCategory(second.id);
+        dao().updateCategory(new Category(
+            first.id, second.name, first.icon, "red", null, first.position));
+        SpendType need = BuiltInLabels.TYPES.get(0);
+        SpendType want = BuiltInLabels.TYPES.get(1);
+        dao().deleteType(want.id);
+        dao().updateType(new SpendType(need.id, want.name, "pink", need.position));
+        Expense e = new Expense(
+            UUID.randomUUID(), addGroup("Food").id, "x", DAY, 1, first.id, need.id);
+        dao().insertExpenses(Collections.singletonList(e));
+        backUp();
+        newPhone();
+        restore();
+        ExpenseItem item = Await.value(mRepository.getExpenseItems(e.groupId)).get(0);
+        assertEquals(second.name, item.categoryName);
+        assertEquals(want.name, item.typeName);
+        List<String> names = new ArrayList<>();
+        for (Category c : dao().allCategories()) names.add(Texts.nameKey(c.name));
+        for (SpendType t : dao().allTypes()) names.add("type " + Texts.nameKey(t.name));
+        assertEquals("each name once", names.size(), new HashSet<>(names).size());
+    }
+
+    /** Two built-in ones with swapped names, and an own one with the old name of a third. */
+    @Test
+    public void swappedNamesOfBuiltInLabels_surviveANewPhone() throws IOException {
+        Category food = BuiltInLabels.CATEGORIES.get(0);
+        Category groceries = BuiltInLabels.CATEGORIES.get(1);
+        Category travel = BuiltInLabels.CATEGORIES.get(2);
+        dao().updateCategory(new Category(food.id, groceries.name, groceries.icon, "red", null, 0));
+        dao().updateCategory(new Category(groceries.id, food.name, food.icon, "pink", null, 1));
+        dao().updateCategory(new Category(travel.id, "Trips", travel.icon, "blue", null, 2));
+        Category own = new Category(UUID.randomUUID(), travel.name, "other", "grey", null, 12);
+        dao().insertCategories(Collections.singletonList(own));
+        backUp();
+        List<Object> before = everything();
+        newPhone();
+        restore();
+        assertEquals(before, everything());
     }
 
     @Test
