@@ -59,7 +59,7 @@ The screens:
 | Class | Purpose |
 |---|---|
 | `ManageExpensesApp` | The `Application` class. Creates the repository and applies light or dark mode |
-| `MainActivity` | The only activity: toolbar, current screen and tabs. Handles system bars and keyboard |
+| `MainActivity` | Toolbar, current screen and tabs. Handles system bars and keyboard. All screens are in it, except those of the app lock |
 | `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups with their totals, the months below a header for each year |
 | `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
@@ -72,7 +72,11 @@ The screens:
 | `SearchFragment`, `ActiveFilters` | The tab Search, and the texts of its filter chips. Its argument `filter` is what the search starts with |
 | `FilterSheet` | Sets all filters except the text |
 | `SettingsFragment`, `SettingsViewModel` | The settings, with export, import and delete all |
-| `TransferViewModel`, `TransferMessages` | A running export or import, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
+| `TransferViewModel`, `TransferMessages` | A running export, import, backup or restore, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
+| `BackupPasswordSheet`, `KeptSecrets` | Asks for the password of a backup. `KeptSecrets` carries what was typed over a rotation, but not into saved state |
+| `AutoBackupFragment`, `AutoBackupViewModel`, `AutoBackupMessages` | The automatic backup: its screen, and the message when the app is opened while backups fail |
+| `ExternalPicker` | Opens a file or folder picker without locking the app, once per double tap |
+| `AppLock`, `AppLockGuard`, `LockScreenActivity`, `PinSetupActivity` and what they use | The app lock; see [SECURITY.md](SECURITY.md#4-how-locking-works) |
 | `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
 | `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
 | `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter |
@@ -100,6 +104,9 @@ GroupEditorFragment (sheet)
 From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
 
 SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragment (sheet)
+                 --> PinSetupActivity, SecurityQuestionSheet (app lock)
+                 --> BackupPasswordSheet (encrypted backup, restore)
+                 --> AutoBackupFragment --> BackupPasswordSheet
                  --> TrashFragment
                  --> ImportRowsFragment --> ImportRowEditorFragment (sheet)
 ```
@@ -154,9 +161,10 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
 | `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask` | Questions. `askToDelete` has a red button |
-| `Ui.showMessage`, `Ui.showLastingMessage` | A message at the bottom, with a button if wanted. It stays when the screen changes |
+| `Ui.showMessage`, `Ui.showLastingMessage` | A message at the bottom, with a button if wanted. It stays when the screen changes, and waits while the app is locked |
 | `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
-| `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`) |
+| `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`). `setProblem` shows what is wrong in place of the summary |
+| `ExternalPicker.open` | Every picker of files or folders. The camera and the photo picker need `AppLock.openExternal`; `SettingsLockTest` looks for launches without either |
 
 For selected rows, `startSupportActionMode` gives a bar that covers the toolbar in the right colours.
 
@@ -166,7 +174,7 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 
 **Icons** are from Material Icons by Google (Apache License 2.0): outlined for the interface, rounded for categories. To add one for categories, add `ic_cat_<key>.xml`, a text and a line in `CategoryLook`. Existing keys never change.
 
-**Looking at the result.** `ScreenPicturesTest` and `ComponentPicturesTest` draw the screens on the computer, in several themes, sideways and with the largest font, to `app/build/screens`. New screens belong there too. The rule `Screens` opens the app for a test.
+**Looking at the result.** The tests with `Pictures` in their name draw the screens on the computer, in several themes, sideways and with the largest font, to `app/build/screens`. New screens belong there too. The rule `Screens` opens the app for a test.
 
 ## Data flow
 
@@ -230,6 +238,8 @@ A `RecurringRule` says what to add and when. Its days are counted from the first
 [DATA_FORMAT.md](DATA_FORMAT.md#the-encrypted-backup) describes the file and the rules of a restore. `BackupJob` reads the file again after writing it, and deletes it if anything is wrong. Photos pass through piece by piece, so their number does not matter for the memory.
 
 `AutoBackup` writes to a folder that the user has chosen with the file picker of Android. It remembers which files it has created. It deletes only those, only while they still have the same name and size, and only after a newer one is complete. It never lists the folder.
+
+The app asks for a password last, after the file or folder has been chosen. It then goes straight to the thread that needs it, which works on a copy and overwrites it, so nothing has to keep a password while a picker is open.
 
 `Upkeep` empties the trash, adds recurring expenses and then runs the automatic backup if one is due. This happens when a screen opens for the first time on a day and, for users who have a recurring expense or the automatic backup, every 6 hours with WorkManager. Android may delay this work, which is why opening the app does the same. Both ways use the same threads and check for themselves what is due, so they may overlap.
 
@@ -358,6 +368,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
+| `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
 `Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app.
