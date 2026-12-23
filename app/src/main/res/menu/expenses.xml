@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+  <item
+      android:id="@+id/sort"
+      android:icon="@drawable/ic_sort"
+      android:title="@string/show_oldest_first"
+      app:showAsAction="ifRoom" />
+  <item
+      android:id="@+id/delete_group"
+      android:icon="@drawable/ic_delete"
+      android:title="@string/delete_group"
+      app:showAsAction="ifRoom" />
+</menu>

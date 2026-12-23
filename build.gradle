@@ -1,4 +1,4 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
+// Settings for the whole project. The app itself is configured in app/build.gradle.
 buildscript {
   repositories {
     google()
@@ -6,13 +6,11 @@ buildscript {
   }
   dependencies {
     classpath 'com.android.tools.build:gradle:8.7.3'
-    
-    // for safe args; see https://developer.android.com/guide/navigation/navigation-getting-started#ensure_type-safety_by_using_safe_args
-    def nav_version = "2.8.4"
-    classpath "androidx.navigation:navigation-safe-args-gradle-plugin:$nav_version"
+    // Safe Args generates classes for the navigation arguments.
+    classpath 'androidx.navigation:navigation-safe-args-gradle-plugin:2.8.4'
   }
 }
 
-task clean(type: Delete) {
-  delete rootProject.buildDir
+tasks.register('clean', Delete) {
+  delete layout.buildDirectory
 }
