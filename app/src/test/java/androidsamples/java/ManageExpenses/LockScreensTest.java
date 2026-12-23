@@ -29,6 +29,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -210,6 +211,28 @@ public class LockScreensTest {
         assertFalse(AppLock.isLocked());
         assertTrue(screen.get().isFinishing());
         assertTrue(AppLock.pins().verifyPin("31415".toCharArray()).isOk());
+    }
+
+    @Test
+    public void forgottenPin_wrongAnswer_isStillSaidAfterARotation() {
+        turnOn();
+        ActivityController<LockScreenActivity> screen = openLockScreen();
+        SecurityQuestionSheet sheet = holdTheMiddle(screen);
+        EditText answer = sheet.requireView().findViewById(R.id.forgotten_answer);
+        answer.setText("a cat");
+        run(sheet, new ViewModelProvider(sheet).get(SecurityQuestionSheet.Model.class),
+            () -> sheet.requireView().findViewById(R.id.question_submit).performClick());
+        screen.recreate();
+        idle();
+        TextInputLayout layout = sheet(screen.get()).requireView()
+            .findViewById(R.id.forgotten_answer_layout);
+        assertEquals("a cat", layout.getEditText().getText().toString());
+        assertEquals(text(R.string.security_answer_wrong), String.valueOf(layout.getError()));
+        layout.getEditText().setText("a dog");
+        screen.recreate();
+        idle();
+        assertNull(((TextInputLayout) sheet(screen.get()).requireView()
+            .findViewById(R.id.forgotten_answer_layout)).getError());
     }
 
     @Test

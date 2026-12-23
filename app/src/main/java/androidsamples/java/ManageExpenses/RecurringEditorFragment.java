@@ -114,6 +114,14 @@ public class RecurringEditorFragment extends EditorSheet {
         showReady();
     }
 
+    /** The text of an error is saved with the views, but not that it was visible. */
+    @Override
+    public void onViewStateRestored(@Nullable Bundle savedInstanceState) {
+        super.onViewStateRestored(savedInstanceState);
+        mBinding.datesError.setVisibility(
+            mBinding.datesError.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();
