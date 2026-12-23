@@ -4,27 +4,48 @@ The newest version is at the top. Dates come from the git history. Versions 1 to
 
 ## 5.0.0 (version code 5) - unreleased
 
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md).
+
 Data:
 
 - Groups are stored in a table of their own. Before, a group was a hidden expense with the title "_" and the amount 0.
 - Amounts are stored as whole hundredths, so totals no longer pick up rounding errors.
 - Dates are stored in a form that sorts correctly in the database.
-- Group names are unique. Before, creating or renaming a group to a name that already existed silently merged the two groups.
-- The first start converts the database of version 2, 3 or 4. An expense without a group moves to a group called "Ungrouped". If a date cannot be read, the expense gets the date 1 January 1970 and the original text is added to its title.
+- The first start converts the database of version 2, 3 or 4 and keeps every expense. An expense without a group moves to a group called "Ungrouped". If a date cannot be read, the expense gets the date 1 January 1970 and the original text is added to its title.
 
 Export and import:
 
-- The CSV file has a new column, `ID`, so that importing the same file twice adds nothing.
-- An import either succeeds as a whole or changes nothing. Before, a failure halfway left part of the file imported.
 - Files from versions 2 and 3 can be imported again. Version 4 skipped every row of them, because their dates contain commas that are not quoted.
+- Importing the same file twice adds nothing. For this, exported files have a new column, `ID`. Files without it are compared by content.
+- A failed import changes nothing. Before, the rows up to the failure stayed in the app.
+- The message after an import says how many expenses were added, were already there, or could not be read.
+- Expenses with an empty title, zero or a negative amount are imported. Version 4 skipped them.
+- Backslashes in imported titles are kept. Version 4 dropped them.
+- Exporting over a longer file no longer leaves old rows at its end.
+- Export and import run in the background instead of blocking the screen, and continue if the phone is turned.
+- A file that is not an export of this app is refused.
+
+Screens:
+
+- Creating and renaming a group and adding and editing an expense happen in a sheet over the list. Errors are shown at the field.
+- The date is chosen in a calendar that opens at the date of the expense. Before, it always opened at today, and picking a date also changed the time.
+- The app has one dark colour scheme and keeps its content clear of the system bars and the camera cutout.
+- Dates are shown in the format of the phone's language.
+- Empty lists say how to add something.
 
 Fixes:
 
-- Expenses titled "_" were stored and exported, but never shown or added to the total. They are visible now.
-- Expenses with month names in a language other than English, which versions 1 to 3 could write, were sorted wrongly in version 4. Their dates are now converted if the phone still uses that language.
+- Tapping twice quickly could crash the app or save an expense twice.
+- Turning the phone lost changes to an expense, the sort order and open questions, and broke the date picker.
+- Creating a group with an existing name, or renaming one to it, silently merged the two groups. Now the app refuses the name.
+- When editing an expense, amounts of ten million and more were shown as `1.2E7`.
+- Expenses titled "_" were stored and exported, but never shown or added to the total. Groups without a group row were not shown either. Both are visible now.
+- Expenses with month names in another language than English, which versions 1 to 3 could write, were sorted wrongly in version 4. Their dates are now converted if the phone still uses that language.
+- The app no longer writes group names and imported rows to the system log.
 
 Project:
 
+- Tests for the CSV format, the database conversion and the screens. Two export files, one from version 4 and one in the format of version 3, make sure that old files stay importable.
 - The documentation is split into a short README and separate files in `docs/`.
 - Unused libraries, Eclipse project files and old build settings are removed.
 - Lint errors now fail the build.

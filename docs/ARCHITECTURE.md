@@ -23,13 +23,42 @@ The data layer:
 | `ExpenseDao` | All SQL queries |
 | `ExpenseDatabase` | The Room database and its migrations |
 | `LegacyMigration` | Converts the single table of version 4 to the two tables of version 5 |
-| `ExpenseRepository` | The only way the screens reach the data |
-| `CsvBackup` | Reads and writes CSV files. Has no Android dependencies, so it can be tested on the computer |
+| `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
+| `CsvBackup` | Reads and writes CSV text |
+| `ImportPlan` | Decides which groups and expenses of a file are new |
 | `Money` | Converts between amounts as text and hundredths |
-| `Converters` | Tells Room how to store dates and ids |
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
+| `Converters` | Tells Room how to store dates and ids |
 
-`MainActivity` is the only activity. The screens are fragments, and `res/navigation/nav_graph.xml` defines how they are connected. The Safe Args plugin generates the classes that pass arguments between them.
+`CsvBackup`, `ImportPlan`, `Money` and `LegacyDate` use nothing from Android except annotations, so they are tested on the computer.
+
+The screens:
+
+| Class | Purpose |
+|---|---|
+| `ManageExpensesApp` | The `Application` class. Creates the repository |
+| `MainActivity` | The only activity: a toolbar above the current screen |
+| `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups, and the menu with export, import and delete all |
+| `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total |
+| `GroupEditorFragment`, `GroupEditorViewModel` | Sheet that creates or renames a group |
+| `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits or deletes an expense |
+| `EditorSheet` | What both sheets have in common: keyboard, errors, no closing by accident |
+| `ConfirmDialog` | Asks before deleting or importing |
+| `Ui` | Safe navigation on double taps, date format, updating lists |
+
+## Screen flow
+
+```
+GroupsFragment --tap on a group--> ExpensesFragment
+      |                                  |
+      + or pencil                        + or tap on an expense
+      v                                  v
+GroupEditorFragment (sheet)        ExpenseEditorFragment (sheet)
+```
+
+`res/navigation/nav_graph.xml` defines these connections. The Safe Args plugin generates the classes that pass arguments between the screens. Screens pass ids, not whole expenses.
+
+What must survive turning the phone is kept in the view models, in `SavedStateHandle` where it must also survive Android closing the app in the background. Questions and the date picker are fragments for the same reason. When a group is deleted, its screen closes by itself, because it observes the group.
 
 ## Data flow
 
@@ -43,7 +72,9 @@ screen  --change---->  ExpenseRepository  -->  ExpenseDao  -->  SQLite
 - **Writing.** The repository runs changes one after the other on a single background thread. Methods with a callback deliver the result on the main thread.
 - **Export and import** use the same background thread, so they never overlap with another change.
 
-The repository is a singleton that the `Application` class creates at the start of the app.
+An import reads the whole file, then compares it with the database and adds what is new in one transaction. An export builds the whole file in memory before it opens the target, because opening empties a file that may be the only copy.
+
+The repository is a singleton that `ManageExpensesApp` creates at the start of the app.
 
 ## Database
 
@@ -63,7 +94,7 @@ Version 4 of the database, used by version 5 of the app. The file is called `dia
 |---|---|---|
 | `id` | TEXT, primary key | UUID |
 | `group_id` | TEXT, index | `expense_groups.id`. Deleting a group deletes its expenses |
-| `title` | TEXT | May be empty in data from versions 1 to 3 |
+| `title` | TEXT | May be empty in data from older versions |
 | `date` | TEXT, index | When the money was spent |
 | `amount_minor` | INTEGER | Amount in hundredths: 12.50 is 1250 |
 
@@ -87,13 +118,26 @@ Room runs all missing migrations in order, so an update from v2 goes through 2, 
 3. Write a `Migration` from the old to the new version and add it to `MIGRATIONS`.
 4. Build once. Room writes the new layout to `app/schemas/androidsamples.java.ManageExpenses.ExpenseDatabase/<version>.json`. Commit this file.
 5. Compare the SQL of the migration with that file. Tables, columns and indices must match exactly, or Room refuses to open the database.
-6. Extend `MigrationTest` and run it on a device or emulator.
+6. Extend `MigrationTest` and run it on an emulator, never on a phone with real expenses; see [BUILDING.md](BUILDING.md#commands).
 
 Never change a migration or a schema file that has been released, and never use `fallbackToDestructiveMigration`: it deletes the user's data when a migration is missing.
 
+## Old exports stay importable
+
+Files exported by versions 2 to 4 may be the only copy of someone's expenses. Every later version must be able to import them.
+
+`OldExportsTest` guards this promise. It imports two files in `app/src/test/resources/` and checks the number of expenses and their total:
+
+- `export-v4.csv` was exported by the real version 4.
+- `export-v3.csv` has the same data in the format of versions 2 and 3.
+
+Never change these two files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
+
+`MigrationTest` checks the other half: it updates databases of all older versions with difficult rows, and checks that their old exports add nothing afterwards.
+
 ## Names that must stay
 
-Some names look out of place. They come from the origin of the project, a journal app.
+Some names look out of place. They come from the origin of the project, a sample journal app.
 
 | Name | Why it stays |
 |---|---|

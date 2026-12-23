@@ -28,7 +28,9 @@ The build finds the Android SDK through `local.properties` (a line `sdk.dir=/pat
 | `./gradlew assembleRelease` | `app/build/outputs/apk/release/app-release-unsigned.apk` |
 | `./gradlew clean` | Deletes the build output |
 
-`connectedDebugAndroidTest` removes the app from the device when it finishes, together with its data. Use an emulator, not the phone you keep your expenses on.
+> **Warning: never run `connectedDebugAndroidTest` on a phone with real expenses.** The tests delete all groups and expenses in the installed app, and Gradle uninstalls the app when they finish. Disconnect the phone and use an emulator.
+
+If several devices are connected, the tests run on all of them. `adb devices` lists them.
 
 ## Signing
 
@@ -53,24 +55,13 @@ Back up `~/.android/debug.keystore` if you use debug builds for your real data. 
 
 ## Installing over an older version
 
-| Installed version | What happens |
-|---|---|
-| v2, v3, 4.0.0 | The app is updated. The database is converted when the app first opens it, and all expenses are kept |
-| v1 | v1 has another application id, so 5.0.0 is installed next to it and does not see its data. v1 has no export |
-
-Before updating:
-
-1. In the old app, export your data. Copy the CSV file off the phone.
-2. Install with `./gradlew installDebug`, or with `adb install -r` and the path of the APK. Do not uninstall the old app first: that deletes the data.
-3. Open the app and check your groups and totals.
-
-The conversion cannot be undone; see [LIMITATIONS.md](LIMITATIONS.md#updating).
+Export your data first, then install version 5 over the old app without uninstalling it. [MIGRATING.md](MIGRATING.md) has the steps, including what to do if Android refuses.
 
 ## Common problems
 
 | Message | Reason and solution |
 |---|---|
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app is signed with another key, usually because it was built on another computer. Build on that computer, or copy its `debug.keystore`. Otherwise export the data, uninstall the app, install the new version and import the file |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app is signed with another key, usually because it was built on another computer. Its data is still there. Do not uninstall it before you have exported; see [MIGRATING.md](MIGRATING.md#step-3-install-version-5-over-the-old-app) |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | A newer version is installed |
 | `INSTALL_FAILED_OLDER_SDK` | The device has a version older than Android 7.0 |
 | `Dependency requires at least JVM runtime version 17` | `JAVA_HOME` points to an older JDK |
