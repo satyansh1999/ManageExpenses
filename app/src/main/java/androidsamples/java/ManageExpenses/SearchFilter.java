@@ -56,7 +56,7 @@ public final class SearchFilter implements Serializable {
         return Collections.emptySet();
     }
 
-    /** Text that the title must contain, ignoring case, accents and spaces around it. */
+    /** Text that the title or the note must contain, ignoring case, accents and spaces around it. */
     @NonNull
     public SearchFilter withText(@NonNull String text) {
         return new SearchFilter(text, mFromDay, mToDay, mMinAmount, mMaxAmount, mGroupIds,
@@ -167,7 +167,8 @@ public final class SearchFilter implements Serializable {
                 && (f.mGroupIds.isEmpty() || f.mGroupIds.contains(expense.groupId))
                 && isChosen(f.mCategoryIds, expense.categoryId)
                 && isChosen(f.mTypeIds, expense.typeId)
-                && (mKey.isEmpty() || Texts.searchKey(expense.title).contains(mKey));
+                && (mKey.isEmpty() || Texts.searchKey(expense.title).contains(mKey)
+                    || (expense.note != null && Texts.searchKey(expense.note).contains(mKey)));
         }
 
         private static boolean isChosen(Set<UUID> chosen, @Nullable UUID id) {

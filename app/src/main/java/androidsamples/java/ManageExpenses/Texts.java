@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.text.Normalizer;
 import java.util.Collection;
@@ -42,6 +43,15 @@ final class Texts {
             }
         }
         return key.toString();
+    }
+
+    /** @return the text, or as much of its beginning as is allowed */
+    @Nullable
+    static String cut(@Nullable String text, int maxLength) {
+        if (text == null || text.length() <= maxLength) return text;
+        // An emoji consists of two characters, and half of it is not valid text.
+        boolean splits = Character.isHighSurrogate(text.charAt(maxLength - 1));
+        return text.substring(0, splits ? maxLength - 1 : maxLength);
     }
 
     /** @return the name, or the first of "name (2)", "name (3)" and so on that is not taken */

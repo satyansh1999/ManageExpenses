@@ -9,6 +9,7 @@ import androidx.room.Query;
 import androidx.room.Update;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.UUID;
 
@@ -24,7 +25,9 @@ public interface ExpenseDao {
 
     String ACTIVE_ITEMS = "SELECT e.*, g.name AS group_name, c.name AS category_name, "
         + "c.icon AS category_icon, c.colour AS category_colour, t.name AS type_name, "
-        + "t.colour AS type_colour "
+        + "t.colour AS type_colour, "
+        + "(SELECT COUNT(*) FROM expense_photos p WHERE p.expense_id = e.id) AS photo_count, "
+        + "EXISTS (SELECT 1 FROM recurring_occurrences o WHERE o.expense_id = e.id) AS is_recurring "
         + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
         + "LEFT JOIN categories c ON c.id = e.category_id "
         + "LEFT JOIN spend_types t ON t.id = e.type_id "
@@ -55,6 +58,11 @@ public interface ExpenseDao {
         + "JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL")
     LiveData<Long> observeTotal();
+
+    @Query("SELECT COALESCE(SUM(e.amount_minor), 0) FROM expenses e "
+        + "JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND g.month = :month")
+    long totalOfMonth(YearMonth month);
 
     /** Emits null when the group does not exist or has been deleted. */
     @Query("SELECT * FROM expense_groups WHERE id = :id AND trashed_at IS NULL")

@@ -242,6 +242,72 @@ public class MigrationTest {
         assertFalse(again.group.id.equals(food));
     }
 
+    // From v6 of the app
+
+    @Test
+    public void from5_keepsEverything() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 5);
+        String type = BuiltInLabels.WANT.toString();
+        String food = UUID.randomUUID().toString();
+        db.execSQL("INSERT INTO spend_types VALUES (?, 'Wish', 'pink', 7)", new Object[] {type});
+        db.execSQL("INSERT INTO categories VALUES (?, 'My food', 'pets', 'red', ?, 3)",
+            new Object[] {food, type});
+        String day = "2026-03-01 08:00:01";
+        UUID march = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        db.execSQL("INSERT INTO expense_groups VALUES (?,'March 2026',?,'MONTH','2026-03',NULL,NULL,NULL)",
+            new Object[] {march.toString(), day});
+        db.execSQL("INSERT INTO expense_groups VALUES (?,'Goa',?,'CUSTOM',NULL,'2026-03-05','2026-03-09',?)",
+            new Object[] {trip.toString(), day, day});
+        String[] ids = new String[4];
+        for (int i = 0; i < ids.length; i++) {
+            ids[i] = UUID.randomUUID().toString();
+            db.execSQL("INSERT INTO expenses VALUES (?,?,?,?,?,?,?,?)", new Object[] {ids[i],
+                (i < 2 ? march : trip).toString(), "Tea " + i, day, i * 100 - 50, i == 0 ? null : food,
+                i == 1 ? null : type, i % 2 == 0 ? null : day});
+        }
+        db.execSQL("INSERT INTO import_rows VALUES "
+            + "(5,3,'raw','DATE','g','d','1.00','t',NULL,'c','y',NULL)");
+        db.execSQL("INSERT INTO import_rows VALUES "
+            + "(6,4,'raw2','AMOUNT','g','d','x','t',NULL,NULL,NULL,?)", new Object[] {ids[0]});
+        db.close();
+
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        ExpenseDao dao = mDatabase.expenseDao();
+        LocalDateTime date = LocalDateTime.of(2026, 3, 1, 8, 0, 1);
+        UUID category = UUID.fromString(food);
+        assertEquals(Collections.singletonList(
+            new SpendType(BuiltInLabels.WANT, "Wish", "pink", 7)), dao.allTypes());
+        assertEquals(Collections.singletonList(
+            new Category(category, "My food", "pets", "red", BuiltInLabels.WANT, 3)),
+            dao.allCategories());
+        assertEquals(2, dao.allGroupsAndTrash().size());
+        assertEquals(ExpenseGroup.month(march, "March 2026", date, YearMonth.of(2026, 3)),
+            dao.findGroup(march));
+        assertEquals(new ExpenseGroup(trip, "Goa", date, ExpenseGroup.Kind.CUSTOM, null,
+            LocalDate.of(2026, 3, 5), LocalDate.of(2026, 3, 9), date), dao.findTrashedGroup(trip));
+        for (int i = 0; i < ids.length; i++) {
+            assertEquals(new Expense(UUID.fromString(ids[i]), i < 2 ? march : trip, "Tea " + i, date,
+                i * 100 - 50, i == 0 ? null : category, i == 1 ? null : BuiltInLabels.WANT,
+                i % 2 == 0 ? null : date, null), dao.findExpenseOrTrash(UUID.fromString(ids[i])));
+        }
+        assertEquals(2, dao.allImportRows().size());
+        assertEquals("raw", dao.findImportRow(5).rawText);
+        assertTrue(mDatabase.photoDao().all().isEmpty());
+        assertTrue(mDatabase.recurringDao().allRules().isEmpty());
+        assertTrue(mDatabase.recurringDao().allOccurrences().isEmpty());
+        try (Cursor c = mDatabase.query("PRAGMA foreign_key_check", null)) {
+            assertEquals(0, c.getCount());
+        }
+
+        // The new tables work.
+        ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase, () -> date);
+        RecurringResult rule = Await.result(c -> repository.addRule(RecurringRule.create("Rent", 5,
+            category, null, "note", null, RecurringRule.Unit.MONTH, 1, date.toLocalDate(), null), c));
+        assertEquals(1, rule.added);
+        assertEquals(2, dao.allExpenses().size());
+    }
+
     /** A new database and an upgraded one must have the same tables. */
     @Test
     public void newDatabaseStartsWithTheBuiltInLabels() throws Exception {

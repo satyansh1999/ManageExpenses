@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages of the logic of version 7: photos, encrypted backup and automatic backup. -->
+<resources>
+    <string name="photo_unreadable">This picture cannot be read.</string>
+    <string name="photo_storage_full">The photo was not added because the storage is full.</string>
+    <string name="photo_failed">The photo could not be added.</string>
+
+    <string name="backup_failed">The backup could not be written.</string>
+    <string name="backup_storage_full">The backup was not written because the storage is full.</string>
+    <string name="backup_check_failed">The backup was written, but checking the file failed. Try again, or choose another place.</string>
+
+    <string name="restore_failed">The backup could not be read. Nothing was changed.</string>
+    <string name="restore_storage_full">There is not enough free storage to restore this backup. Nothing was changed.</string>
+    <string name="restore_not_a_backup">This file is not an encrypted backup of this app. Nothing was changed.</string>
+    <string name="restore_wrong_password">Wrong password.</string>
+    <string name="restore_newer_version">This backup was made by a newer version of the app. Update the app first. Nothing was changed.</string>
+    <string name="restore_damaged">This backup is damaged or incomplete. Nothing was changed.</string>
+
+    <string name="auto_backup_daily">Daily</string>
+    <string name="auto_backup_weekly">Weekly</string>
+    <string name="auto_backup_monthly">Monthly</string>
+    <string name="auto_backup_folder_lost">The app can no longer use the backup folder. Choose it again.</string>
+    <string name="auto_backup_password_lost">The backup password can no longer be read on this phone. Enter it again.</string>
+    <string name="auto_backup_storage_full">The last automatic backup failed because the storage is full.</string>
+    <string name="auto_backup_check_failed">The last automatic backup failed: the file could not be checked.</string>
+    <string name="auto_backup_failed">The last automatic backup failed.</string>
+    <string name="auto_backup_folder_unusable">The app cannot use this folder. Choose another one.</string>
+    <string name="auto_backup_password_not_stored">This phone cannot store the password safely. Try again, or restart the phone.</string>
+</resources>

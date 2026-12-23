@@ -5,12 +5,15 @@ import android.database.sqlite.SQLiteFullException;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
+import androidx.annotation.WorkerThread;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Transformations;
@@ -26,14 +29,17 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
@@ -93,8 +99,18 @@ public class ExpenseRepository {
     private final Executor mExecutor = Executors.newSingleThreadExecutor();
     /** For searching and calculating, which must not wait for a long import. */
     private final Executor mReadExecutor = Executors.newSingleThreadExecutor();
+    /**
+     * For encrypted and automatic backups, one at a time. They can take minutes, and nothing else may
+     * wait for them.
+     */
+    private final ExecutorService mBackupExecutor = Executors.newSingleThreadExecutor();
     private final Handler mMainThread = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Exception> mFailure = new MutableLiveData<>();
+    private final PhotoStore mPhotos;
+    private final RecurringExpenses mRecurring;
+    private final BackupJob mBackupJob;
+    /** Called on a background thread when there may be a rule that needs the background work. */
+    private Runnable mOnRulesChanged = () -> {};
 
     /** Use {@link #getInstance}. For tests, which pass a database in memory and their own time. */
     @VisibleForTesting
@@ -104,6 +120,9 @@ public class ExpenseRepository {
         mDatabase = database;
         mDao = database.expenseDao();
         mClock = clock;
+        mPhotos = new PhotoStore(context, database.photoDao());
+        mRecurring = new RecurringExpenses(database);
+        mBackupJob = new BackupJob(context, database, mPhotos);
     }
 
     /** Called once, from {@code Application.onCreate}. Also removes what is in the trash too long. */
@@ -113,6 +132,8 @@ public class ExpenseRepository {
         sInstance = new ExpenseRepository(app,
             ExpenseDatabase.builder(app, ExpenseDatabase.FILE_NAME).build(), LocalDateTime::now);
         sInstance.purgeTrash();
+        sInstance.mPhotos.cleanUp();
+        sInstance.mBackupExecutor.execute(sInstance.mBackupJob::deleteLeftovers);
     }
 
     /** For tests of screens. */
@@ -152,6 +173,9 @@ public class ExpenseRepository {
     static boolean isStorageFull(@NonNull Exception error) {
         for (Throwable t = error; t != null; t = t.getCause()) {
             if (t instanceof SQLiteFullException) return true;
+            if (t instanceof ErrnoException && ((ErrnoException) t).errno == OsConstants.ENOSPC) {
+                return true;
+            }
         }
         return false;
     }
@@ -166,24 +190,8 @@ public class ExpenseRepository {
         mExecutor.execute(() -> run(callback, () -> inTransaction(work)));
     }
 
-    /**
-     * When the storage is full, SQLite ends the transaction itself, and Android then fails to end it
-     * again. This throws the first exception, which tells the reason, instead of the second one.
-     */
     private <T> T inTransaction(Callable<T> work) throws Exception {
-        Exception[] reason = new Exception[1];
-        try {
-            return mDatabase.runInTransaction(() -> {
-                try {
-                    return work.call();
-                } catch (Exception e) {
-                    reason[0] = e;
-                    throw e;
-                }
-            });
-        } catch (Exception e) {
-            throw reason[0] != null ? reason[0] : e;
-        }
+        return mDatabase.transact(work);
     }
 
     private <T> void run(Callback<T> callback, Callable<T> work) {
@@ -385,26 +393,152 @@ public class ExpenseRepository {
      * @param callback receives false if its group has been deleted
      */
     public void addExpense(@NonNull Expense expense, @NonNull Callback<Boolean> callback) {
-        change(callback, () -> {
+        addExpense(expense, Collections.emptyList(), callback);
+    }
+
+    /**
+     * Adds an expense with photos.
+     *
+     * @param photoIds from {@link PhotoStore#add}, in the order to show them; at most
+     *     {@link PhotoStore#MAX_PER_EXPENSE}
+     * @param callback receives false if its group has been deleted
+     */
+    public void addExpense(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                           @NonNull Callback<Boolean> callback) {
+        List<UUID> photos = new ArrayList<>(photoIds);
+        changeWithPhotos(callback, photos, () -> {
             if (mDao.findGroup(expense.groupId) == null) return false;
-            mDao.insertExpenseIfNew(withExistingLabels(expense.restoredTo(expense.groupId)));
+            insertNew(expense, expense.groupId, photos);
             return true;
         });
     }
 
     /**
-     * Changes an expense. With another {@link Expense#groupId} this moves it to that group.
+     * Adds an expense to the group of the month of its date, which is created if there is none. For
+     * quick adding. The {@link Expense#groupId} is ignored.
+     *
+     * @param photoIds as for {@link #addExpense(Expense, List, Callback)}
+     * @param callback receives the group
+     */
+    public void addExpenseToMonth(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                                  @NonNull Callback<ExpenseGroup> callback) {
+        List<UUID> photos = new ArrayList<>(photoIds);
+        changeWithPhotos(callback, photos, () -> {
+            Expense known = mDao.findExpense(expense.id); // double tap
+            if (known != null) return mDao.findGroup(known.groupId);
+            ExpenseGroup group = mRecurring.monthGroup(YearMonth.from(expense.date), now());
+            insertNew(expense, group.id, photos);
+            return group;
+        });
+    }
+
+    private void insertNew(Expense expense, UUID groupId, List<UUID> photos) {
+        boolean isNew = mDao.insertExpenseIfNew(
+            withExistingLabels(withCleanNote(expense.restoredTo(groupId), null))) != -1;
+        if (isNew) savePhotos(expense.id, photos);
+    }
+
+    /**
+     * Changes an expense. With another {@link Expense#groupId} this moves it to that group. The
+     * photos stay, and so does the note if {@link Expense#note} is null; "" takes it away.
      *
      * @param callback receives false if the expense or the group has been deleted
      */
     public void updateExpense(@NonNull Expense expense, @NonNull Callback<Boolean> callback) {
-        change(callback, () -> {
-            if (mDao.findExpense(expense.id) == null || mDao.findGroup(expense.groupId) == null) {
-                return false;
+        change(callback, () -> update(expense, null));
+    }
+
+    /**
+     * Changes an expense and its photos. Photos that are not in the list are deleted for good.
+     *
+     * @param photoIds all photos that it has afterwards, old and new; see
+     *     {@link #addExpense(Expense, List, Callback)}
+     * @param callback receives false if the expense or the group has been deleted
+     */
+    public void updateExpense(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                              @NonNull Callback<Boolean> callback) {
+        List<UUID> photos = new ArrayList<>(photoIds);
+        changeWithPhotos(callback, photos, () -> update(expense, photos));
+    }
+
+    private boolean update(Expense expense, @Nullable List<UUID> photos) {
+        Expense stored = mDao.findExpense(expense.id);
+        if (stored == null || mDao.findGroup(expense.groupId) == null) return false;
+        mDao.updateExpense(withExistingLabels(
+            withCleanNote(expense.restoredTo(expense.groupId), stored.note)));
+        if (photos != null) savePhotos(expense.id, photos);
+        return true;
+    }
+
+    /** @param noteIfNull what a note of null means */
+    private static Expense withCleanNote(Expense e, @Nullable String noteIfNull) {
+        String note = e.note == null ? noteIfNull : e.note.trim().isEmpty() ? null : e.note;
+        return new Expense(e.id, e.groupId, e.title, e.date, e.amountMinor, e.categoryId, e.typeId,
+            e.trashedAt, note);
+    }
+
+    // Photos
+
+    /** The files of the photos: adding, discarding and loading them. */
+    @NonNull
+    public PhotoStore photos() {
+        return mPhotos;
+    }
+
+    /** The photos of an expense in their order. */
+    @NonNull
+    public LiveData<List<ExpensePhoto>> getPhotos(@NonNull UUID expenseId) {
+        return mDatabase.photoDao().observe(expenseId);
+    }
+
+    /** Loads the ids of the photos of an expense once, for an editor to start with. */
+    public void loadPhotoIds(@NonNull UUID expenseId, @NonNull Callback<List<UUID>> callback) {
+        mExecutor.execute(() -> run(callback, () -> {
+            List<UUID> ids = new ArrayList<>();
+            for (ExpensePhoto photo : mDatabase.photoDao().of(expenseId)) ids.add(photo.id);
+            return ids;
+        }));
+    }
+
+    private void savePhotos(UUID expenseId, List<UUID> ids) {
+        if (ids.size() > PhotoStore.MAX_PER_EXPENSE) {
+            throw new IllegalArgumentException("Too many photos");
+        }
+        PhotoDao dao = mDatabase.photoDao();
+        Set<UUID> known = new HashSet<>();
+        for (ExpensePhoto photo : dao.of(expenseId)) known.add(photo.id);
+        List<ExpensePhoto> photos = new ArrayList<>();
+        for (UUID id : new LinkedHashSet<>(ids)) {
+            // A new photo whose file is gone, because the user cleared the storage, is no photo.
+            if (known.contains(id) || mPhotos.file(id).exists()) {
+                photos.add(new ExpensePhoto(id, expenseId, photos.size()));
             }
-            mDao.updateExpense(withExistingLabels(expense.restoredTo(expense.groupId)));
-            return true;
-        });
+        }
+        dao.deleteOf(expenseId);
+        dao.insert(photos);
+    }
+
+    /**
+     * As {@link #change}, for changes that can delete photos. The files are deleted after the
+     * transaction, so that they are still there if it fails.
+     *
+     * @param saved photos that belong to an expense afterwards, if the change is made
+     */
+    private <T> void changeWithPhotos(@NonNull Callback<T> callback, Collection<UUID> saved,
+                                      @NonNull Callable<T> work) {
+        mExecutor.execute(() -> run(callback, () -> {
+            Set<UUID> removed = new HashSet<>();
+            T result = inTransaction(() -> {
+                List<UUID> before = mDatabase.photoDao().allIds();
+                T value = work.call();
+                removed.addAll(before);
+                removed.removeAll(mDatabase.photoDao().allIds());
+                return value;
+            });
+            if (!Boolean.FALSE.equals(result)) mPhotos.release(saved);
+            mPhotos.deleteUnused(removed);
+            return result;
+        }));
     }
 
     /** A category or type may have been deleted while the editor was open. */
@@ -555,13 +689,13 @@ public class ExpenseRepository {
      * @param callback receives false if it was no longer in the trash
      */
     public void deleteForGood(@NonNull TrashItem item, @NonNull Callback<Boolean> callback) {
-        change(callback, () -> (item.isGroup
+        changeWithPhotos(callback, Collections.emptyList(), () -> (item.isGroup
             ? mDao.deleteTrashedGroup(item.id) : mDao.deleteTrashedExpense(item.id)) > 0);
     }
 
     /** Deletes everything in the trash for good. */
     public void emptyTrash(@NonNull Callback<Boolean> callback) {
-        change(callback, () -> {
+        changeWithPhotos(callback, Collections.emptyList(), () -> {
             mDao.deleteAllTrashedExpenses();
             mDao.deleteAllTrashedGroups();
             return true;
@@ -570,7 +704,7 @@ public class ExpenseRepository {
 
     /** Deletes for good what has been in the trash for {@link TrashItem#DAYS_KEPT} days. */
     void purgeTrash() {
-        change(done -> {}, () -> {
+        changeWithPhotos(done -> {}, Collections.emptyList(), () -> {
             LocalDateTime until = now().minusDays(TrashItem.DAYS_KEPT);
             mDao.deleteExpensesTrashedUntil(until);
             mDao.deleteGroupsTrashedUntil(until);
@@ -691,6 +825,97 @@ public class ExpenseRepository {
         });
     }
 
+    // Recurring expenses
+
+    /** All rules for expenses that come again: first those that are not paused, oldest first. */
+    @NonNull
+    public LiveData<List<RecurringItem>> getRules() {
+        return mDatabase.recurringDao().observeItems();
+    }
+
+    /** Loads a rule once; the result is null if it does not exist. */
+    public void loadRule(@NonNull UUID id, @NonNull Callback<RecurringRule> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDatabase.recurringDao().findRule(id)));
+    }
+
+    /**
+     * Adds a rule from {@link RecurringRule#create}, and at once the expenses of all its days until
+     * today. {@link RecurringRule#countDue} says beforehand how many. Adding the same id twice adds
+     * it once.
+     */
+    public void addRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
+        changeRules(callback, () -> mRecurring.add(rule, null, now()));
+    }
+
+    /**
+     * Adds a rule that was made from an existing expense. If the rule starts on the day of that
+     * expense, the expense is its first one and is not added again.
+     */
+    public void addRuleFrom(@NonNull UUID expenseId, @NonNull RecurringRule rule,
+                            @NonNull Callback<RecurringResult> callback) {
+        changeRules(callback, () -> mRecurring.add(rule, expenseId, now()));
+    }
+
+    /**
+     * Changes a rule; see {@link RecurringRule#edited}. Expenses that have been added stay as they
+     * are, and nothing is added for days before today, even if the rule now starts earlier.
+     */
+    public void updateRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
+        changeRules(callback, () -> mRecurring.update(rule, now()));
+    }
+
+    /** Pauses a rule or lets it go on. The days that pass during a pause are not made up for. */
+    public void setRulePaused(@NonNull UUID id, boolean paused,
+                              @NonNull Callback<RecurringResult> callback) {
+        changeRules(callback, () -> mRecurring.setPaused(id, paused, now()));
+    }
+
+    /**
+     * Deletes a rule for good. Its expenses stay, and stay marked as recurring.
+     *
+     * @param callback receives false if it was gone already
+     */
+    public void deleteRule(@NonNull UUID id, @NonNull Callback<Boolean> callback) {
+        change(callback, () -> mDatabase.recurringDao().deleteRule(id) > 0);
+    }
+
+    private void changeRules(Callback<RecurringResult> callback, Callable<RecurringResult> work) {
+        mExecutor.execute(() -> run(callback, () -> {
+            RecurringResult result = inTransaction(work);
+            if (result.isSaved()) mOnRulesChanged.run();
+            return result;
+        }));
+    }
+
+    /**
+     * Adds all recurring expenses whose day has come. {@link Upkeep} does this when the app is opened
+     * and in the background; calling it more often does no harm.
+     *
+     * @param callback receives the number of expenses added
+     */
+    public void addDueExpenses(@NonNull Callback<Integer> callback) {
+        mExecutor.execute(() -> run(callback, this::addDueExpensesNow));
+    }
+
+    /** As {@link #addDueExpenses}, on the thread of the caller. */
+    @WorkerThread
+    int addDueExpensesNow() throws Exception {
+        return inTransaction(() -> mRecurring.addDue(now()));
+    }
+
+    /** Whether there is a rule that is not paused. */
+    @WorkerThread
+    boolean hasActiveRules() {
+        return mDatabase.recurringDao().countActiveRules() > 0;
+    }
+
+    /** Starts the background work if there is a rule that needs it. */
+    void scheduleUpkeepIfNeeded() {
+        mExecutor.execute(() -> {
+            if (hasActiveRules()) mOnRulesChanged.run();
+        });
+    }
+
     // Search, suggestions and comparison
 
     /**
@@ -747,6 +972,89 @@ public class ExpenseRepository {
         });
     }
 
+    /** The total of the group of a month, in hundredths, once; 0 if there is none. For the widget. */
+    public void loadMonthTotal(@NonNull YearMonth month, @NonNull Callback<Long> callback) {
+        mReadExecutor.execute(() -> run(callback, () -> mDao.totalOfMonth(month)));
+    }
+
+    // Encrypted backup
+
+    /**
+     * Writes everything, including photos, recurring expenses and the trash, to an encrypted file,
+     * and checks the file afterwards. The result tells how it went; {@code onError} is not used. If
+     * it failed, the incomplete file is deleted.
+     *
+     * @param file from the system's file picker; name it with {@link BackupJob#EXTENSION}
+     * @param password not empty. It is copied, so the caller can wipe it at once
+     */
+    public void createBackup(@NonNull Uri file, @NonNull char[] password,
+                             @NonNull Callback<BackupResult> callback) {
+        char[] copy = password.clone();
+        mBackupExecutor.execute(() -> {
+            BackupResult result =
+                BackupResult.of(() -> mBackupJob.write(new UriFile(mContext, file), copy, now()));
+            Arrays.fill(copy, '\0');
+            deliver(callback, result);
+        });
+    }
+
+    /**
+     * Adds what an encrypted backup has and the app does not have. Never changes or deletes anything,
+     * but takes out of the trash what is not in the trash in the backup. All or nothing.
+     *
+     * @param password as for {@link #createBackup}
+     */
+    public void restoreBackup(@NonNull Uri file, @NonNull char[] password,
+                              @NonNull Callback<BackupResult> callback) {
+        char[] copy = password.clone();
+        mBackupExecutor.execute(() -> {
+            BackupResult result =
+                BackupResult.of(() -> mBackupJob.restore(new UriFile(mContext, file), copy, now()));
+            Arrays.fill(copy, '\0');
+            if (result.error == null) addDueAfterRestore();
+            deliver(callback, result);
+        });
+    }
+
+    private void addDueAfterRestore() {
+        try {
+            addDueExpensesNow();
+        } catch (Exception e) {
+            // The restore itself is complete, and the next start of the app does this again.
+        }
+        if (hasActiveRules()) mOnRulesChanged.run();
+    }
+
+    /**
+     * Whether a file is an encrypted backup rather than a CSV file, so that one button can import
+     * both. {@code onError} if it cannot be read.
+     */
+    public void isEncryptedBackup(@NonNull Uri file, @NonNull Callback<Boolean> callback) {
+        mReadExecutor.execute(() -> {
+            try (InputStream in = new UriFile(mContext, file).openInput()) {
+                byte[] start = new byte[BackupCrypto.MAGIC.length];
+                int length = 0;
+                for (int n; length < start.length
+                    && (n = in.read(start, length, start.length - length)) != -1; ) {
+                    length += n;
+                }
+                deliver(callback, BackupCrypto.isEncryptedBackup(start));
+            } catch (IOException | RuntimeException e) {
+                mMainThread.post(() -> callback.onError(e));
+            }
+        });
+    }
+
+    @NonNull
+    ExecutorService backupExecutor() {
+        return mBackupExecutor;
+    }
+
+    @NonNull
+    BackupJob backupJob() {
+        return mBackupJob;
+    }
+
     // Export and import
 
     /** Writes everything that is not in the trash to the file the user picked. */
@@ -773,16 +1081,25 @@ public class ExpenseRepository {
 
     private TransferResult writeCsv(Uri file) throws IOException {
         // Built in memory first: opening the file empties it, and it may be the user's only backup.
-        StringWriter csv = new StringWriter();
         List<Expense> expenses = mDao.allExpenses();
-        CsvBackup.write(csv, mDao.allGroups(), expenses, mDao.allCategories(), mDao.allTypes());
-        byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
-        // "t" truncates; with plain "w" a longer old file keeps its end.
-        try (OutputStream out = mContext.getContentResolver().openOutputStream(file, "wt")) {
-            if (out == null) throw new IOException("Cannot open the file for writing");
+        byte[] bytes = csv(expenses);
+        try (OutputStream out = new UriFile(mContext, file).openOutput()) {
             out.write(bytes);
         }
         return new TransferResult(expenses.size(), 0, 0, null);
+    }
+
+    /** What an export contains now. */
+    @WorkerThread
+    @NonNull
+    byte[] csv() throws Exception {
+        return inTransaction(() -> csv(mDao.allExpenses()));
+    }
+
+    private byte[] csv(List<Expense> expenses) throws IOException {
+        StringWriter csv = new StringWriter();
+        CsvBackup.write(csv, mDao.allGroups(), expenses, mDao.allCategories(), mDao.allTypes());
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
     private TransferResult readCsv(Uri file) throws Exception {
@@ -825,7 +1142,7 @@ public class ExpenseRepository {
 
     /**
      * Adds the expense of an unreadable row as the user corrected it, and takes the row off the
-     * list. Keeps the id, category and type that the row has.
+     * list. Keeps the id, category, type and note that the row has.
      *
      * @param groupName a group with this name is created if there is none
      * @param callback receives false if the row is no longer on the list
@@ -844,6 +1161,7 @@ public class ExpenseRepository {
                 new CsvBackup.Row(group, date, amountMinor, title, id, false);
             if (stored.categoryName != null) corrected.category = stored.categoryName;
             if (stored.typeName != null) corrected.type = stored.typeName;
+            corrected.note = stored.note;
             CsvBackup.Contents contents = new CsvBackup.Contents();
             contents.rows.add(corrected);
             ImportPlan plan = carryOut(contents);
@@ -851,7 +1169,7 @@ public class ExpenseRepository {
             // that the user has just entered.
             Expense saved = mDao.findExpenseOrTrash(id);
             mDao.updateExpense(new Expense(id, plan.groupIdOf(group), title, date, amountMinor,
-                saved.categoryId, saved.typeId));
+                saved.categoryId, saved.typeId, null, saved.note));
             mDao.markImportRowFixed(stored.id, id);
             return true;
         });
