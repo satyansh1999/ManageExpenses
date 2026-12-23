@@ -58,11 +58,12 @@ public class ComponentPicturesTest {
         row.date.setText("Feb 14, 2026");
         row.amount.setText("12.50");
         Screens.picture(row.getRoot(), 328, "components_row");
-        assertTrue(row.amount.getTop() < row.date.getTop());
+        View dateLine = (View) row.date.getParent(); // with the icon of a recurring expense
+        assertTrue(row.amount.getTop() < dateLine.getTop());
         int besideWidth = row.title.getWidth();
         row.amount.setText("99999999999999999.99");
         Screens.picture(row.getRoot(), 328, "components_row_large_amount");
-        assertTrue(row.amount.getTop() >= row.date.getTop() + row.date.getHeight());
+        assertTrue(row.amount.getTop() >= dateLine.getBottom());
         assertTrue(row.title.getWidth() > besideWidth);
     }
 

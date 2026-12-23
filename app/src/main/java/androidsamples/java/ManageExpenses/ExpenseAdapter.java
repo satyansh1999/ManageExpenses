@@ -86,6 +86,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         Context context = row.getRoot().getContext();
         row.title.setText(titleOf(context, item.expense.title));
         showDate(row, item);
+        row.recurringIcon.setVisibility(item.isRecurring ? View.VISIBLE : View.GONE);
         row.amount.setText(Ui.formatAmount(context, item.expense.amountMinor));
         showLabels(row, item);
 

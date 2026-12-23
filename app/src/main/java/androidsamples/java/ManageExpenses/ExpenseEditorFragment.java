@@ -56,6 +56,9 @@ public class ExpenseEditorFragment extends EditorSheet {
             mViewModel.duplicate(LocalDateTime.now());
             showReady();
         });
+        mBinding.repeat.setOnClickListener(v -> {
+            if (mViewModel.canSave()) RecurringEditorFragment.repeat(this, mViewModel.getStoredId());
+        });
         mBinding.delete.setOnClickListener(v -> confirmDelete());
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE, () -> mViewModel.delete(Undo.of(this)));
 
@@ -98,6 +101,7 @@ public class ExpenseEditorFragment extends EditorSheet {
             : isNew ? R.string.new_expense : R.string.edit_expense);
         mBinding.copyHint.setVisibility(mViewModel.isCopy() ? View.VISIBLE : View.GONE);
         mBinding.duplicate.setVisibility(isNew ? View.GONE : View.VISIBLE);
+        mBinding.repeat.setVisibility(isNew ? View.GONE : View.VISIBLE);
         mBinding.delete.setVisibility(isNew ? View.GONE : View.VISIBLE);
 
         boolean canType = mViewModel.canType();
@@ -107,6 +111,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         boolean canSave = mViewModel.canSave();
         mBinding.bottom.buttons.save.setEnabled(canSave);
         mBinding.duplicate.setEnabled(canSave);
+        mBinding.repeat.setEnabled(canSave);
         mBinding.delete.setEnabled(canSave);
         showDate();
     }

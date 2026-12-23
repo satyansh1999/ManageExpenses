@@ -75,6 +75,14 @@
               app:icon="@drawable/ic_label"
               app:summary="@string/settings_types_hint"
               app:title="@string/settings_types" />
+
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/recurring"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              app:icon="@drawable/ic_repeat"
+              app:summary="@string/recurring_hint"
+              app:title="@string/recurring" />
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 

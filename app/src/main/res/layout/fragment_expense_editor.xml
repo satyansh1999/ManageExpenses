@@ -36,6 +36,14 @@
             tools:text="@string/edit_expense" />
 
         <ImageButton
+            android:id="@+id/repeat"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/actionBarItemBackground"
+            android:contentDescription="@string/repeat"
+            android:src="@drawable/ic_repeat" />
+
+        <ImageButton
             android:id="@+id/duplicate"
             android:layout_width="48dp"
             android:layout_height="48dp"

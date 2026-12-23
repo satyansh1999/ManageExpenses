@@ -19,6 +19,13 @@
         app:popEnterAnim="@anim/slide_in_left"
         app:popExitAnim="@anim/slide_out_right" />
     <action
+        android:id="@+id/open_recurring"
+        app:destination="@id/recurring"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+    <action
         android:id="@+id/open_trash"
         app:destination="@id/trash_screen"
         app:enterAnim="@anim/slide_in_right"
@@ -54,6 +61,34 @@
         app:argType="boolean" />
     <argument
         android:name="labelId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+  </dialog>
+
+  <fragment
+      android:id="@+id/recurring"
+      android:name="androidsamples.java.ManageExpenses.RecurringFragment"
+      android:label="@string/recurring"
+      tools:layout="@layout/fragment_labels">
+    <action
+        android:id="@+id/edit_rule"
+        app:destination="@id/recurring_editor" />
+  </fragment>
+
+  <!-- Adds a recurring expense, or edits one if ruleId is given. RecurringEditorFragment.repeat
+       opens it with expenseId, over the editor of that expense. -->
+  <dialog
+      android:id="@+id/recurring_editor"
+      android:name="androidsamples.java.ManageExpenses.RecurringEditorFragment"
+      tools:layout="@layout/fragment_recurring_editor">
+    <argument
+        android:name="ruleId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+    <argument
+        android:name="expenseId"
         android:defaultValue="@null"
         app:argType="java.util.UUID"
         app:nullable="true" />
