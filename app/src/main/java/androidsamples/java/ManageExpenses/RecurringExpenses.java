@@ -92,13 +92,16 @@ final class RecurringExpenses {
         return group;
     }
 
-    /** @param madeFrom an existing expense that is the first one of the rule, or null */
+    /**
+     * Adds a rule. If it is there already, it is changed: after a double tap, or if Android closed the
+     * app before the editor knew that it had been saved.
+     *
+     * @param madeFrom an existing expense that is the first one of the rule, or null
+     */
     @NonNull
     RecurringResult add(@NonNull RecurringRule rule, @Nullable UUID madeFrom,
-                        @NonNull LocalDateTime now) {
-        if (mRules.findRule(rule.id) != null) { // double tap
-            return new RecurringResult(RecurringResult.Status.SAVED, 0);
-        }
+                        @NonNull LocalDate lastDay, @NonNull LocalDateTime now) {
+        if (mRules.findRule(rule.id) != null) return update(rule, lastDay, now);
         RecurringResult.Status status = check(rule, null);
         if (status != RecurringResult.Status.SAVED) return new RecurringResult(status, 0);
         RecurringRule saved = clean(rule).with(rule.startDate, false, now);

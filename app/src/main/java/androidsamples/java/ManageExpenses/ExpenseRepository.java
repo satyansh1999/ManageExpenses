@@ -993,11 +993,11 @@ public class ExpenseRepository {
 
     /**
      * Adds a rule from {@link RecurringRule#create}, and at once the expenses of all its days until
-     * today. {@link RecurringRule#countDue} says beforehand how many. Adding the same id twice adds
-     * it once.
+     * today. {@link RecurringRule#countDue} says beforehand how many. Adding the same id again
+     * changes the rule, as {@link #updateRule} does.
      */
     public void addRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, lastDay -> mRecurring.add(rule, null, now()));
+        changeRules(callback, lastDay -> mRecurring.add(rule, null, lastDay, now()));
     }
 
     /**
@@ -1006,7 +1006,7 @@ public class ExpenseRepository {
      */
     public void addRuleFrom(@NonNull UUID expenseId, @NonNull RecurringRule rule,
                             @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, lastDay -> mRecurring.add(rule, expenseId, now()));
+        changeRules(callback, lastDay -> mRecurring.add(rule, expenseId, lastDay, now()));
     }
 
     /**
