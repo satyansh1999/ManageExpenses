@@ -9,5 +9,7 @@ public class ManageExpensesApp extends Application {
         ThemePrefs.applyMode(this);
         ExpenseRepository.init(this);
         AppLock.init(this);
+        AutoBackup.init(this);
+        Upkeep.init(this);
     }
 }

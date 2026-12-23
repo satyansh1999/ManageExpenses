@@ -131,6 +131,7 @@ public class ExpenseRepository {
         Context app = context.getApplicationContext();
         sInstance = new ExpenseRepository(app,
             ExpenseDatabase.builder(app, ExpenseDatabase.FILE_NAME).build(), LocalDateTime::now);
+        sInstance.mOnRulesChanged = () -> Upkeep.schedule(app);
         sInstance.purgeTrash();
         sInstance.mPhotos.cleanUp();
         sInstance.mBackupExecutor.execute(sInstance.mBackupJob::deleteLeftovers);
