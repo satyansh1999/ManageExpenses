@@ -17,6 +17,7 @@ import androidx.annotation.WorkerThread;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Transformations;
+import androidx.room.InvalidationTracker;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -338,12 +339,17 @@ public class ExpenseRepository {
         change(callback, () -> trashGroups(Collections.singletonList(id)));
     }
 
-    /** Moves all groups and expenses to the trash. */
+    /**
+     * Moves all groups and expenses to the trash, and pauses all recurring expenses, which would
+     * otherwise soon fill the app again. {@link #undo} lets exactly those go on that this has paused.
+     */
     public void deleteAll(@NonNull Callback<UndoToken> callback) {
         change(callback, () -> {
+            // First, as this can still add an expense, which then goes to the trash as well.
+            List<UUID> paused = mRecurring.pauseAll(now());
             List<UUID> ids = new ArrayList<>();
             for (ExpenseGroup group : mDao.allGroups()) ids.add(group.id);
-            return trashGroups(ids);
+            return new UndoToken(trashGroups(ids).groupIds, Collections.emptyList(), paused);
         });
     }
 
@@ -625,7 +631,8 @@ public class ExpenseRepository {
     // Undo and trash
 
     /**
-     * Takes back a deletion: everything it moved to the trash is again where it was.
+     * Takes back a deletion: everything it moved to the trash is again where it was, and recurring
+     * expenses that it paused go on.
      *
      * @param callback receives false if some of it is no longer in the trash
      */
@@ -635,8 +642,12 @@ public class ExpenseRepository {
             for (UUID id : token.groupIds) complete &= restoreGroup(id) != null;
             int expenses = 0;
             for (List<UUID> part : inParts(token.expenseIds)) expenses += mDao.restoreExpenses(part);
+            // Last, as this can add an expense to one of the groups.
+            mRecurring.undoPause(token.pausedRuleIds, now());
             return complete && expenses == token.expenseIds.size();
         });
+        // The background work may have ended while everything was paused.
+        if (token.pausedRuleCount() > 0) scheduleUpkeepIfNeeded();
     }
 
     /** What is in the trash, latest deletion first. */
@@ -839,6 +850,25 @@ public class ExpenseRepository {
         mExecutor.execute(() -> run(callback, () -> mDatabase.recurringDao().findRule(id)));
     }
 
+    /** Loads the rule that an expense was added by or that was made from it; null if there is none. */
+    void loadRuleOf(@NonNull UUID expenseId, @NonNull Callback<RecurringRule> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDatabase.recurringDao().findRuleOf(expenseId)));
+    }
+
+    /**
+     * Prepares a rule that repeats an expense every month, for the editor. It is not saved: {@link
+     * #addRuleFrom} does that. The result is null if the expense does not exist.
+     */
+    void loadNewRuleFrom(@NonNull UUID expenseId, @NonNull Callback<RecurringRule> callback) {
+        change(callback, () -> {
+            Expense expense = mDao.findExpense(expenseId);
+            ExpenseGroup group = expense == null ? null : mDao.findGroup(expense.groupId);
+            return group == null ? null : RecurringRule.create(expense.title, expense.amountMinor,
+                expense.categoryId, expense.typeId, expense.note, group.isMonth() ? null : group.id,
+                RecurringRule.Unit.MONTH, 1, expense.date.toLocalDate(), null);
+        });
+    }
+
     /**
      * Adds a rule from {@link RecurringRule#create}, and at once the expenses of all its days until
      * today. {@link RecurringRule#countDue} says beforehand how many. Adding the same id twice adds
@@ -976,6 +1006,28 @@ public class ExpenseRepository {
     /** The total of the group of a month, in hundredths, once; 0 if there is none. For the widget. */
     public void loadMonthTotal(@NonNull YearMonth month, @NonNull Callback<Long> callback) {
         mReadExecutor.execute(() -> run(callback, () -> mDao.totalOfMonth(month)));
+    }
+
+    /**
+     * Runs {@code listener} on the main thread after every change that may change a total, for as
+     * long as the app runs. Several changes at the same moment are reported once.
+     */
+    void onTotalsChanged(@NonNull Runnable listener) {
+        InvalidationTracker.Observer observer =
+            new InvalidationTracker.Observer("expenses", "expense_groups") {
+                @Override
+                public void onInvalidated(@NonNull Set<String> tables) {
+                    mMainThread.removeCallbacks(listener);
+                    mMainThread.post(listener);
+                }
+            };
+        mExecutor.execute(() -> {
+            try {
+                mDatabase.getInvalidationTracker().addObserver(observer);
+            } catch (RuntimeException e) {
+                // The database cannot be opened. The screens tell that, and nothing can change.
+            }
+        });
     }
 
     // Encrypted backup

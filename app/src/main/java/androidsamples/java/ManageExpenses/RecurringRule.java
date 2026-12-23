@@ -185,6 +185,11 @@ public class RecurringRule {
         return endDate != null && next.isAfter(endDate) ? null : next;
     }
 
+    /** Whether it will add anything after {@code today}. */
+    public boolean isRunning(@NonNull LocalDate today) {
+        return !paused && nextDate(today) != null;
+    }
+
     /**
      * How many expenses {@link ExpenseRepository#addRule} would add at once for a new rule, because
      * its first day is today or has passed. Ask the user first if that is many.

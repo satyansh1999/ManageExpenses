@@ -387,4 +387,102 @@ public class RecurringTest {
         return rule.edited(rule.title, rule.amountMinor, null, null, null, null, rule.unit, rule.every,
             rule.startDate, rule.endDate);
     }
+
+    // "Delete all"
+
+    @Test
+    public void deleteAll_pausesTheRules_andUndoResumesExactlyThose() {
+        RecurringRule running = monthly("2026-03-01");
+        RecurringRule paused = monthly("2026-03-01");
+        RecurringRule ended = RecurringRule.create("Course", 100, null, null, null, null, Unit.DAY,
+            1, LocalDate.parse("2026-03-10"), LocalDate.parse("2026-03-11"));
+        add(running);
+        add(paused);
+        add(ended);
+        Await.<RecurringResult>result(c -> mRepository.setRulePaused(paused.id, true, c));
+        UndoToken undo = Await.result(mRepository::deleteAll);
+        assertEquals(1, undo.pausedRuleCount());
+        assertTrue(stored(running).paused);
+        assertFalse("has ended anyway", stored(ended).paused);
+        assertTrue(days().isEmpty());
+        assertEquals(0, dueOn("2026-05-02"));
+        // Undone late: what would have been added in the meantime is added now.
+        Await.<Boolean>result(c -> mRepository.undo(undo, c));
+        assertFalse(stored(running).paused);
+        assertTrue(stored(paused).paused);
+        assertEquals(Arrays.asList("2026-03-01", "2026-04-01", "2026-05-01"), daysOf(running));
+        assertEquals(Collections.singletonList("2026-03-01"), daysOf(paused));
+        assertEquals(6, days().size());
+        assertEquals(0, due());
+    }
+
+    @Test
+    public void deleteAll_withNothingButRules_canBeUndone() {
+        RecurringRule rule = monthly("2026-04-01");
+        add(rule);
+        UndoToken undo = Await.result(mRepository::deleteAll);
+        assertFalse(undo.isEmpty());
+        Await.<Boolean>result(c -> mRepository.undo(undo, c));
+        assertFalse(stored(rule).paused);
+    }
+
+    @Test
+    public void undoingDeleteAll_leavesADeletedRuleAlone() {
+        RecurringRule rule = monthly("2026-04-01");
+        add(rule);
+        UndoToken undo = Await.result(mRepository::deleteAll);
+        Await.<Boolean>result(c -> mRepository.deleteRule(rule.id, c));
+        Await.<Boolean>result(c -> mRepository.undo(undo, c));
+        assertNull(stored(rule));
+    }
+
+    private List<String> daysOf(RecurringRule rule) {
+        List<String> days = new ArrayList<>();
+        for (RecurringOccurrence o : mDatabase.recurringDao().allOccurrences()) {
+            if (o.ruleId.equals(rule.id)) days.add(o.day.toString());
+        }
+        return days;
+    }
+
+    // From an expense
+
+    private RecurringRule ruleOf(UUID expense) {
+        return Await.result(c -> mRepository.loadRuleOf(expense, c));
+    }
+
+    private RecurringRule newRuleFrom(UUID expense) {
+        return Await.result(c -> mRepository.loadNewRuleFrom(expense, c));
+    }
+
+    @Test
+    public void theRuleOfAnExpense_isFoundAsLongAsItExists() {
+        RecurringRule rule = monthly("2026-03-01");
+        add(rule);
+        UUID added = mDao.allExpenses().get(0).id;
+        assertEquals(rule.id, ruleOf(added).id);
+        assertNull(ruleOf(UUID.randomUUID()));
+        Await.<Boolean>result(c -> mRepository.deleteRule(rule.id, c));
+        assertNull(ruleOf(added));
+    }
+
+    @Test
+    public void aNewRuleFromAnExpense_followsItsKindOfGroup() {
+        ExpenseGroup trip = Await.<GroupResult>result(
+            c -> mRepository.addCustomGroup("Trip", null, null, c)).group;
+        Expense beer = new Expense(UUID.randomUUID(), trip.id, "Beer", mNow, 300, RENT,
+            BuiltInLabels.WANT, null, "cold");
+        Await.<Boolean>result(c -> mRepository.addExpense(beer, c));
+        RecurringRule rule = newRuleFrom(beer.id);
+        assertEquals(trip.id, rule.groupId);
+        assertEquals("Beer", rule.title);
+        assertEquals("cold", rule.note);
+        assertEquals(LocalDate.parse("2026-03-15"), rule.startDate);
+        assertEquals(Unit.MONTH, rule.unit);
+        assertNull("not saved", stored(rule));
+        Expense rent = new Expense(UUID.randomUUID(), trip.id, "Rent", mNow, 300);
+        Await.<ExpenseGroup>result(
+            c -> mRepository.addExpenseToMonth(rent, Collections.emptyList(), c));
+        assertNull(newRuleFrom(rent.id).groupId);
+        assertNull(newRuleFrom(UUID.randomUUID()));
+    }
 }
