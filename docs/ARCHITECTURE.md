@@ -59,7 +59,7 @@ The screens:
 | Class | Purpose |
 |---|---|
 | `ManageExpensesApp` | The `Application` class. Creates the repository and applies light or dark mode |
-| `MainActivity` | The only activity: toolbar, current screen and tabs. Handles system bars and keyboard |
+| `MainActivity` | The activity of all screens except the app lock and quick adding: toolbar, current screen and tabs. Handles system bars and keyboard |
 | `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups with their totals, the months below a header for each year |
 | `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
@@ -79,6 +79,11 @@ The screens:
 | `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense |
+| `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
+| `RecurringFragment`, `RecurringViewModel`, `RecurringAdapter`, `RecurringText` | The list of recurring expenses, where one can be paused, and how they are put in words |
+| `RecurringEditorFragment`, `RecurringEditorViewModel` | Sheet that adds, edits or deletes a recurring expense. `repeat` opens it over the editor of an expense |
+| `QuickAddActivity`, `QuickAddFragment`, `QuickAddViewModel` | Adds an expense over the launcher; see [Quick adding and the widget](#quick-adding-and-the-widget) |
+| `MonthWidget` | The widget |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
 | `PickerSheet`, `DatePicker` | Choosing categories, types, groups or a date |
 | `Undo` | Offers Undo after something was moved to the trash. Belongs to the activity, so the message outlives the screen and a rotation |
@@ -100,8 +105,12 @@ GroupEditorFragment (sheet)
 From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
 
 SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragment (sheet)
+                 --> RecurringFragment --> RecurringEditorFragment (sheet)
                  --> TrashFragment
                  --> ImportRowsFragment --> ImportRowEditorFragment (sheet)
+
+ExpenseEditorFragment --Repeat--> RecurringEditorFragment (sheet over the sheet)
+Widget, shortcut ---------------> QuickAddActivity (task of its own)
 ```
 
 Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the actions that work everywhere:
@@ -223,7 +232,24 @@ A `RecurringRule` says what to add and when. Its days are counted from the first
 - **Changing** a rule first adds what was due with the old values, then moves `active_from` to today. Earlier expenses stay as they are.
 - **Pausing** works in the same way: the days of the pause are not made up.
 - **Deleting** a rule leaves its expenses and its rows in `recurring_occurrences`, so they keep their icon.
+- **Repeating** an existing expense makes a rule whose first occurrence is that expense. Repeating it again opens the rule that exists.
+- **"Delete all"** pauses all rules in the same transaction, because they would soon fill the app again. `UndoToken` holds exactly the rules it has paused, and Undo lets those go on as if nothing had happened, including days that have passed since.
 - An expense goes to its fixed group or, if there is none or it was deleted, to the month group of its date, which is created if missing.
+
+## Quick adding and the widget
+
+The widget and the launcher shortcut (`res/xml/shortcuts.xml`) open `QuickAddActivity`. It shows one sheet and opens no other screen. It has a task of its own, so "back" leads to the launcher and never into the app. The expense goes to the month group of its date, which is created if missing, or to a group that the user chooses.
+
+Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. Views that other screens use too, such as `PickerSheet` and `LabelFields`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
+
+`MonthWidget` shows the total of the month group, or "Amount hidden" while the lock is on. It is updated
+
+- after every change of the tables `expenses` and `expense_groups` (`ExpenseRepository.onTotalsChanged`),
+- when the lock is turned on or off, and when the process starts,
+- shortly after midnight, with an alarm that does not wake up the phone,
+- when the time, the time zone, the language or the size of the widget changes.
+
+The launcher draws the widget, so its layout has only simple views, and its colours are those of Navy, light or dark like the launcher. The code works out the text size itself. An amount for which there is no room is shortened to, for example, "1.2M", never cut off.
 
 ## Backups
 
@@ -358,6 +384,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
+| `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all" |
+| `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
 `Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app.
