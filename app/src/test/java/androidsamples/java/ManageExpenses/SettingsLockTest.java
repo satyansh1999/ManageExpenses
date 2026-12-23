@@ -259,9 +259,12 @@ public class SettingsLockTest {
                 .replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("//.*", "");
             int found = count(code, ".launch(");
             launches += found;
+            // Either AppLock is told right there, or the launch is handed to a method that tells it.
+            boolean hasLockedOpen = code.contains("openExternal(") || code.contains("ExternalPicker");
+            int handedOver = !hasLockedOpen ? 0
+                : code.split("\\bopen(External)?\\(\\s*\\(\\) -> [\\w.]+\\.launch\\(", -1).length - 1;
             assertTrue(file.getName() + " opens another app without AppLock",
-                count(code, "openExternal(") + count(code, "expectExternalScreen(")
-                    + count(code, "mPicker.open(") >= found);
+                handedOver + count(code, "expectExternalScreen(") >= found);
             if (code.contains("DialogBuilder(") || code.contains("new Dialog(")
                 || code.contains("new BottomSheetDialog(")) {
                 assertTrue(file.getName() + " has a dialog that is not covered",
