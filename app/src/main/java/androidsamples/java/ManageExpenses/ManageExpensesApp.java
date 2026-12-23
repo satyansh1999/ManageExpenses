@@ -7,5 +7,6 @@ public class ManageExpensesApp extends Application {
     public void onCreate() {
         super.onCreate();
         ExpenseRepository.init(this);
+        AppLock.init(this);
     }
 }
