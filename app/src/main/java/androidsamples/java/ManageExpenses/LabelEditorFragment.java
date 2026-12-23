@@ -177,7 +177,7 @@ public class LabelEditorFragment extends EditorSheet {
     private void showUsualType() {
         List<SpendType> types = mViewModel.types.getValue();
         if (types == null) return;
-        String name = getString(R.string.labels_not_set);
+        String name = getString(R.string.not_set);
         for (SpendType type : types) {
             if (type.id.equals(mViewModel.getUsualType())) name = type.name;
         }
@@ -189,7 +189,7 @@ public class LabelEditorFragment extends EditorSheet {
         if (types == null) return;
         UUID current = mViewModel.getUsualType();
         String[] options = new String[types.size() + 1];
-        options[0] = getString(R.string.labels_not_set);
+        options[0] = getString(R.string.not_set);
         int chosen = 0;
         for (int i = 0; i < types.size(); i++) {
             options[i + 1] = types.get(i).name;
@@ -214,7 +214,7 @@ public class LabelEditorFragment extends EditorSheet {
     private void onSaved(LabelResult result) {
         switch (result) {
             case NAME_MISSING:
-                showError(mBinding.nameLayout, getString(R.string.labels_name_missing));
+                showError(mBinding.nameLayout, getString(R.string.name_missing));
                 break;
             case NAME_TAKEN:
                 showError(mBinding.nameLayout, getString(mViewModel.isCategory()

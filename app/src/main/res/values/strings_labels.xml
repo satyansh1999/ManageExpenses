@@ -7,7 +7,6 @@
   <string name="labels_no_types">No types</string>
   <string name="labels_no_types_hint">Tap + to add one, for example for what you need and what you want.</string>
   <string name="labels_usual_type">Usual type: %1$s</string>
-  <string name="labels_not_set">@string/not_set</string>
 
   <!-- Categories and types: the editor -->
   <string name="labels_new_category">New category</string>
@@ -15,7 +14,6 @@
   <string name="labels_new_type">New type</string>
   <string name="labels_edit_type">Edit type</string>
   <string name="labels_name">Name</string>
-  <string name="labels_name_missing">Enter a name</string>
   <string name="labels_category_taken">There is already a category with this name</string>
   <string name="labels_type_taken">There is already a type with this name</string>
   <plurals name="labels_name_too_long">

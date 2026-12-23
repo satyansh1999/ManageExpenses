@@ -172,7 +172,7 @@ public class GroupEditorFragment extends EditorSheet {
                 dismiss();
                 break;
             case NAME_MISSING:
-                showError(mBinding.nameLayout, getString(R.string.group_name_missing));
+                showError(mBinding.nameLayout, getString(R.string.name_missing));
                 break;
             case NAME_TAKEN:
                 if (isMonth) {

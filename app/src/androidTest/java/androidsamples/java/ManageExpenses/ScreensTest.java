@@ -211,7 +211,7 @@ public class ScreensTest {
         onView(withId(R.id.kind_custom)).perform(tap(1)); // it starts with a month
         waitFor(withId(R.id.name));
         onView(withId(R.id.save)).perform(tap(1));
-        waitFor(withText(R.string.group_name_missing));
+        waitFor(withText(R.string.name_missing));
         onView(withId(R.id.name)).perform(replaceText(" Trip "));
         onView(withId(R.id.save)).perform(tap(1));
         waitFor(withText(R.string.group_name_taken));
