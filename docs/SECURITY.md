@@ -29,11 +29,15 @@ from **people who get hold of the unlocked phone or of a backup file**.
   be tried within minutes on a computer. The waits work only inside the app.
 - **The security answer is usually easier to find out than a PIN**, and it replaces the PIN. That is
   why its waits are much longer. A made-up answer is better than a true one.
-- **CSV exports are plain text**, whether the lock is on or not.
+- **CSV exports are plain text**, whether the lock is on or not. So are automatic backups, if the user
+  has chosen CSV for them.
+- **The password of the automatic backup is stored on the phone**, because backups are made without the
+  user (section 6). Someone with root access can have it decrypted as well.
 - **Android's own backup contains the database** (`data_extraction_rules.xml`,
   `backup_descriptor.xml`), if the user has turned it on in the settings of the phone. The lock is not
   part of it, so the app is **unlocked after moving to a new phone**, and the lock has to be turned on
-  again.
+  again. Photos are only in a direct transfer to a new phone (Android 12 and newer), not in the backup
+  in the cloud, and the settings of the automatic backup are in neither.
 - Malware with root or accessibility rights can watch the screen and the input.
 
 If the PIN and the answer are both forgotten, nobody can open the app. The only way out is to delete
@@ -117,7 +121,7 @@ bystanders that there is a PIN, and may speak the digits; headphones help. A key
 ## 5. The backup file
 
 A `.mebackup` file is a stream of any length, encrypted in chunks (`BackupCrypto`). What is in the
-stream is not the concern of this format.
+stream is described in [DATA_FORMAT.md](DATA_FORMAT.md#the-encrypted-backup).
 
 ### Header, 59 bytes
 
@@ -194,7 +198,8 @@ try (BackupCrypto.Verified backup = BackupCrypto.open(source, password);
   only from the `Verified` that it returns, so nothing unchecked can be used by mistake.
 - `content()` reads the file a second time, because it may be too large for the memory. Everything is
   authenticated again. If the file was changed in the meantime, reading throws. The import must
-  therefore be one transaction, and photos are put in place only after it.
+  therefore be one transaction. `BackupJob` copies the photos to a folder of their own first, and
+  moves them inside the transaction, when everything has been read.
 - Both need memory for about two chunks, whatever the length.
 - `BackupException.reason` says what to tell the user: not a backup, wrong password, damaged, or made
   by a newer version. Any other `IOException` means that the file could not be read. A change to the
@@ -202,7 +207,8 @@ try (BackupCrypto.Verified backup = BackupCrypto.open(source, password);
 - Deriving the key is slow on purpose, so not on the main thread; and not on the thread of the lock
   (`SecureTaskViewModel`), where a long backup would keep the user from unlocking.
 - The content is authentic, but it still has to be checked like any import: whoever knows the password
-  can put anything into a backup, such as paths with `..` in a ZIP.
+  can put anything into a backup, such as paths with `..` in a ZIP. `BackupContent` only takes entries
+  with the names it expects, and never uses a name from the file as a path.
 - The size of the file shows about how much is in it.
 
 ### Reading a backup without the app
@@ -246,13 +252,36 @@ Never change what version 1 means: users keep old files. For a new version, rais
 use new labels for the keys, and keep reading version 1. The test `golden_opensForEver` holds a file
 of version 1 that must always open.
 
-## 6. Tests
+## 6. Automatic backup, photos and permissions
+
+**The password** is encrypted with AES-256-GCM. The key is made in the Android Keystore and cannot be
+read from there, not even by the app (`PasswordBox.Keystore`). It does not ask for the screen lock of
+the phone, because backups are also made while the phone is locked. The encrypted password is in the
+private preferences file `auto_backup`. If the key is lost, the automatic backup stops with a message and
+asks for the password again. It never writes a file without encryption instead. Turning it off, or
+changing to CSV, deletes the password and the key.
+
+**The folder** is chosen by the user in the file picker of Android, which gives the app access to that
+folder only. If another app copies the folder to a cloud, the backups go there too; the app cannot tell.
+
+**Photos** are in the private storage of the app, without encryption, like the database. Place, time and
+all other details that a camera stores are removed. The camera app gets access to a single empty file
+(`FileProvider`), which is deleted when the photo has been added. The gallery sees none of this, but the
+original of a picture that was chosen from there stays in it.
+
+**Permissions.** The app asks for none and has no access to the internet. The library WorkManager adds
+four that need no consent: `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SERVICE` and
+`ACCESS_NETWORK_STATE`. The last one tells only whether there is a connection. The app does not use it.
+
+## 7. Tests
 
 - Without a phone: `LockStateTest` (when it locks), `PinManagerTest` (waits, restarts, clock changes,
   failed writes), `AppLockTest` (guard, closed app, dialogs, quick-add, pickers), `LockScreensTest`
   (setup, lock screen, forgotten PIN, changes), `BackupCryptoTest` (every attack listed above),
-  `CredentialHasherTest`, `PinRulesTest`, `PinBufferTest`.
+  `CredentialHasherTest`, `PinRulesTest`, `PinBufferTest`, `BackupTest` (damaged and hostile files),
+  `AutoBackupTest` (lost password, other files in the folder), `PhotoStoreTest` (nothing but pixels).
 - On a phone: `SecurityCryptoDeviceTest` runs the encryption with Android's own implementation.
 
 Only on a phone can be seen what the recent apps and screenshots show, whether anything flashes before
-the lock screen, and how the zones work with TalkBack.
+the lock screen, how the zones work with TalkBack, and whether the Android Keystore keeps the password of
+the automatic backup.
