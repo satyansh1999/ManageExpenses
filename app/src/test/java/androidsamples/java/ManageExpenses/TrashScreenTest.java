@@ -142,14 +142,13 @@ public class TrashScreenTest {
         // Leaving the settings does not take the message away.
         mActivity.onSupportNavigateUp();
         Screens.waitUntil(() -> message() != null);
-        assertMessage("2 groups moved to the trash.");
+        assertMessage("2 groups deleted");
         assertEquals(2, trash().size());
         mActivity.findViewById(com.google.android.material.R.id.snackbar_action).performClick();
         Screens.waitUntil(() -> trash().isEmpty());
         assertEquals(2, groups().size());
         assertEquals(1,
             Await.value(ExpenseRepository.getInstance().getExpenses(mFood)).size());
-        Screens.waitUntil(() -> "Everything is back.".contentEquals(message().getText()));
     }
 
     @Test

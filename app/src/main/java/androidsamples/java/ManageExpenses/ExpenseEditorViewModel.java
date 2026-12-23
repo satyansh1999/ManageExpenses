@@ -31,7 +31,9 @@ public class ExpenseEditorViewModel extends ViewModel {
         mState = state;
         mArgs = ExpenseEditorFragmentArgs.fromSavedStateHandle(state);
         if (isReady()) return; // restored after process death
-        if (isNew()) {
+        if (mArgs.getCopyOf() != null) {
+            mRepository.loadDuplicate(mArgs.getCopyOf(), mLoaded::setValue);
+        } else if (isNew()) {
             setDateTime(LocalDateTime.now());
         } else {
             mRepository.loadExpense(mArgs.getExpenseId(), mLoaded::setValue);

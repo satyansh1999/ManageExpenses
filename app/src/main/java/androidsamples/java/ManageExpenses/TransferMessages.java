@@ -11,10 +11,7 @@ import androidx.navigation.NavGraph;
 
 import androidsamples.java.ManageExpenses.ExpenseRepository.TransferResult;
 
-/**
- * Tells the user what an export, an import or deleting everything did, on whatever screen the app is
- * by then.
- */
+/** Tells the user what an export or import did, on whatever screen the app is by then. */
 final class TransferMessages {
     private static final String TAG = "TransferMessages";
 
@@ -38,20 +35,6 @@ final class TransferMessages {
             } else {
                 show(activity, text, result.error != null);
             }
-        });
-        transfers.deletedAll.observe(activity, token -> {
-            if (token == null) return;
-            transfers.deletedAll.setValue(null);
-            if (token.isEmpty()) return;
-            Ui.showMessage(activity,
-                count(activity, R.plurals.delete_all_done, token.groupCount()),
-                R.string.delete_all_undo, () -> transfers.undoDeleteAll(token));
-        });
-        transfers.undone.observe(activity, complete -> {
-            if (complete == null) return;
-            transfers.undone.setValue(null);
-            show(activity, activity.getString(complete
-                ? R.string.delete_all_undone : R.string.delete_all_undone_partly), !complete);
         });
     }
 

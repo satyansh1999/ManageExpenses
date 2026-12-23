@@ -72,15 +72,6 @@
     <item quantity="other">%1$d entries and all they contain will be deleted for good. This cannot be undone.</item>
   </plurals>
 
-  <!-- Delete all, in the settings -->
-  <plurals name="delete_all_done">
-    <item quantity="one">%1$d group moved to the trash.</item>
-    <item quantity="other">%1$d groups moved to the trash.</item>
-  </plurals>
-  <string name="delete_all_undo">Undo</string>
-  <string name="delete_all_undone">Everything is back.</string>
-  <string name="delete_all_undone_partly">Not everything could be brought back, because some of it was no longer in the trash.</string>
-
   <!-- Rows of an imported file that could not be read -->
   <string name="import_rows">Unreadable rows</string>
   <plurals name="import_rows_summary">

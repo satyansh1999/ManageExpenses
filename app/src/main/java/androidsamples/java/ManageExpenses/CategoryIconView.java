@@ -54,6 +54,20 @@ public class CategoryIconView extends AppCompatImageView {
         update();
     }
 
+    /** For a type, which has a colour but no icon. */
+    void showType(@NonNull CategoryLook.Colour colour) {
+        mIcon = R.drawable.ic_dot;
+        mColour = colour.in(getContext());
+        update();
+    }
+
+    /** For anything else in a list with such icons, for example a group. */
+    void showPlain(@DrawableRes int icon) {
+        mIcon = icon;
+        mColour = MaterialColors.getColor(this, attr.colorOnSurfaceVariant);
+        update();
+    }
+
     /** Shows a tick instead of the icon while the row is selected. */
     void setRowSelected(boolean selected) {
         mSelected = selected;

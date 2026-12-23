@@ -16,7 +16,6 @@ import android.widget.TextView;
 import androidx.appcompat.view.ActionMode;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipDrawable;
 import com.google.android.material.chip.ChipGroup;
@@ -180,14 +179,10 @@ public class ComponentPicturesTest {
         row.title.setText(title);
         row.date.setText(detail);
         row.amount.setText(amount);
-        CategoryIconView view = new CategoryIconView(list.getContext(), null);
-        if (icon != null) view.show(icon, colour);
-        view.setRowSelected(selected);
-        int size = Math.round(40 * view.getResources().getDisplayMetrics().density);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
-        params.setMarginEnd(size * 2 / 5);
-        ((ViewGroup) row.getRoot().getChildAt(0)).addView(view, 0, params);
-        ((MaterialCardView) (View) row.getRoot()).setChecked(selected);
+        row.labels.setVisibility(View.GONE);
+        if (icon != null) row.icon.show(icon, colour);
+        row.icon.setRowSelected(selected);
+        row.getRoot().setChecked(selected);
     }
 
     private static void addChip(ChipGroup group, String text, int style, boolean checked) {

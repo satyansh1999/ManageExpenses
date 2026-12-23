@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sets category and type of several expenses; see LabelsSheet. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <androidx.core.widget.NestedScrollView
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="16dp">
+
+      <TextView
+          style="@style/SheetHeading"
+          android:accessibilityHeading="true"
+          android:text="@string/set_labels"
+          tools:ignore="UnusedAttribute" />
+
+      <TextView
+          android:id="@+id/hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="0dp"
+          android:layout_marginBottom="16dp"
+          tools:text="Changes 3 expenses." />
+
+      <include
+          android:id="@+id/labels"
+          layout="@layout/view_label_fields" />
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+
+  <include
+      android:id="@+id/buttons"
+      layout="@layout/editor_buttons" />
+
+</LinearLayout>

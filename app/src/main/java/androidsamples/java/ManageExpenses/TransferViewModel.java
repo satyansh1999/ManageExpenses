@@ -7,7 +7,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
 /**
- * A running export or import, and the deletion of everything. Belongs to the activity: the result then arrives after a rotation, and
+ * A running export or import. Belongs to the activity: the result then arrives after a rotation, and
  * also when the user has left the settings in the meantime. {@link TransferMessages} shows it.
  */
 public class TransferViewModel extends ViewModel {
@@ -18,9 +18,6 @@ public class TransferViewModel extends ViewModel {
     /** Set back to null once the result has been shown. */
     final MutableLiveData<ExpenseRepository.TransferResult> exported = new MutableLiveData<>();
     final MutableLiveData<ExpenseRepository.TransferResult> imported = new MutableLiveData<>();
-    final MutableLiveData<UndoToken> deletedAll = new MutableLiveData<>();
-    /** Whether undoing that brought everything back. */
-    final MutableLiveData<Boolean> undone = new MutableLiveData<>();
 
     void exportCsv(@NonNull Uri file) {
         busy.setValue(true);
@@ -36,14 +33,5 @@ public class TransferViewModel extends ViewModel {
             busy.setValue(false);
             imported.setValue(result);
         });
-    }
-
-    /** Moves all groups and expenses to the trash. */
-    void deleteAll() {
-        mRepository.deleteAll(deletedAll::setValue);
-    }
-
-    void undoDeleteAll(@NonNull UndoToken token) {
-        mRepository.undo(token, undone::setValue);
     }
 }

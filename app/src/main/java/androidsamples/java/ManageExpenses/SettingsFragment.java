@@ -135,7 +135,9 @@ public class SettingsFragment extends Fragment {
             SettingsFragmentDirections.openTrash()));
 
         mBinding.deleteAll.setOnClickListener(v -> confirmDeleteAll());
-        ConfirmDialog.onConfirmed(this, CONFIRM_DELETE_ALL, mTransfers::deleteAll);
+        Undo undo = Undo.of(this);
+        ConfirmDialog.onConfirmed(this, CONFIRM_DELETE_ALL,
+            () -> ExpenseRepository.getInstance().deleteAll(undo::offer));
 
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> enableData());
         mTransfers.busy.observe(getViewLifecycleOwner(), busy -> {

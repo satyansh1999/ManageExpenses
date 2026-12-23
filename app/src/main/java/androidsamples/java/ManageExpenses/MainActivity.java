@@ -83,6 +83,7 @@ public class MainActivity extends AppCompatActivity {
 
         TransferMessages.observe(
             this, new ViewModelProvider(this).get(TransferViewModel.class), mNavController);
+        Undo.observe(this);
         // A change that could not be saved, for example because the storage is full.
         ExpenseRepository repository = ExpenseRepository.getInstance();
         repository.getFailure().observe(this, error -> {

@@ -30,12 +30,6 @@ import java.util.List;
 
 /** Small things that several screens need. */
 final class Ui {
-    /**
-     * How long a message with a button stays, in milliseconds. The "long" one of Android is less than
-     * three seconds, too short to read a sentence and then decide to undo.
-     */
-    private static final int WITH_BUTTON = 8_000;
-
     private Ui() {}
 
     /**
@@ -107,7 +101,13 @@ final class Ui {
     /** Shows a message with a button, for example to undo what it tells. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
-        showSnackbar(activity, text, WITH_BUTTON, button, action);
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action);
+    }
+
+    /** The same for a given time. */
+    static void showMessage(@NonNull Activity activity, @NonNull CharSequence text, int millis,
+                            @StringRes int button, @NonNull Runnable action) {
+        showSnackbar(activity, text, millis, button, action);
     }
 
     private static void showSnackbar(Activity activity, CharSequence text, int duration,

@@ -14,13 +14,9 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputEditText;
 
-import java.time.Instant;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 
@@ -35,6 +31,7 @@ public class ImportRowEditorFragment extends EditorSheet {
 
     private ImportRowEditorViewModel mViewModel;
     private FragmentImportRowEditorBinding mBinding;
+    private DatePicker mDatePicker;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -79,7 +76,14 @@ public class ImportRowEditorFragment extends EditorSheet {
             mBinding.group.setText(groups.get(index).group.name);
             mBinding.group.setSelection(mBinding.group.length());
         });
-        mBinding.date.setOnClickListener(v -> pickDate());
+        mDatePicker = new DatePicker(this, DATE_PICKER, date -> {
+            mViewModel.setDate(date);
+            if (mViewModel.row() != null) showDate(mViewModel.row());
+        });
+        mBinding.date.setOnClickListener(v -> {
+            LocalDateTime date = mViewModel.getDateTime();
+            mDatePicker.show(date == null ? null : date.toLocalDate());
+        });
         mBinding.buttons.save.setText(R.string.import_row_add);
         mBinding.buttons.save.setOnClickListener(v -> add());
         mBinding.buttons.cancel.setOnClickListener(v -> dismiss());
@@ -95,10 +99,6 @@ public class ImportRowEditorFragment extends EditorSheet {
             }
             dismiss();
         });
-
-        // The picker itself survives a rotation, but it forgets its listener.
-        MaterialDatePicker<Long> picker = findDatePicker();
-        if (picker != null) listenTo(picker);
     }
 
     @Override
@@ -161,32 +161,6 @@ public class ImportRowEditorFragment extends EditorSheet {
         mBinding.dateHint.setText(text);
         mBinding.dateHint.setTextColor(MaterialColors.getColor(mBinding.dateHint, colour));
         mBinding.dateHint.setVisibility(text == null ? View.GONE : View.VISIBLE);
-    }
-
-    private void pickDate() {
-        if (findDatePicker() != null) return; // double tap
-        LocalDateTime date = mViewModel.getDateTime();
-        LocalDate start = date == null ? LocalDate.now() : date.toLocalDate();
-        // The picker counts in UTC, whatever the time zone of the phone.
-        MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
-            .setSelection(start.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-            .build();
-        listenTo(picker);
-        picker.showNow(getChildFragmentManager(), DATE_PICKER);
-    }
-
-    @Nullable
-    @SuppressWarnings("unchecked") // only pickDate uses this tag
-    private MaterialDatePicker<Long> findDatePicker() {
-        return (MaterialDatePicker<Long>)
-            getChildFragmentManager().findFragmentByTag(DATE_PICKER);
-    }
-
-    private void listenTo(MaterialDatePicker<Long> picker) {
-        picker.addOnPositiveButtonClickListener(millis -> {
-            mViewModel.setDate(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate());
-            if (mViewModel.row() != null) showDate(mViewModel.row());
-        });
     }
 
     private void chooseGroup() {

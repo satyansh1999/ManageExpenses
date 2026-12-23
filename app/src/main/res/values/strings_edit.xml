@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts for groups, expenses and selections. -->
+<resources>
+  <!-- Selected expenses -->
+  <plurals name="selected">
+    <item quantity="one">%1$d selected</item>
+    <item quantity="other">%1$d selected</item>
+  </plurals>
+  <string name="select_expense">Select</string>
+  <string name="select_all">Select all</string>
+  <string name="move">Move to another group</string>
+  <string name="duplicate">Duplicate</string>
+  <plurals name="delete_expenses_title">
+    <item quantity="one">Delete %1$d expense?</item>
+    <item quantity="other">Delete %1$d expenses?</item>
+  </plurals>
+  <plurals name="delete_expenses_message">
+    <item quantity="one">It goes to the trash and can be restored for %1$d days.</item>
+    <item quantity="other">They go to the trash and can be restored for %1$d days.</item>
+  </plurals>
+  <plurals name="expenses_changed">
+    <item quantity="one">%1$d expense changed</item>
+    <item quantity="other">%1$d expenses changed</item>
+  </plurals>
+  <plurals name="expenses_moved">
+    <item quantity="one">%1$d expense moved to “%2$s”</item>
+    <item quantity="other">%1$d expenses moved to “%2$s”</item>
+  </plurals>
+  <string name="group_gone">This group no longer exists</string>
+
+  <!-- Category and type -->
+  <string name="set_labels">Category and type</string>
+  <plurals name="set_labels_hint">
+    <item quantity="one">For %1$d selected expense</item>
+    <item quantity="other">For %1$d selected expenses</item>
+  </plurals>
+  <string name="category">Category</string>
+  <string name="type">Type</string>
+  <string name="category_field">Category: %1$s</string>
+  <string name="type_field">Type: %1$s</string>
+  <string name="not_set">Not set</string>
+  <string name="no_change">No change</string>
+
+  <!-- Pickers -->
+  <string name="choose_group">Group</string>
+  <plurals name="move_to">
+    <item quantity="one">Move %1$d expense to</item>
+    <item quantity="other">Move %1$d expenses to</item>
+  </plurals>
+  <string name="no_other_group">There is no other group.</string>
+  <string name="nothing_to_choose">There is nothing to choose from.</string>
+  <string name="choose_between">Choose %1$d to %2$d. Chosen: %3$d.</string>
+  <string name="chosen_count">Chosen: %1$d</string>
+  <string name="choose_none">Clear</string>
+  <string name="done">Done</string>
+  <plurals name="expense_count">
+    <item quantity="one">%1$d expense</item>
+    <item quantity="other">%1$d expenses</item>
+  </plurals>
+
+  <!-- After a deletion -->
+  <string name="undo">Undo</string>
+  <string name="undo_incomplete">Not everything could be restored, because some of it is no longer in the trash.</string>
+  <string name="group_deleted">Group “%1$s” deleted</string>
+  <plurals name="groups_deleted">
+    <item quantity="one">%1$d group deleted</item>
+    <item quantity="other">%1$d groups deleted</item>
+  </plurals>
+  <plurals name="expenses_deleted">
+    <item quantity="one">%1$d expense deleted</item>
+    <item quantity="other">%1$d expenses deleted</item>
+  </plurals>
+</resources>

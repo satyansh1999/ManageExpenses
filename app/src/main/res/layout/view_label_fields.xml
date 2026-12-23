@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Category and type of one or several expenses; see LabelFields. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/category"
+      style="@style/Widget.ManageExpenses.Button.Picker"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      app:icon="@drawable/ic_not_set"
+      tools:text="Category: Food" />
+
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/type"
+      style="@style/Widget.ManageExpenses.Button.Picker"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      app:icon="@drawable/ic_not_set"
+      tools:text="Type: Need" />
+
+</LinearLayout>
