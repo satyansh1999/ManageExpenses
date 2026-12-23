@@ -42,23 +42,30 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 
 ## Recurring expenses
 
-Rent, subscriptions and whatever else comes again. The settings have a list of them. You can also choose "Repeat" in an existing expense, which then is the first one.
+Rent, subscriptions and whatever else comes again. The settings have a list of them, under "Organise". It says how often each one comes and when next, or that it is paused or has ended.
 
 - A recurring expense has a title, an amount and, if you like, a category, a type and a note. It comes every day, week, month or year, or every so many of them, from a first day on and, if you like, until a last one.
 - The expense goes to the group of its month, which is created if it does not exist, or always to the same custom group.
 - The app adds it when its day has come. If the phone was off, or you have not opened the app for a while, it adds what is missing. Each one is added only once, also after restoring a backup or if you delete one of them.
 - One that comes on the 31st comes on the last day of shorter months.
+- If the first day has passed, the app asks before it adds the expenses since then.
 - You can change, pause and delete a recurring expense. This affects only the expenses still to come. What would have come during a pause is not added later.
-- A small icon marks the expenses that were added in this way.
+- A small icon marks the expenses that belong to a recurring one.
+
+**Repeat.** The button with the two arrows, at the top of an expense that you have opened, makes a recurring expense from it. The expense is the first one. The new one starts with its saved title, amount, category, type and note, not with changes that you have not saved yet, and without its photos. If the expense already belongs to a recurring one, the button opens that.
 
 ## Adding from the home screen
 
-- The **widget** shows what you have spent this month and has a button to add an expense.
+- The **widget** shows the total of the group of the current month and has a button to add an expense. Tapping the rest of it opens the app. Where there is little room, it shortens the amount, for example to "1.2M". Its colours are those of the theme Navy, light or dark like the home screen, whatever is chosen in the app.
 - Holding the app icon offers **New expense**.
 
-Both open only a small sheet for the new expense. It goes to the group of the current month, which is created when you save if it does not exist; you can choose another group.
+Both open only a small sheet over the home screen, with title, amount, category, type, date and group. A note and photos can be added later in the app. The expense goes to the group of the month of its date, which is created when you save if it does not exist; you can choose another group.
 
-While the [app lock](#app-lock) is on, the widget shows no amount. Adding still needs no PIN, but then there are no suggestions, no totals and nothing else that is stored.
+While the [app lock](#app-lock) is on, the widget says "Amount hidden". Adding still needs no PIN, but the sheet then shows nothing that you have entered before:
+
+- There are no suggestions.
+- Only the categories and types that the app starts with are offered, and of these only the ones you have not renamed.
+- The expense always goes to the group of its month. You can move it later in the app.
 
 ## Categories and types
 
@@ -107,7 +114,7 @@ Filters work together. Each active filter is shown above the results and can be 
 - The trash shows the day until which each entry is kept: 30 days after it was deleted. The app then removes it for good the next time it starts.
 - You can restore entries one by one. If the group of an expense is in the trash too, it comes back as well, together with the expenses it had when it was deleted. If its name has been taken in the meantime, it gets a number, such as "Trip (2)". The app tells you in both cases.
 - You can also delete one entry for good or empty the trash. The app asks first.
-- "Delete all" in the settings moves all groups and expenses to the trash and pauses the recurring expenses, after asking. Categories, types, exported files and backups are not touched.
+- "Delete all" in the settings moves all groups and expenses to the trash and pauses all recurring expenses, or they would soon fill the app again. It asks first and says how many there are. "Undo" lets those that it has paused go on, as if nothing had happened. Categories, types, exported files and backups are not touched.
 
 ## App lock
 

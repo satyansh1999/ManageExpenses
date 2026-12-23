@@ -17,6 +17,16 @@ Known limitations of version 7.0.0.
 - They are added when Android lets the app work in the background, which can be hours late, or when you open the app. Force-stopping the app in the settings of the phone stops this until you open it again.
 - There is no notification when one is added.
 - Deleting a recurring expense cannot be undone. The expenses that it has added stay.
+- After "Delete all", the recurring expenses stay paused. Restoring groups from the trash does not start them again; only "Undo" does, or you in the list.
+- "Repeat" does not copy photos.
+
+## Widget and adding from the home screen
+
+- The widget always has the colours of the theme Navy, and is light or dark like the home screen, not like the app.
+- It changes to the new month up to 15 minutes after midnight, or later if the phone is asleep.
+- The sheet for a new expense has no note and no photos.
+- Choosing "New expense" from the app icon while such a sheet is still open starts an empty one; what was typed is lost. The button of the widget keeps it.
+- While the app lock is on, categories, types and groups of your own cannot be chosen there.
 
 ## Categories and types
 

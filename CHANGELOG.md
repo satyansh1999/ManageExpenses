@@ -11,15 +11,15 @@ New:
 - An optional app lock with a PIN, on a black screen that does not show what it is. A security question helps if the PIN is forgotten. While the lock is on, the app cannot be seen in the recent apps or in screenshots.
 - An encrypted backup: one file with a password that contains everything, also photos, recurring expenses and the trash. Restoring it adds what is missing and changes nothing else.
 - An automatic backup, daily, weekly or monthly, in a folder of your choice. The app keeps the newest ones and says so if a backup fails.
-- Recurring expenses, every so many days, weeks, months or years. The app adds each one when its day has come. An existing expense can be repeated too.
-- A widget with the total of the current month and a button to add an expense, and "New expense" when you hold the app icon. With the app lock on, the widget shows no amount, and adding needs no PIN and shows nothing that is stored.
+- Recurring expenses, every so many days, weeks, months or years. The app adds each one when its day has come. "Repeat" in an expense makes a recurring one from it.
+- A widget with the total of the current month and a button to add an expense, and "New expense" when you hold the app icon. With the app lock on, the widget hides the amount. Adding then still needs no PIN, but offers only the categories and types that the app starts with, and no suggestions or groups.
 - Notes, and up to 5 photos for each expense. The search finds notes as well.
 
 Changed:
 
 - Import takes encrypted backups as well as CSV files. Backup, export and import are in the new section "Backup" of the settings.
 - Exported CSV files have a new column, `Note`.
-- "Delete all" also pauses the recurring expenses.
+- "Delete all" also pauses the recurring expenses. "Undo" lets them go on.
 - The app uses the library WorkManager for the automatic backup and recurring expenses. It adds permissions that Android grants without asking. The app still has no access to the internet.
 
 Project:

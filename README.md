@@ -13,9 +13,9 @@ Current version: **7.0.0**. Android 7.0 (API 24) or newer.
 - Comparison of up to 12 groups: totals, categories, types and spending by day.
 - Search with filters for date, amount, group, category and type.
 - Title suggestions, and sums in the amount field.
-- Recurring expenses, such as rent, that the app adds by itself.
+- Recurring expenses, such as rent, that the app adds by itself. Any expense can be made one.
 - A note and up to 5 photos, for example of the receipt, for each expense.
-- A widget with the total of the month, and adding an expense straight from the home screen.
+- A widget with the total of the month, and adding an expense straight from the home screen, also while the app is locked.
 - Undo, and a trash that keeps what you delete for 30 days.
 - An encrypted backup of everything, by hand or automatically in a folder of your choice.
 - Export to a CSV file and import from one, including files exported by versions 2 to 6. Rows that cannot be read can be corrected in the app.
