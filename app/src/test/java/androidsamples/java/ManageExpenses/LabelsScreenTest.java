@@ -337,7 +337,7 @@ public class LabelsScreenTest {
     }
 
     private TextView message() {
-        return mActivity.findViewById(com.google.android.material.R.id.snackbar_text);
+        return Taps.snackbar(mActivity);
     }
 
     private int childDialogs() {

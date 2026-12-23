@@ -9,7 +9,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RuntimeEnvironment;
 
-/** Behaviour that docs/LIMITATIONS.md described wrongly when the review before 6.0 read it. */
+/** Behaviour that docs/LIMITATIONS.md describes. */
 @RunWith(AndroidJUnit4.class)
 public class DocumentsTest {
     @Test

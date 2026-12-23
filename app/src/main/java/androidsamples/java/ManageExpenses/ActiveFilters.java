@@ -62,13 +62,15 @@ final class ActiveFilters {
 
         names.clear();
         for (Category category : categories) names.put(category.id, category.name);
-        names.put(SearchFilter.NOT_SET, context.getString(R.string.filter_no_category));
+        names.put(SearchFilter.NOT_SET, context.getString(
+            R.string.category_field, context.getString(R.string.not_set)));
         result.addIds(filter.categoryIds(), names, R.string.filter_deleted_category,
             R.plurals.filter_categories, filter::withCategories);
 
         names.clear();
         for (SpendType type : types) names.put(type.id, type.name);
-        names.put(SearchFilter.NOT_SET, context.getString(R.string.filter_no_type));
+        names.put(SearchFilter.NOT_SET, context.getString(
+            R.string.type_field, context.getString(R.string.not_set)));
         result.addIds(filter.typeIds(), names, R.string.filter_deleted_type,
             R.plurals.filter_types, filter::withTypes);
         return result.mActive;
@@ -79,7 +81,7 @@ final class ActiveFilters {
         LocalDate to = mFilter.toDate();
         addRange(from == null ? null : formatDate(mContext, from),
             to == null ? null : formatDate(mContext, to),
-            R.string.filter_from, R.string.filter_until, mFilter.withDates(null, null));
+            R.string.from_date, R.string.until_date, mFilter.withDates(null, null));
     }
 
     private void addAmounts() {

@@ -70,10 +70,9 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
                 NavHostFragment.findNavController(this).popBackStack(R.id.expenses, true);
                 return;
             }
-            // The title that the navigation has set is the name from when this screen was opened.
-            ActionBar bar = ((AppCompatActivity) requireActivity()).getSupportActionBar();
-            if (bar != null) bar.setTitle(group.name);
+            showTitle();
         });
+        showTitle();
 
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE,
             () -> mViewModel.deleteGroup(groupName(), Undo.of(this)));
@@ -84,6 +83,11 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     public void onDestroyView() {
         super.onDestroyView();
         mBinding = null;
+    }
+
+    private void showTitle() {
+        ActionBar bar = ((AppCompatActivity) requireActivity()).getSupportActionBar();
+        if (bar != null) bar.setTitle(groupName());
     }
 
     private void showExpenses(List<ExpenseItem> newestFirst) {

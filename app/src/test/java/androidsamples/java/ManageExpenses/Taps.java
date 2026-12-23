@@ -92,16 +92,25 @@ final class Taps {
         return snackbar(activity).getText().toString();
     }
 
+    /** On the screen, or in the sheet that covers it. */
     @Nullable
     static TextView snackbar(@NonNull MainActivity activity) {
-        return activity.findViewById(com.google.android.material.R.id.snackbar_text);
+        return inMessage(activity, com.google.android.material.R.id.snackbar_text);
+    }
+
+    private static <T extends View> T inMessage(MainActivity activity, @IdRes int id) {
+        T view = activity.findViewById(id);
+        Fragment screen = Screens.screen(activity);
+        return view == null && screen instanceof DialogFragment
+            && ((DialogFragment) screen).getDialog() != null
+            ? ((DialogFragment) screen).requireDialog().findViewById(id) : view;
     }
 
     /** The button of the message at the bottom. */
     @NonNull
     static View messageButton(@NonNull MainActivity activity) {
         message(activity);
-        View button = activity.findViewById(com.google.android.material.R.id.snackbar_action);
+        View button = inMessage(activity, com.google.android.material.R.id.snackbar_action);
         assertNotNull(button);
         return button;
     }

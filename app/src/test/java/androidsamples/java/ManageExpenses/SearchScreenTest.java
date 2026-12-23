@@ -122,11 +122,11 @@ public class SearchScreenTest {
             .withGroups(List.of(mHome)).withTypes(List.of(BuiltInLabels.NEED))
             .withCategories(List.of(SearchFilter.NOT_SET)), filter());
         waitForTitles("Rent");
-        assertEquals(List.of("100.00 – 20,000.00", "Home", "No category", "Need", "Remove all"),
+        assertEquals(List.of("100.00 – 20,000.00", "Home", "Category: Not set", "Need", "Remove all"),
             chips());
         assertEquals("Remove filter: Need", filterChip("Need").getContentDescription().toString());
 
-        Taps.twice(filterChip("No category"));
+        Taps.twice(filterChip("Category: Not set"));
         assertEquals(List.of("100.00 – 20,000.00", "Home", "Need", "Remove all"), chips());
         filterChip("Need").performCloseIconClick();
         filterChip("100.00 – 20,000.00").performClick();

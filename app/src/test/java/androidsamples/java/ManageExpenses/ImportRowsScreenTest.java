@@ -158,7 +158,7 @@ public class ImportRowsScreenTest {
         field(R.id.amount).setText("-3");
         view(R.id.save).performClick();
         assertEquals("Enter an amount above zero", amount.getError().toString());
-        field(R.id.amount).setText("12.5");
+        field(R.id.amount).setText("12,5");
         field(R.id.title).setText(" ");
         field(R.id.group).setText("");
         view(R.id.save).performClick();

@@ -31,10 +31,12 @@ import java.io.File;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/** What the review before 6.0 looked for and the other tests did not cover. */
+/** Titles, tabs, messages and double taps, across several screens. */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-public class ReviewTest {
+public class MessagesAndTabsTest {
+    private static final int SNACKBAR = com.google.android.material.R.id.snackbar_text;
+
     @Rule public final Screens screens = new Screens();
 
     private MainActivity mActivity;
@@ -86,6 +88,25 @@ public class ReviewTest {
         tapTab(R.id.nav_groups);
         assertEquals("Groups shows the same screen before and after a look at Compare",
             afterBack.getClass(), screen().getClass());
+    }
+
+    @Test
+    public void backFromAnotherTab_leadsToTheGroupThatWasOpen_andThenOut() {
+        openTrip();
+        tapTab(R.id.nav_search);
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        Screens.settle();
+        assertTrue(screen() instanceof ExpensesFragment);
+        assertEquals("Trip", toolbar().getTitle().toString());
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        Screens.settle();
+        assertTrue(screen() instanceof GroupsFragment);
+        tapTab(R.id.nav_compare);
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        Screens.settle();
+        assertTrue(screen() instanceof GroupsFragment);
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        assertTrue(mActivity.isFinishing());
     }
 
     @Test
@@ -146,7 +167,7 @@ public class ReviewTest {
             Taps.snackbar(mActivity).getText()));
     }
 
-    /** With a full storage, Save did nothing that could be seen: the message is under the sheet. */
+    /** Not behind the sheet, where it cannot be seen. */
     @Test
     public void aFailedSave_isToldWhereTheUserLooks() {
         Screens.close();
@@ -166,10 +187,39 @@ public class ReviewTest {
         view(R.id.save).performClick();
         waitUntilReady();
         String message = Taps.message(mActivity);
-        Screens.picture(mActivity, "review_failed_save");
+        Screens.picture(mActivity, "failed_save");
         View sheet = ((DialogFragment) screen()).requireDialog().getWindow().getDecorView();
         assertNotNull("“" + message + "” is only in the window behind the sheet",
             Taps.find(sheet, message));
+        assertTrue("Save is covered", below(sheet, message) <= topOf(view(R.id.save)));
+
+        mActivity = Screens.recreate();
+        assertEquals(message, Taps.message(mActivity));
+        assertNull("behind the sheet", mActivity.findViewById(SNACKBAR));
+        Taps.messageButton(mActivity).performClick();
+        Screens.waitUntil(() -> Taps.snackbar(mActivity) == null);
+        mActivity = Screens.recreate();
+        assertNull("closed by the user", Taps.snackbar(mActivity));
+
+        waitUntilReady();
+        view(R.id.save).performClick();
+        assertEquals("told again", message, Taps.message(mActivity));
+        waitUntilReady();
+        view(R.id.cancel).performClick();
+        Screens.waitUntil(() -> !(screen() instanceof DialogFragment));
+        mActivity = Screens.recreate();
+        assertNull("gone with the sheet", Taps.snackbar(mActivity));
+    }
+
+    private static int topOf(View view) {
+        int[] place = new int[2];
+        view.getLocationInWindow(place);
+        return place[1];
+    }
+
+    private static int below(View window, String text) {
+        TextView view = Taps.find(window, text);
+        return topOf(view) + view.getHeight();
     }
 
     // Editor
@@ -188,9 +238,22 @@ public class ReviewTest {
         assertEquals("12.50", ((EditText) view(R.id.amount)).getText().toString());
         view(R.id.key_plus).performClick();
         assertEquals("12.50+", ((EditText) view(R.id.amount)).getText().toString());
+        view(R.id.key_open).performClick();
+        assertEquals("12.50+(", ((EditText) view(R.id.amount)).getText().toString());
+        EditText amount = (EditText) view(R.id.amount);
+        amount.setText("12.50");
+        amount.selectAll();
+        android.view.inputmethod.InputConnection keyboard = amount.onCreateInputConnection(
+            new android.view.inputmethod.EditorInfo());
+        keyboard.commitText("-", 1);
+        keyboard.commitText("2", 1);
+        assertEquals("the minus of the keyboard", "12.50-2", amount.getText().toString());
+        amount.selectAll();
+        keyboard.commitText("7", 1);
+        assertEquals("a digit replaces", "7", amount.getText().toString());
     }
 
-    /** A comma is a decimal point in the editor. The other amount fields refuse it. */
+    /** As in the editor of an expense. */
     @Test
     public void aDecimalComma_worksInTheFilterToo() {
         tapTab(R.id.nav_search);
@@ -203,7 +266,6 @@ public class ReviewTest {
         assertFalse(Taps.hasDialog(screen()));
     }
 
-    /** Both dates are still there and still the wrong way round, but the reason is gone. */
     @Test
     public void theErrorOfTheGroupDates_isStillShownAfterARotation() {
         openTrip();
@@ -219,7 +281,7 @@ public class ReviewTest {
         assertTrue(view(R.id.dates_error).isShown());
     }
 
-    /** Swiped away, the message comes back when the phone is turned within its 8 seconds. */
+    /** Even within its 8 seconds. */
     @Test
     public void undoSwipedAway_doesNotComeBackAfterARotation() {
         Await.<Boolean>result(done -> ExpenseRepository.getInstance().addExpense(
@@ -244,6 +306,16 @@ public class ReviewTest {
         View export = mActivity.findViewById(R.id.export_csv);
         Screens.waitUntil(export::isEnabled);
         Taps.twice(export);
+        assertNotNull(shadowOf(mActivity).getNextStartedActivityForResult());
+        assertNull("a second file picker", shadowOf(mActivity).getNextStartedActivityForResult());
+    }
+
+    @Test
+    public void importConfirmedTwice_asksForOneFile() {
+        openSettings();
+        mActivity.findViewById(R.id.import_csv).performClick();
+        Taps.twice(((androidx.appcompat.app.AlertDialog) Taps.dialogOf(screen()).requireDialog())
+            .getButton(android.content.DialogInterface.BUTTON_POSITIVE));
         assertNotNull(shadowOf(mActivity).getNextStartedActivityForResult());
         assertNull("a second file picker", shadowOf(mActivity).getNextStartedActivityForResult());
     }

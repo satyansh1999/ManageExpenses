@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.NavDirections;
@@ -81,18 +82,32 @@ final class Ui {
 
     /** Shows a short message for some seconds. It stays when the screen changes. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text) {
-        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null);
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, false);
     }
 
-    /** Shows a message until the user closes it. */
-    static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text) {
-        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, android.R.string.ok, () -> {});
+    /**
+     * Shows a message until the user closes it.
+     *
+     * @param onGone forgets what the message tells; see {@link #showSnackbar}. Until then the caller
+     *     must keep it and show it again when the activity is created again
+     */
+    static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text,
+                                   @NonNull Runnable onGone) {
+        showLastingMessage(activity, text, android.R.string.ok, () -> {}, onGone);
     }
 
     /** As above, with another button. The user can also swipe the message away. */
     static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text,
-                                   @StringRes int button, @NonNull Runnable action) {
-        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, button, action);
+                                   @StringRes int button, @NonNull Runnable action,
+                                   @NonNull Runnable onGone) {
+        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, button, action, onGone, false);
+    }
+
+    /** A lasting message about what the user has just tried, inside the open sheet if there is one. */
+    static void showFailure(@NonNull FragmentActivity activity, @NonNull CharSequence text,
+                            @NonNull Runnable onGone) {
+        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, android.R.string.ok, () -> {},
+            onGone, true);
     }
 
     /** Takes away the message that is shown, if any, because it no longer matters. */
@@ -104,26 +119,45 @@ final class Ui {
     /** Shows a message with a button, for example to undo what it tells. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
-        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action);
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action, null, false);
     }
 
     /** The same for a given time. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text, int millis,
-                            @StringRes int button, @NonNull Runnable action) {
-        showSnackbar(activity, text, millis, button, action);
+                            @StringRes int button, @NonNull Runnable action,
+                            @Nullable Runnable onGone) {
+        showSnackbar(activity, text, millis, button, action, onGone, false);
     }
 
+    /**
+     * @param onGone is called when the message was closed, replaced or shown long enough, but not
+     *     when it only goes because the activity is created again, for example after a rotation
+     */
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
-                                     @StringRes int button, @Nullable Runnable action) {
+                                     @StringRes int button, @Nullable Runnable action,
+                                     @Nullable Runnable onGone, boolean inSheet) {
         View content = activity.findViewById(R.id.content);
         // Posted, so that a screen that is just being opened or closed is there or gone.
         content.post(() -> {
-            Snackbar message = Snackbar.make(content, text, duration);
+            EditorSheet sheet = inSheet ? EditorSheet.inFront((FragmentActivity) activity) : null;
+            Snackbar message = Snackbar.make(
+                sheet == null ? content : sheet.requireView(), text, duration);
             // The default of two lines cuts off an import result in a large font.
             message.setTextMaxLines(6);
             if (action != null) message.setAction(button, v -> action.run());
-            View add = content.findViewById(R.id.add);
-            if (add != null && add.isShown()) message.setAnchorView(add); // not over the + button
+            if (onGone != null) {
+                message.addCallback(new Snackbar.Callback() {
+                    @Override
+                    public void onDismissed(Snackbar bar, int event) {
+                        if (!activity.isDestroyed()) onGone.run();
+                    }
+                });
+            }
+            // Not over the + button, nor over the buttons of a sheet, which the keyboard moves.
+            View below = sheet == null ? content.findViewById(R.id.add)
+                : sheet.requireView().findViewById(R.id.buttons);
+            if (below != null && below.isShown()) message.setAnchorView(below);
+            message.setAnchorViewLayoutListenerEnabled(sheet != null);
             content.setTag(message); // for dismissMessage
             message.show();
         });

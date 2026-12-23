@@ -61,7 +61,7 @@ class ImportRowAdapter extends ListAdapter<ImportRow, ImportRowAdapter.Holder> {
             context.getString(R.string.import_row_dismiss_line, item.lineNumber));
         row.buttons.remove.setOnClickListener(v -> mOnDismiss.accept(item));
         row.buttons.keep.setContentDescription(
-            context.getString(R.string.import_row_correct_line, item.lineNumber));
+            context.getString(R.string.import_row_title, item.lineNumber));
         row.buttons.keep.setOnClickListener(v -> mOnCorrect.accept(item));
     }
 

@@ -49,7 +49,7 @@ public class DataOnScreenTest {
     }
 
     @Test
-    public void aFailedChangeIsShownOnce() {
+    public void aFailedChange_isShownUntilItIsClosed() {
         Context context = ApplicationProvider.getApplicationContext();
         ExpenseDatabase database = ExpenseDatabase.builder(context, null)
             .allowMainThreadQueries().build();
@@ -64,7 +64,12 @@ public class DataOnScreenTest {
         Screens.waitUntil(() -> message(activity) != null);
         assertEquals(activity.getString(R.string.save_failed_storage_full),
             message(activity).getText().toString());
+
+        MainActivity rotated = Screens.recreate();
+        Taps.messageButton(rotated).performClick();
+        Screens.waitUntil(() -> message(rotated) == null);
         assertNull(ExpenseRepository.getInstance().getFailure().getValue());
+        assertNull(message(Screens.recreate()));
     }
 
     private static TextView message(MainActivity activity) {

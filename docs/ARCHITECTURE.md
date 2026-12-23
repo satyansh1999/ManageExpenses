@@ -93,7 +93,7 @@ SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragmen
                  --> ImportRowsFragment --> ImportRowEditorFragment (sheet)
 ```
 
-Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the actions that work everywhere:
+Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. Back from another tab does the same as a tap on Groups, so it leads to the group that was open there. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the actions that work everywhere:
 
 ```java
 Ui.navigate(this, NavGraphDirections.editExpense(groupId).setExpenseId(expenseId)); // without id: a new one
@@ -143,7 +143,7 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
 | `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask` | Questions. `askToDelete` has a red button |
-| `Ui.showMessage`, `Ui.showLastingMessage` | A message at the bottom, with a button if wanted. It stays when the screen changes |
+| `Ui.showMessage`, `Ui.showLastingMessage`, `Ui.showFailure` | A message at the bottom, with a button if wanted. It stays when the screen changes. A lasting one also survives a rotation, because its reason is forgotten only when the message goes. A failure is shown inside the open sheet, which would cover it otherwise |
 | `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
 | `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`) |
 
@@ -167,7 +167,7 @@ screen  --change---->  ExpenseRepository  -->  ExpenseDao  -->  SQLite
 
 - **Reading.** A screen observes `LiveData` from the repository. Room runs the query in the background and sends a new list whenever the table changes. A screen therefore never reloads after a change.
 - **Writing.** The repository runs changes one after the other on a single background thread. Methods with a callback deliver the result on the main thread. An editor stays open until the callback has come.
-- **Failing.** A change that fails, for example because the storage is full, is rolled back completely. The callback gets `onError`, and `MainActivity` shows the message, so a screen only has to make its buttons work again.
+- **Failing.** A change that fails, for example because the storage is full, is rolled back completely. The callback gets `onError`, and `MainActivity` shows the message, in the open sheet if there is one, so a screen only has to make its buttons work again.
 - **Export and import** use the same background thread, so they never overlap with another change.
 
 An import reads the whole file, then compares it with the database and adds what is new in one transaction. An export builds the whole file in memory before it opens the target, because opening empties a file that may be the only copy.
@@ -284,6 +284,9 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
+| `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |
+| `ProcessDeathTest`, `ScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
+| `DocumentsTest` | Claims of `LIMITATIONS.md` |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
 `Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app.

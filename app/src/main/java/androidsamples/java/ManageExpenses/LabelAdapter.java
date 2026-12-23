@@ -56,7 +56,7 @@ class LabelAdapter extends ListAdapter<LabelRow, LabelAdapter.Holder> {
         if (isCategory) {
             row.icon.show(label.icon, label.colour);
             row.detail.setText(context.getString(R.string.labels_usual_type,
-                label.usualType == null ? context.getString(R.string.labels_not_set)
+                label.usualType == null ? context.getString(R.string.not_set)
                     : label.usualType));
         } else {
             row.dot.setBackgroundTintList(ColorStateList.valueOf(label.colour.in(context)));

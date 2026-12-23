@@ -35,10 +35,10 @@
         app:nullable="true" />
   </dialog>
 
+  <!-- Without a label: the title is the name of the group, which can change; see ExpensesFragment. -->
   <fragment
       android:id="@+id/expenses"
       android:name="androidsamples.java.ManageExpenses.ExpensesFragment"
-      android:label="{groupName}"
       tools:layout="@layout/fragment_expenses">
     <argument
         android:name="groupId"

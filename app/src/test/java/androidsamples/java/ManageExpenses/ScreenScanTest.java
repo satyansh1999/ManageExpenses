@@ -193,7 +193,7 @@ public class ScreenScanTest {
         scan("selection");
         new ViewModelProvider(screen()).get(ExpenseSelection.State.class)
             .set(Collections.emptySet());
-        Ui.showMessage(mActivity, "Deleted", 10_000, R.string.undo, () -> {});
+        Ui.showMessage(mActivity, "Deleted", 10_000, R.string.undo, () -> {}, null);
         scan("message");
         Ui.dismissMessage(mActivity);
         Screens.settle();
@@ -300,9 +300,7 @@ public class ScreenScanTest {
         if (view.getVisibility() != View.VISIBLE) return;
         Rect visible = new Rect();
         boolean seen = view.getGlobalVisibleRect(visible);
-        // Part of AppCompat, and the same in every theme: see overflowButton_isWideEnough.
-        boolean overflow = view.getClass().getSimpleName().equals("OverflowMenuButton");
-        if (seen && !overflow && view.isClickable() && view.isEnabled()
+        if (seen && view.isClickable() && view.isEnabled()
             && view.getId() != com.google.android.material.R.id.touch_outside
             && view.getId() != com.google.android.material.R.id.design_bottom_sheet) {
             float dp = view.getResources().getDisplayMetrics().density;

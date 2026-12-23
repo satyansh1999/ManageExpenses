@@ -98,7 +98,7 @@
 
       <TextView
           style="@style/FilterTitle"
-          android:text="@string/filter_amounts" />
+          android:text="@string/expense_amount" />
 
       <!-- Signed, because old versions of the app could store amounts below zero. -->
       <com.google.android.material.textfield.TextInputLayout
@@ -158,7 +158,7 @@
 
       <TextView
           style="@style/FilterTitle"
-          android:text="@string/filter_categories_title" />
+          android:text="@string/category" />
 
       <com.google.android.material.chip.ChipGroup
           android:id="@+id/categories"
@@ -168,7 +168,7 @@
 
       <TextView
           style="@style/FilterTitle"
-          android:text="@string/filter_types_title" />
+          android:text="@string/type" />
 
       <com.google.android.material.chip.ChipGroup
           android:id="@+id/types"

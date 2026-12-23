@@ -2,9 +2,8 @@ package androidsamples.java.ManageExpenses;
 
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputType;
+import android.text.InputFilter;
 import android.text.TextWatcher;
-import android.text.method.DigitsKeyListener;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,8 +28,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     private static final String GROUP_PICKER = "group_picker";
     private static final String CONFIRM_DELETE = "delete_expense";
     private static final int MAX_TITLE_LENGTH = 200;
-    /** What {@link Calculator} understands. */
-    private static final String AMOUNT_CHARACTERS = "0123456789.,+-*/()\u00D7\u00F7\u2212 ";
+    private static final String OPERATORS = "+-*/\u00D7\u00F7\u2212";
 
     private ExpenseEditorViewModel mViewModel;
     private FragmentExpenseEditorBinding mBinding;
@@ -132,11 +130,13 @@ public class ExpenseEditorFragment extends EditorSheet {
     // Amount
 
     private void setUpAmount() {
-        // The usual listener of a number field would drop the characters of a sum.
-        mBinding.amount.setKeyListener(DigitsKeyListener.getInstance(AMOUNT_CHARACTERS));
-        // Still the number keyboard; "signed" adds the minus on most of them.
-        mBinding.amount.setRawInputType(InputType.TYPE_CLASS_NUMBER
-            | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
+        allowSums(mBinding.amount);
+        // After a suggestion the whole amount is selected, so that a digit replaces it. An operator,
+        // of the keys here or of the keyboard, goes on with it.
+        mBinding.amount.setFilters(new InputFilter[] {(typed, start, end, text, from, to) ->
+            from == 0 && to > 0 && to == text.length() && end - start == 1
+                && OPERATORS.indexOf(typed.charAt(start)) >= 0
+                ? text.toString() + typed.charAt(start) : null});
         onTextChanged(mBinding.amount, this::showResult);
         mBinding.amount.setOnFocusChangeListener((v, focused) ->
             mBinding.bottom.keys.setVisibility(focused ? View.VISIBLE : View.GONE));
@@ -165,7 +165,9 @@ public class ExpenseEditorFragment extends EditorSheet {
         EditText field = mBinding.amount;
         int start = Math.max(0, Math.min(field.getSelectionStart(), field.getSelectionEnd()));
         int end = Math.max(0, Math.max(field.getSelectionStart(), field.getSelectionEnd()));
+        int after = field.length() - end;
         field.getText().replace(start, end, characters);
+        field.setSelection(field.length() - after);
     }
 
     // Suggestions
@@ -279,21 +281,8 @@ public class ExpenseEditorFragment extends EditorSheet {
 
     @Nullable
     private String findAmountError(Calculator.Result result) {
-        switch (result.status) {
-            case OK:
-                return result.amountMinor > 0 ? null : getString(R.string.amount_not_positive);
-            case EMPTY:
-                return getString(R.string.amount_missing);
-            case UNFINISHED:
-                return getString(R.string.amount_unfinished);
-            case DIVISION_BY_ZERO:
-                return getString(R.string.amount_division_by_zero);
-            case TOO_LARGE:
-                return getString(R.string.amount_too_large,
-                    Ui.formatAmount(requireContext(), Money.MAX_MINOR));
-            default:
-                return getString(R.string.amount_invalid);
-        }
+        return result.status == Calculator.Status.OK && result.amountMinor <= 0
+            ? getString(R.string.amount_not_positive) : describeError(result);
     }
 
     private void confirmDelete() {

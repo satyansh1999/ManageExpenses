@@ -7,7 +7,7 @@
   <string name="labels_no_types">No types</string>
   <string name="labels_no_types_hint">Tap + to add one, for example for what you need and what you want.</string>
   <string name="labels_usual_type">Usual type: %1$s</string>
-  <string name="labels_not_set">Not set</string>
+  <string name="labels_not_set">@string/not_set</string>
 
   <!-- Categories and types: the editor -->
   <string name="labels_new_category">New category</string>
@@ -74,6 +74,8 @@
 
   <!-- Rows of an imported file that could not be read -->
   <string name="import_rows">Unreadable rows</string>
+  <!-- The title of their screen: short, to fit in the toolbar in a large font -->
+  <string name="import_rows_screen">Unreadable</string>
   <plurals name="import_rows_summary">
     <item quantity="one">%1$d row of an imported file waits to be corrected</item>
     <item quantity="other">%1$d rows of imported files wait to be corrected</item>
@@ -83,7 +85,6 @@
   <string name="import_rows_none_hint">If a row of an imported file cannot be read, you can correct it here.</string>
   <string name="import_row_line">Line %1$d</string>
   <string name="import_row_correct">Correct</string>
-  <string name="import_row_correct_line">Correct line %1$d</string>
   <string name="import_row_dismiss">Dismiss</string>
   <string name="import_row_dismiss_line">Dismiss line %1$d</string>
   <string name="import_row_dismiss_title">Dismiss line %1$d?</string>
@@ -102,7 +103,6 @@
   <string name="import_row_in_file">In the file: %1$s</string>
   <string name="import_row_choose_date">Choose a date</string>
   <string name="import_row_date_missing">Choose a date for the expense</string>
-  <string name="import_row_group">Group</string>
   <string name="import_row_choose_group">Choose a group</string>
   <string name="import_row_group_missing">Enter or choose a group</string>
   <string name="import_row_new_group">This group will be created.</string>
