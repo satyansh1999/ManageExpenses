@@ -11,6 +11,8 @@ import androidx.room.TypeConverters;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
+import java.util.concurrent.Callable;
+
 /**
  * The app's database.
  *
@@ -18,14 +20,41 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
  * so that Room writes the new file in {@code app/schemas}, and extend {@code MigrationTest}.
  */
 @Database(
-    entities = {ExpenseGroup.class, Expense.class, Category.class, SpendType.class, ImportRow.class},
-    version = 5)
+    entities = {ExpenseGroup.class, Expense.class, Category.class, SpendType.class, ImportRow.class,
+        ExpensePhoto.class, RecurringRule.class, RecurringOccurrence.class},
+    version = 6)
 @TypeConverters(Converters.class)
 public abstract class ExpenseDatabase extends RoomDatabase {
     /** Odd, but it must stay: installed apps already have their data in a file with this name. */
     static final String FILE_NAME = "diary_table";
 
     public abstract ExpenseDao expenseDao();
+
+    public abstract PhotoDao photoDao();
+
+    public abstract RecurringDao recurringDao();
+
+    /**
+     * Runs several steps completely or not at all.
+     *
+     * <p>When the storage is full, SQLite ends the transaction itself, and Android then fails to end it
+     * again. This throws the first exception, which tells the reason, instead of the second one.
+     */
+    <T> T transact(@NonNull Callable<T> work) throws Exception {
+        Exception[] reason = new Exception[1];
+        try {
+            return runInTransaction(() -> {
+                try {
+                    return work.call();
+                } catch (Exception e) {
+                    reason[0] = e;
+                    throw e;
+                }
+            });
+        } catch (Exception e) {
+            throw reason[0] != null ? reason[0] : e;
+        }
+    }
 
     /** Adds indices. */
     static final Migration MIGRATION_1_2 = new Migration(1, 2) {
@@ -46,7 +75,8 @@ public abstract class ExpenseDatabase extends RoomDatabase {
     };
 
     static final Migration[] MIGRATIONS =
-        {MIGRATION_1_2, MIGRATION_2_3, new LegacyMigration(), new CategoriesMigration()};
+        {MIGRATION_1_2, MIGRATION_2_3, new LegacyMigration(), new CategoriesMigration(),
+            new NotesMigration()};
 
     private static final Callback FILL_NEW_DATABASE = new Callback() {
         @Override

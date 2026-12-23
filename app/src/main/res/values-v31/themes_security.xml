@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- As in values, and no app icon while the screen starts. -->
+  <style name="Theme.ManageExpenses.LockScreen" parent="Theme.Material3.Dark.NoActionBar">
+    <item name="android:colorBackground">@android:color/black</item>
+    <item name="android:windowBackground">@android:color/black</item>
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:windowSplashScreenBackground">@android:color/black</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+  </style>
+</resources>

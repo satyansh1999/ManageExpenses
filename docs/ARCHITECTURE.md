@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 6.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 7.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -24,6 +24,7 @@ The data layer:
 | `ExpenseDatabase` | The Room database and its migrations |
 | `LegacyMigration` | From database 3 to 4: converts the single table to two |
 | `CategoriesMigration` | From database 4 to 5: adds categories, types, months, the trash and unreadable rows |
+| `NotesMigration` | From database 5 to 6: adds notes, photos and recurring expenses |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
 | `GroupResult`, `LabelResult`, `RestoreResult`, `UndoToken` | What a change returns |
@@ -40,8 +41,18 @@ The data layer:
 | `Texts` | Compares names and titles: capital letters, accents, unique names |
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
 | `Converters` | Tells Room how to store dates and ids |
+| `PhotoStore`, `PhotoDao`, `ExpensePhoto` | The files of photos, and which expense they belong to |
+| `RecurringRule`, `RecurringOccurrence`, `RecurringDao` | A recurring expense, and the days for which it has been added |
+| `RecurringDates` | Works out the days of a rule |
+| `RecurringExpenses` | Adds what is due, exactly once, and changes rules |
+| `RecurringItem`, `RecurringResult` | A rule with the names of its labels and group; what a change of a rule returns |
+| `BackupCrypto` | The encryption of backups; see [SECURITY.md](SECURITY.md#5-the-backup-file) |
+| `BackupContent`, `RestorePlan` | What is inside an encrypted backup, and what restoring one adds |
+| `BackupJob`, `BackupTarget`, `UriFile`, `BackupResult` | Writes, checks and restores a backup file |
+| `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
+| `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `Months`, `Calculator`, `SearchFilter`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `SearchFilter`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -169,6 +180,8 @@ screen  --change---->  ExpenseRepository  -->  ExpenseDao  -->  SQLite
 - **Writing.** The repository runs changes one after the other on a single background thread. Methods with a callback deliver the result on the main thread. An editor stays open until the callback has come.
 - **Failing.** A change that fails, for example because the storage is full, is rolled back completely. The callback gets `onError`, and `MainActivity` shows the message, so a screen only has to make its buttons work again.
 - **Export and import** use the same background thread, so they never overlap with another change.
+- **Encrypted and automatic backups** have a thread of their own, because they can take minutes. Editing goes on meanwhile. A backup contains the database as it was at one moment. Only the last step of a restore, one transaction, makes other changes wait.
+- **Photos** are read and converted on a third thread.
 
 An import reads the whole file, then compares it with the database and adds what is new in one transaction. An export builds the whole file in memory before it opens the target, because opening empties a file that may be the only copy.
 
@@ -187,9 +200,42 @@ Deleting sets `trashed_at`. After 30 days, the start of the app removes the row 
 - `UndoToken` holds the ids of one deletion. Undo restores exactly these.
 - Exports leave the trash out. Imports take it into account; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 
+Photos stay as long as their expense is in the trash. Their files are deleted after the transaction that deletes the expense for good.
+
+## Photos
+
+`PhotoStore` keeps every photo as `files/photos/<id>.jpg` in the private storage of the app. It writes each picture anew: at most 2,048 pixels on the longer side, turned the right way up, and with nothing but the pixels, so without the place and time that cameras add.
+
+A photo is copied before its expense is saved. Until then no row in the database refers to the file, just as for a file that a crash has left behind. The clean-up at the start of the app therefore deletes a file only if all of this is true:
+
+- no row refers to it,
+- the running app has not added it, and no restored screen has called `keep` for it,
+- it is at least 7 days old.
+
+Whoever changes both files and rows takes `PhotoStore.filesLock` first and starts the transaction inside it, never the other way round. Otherwise two threads could wait for each other.
+
+## Recurring expenses
+
+A `RecurringRule` says what to add and when. Its days are counted from the first one, so a rule that starts on January 31 comes on February 28 and then on March 31.
+
+`recurring_occurrences` has one row for each day that was added. It alone decides whether a day is done, and checking it and adding the expense are one transaction. That is why each expense is added exactly once: also when the app and the background work run at the same time, when the clock is set back, when the user deletes one of the expenses, and after a restore. The id of such an expense is worked out from the rule and the day, so even a CSV import that knows nothing of rules cannot double it.
+
+- **Changing** a rule first adds what was due with the old values, then moves `active_from` to today. Earlier expenses stay as they are.
+- **Pausing** works in the same way: the days of the pause are not made up.
+- **Deleting** a rule leaves its expenses and its rows in `recurring_occurrences`, so they keep their icon.
+- An expense goes to its fixed group or, if there is none or it was deleted, to the month group of its date, which is created if missing.
+
+## Backups
+
+[DATA_FORMAT.md](DATA_FORMAT.md#the-encrypted-backup) describes the file and the rules of a restore. `BackupJob` reads the file again after writing it, and deletes it if anything is wrong. Photos pass through piece by piece, so their number does not matter for the memory.
+
+`AutoBackup` writes to a folder that the user has chosen with the file picker of Android. It remembers which files it has created. It deletes only those, only while they still have the same name and size, and only after a newer one is complete. It never lists the folder.
+
+`Upkeep` empties the trash, adds recurring expenses and then runs the automatic backup if one is due. This happens when a screen opens for the first time on a day and, for users who have a recurring expense or the automatic backup, every 6 hours with WorkManager. Android may delay this work, which is why opening the app does the same. Both ways use the same threads and check for themselves what is due, so they may overlap.
+
 ## Database
 
-Version 5 of the database, used by version 6 of the app. The file is called `diary_table`.
+Version 6 of the database, used by version 7 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
@@ -215,6 +261,7 @@ Version 5 of the database, used by version 6 of the app. The file is called `dia
 | `category_id` | TEXT or null, index | `categories.id`; null is "Not set". Deleting a category sets it to null |
 | `type_id` | TEXT or null, index | `spend_types.id`, in the same way |
 | `trashed_at` | TEXT or null | When the expense itself was deleted |
+| `note` | TEXT or null | Up to 2,000 characters. Never empty |
 
 `categories`
 
@@ -230,6 +277,29 @@ Version 5 of the database, used by version 6 of the app. The file is called `dia
 
 `import_rows` holds the rows of imported files that could not be read, until the user corrects or removes them: the line number, the text, the reason and whatever could be told apart. A corrected row stays, with the id of its expense in `fixed_expense_id`, so that importing the file again does not bring it up once more.
 
+`expense_photos`
+
+| Column | Type | Content |
+|---|---|---|
+| `id` | TEXT, primary key | UUID, also the name of the file |
+| `expense_id` | TEXT, index | `expenses.id`. Deleting an expense deletes its rows; `ExpenseRepository` deletes the files |
+| `position` | INTEGER | Order within the expense |
+
+`recurring_rules`
+
+| Column | Type | Content |
+|---|---|---|
+| `id` | TEXT, primary key | UUID |
+| `title`, `amount_minor`, `category_id`, `type_id`, `note` | as in `expenses` | What each expense gets |
+| `group_id` | TEXT or null, index | A fixed group; null is the month group of each date. Deleting the group sets it to null |
+| `unit`, `every` | TEXT, INTEGER | `DAY`, `WEEK`, `MONTH` or `YEAR`, and 2 for every second one |
+| `start_date`, `end_date` | TEXT, TEXT or null | The first day, and the last possible one |
+| `active_from` | TEXT | Nothing is added for earlier days |
+| `paused` | INTEGER | 1 if paused |
+| `created_at` | TEXT | When the rule was made |
+
+`recurring_occurrences` has `rule_id` and `day`, together the primary key, and `expense_id` with an index. It refers to the other tables without foreign keys, because its rows must outlive both the rule and the expense.
+
 Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text, this form sorts in date order, so SQL can do the sorting.
 
 ### Versions of the database
@@ -241,8 +311,9 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 3 | 4.0.0 | A time is added to dates that had none |
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
+| 6 | 7.0.0 | Notes, photos, recurring expenses |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4 and 5.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5 and 6.
 
 Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
 
@@ -261,11 +332,12 @@ Never change a migration or a schema file that has been released, and never use 
 
 Files exported by versions 2 to 4 may be the only copy of someone's expenses. Every later version must be able to import them.
 
-`OldExportsTest` guards this promise. It imports three files in `app/src/test/resources/` and checks the number of expenses and their total:
+`OldExportsTest` guards this promise. It imports four files in `app/src/test/resources/` and checks the number of expenses and their total:
 
 - `export-v4.csv` was exported by the real version 4.
 - `export-v3.csv` has the same data in the format of versions 2 and 3.
 - `export-v5.csv` was written by the export code of version 5.0.0, before version 6 changed it.
+- `export-v6.csv` was written by the export code of version 6.0.0, before version 7 changed it.
 
 Never change these files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
 
@@ -275,9 +347,11 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 | Test | What it checks |
 |---|---|
-| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest` | The logic without Android |
+| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest` | The logic without Android |
 | `CsvBackupTest`, `ImportPlanTest`, `OldExportsTest` | Reading, writing and importing files |
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
+| `NotesTest`, `PhotoStoreTest`, `RecurringTest` | Notes, real pictures, and that recurring expenses are added exactly once |
+| `BackupTest`, `AutoBackupTest`, `UpkeepTest` | Backups that are damaged, fail half way or meet other data; the automatic backup with a folder that can disappear; the background work |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |

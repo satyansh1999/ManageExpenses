@@ -26,8 +26,9 @@ import java.util.UUID;
 /**
  * Reads and writes the CSV files used for export and import. Has no Android dependencies.
  *
- * <p>Four layouts exist:
+ * <p>Five layouts exist:
  * <ul>
+ *   <li>v7: as v6, with the column {@code Note} at the end.
  *   <li>v6: header {@code Group,Date,Amount,Description,ID,Category,Type,Kind,From,To}. Expenses have
  *       a category and a type, groups have the last three.
  *   <li>v5: header {@code Group,Date,Amount,Description,ID}, quoted as in RFC 4180.
@@ -39,7 +40,7 @@ import java.util.UUID;
  */
 public final class CsvBackup {
     private static final String[] HEADER = {"Group", "Date", "Amount", "Description", "ID",
-        "Category", "Type", "Kind", "From", "To"};
+        "Category", "Type", "Kind", "From", "To", "Note"};
     /** Columns that every file with a header has. */
     private static final int V4_COLUMNS = 4;
     private static final int TITLE = 3;
@@ -75,7 +76,9 @@ public final class CsvBackup {
         String category = "";
         /** Name of the type of an expense, as for the category. */
         String type = "";
-        /** Of a group in a v6 file; null if the file does not say it. */
+        /** Of an expense; null if it has none and in files from before v7. */
+        @Nullable String note;
+        /** Of a group in a file from v6 on; null if the file does not say it. */
         @Nullable ExpenseGroup.Kind kind;
         /** Month of a month group. */
         @Nullable YearMonth month;
@@ -118,12 +121,13 @@ public final class CsvBackup {
             writeRow(out, group.name, DATE.format(group.createdAt), Money.format(0), GROUP_MARK,
                 group.id.toString(), "", "", group.isMonth() ? KIND_MONTH : KIND_CUSTOM,
                 dayOrEmpty(group.month != null ? group.month.atDay(1) : group.startDate),
-                dayOrEmpty(group.month != null ? group.month.atEndOfMonth() : group.endDate));
+                dayOrEmpty(group.month != null ? group.month.atEndOfMonth() : group.endDate), "");
         }
         for (Expense expense : expenses) {
             writeRow(out, names.get(expense.groupId), DATE.format(expense.date),
                 Money.format(expense.amountMinor), expense.title, expense.id.toString(),
-                labels.get(expense.categoryId), labels.get(expense.typeId), "", "", "");
+                labels.get(expense.categoryId), labels.get(expense.typeId), "", "", "",
+                expense.note == null ? "" : expense.note);
         }
     }
 
@@ -147,7 +151,7 @@ public final class CsvBackup {
     }
 
     /**
-     * Reads a file in any of the four layouts.
+     * Reads a file in any of the five layouts.
      *
      * @throws UnknownFormatException if nothing in it looks like an export. A file with a header is
      *     never refused: if all its rows are bad, they are only counted as unreadable.
@@ -240,6 +244,7 @@ public final class CsvBackup {
             UUID id = null;
             String category = "";
             String type = "";
+            String note = null;
             int year = findYear(fields);
             if (year > 0) { // the layout of v2 and v3, with a date in three pieces
                 group = join(fields, 0, year - 2);
@@ -253,13 +258,14 @@ public final class CsvBackup {
                 if (!GROUP_MARK.equals(title)) id = parseId(extra(fields, titleEnd, "ID"));
                 category = extra(fields, titleEnd, "Category");
                 type = extra(fields, titleEnd, "Type");
+                note = emptyToNull(extra(fields, titleEnd, "Note"));
             }
             boolean badDate = LegacyDate.parse(date) == null;
             boolean badAmount = parseAmount(amount) == null;
             ImportRow.Reason reason = !badAmount ? ImportRow.Reason.DATE
                 : badDate ? ImportRow.Reason.DATE_AND_AMOUNT : ImportRow.Reason.AMOUNT;
             return new ImportRow(0, line, raw, reason, LegacyMigration.groupName(group), date.trim(),
-                amount.trim(), title, id, category, type, null);
+                amount.trim(), title, id, category, type, null, note);
         }
 
         /** @return the position of the year in a date that is split at its commas, or 0 */
@@ -365,6 +371,7 @@ public final class CsvBackup {
             if (!row.isGroup) {
                 row.category = extra(fields, titleEnd, "Category").trim();
                 row.type = extra(fields, titleEnd, "Type").trim();
+                row.note = emptyToNull(extra(fields, titleEnd, "Note"));
             } else if (!kind.isEmpty()) {
                 readGroupDetails(row, kind, parseDay(extra(fields, titleEnd, "From")),
                     parseDay(extra(fields, titleEnd, "To")));
@@ -419,6 +426,11 @@ public final class CsvBackup {
             if (position == null) return "";
             int i = titleEnd + position - V4_COLUMNS;
             return i < fields.length ? fields[i] : "";
+        }
+
+        @Nullable
+        private static String emptyToNull(String text) {
+            return text.trim().isEmpty() ? null : text;
         }
 
         @Nullable

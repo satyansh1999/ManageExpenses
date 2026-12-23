@@ -1,3 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older. Empty: back up everything, which is the database. -->
-<full-backup-content />
+<!-- Android 11 and older. Backs up everything, which is the database and the settings, except: -->
+<full-backup-content>
+    <!-- The PIN of the app lock belongs to this phone; see docs/SECURITY.md. -->
+    <exclude domain="sharedpref" path="security_prefs.xml" />
+    <!-- Its password can be read only on this phone, and its folder has to be chosen again. -->
+    <exclude domain="sharedpref" path="auto_backup.xml" />
+    <!-- With more than 25 MB, Android would drop the whole backup. -->
+    <exclude domain="file" path="photos" />
+</full-backup-content>

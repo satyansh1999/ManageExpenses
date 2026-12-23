@@ -1,15 +1,18 @@
-# CSV format
+# File formats
 
-The file that ManageExpenses exports, and the files it can import. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
+The files that ManageExpenses writes and reads:
 
-## The file version 6 writes
+- **CSV**, which every spreadsheet program can open. It has the groups and the expenses with their notes. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
+- **The encrypted backup**, `.mebackup`, which has everything. See [below](#the-encrypted-backup).
 
-A CSV file in UTF-8 with a header row and ten columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
+## The CSV file version 7 writes
+
+A CSV file in UTF-8 with a header row and eleven columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
 
 ```csv
-Group,Date,Amount,Description,ID,Category,Type,Kind,From,To
-Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31
-Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,
+Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note
+Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31,
+Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,,With Anna
 ```
 
 | Column | Content |
@@ -22,10 +25,11 @@ Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4
 | `Category`, `Type` | Of an expense: the names of its category and type. Empty if not set |
 | `Kind` | Of a group: `Month` or `Custom` |
 | `From`, `To` | Of a group: the first and last day of its month, or the optional dates of a custom group. Always as `2026-03-31` |
+| `Note` | Of an expense: its note, which can have several lines. Empty if there is none |
 
-The icons and colours of categories and types are not in the file.
+Not in the file: the icons and colours of categories and types, photos, and the rules for recurring expenses. The expenses that a rule has added are in it like all others.
 
-A group is written as a row of its own with the description `_` and the amount `0.00`. Its date is the date the group was created. This keeps empty groups and the order of the groups. All versions wrote groups in this way; only version 6 adds `Kind`, `From` and `To`.
+A group is written as a row of its own with the description `_` and the amount `0.00`. Its date is the date the group was created. This keeps empty groups and the order of the groups. All versions wrote groups in this way; only versions 6 and 7 add `Kind`, `From` and `To`.
 
 A value that contains a comma, a quotation mark or a line break, or that starts or ends with a space, is put in quotation marks. A quotation mark inside it is doubled.
 
@@ -37,6 +41,7 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 | 4.0.0 | `Group,Date,Amount,Description` | `Mon, Jan 01, 2024 13:45:00` | Where needed | No |
 | 5.0.0 | `Group,Date,Amount,Description,ID` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 6.0.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 7.0.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 
@@ -47,6 +52,7 @@ Files exported by older versions stay importable in later versions. `OldExportsT
 - Empty titles, amounts of zero and negative amounts are imported, although the app does not accept them as input. A blank group name becomes "Ungrouped".
 - The columns after `Description` are found by their names in the header. They may be missing, and unknown ones are ignored.
 - A file that has neither one of the headers above nor any row that can be read is refused.
+- A note longer than 2,000 characters is cut off there.
 - A file can have up to 20 million characters, which is more than 100,000 expenses.
 
 ## What an import does
@@ -57,7 +63,7 @@ It adds to the data in the app. It does not change or delete what is there.
 
 **Categories and types** are matched by name; capital letters make no difference. One that is missing in the app is created.
 
-**Expenses with an ID** (files from version 5 on) are matched by that ID. If the app already has the expense, the app's version stays, even if it was edited after the export.
+**Expenses with an ID** (files from version 5 on) are matched by that ID. If the app already has the expense, the app's version stays, even if it was edited after the export. This includes its note.
 
 **Expenses without an ID** (files from versions 2 to 4) are matched by group, date with time, amount and title. Equal expenses are counted: if the file has three and the app has two, one is added.
 
@@ -81,4 +87,48 @@ When version 4 replaced a longer file, the end of the old content stayed in the 
 
 Use a text editor. A spreadsheet program may change the dates when it saves the file. Keep a copy of the original.
 
-Older versions are not made for files from newer ones. Version 5 reads a file from version 6 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
+Older versions are not made for files from newer ones. Version 6 reads a file from version 7 but leaves out the notes. Version 5 reads a file from version 6 or 7 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
+
+## The encrypted backup
+
+A `.mebackup` file is encrypted with a password. [SECURITY.md](SECURITY.md#5-the-backup-file) describes the encryption and has a program that decrypts a file without the app. This section describes what is inside. The code is in `BackupContent.java` (reading and writing), `RestorePlan.java` (what a restore adds) and `BackupJob.java` (the files).
+
+### Content
+
+A ZIP stream:
+
+| Entry | Content |
+|---|---|
+| `data.json` | Everything except the pictures. Always the first entry |
+| `photos/<id>.jpg` | One for each photo, stored without compression |
+
+`data.json` is one object in UTF-8. Values that are not set are left out. Dates are `2026-03-01 09:30:00` in local time, days `2026-03-01`, months `2026-03`; amounts are whole numbers in hundredths; ids are UUIDs.
+
+| Name | Content |
+|---|---|
+| `format` | 1 |
+| `created` | When the backup was made |
+| `types` | `id`, `name`, `colour`, `position` |
+| `categories` | `id`, `name`, `icon`, `colour`, `usualType`, `position` |
+| `groups` | `id`, `name`, `created`, `kind`, `month`, `from`, `to`, `trashed` |
+| `expenses` | `id`, `group`, `title`, `date`, `amount`, `category`, `type`, `note`, `trashed` |
+| `photos` | `id`, `expense`, `position` |
+| `rules` | `id`, `title`, `amount`, `category`, `type`, `note`, `group`, `unit`, `every`, `start`, `end`, `activeFrom`, `paused`, `created` |
+| `occurrences` | `rule`, `day`, `expense`: the days for which a rule has added an expense, also if that was deleted later |
+
+All but the first two are lists. What is in the trash is included, with the time in `trashed`. The settings of the app, the app lock and the rows of imported files that could not be read are not in the backup.
+
+Unknown names and entries are skipped, so a later version can add some without changing `format`. It must raise `format` only if an older app would lose something important without noticing; older apps then refuse the file.
+
+### What a restore does
+
+It adds what the app does not have. It changes or deletes nothing, so restoring the same file twice adds nothing the second time.
+
+- **Everything is matched by its id.** Groups outside the trash are also matched by exact name, categories and types also by name without regard to capital letters. Expenses then go to the group, category and type that the app has.
+- **What the app has stays as it is**, even if it was edited after the backup. A note that was removed does not come back.
+- **What is in the trash in the app** but was not in the backup is taken out of it. What was in the trash in the backup goes to the trash. If its 30 days are over, it gets 30 new ones.
+- **Photos** that an expense lacks are added, up to 5. This also brings back photos that were removed from an expense since the backup.
+- **Recurring expenses** go on where they were. Days for which one has been added are never added again, whether the backup or the app knows of them. Afterwards the app adds what has become due since the backup.
+- **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup.
+
+**If it fails**, because of a wrong password, a damaged file or full storage, nothing is changed. The file is checked completely before anything is read from it. The photos are copied to a folder of their own first, and get to their place in the same step in which the database is changed.

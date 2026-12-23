@@ -1,0 +1,178 @@
+package androidsamples.java.ManageExpenses;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Adds the expenses of {@link RecurringRule}s, each exactly once, and changes the rules. For
+ * {@link ExpenseRepository}: every method must run in a transaction.
+ *
+ * <p>Whether a day has been added is decided by {@link RecurringOccurrence} alone, not by a date up
+ * to which everything is done. So nothing is added twice after the clock was set back, and nothing
+ * comes back after the user has deleted it. The transaction makes the check and the adding one step,
+ * also when the app and the background work do it at the same time.
+ */
+final class RecurringExpenses {
+    private final ExpenseDao mDao;
+    private final RecurringDao mRules;
+
+    RecurringExpenses(@NonNull ExpenseDatabase database) {
+        mDao = database.expenseDao();
+        mRules = database.recurringDao();
+    }
+
+    /** @return the number of expenses added */
+    int addDue(@NonNull LocalDateTime now) {
+        int added = 0;
+        for (RecurringRule rule : mRules.allRules()) added += addDue(rule, now);
+        return added;
+    }
+
+    private int addDue(RecurringRule rule, LocalDateTime now) {
+        if (rule.paused) return 0;
+        List<LocalDate> due = rule.datesUntil(now.toLocalDate());
+        if (due.isEmpty()) return 0;
+        Set<LocalDate> done = new HashSet<>(mRules.daysOf(rule.id));
+        ExpenseGroup fixedGroup = rule.groupId == null ? null : mDao.findGroup(rule.groupId);
+        Map<YearMonth, UUID> monthGroups = new HashMap<>();
+        List<RecurringOccurrence> occurrences = new ArrayList<>();
+        List<Expense> expenses = new ArrayList<>();
+        for (LocalDate day : due) {
+            if (done.contains(day)) continue;
+            RecurringOccurrence occurrence = RecurringOccurrence.of(rule.id, day);
+            occurrences.add(occurrence);
+            // Can be there without a record, for example from a CSV file.
+            if (mDao.findExpenseOrTrash(occurrence.expenseId) != null) continue;
+            UUID groupId;
+            if (fixedGroup != null) {
+                groupId = fixedGroup.id;
+            } else {
+                YearMonth month = YearMonth.from(day);
+                groupId = monthGroups.get(month);
+                if (groupId == null) monthGroups.put(month, groupId = monthGroup(month, now).id);
+            }
+            expenses.add(new Expense(occurrence.expenseId, groupId, rule.title, day.atStartOfDay(),
+                rule.amountMinor, rule.categoryId, rule.typeId, null, rule.note));
+        }
+        mRules.insertOccurrences(occurrences);
+        mDao.insertExpenses(expenses);
+        return expenses.size();
+    }
+
+    /** The group of a month, which is created if there is none outside the trash. */
+    @NonNull
+    ExpenseGroup monthGroup(@NonNull YearMonth month, @NonNull LocalDateTime now) {
+        String name = Months.format(month);
+        ExpenseGroup found = null;
+        Set<String> names = new HashSet<>();
+        for (ExpenseGroup group : mDao.allGroups()) {
+            names.add(group.name);
+            // Data from old versions may have two groups for a month: prefer the usual name.
+            if (month.equals(group.month) && (found == null || group.name.equals(name))) found = group;
+        }
+        if (found != null) return found;
+        // The name can be taken by a custom group.
+        ExpenseGroup group =
+            ExpenseGroup.month(UUID.randomUUID(), Texts.uniqueName(name, names), now, month);
+        mDao.insertGroup(group);
+        return group;
+    }
+
+    /** @param madeFrom an existing expense that is the first one of the rule, or null */
+    @NonNull
+    RecurringResult add(@NonNull RecurringRule rule, @Nullable UUID madeFrom,
+                        @NonNull LocalDateTime now) {
+        if (mRules.findRule(rule.id) != null) { // double tap
+            return new RecurringResult(RecurringResult.Status.SAVED, 0);
+        }
+        RecurringResult.Status status = check(rule, null);
+        if (status != RecurringResult.Status.SAVED) return new RecurringResult(status, 0);
+        RecurringRule saved = clean(rule).with(rule.startDate, false, now);
+        mRules.insertRule(saved);
+        Expense first = madeFrom == null ? null : mDao.findExpense(madeFrom);
+        if (first != null && first.date.toLocalDate().equals(rule.startDate)) {
+            List<RecurringOccurrence> done = new ArrayList<>();
+            done.add(new RecurringOccurrence(rule.id, rule.startDate, first.id));
+            mRules.insertOccurrences(done);
+        }
+        return new RecurringResult(RecurringResult.Status.SAVED, addDue(saved, now));
+    }
+
+    /** Changes a rule. What was due until now is added first, as the rule was before. */
+    @NonNull
+    RecurringResult update(@NonNull RecurringRule rule, @NonNull LocalDateTime now) {
+        RecurringRule old = mRules.findRule(rule.id);
+        if (old == null) return new RecurringResult(RecurringResult.Status.GONE, 0);
+        RecurringResult.Status status = check(rule, old);
+        if (status != RecurringResult.Status.SAVED) return new RecurringResult(status, 0);
+        int added = addDue(old, now);
+        RecurringRule saved = clean(rule).with(activeFromNow(old, now), old.paused, old.createdAt);
+        mRules.updateRule(saved);
+        return new RecurringResult(RecurringResult.Status.SAVED, added + addDue(saved, now));
+    }
+
+    /** Pauses a rule or lets it go on. Days that pass meanwhile are never added. */
+    @NonNull
+    RecurringResult setPaused(@NonNull UUID id, boolean paused, @NonNull LocalDateTime now) {
+        RecurringRule old = mRules.findRule(id);
+        if (old == null) return new RecurringResult(RecurringResult.Status.GONE, 0);
+        if (old.paused == paused) return new RecurringResult(RecurringResult.Status.SAVED, 0);
+        int added = addDue(old, now);
+        RecurringRule saved =
+            old.with(paused ? old.activeFrom : activeFromNow(old, now), paused, old.createdAt);
+        mRules.updateRule(saved);
+        return new RecurringResult(RecurringResult.Status.SAVED, added + addDue(saved, now));
+    }
+
+    /**
+     * Today, or a later day for which something has been added already. The latter also helps if the
+     * clock is wrong at the moment: without it, a clock that is years behind would later make the
+     * changed rule add all these years.
+     */
+    private LocalDate activeFromNow(RecurringRule rule, LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
+        LocalDate last = mRules.lastDayOf(rule.id);
+        return last != null && last.isAfter(today) ? last : today;
+    }
+
+    private RecurringResult.Status check(RecurringRule rule, @Nullable RecurringRule old) {
+        if (rule.title.trim().isEmpty()) return RecurringResult.Status.TITLE_MISSING;
+        if (rule.every < 1 || rule.every > RecurringRule.MAX_EVERY) {
+            return RecurringResult.Status.EVERY_OUT_OF_RANGE;
+        }
+        if (rule.startDate.isBefore(RecurringRule.MIN_START)
+            || rule.startDate.isAfter(RecurringRule.MAX_START)) {
+            return RecurringResult.Status.START_OUT_OF_RANGE;
+        }
+        if (rule.endDate != null && rule.endDate.isBefore(rule.startDate)) {
+            return RecurringResult.Status.END_BEFORE_START;
+        }
+        boolean keepsGroup = old != null && rule.groupId != null && rule.groupId.equals(old.groupId);
+        if (rule.groupId != null && !keepsGroup && mDao.findGroup(rule.groupId) == null) {
+            return RecurringResult.Status.GONE;
+        }
+        return RecurringResult.Status.SAVED;
+    }
+
+    /** Trims the texts, and drops a category or type that was deleted while the editor was open. */
+    private RecurringRule clean(RecurringRule rule) {
+        UUID category = null;
+        for (Category c : mDao.allCategories()) if (c.id.equals(rule.categoryId)) category = c.id;
+        UUID type = null;
+        for (SpendType t : mDao.allTypes()) if (t.id.equals(rule.typeId)) type = t.id;
+        String note = rule.note == null || rule.note.trim().isEmpty() ? null : rule.note;
+        return rule.edited(rule.title.trim(), rule.amountMinor, category, type, note, rule.groupId,
+            rule.unit, rule.every, rule.startDate, rule.endDate);
+    }
+}
