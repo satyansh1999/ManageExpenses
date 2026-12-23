@@ -3,6 +3,8 @@
 <resources>
   <!-- The list of recurring expenses -->
   <string name="recurring">Recurring expenses</string>
+  <!-- The title of its screen, which has less room -->
+  <string name="recurring_screen">Recurring</string>
   <string name="recurring_hint">Rent, subscriptions and whatever else comes again</string>
   <string name="recurring_empty">No recurring expenses</string>
   <string name="recurring_empty_hint">Tap + to add one. The app then adds the expense by itself whenever its day has come.</string>
@@ -39,7 +41,8 @@
   <string name="rule_from_expense_hint">This expense is the first one. The next ones are added when their day has come.</string>
   <string name="rule_exists_hint">This expense already repeats. Here you can change how.</string>
   <string name="every">Every</string>
-  <string name="every_invalid">Enter a number from 1 to %1$d</string>
+  <!-- Short, because the field is narrow -->
+  <string name="every_invalid">Enter 1 to %1$d</string>
   <string name="unit">Day, week, month or year</string>
   <plurals name="unit_day">
     <item quantity="one">day</item>

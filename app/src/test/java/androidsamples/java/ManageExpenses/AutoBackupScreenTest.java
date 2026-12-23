@@ -347,6 +347,27 @@ public class AutoBackupScreenTest {
     }
 
     @Test
+    public void theMessage_staysThroughARotation_untilItIsClosed() {
+        turnOn();
+        FakeFolder.takeBackPermission();
+        AutoBackup.getInstance().runIfDue();
+        Screens.waitUntil(() -> state().problem != null);
+        reopenWithProblem();
+        for (int i = 0; i < 2; i++) {
+            assertEquals(mActivity.getString(R.string.auto_backup_folder_lost),
+                Taps.message(mActivity));
+            mActivity = Screens.recreate();
+        }
+        assertEquals(mActivity.getString(R.string.auto_backup_folder_lost),
+            Taps.message(mActivity));
+        Taps.messageButton(mActivity).performClick();
+        Screens.waitUntil(() -> Taps.snackbar(mActivity) == null);
+        assertTrue(isShown(R.id.problem));
+        mActivity = Screens.recreate();
+        assertNull(Taps.snackbar(mActivity));
+    }
+
+    @Test
     public void theMessage_goesAway_whenTheProblemIsOver() {
         turnOn();
         mFolder.gone = true;

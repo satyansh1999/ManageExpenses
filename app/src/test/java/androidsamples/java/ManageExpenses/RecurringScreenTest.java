@@ -202,7 +202,7 @@ public class RecurringScreenTest {
         tap(R.id.save);
         assertEquals("Enter a title", error(R.id.title_layout));
         assertEquals("Enter an amount", error(R.id.amount_layout));
-        assertEquals("Enter a number from 1 to 999", error(R.id.every_layout));
+        assertEquals("Enter 1 to 999", error(R.id.every_layout));
         view(R.id.clear_end).performClick();
         assertEquals(View.GONE, view(R.id.dates_error).getVisibility());
         type(R.id.every, "");
@@ -210,12 +210,49 @@ public class RecurringScreenTest {
         type(R.id.title, "Rent");
         type(R.id.amount, "5");
         tap(R.id.save);
-        assertEquals("Enter a number from 1 to 999", error(R.id.every_layout));
+        assertEquals("Enter 1 to 999", error(R.id.every_layout));
         type(R.id.every, "1");
         pickDate(R.id.start, LocalDate.of(1969, 12, 31));
         tap(R.id.save);
         assertEquals("Choose a first day between 1970 and 2099", text(R.id.dates_error));
         assertTrue(rules().isEmpty());
+    }
+
+    @Test
+    public void errors_stayThroughARotation() {
+        openNew();
+        type(R.id.every, "0");
+        pickDate(R.id.start, mToday.plusDays(9));
+        pickDate(R.id.end, mToday.plusDays(8));
+        tap(R.id.save);
+        mActivity = Screens.recreate();
+        assertEquals("Enter a title", error(R.id.title_layout));
+        assertEquals("Enter 1 to 999", error(R.id.every_layout));
+        assertEquals("The end date is before the start date", text(R.id.dates_error));
+        assertEquals(View.VISIBLE, view(R.id.dates_error).getVisibility());
+        view(R.id.clear_end).performClick();
+        mActivity = Screens.recreate();
+        assertEquals(View.GONE, view(R.id.dates_error).getVisibility());
+    }
+
+    @Test
+    public void largeText_breaksNoWord() {
+        RuntimeEnvironment.setFontScale(2);
+        mActivity = Screens.recreate();
+        openNew();
+        type(R.id.every, "12");
+        for (Unit unit : Unit.values()) {
+            chooseUnit(unit);
+            assertEquals(text(R.id.unit), 1, ((TextView) view(R.id.unit)).getLineCount());
+        }
+        type(R.id.every, "0");
+        tap(R.id.save);
+        TextView error = view(R.id.every_layout)
+            .findViewById(com.google.android.material.R.id.textinput_error);
+        for (int line = 1; line < error.getLineCount(); line++) {
+            int start = error.getLayout().getLineStart(line);
+            assertEquals(error.getText().toString(), ' ', error.getText().charAt(start - 1));
+        }
     }
 
     @Test

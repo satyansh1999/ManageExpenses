@@ -69,7 +69,7 @@
   <fragment
       android:id="@+id/recurring"
       android:name="androidsamples.java.ManageExpenses.RecurringFragment"
-      android:label="@string/recurring"
+      android:label="@string/recurring_screen"
       tools:layout="@layout/fragment_labels">
     <action
         android:id="@+id/edit_rule"

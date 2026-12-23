@@ -119,7 +119,8 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
 
             @Override
             public void afterTextChanged(Editable s) {
-                field.setError(null);
+                // Before the first layout it is a rotation that gives the text back, and the error too.
+                if (field.isLaidOut()) field.setError(null);
             }
         });
     }

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.net.Uri;
+import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -29,6 +30,7 @@ import org.robolectric.annotation.GraphicsMode;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
@@ -49,6 +51,7 @@ public class ProcessDeathTest {
 
     @Before
     public void openApp() {
+        NoWork.start(ApplicationProvider.getApplicationContext()); // a new rule schedules some
         mTrip = Screens.addGroup("Goa trip");
         mMay = month(YearMonth.of(2025, 5));
         month(YearMonth.of(2025, 6));
@@ -373,7 +376,117 @@ public class ProcessDeathTest {
         assertEquals(title, ((TextView) mActivity.findViewById(R.id.title)).getText().toString());
     }
 
+    @Test
+    public void newRecurringExpense() {
+        openSettings();
+        mActivity.findViewById(R.id.recurring).performClick();
+        Screens.waitUntil(() -> screen() instanceof RecurringFragment);
+        mActivity.findViewById(R.id.add).performClick();
+        waitUntilReady();
+        LocalDate first = LocalDate.now().plusDays(3);
+        set(R.id.title, "Rent");
+        set(R.id.amount, "500+20");
+        set(R.id.every, "2");
+        Taps.choose(screen(), view(R.id.unit), RecurringRule.Unit.WEEK.ordinal());
+        Taps.pickDate(screen(), view(R.id.start), first);
+        Taps.pickDate(screen(), view(R.id.end), first.plusDays(90));
+        choose(R.id.category, "Rent");
+        choose(R.id.group, "Goa trip");
+        set(R.id.note, "flat");
+        restart();
+        waitUntilReady();
+        assertEquals("New recurring expense", text(R.id.heading));
+        assertEquals("500+20", text(R.id.amount));
+        assertEquals("weeks", text(R.id.unit));
+        Screens.waitUntil(() -> text(R.id.group).equals("Group: Goa trip"));
+        Screens.waitUntil(() -> text(R.id.category).equals("Category: Rent"));
+        click(R.id.save);
+        Screens.waitUntil(() -> screen() instanceof RecurringFragment);
+        RecurringRule rule = onlyRule();
+        assertEquals("Rent", rule.title);
+        assertEquals(52_000, rule.amountMinor);
+        assertEquals(2, rule.every);
+        assertEquals(RecurringRule.Unit.WEEK, rule.unit);
+        assertEquals(first, rule.startDate);
+        assertEquals(first.plusDays(90), rule.endDate);
+        assertEquals(mTrip, rule.groupId);
+        assertEquals("flat", rule.note);
+    }
+
+    /** Two editors, one over the other: neither is filled again. */
+    @Test
+    public void repeatedExpense_overItsEditor() {
+        UUID id = add(mTrip, "Lunch", FOOD.id, BuiltInLabels.WANT);
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setExpenseId(id));
+        waitUntilReady();
+        set(R.id.title, "Lunch at work");
+        click(R.id.repeat);
+        Screens.waitUntil(() -> upper().requireView().findViewById(R.id.save).isEnabled());
+        upper().requireView().<TextView>findViewById(R.id.title).setText("Canteen");
+        Taps.pickDate(upper(), upper().requireView().findViewById(R.id.start),
+            LocalDate.now().plusDays(5));
+        restart();
+        waitUntilReady();
+        Screens.waitUntil(() -> upper().requireView().findViewById(R.id.save).isEnabled());
+        assertEquals("Lunch at work", text(R.id.title));
+        assertEquals("Canteen", upper().requireView()
+            .<TextView>findViewById(R.id.title).getText().toString());
+        upper().requireView().findViewById(R.id.save).performClick();
+        Screens.waitUntil(() -> !Taps.hasDialog(screen()));
+        assertEquals("Canteen", onlyRule().title);
+        assertEquals(LocalDate.now().plusDays(5), onlyRule().startDate);
+        assertEquals("Lunch at work", text(R.id.title));
+    }
+
+    /** Only the password must be typed again: it is never stored. */
+    @Test
+    public void passwordOfABackup() throws Exception {
+        FakeFolder folder = FakeFolder.create();
+        openSettings();
+        mActivity.findViewById(R.id.encrypted_backup).performClick();
+        folder.put("a.mebackup", "");
+        Screens.choose(DocumentsContract.buildDocumentUriUsingTree(FakeFolder.uri(), "a.mebackup"));
+        upper().requireView().<TextView>findViewById(R.id.password).setText("correct horse");
+        restart();
+        View sheet = upper().requireView();
+        assertEquals("", sheet.<TextView>findViewById(R.id.password).getText().toString());
+        sheet.<TextView>findViewById(R.id.password).setText("correct horse");
+        sheet.<TextView>findViewById(R.id.repeat).setText("correct horse");
+        sheet.findViewById(R.id.save).performClick();
+        assertTrue(Taps.message(mActivity).startsWith("Backup saved"));
+        assertTrue(new File(folder.directory, "a.mebackup").length() > 0);
+    }
+
+    @Test
+    public void passwordOfTheAutomaticBackup() throws Exception {
+        FakeFolder.create();
+        openSettings();
+        mActivity.findViewById(R.id.auto_backup).performClick();
+        Screens.settle();
+        mActivity.findViewById(R.id.enabled).performClick();
+        Screens.choose(FakeFolder.uri());
+        assertTrue(Taps.hasDialog(screen()));
+        restart();
+        assertTrue(screen() instanceof AutoBackupFragment);
+        assertEquals("Turn on",
+            upper().requireView().<TextView>findViewById(R.id.save).getText().toString());
+        upper().requireView().findViewById(R.id.cancel).performClick();
+        Screens.settle();
+        assertFalse(Taps.hasDialog(screen()));
+        assertFalse(AutoBackup.getInstance().getState().getValue().enabled);
+    }
+
     // Helpers
+
+    private DialogFragment upper() {
+        return Taps.dialogOf(screen());
+    }
+
+    private static RecurringRule onlyRule() {
+        List<RecurringItem> rules = Await.value(ExpenseRepository.getInstance().getRules());
+        assertEquals(1, rules.size());
+        return rules.get(0).rule;
+    }
 
     private void restart() {
         mActivity = Screens.closeInBackgroundAndReturn();

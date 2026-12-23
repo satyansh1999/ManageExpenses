@@ -39,6 +39,8 @@ public class AutoBackupViewModel extends ViewModel {
     final MutableLiveData<Message> message = new MutableLiveData<>();
     /** The problem that the user has been told about since the app was opened. */
     @Nullable Problem toldProblem;
+    /** The same problem while its message is still open, to show that again after a rotation. */
+    @Nullable Problem openProblem;
 
     @NonNull
     AutoBackup.State current() {

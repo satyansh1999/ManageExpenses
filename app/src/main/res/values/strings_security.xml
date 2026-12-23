@@ -66,7 +66,7 @@
   <string name="security_answer">Answer</string>
   <string name="security_answer_help">Capital letters, spaces and punctuation do not matter.</string>
   <string name="security_answer_too_short">Enter at least 3 letters or digits</string>
-  <string name="security_question_warning">If you forget both the PIN and this answer, the app cannot be opened again. The only way out is to delete the app\'s data and import a file that you exported before.</string>
+  <string name="security_question_warning">If you forget both the PIN and this answer, the app cannot be opened again. The only way out is to delete the app\'s data and import a backup or a CSV file that you made before.</string>
   <!-- The question itself is stored, not its place in this list, so the list can be changed. -->
   <string-array name="security_questions">
     <item>What was the name of your first pet?</item>

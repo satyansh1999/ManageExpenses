@@ -228,6 +228,37 @@ public class BackupScreensTest {
     }
 
     @Test
+    public void errors_stayThroughARotation_untilTheTextIsChanged() throws IOException {
+        chooseNewFile("a.mebackup");
+        password().setText(PASSWORD);
+        repeat().setText("correct house");
+        press(R.id.save);
+        mActivity = Screens.recreate();
+        assertEquals("correct house", repeat().getText().toString());
+        assertEquals("The passwords are different", error(R.id.repeat_layout));
+        repeat().setText(PASSWORD);
+        assertNull(error(R.id.repeat_layout));
+        mActivity = Screens.recreate();
+        assertNull(error(R.id.repeat_layout));
+    }
+
+    /** When the passwords differ, looking at them is what helps. */
+    @Test
+    public void passwords_canBeMadeVisible_whenTheyAreWrong() throws IOException {
+        chooseNewFile("a.mebackup");
+        password().setText(PASSWORD);
+        repeat().setText("correct house");
+        press(R.id.save);
+        password().setText("short");
+        press(R.id.save);
+        for (int field : new int[] {R.id.password_layout, R.id.repeat_layout}) {
+            View eye = sheet().findViewById(field)
+                .findViewById(com.google.android.material.R.id.text_input_end_icon);
+            assertTrue(eye.isShown());
+        }
+    }
+
+    @Test
     public void passwords_areKeptFromAutofillKeyboardsAndScreenshots() throws IOException {
         chooseNewFile("a.mebackup");
         for (EditText field : new EditText[] {password(), repeat()}) {
