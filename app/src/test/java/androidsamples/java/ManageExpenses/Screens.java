@@ -19,6 +19,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.test.core.app.ApplicationProvider;
@@ -195,7 +196,7 @@ public final class Screens extends ExternalResource {
     }
 
     /** Saves the activity, and the dialogs and sheets on top of it. */
-    static void picture(@NonNull MainActivity activity, @NonNull String name) {
+    static void picture(@NonNull FragmentActivity activity, @NonNull String name) {
         settle();
         showBars(activity, 0); // Robolectric takes them away when it lays out the window again
         View window = activity.getWindow().getDecorView();

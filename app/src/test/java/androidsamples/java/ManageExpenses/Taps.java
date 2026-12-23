@@ -6,6 +6,7 @@ import static org.junit.Assert.assertTrue;
 import android.content.DialogInterface;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ListView;
 import android.widget.TextView;
 
 import androidx.annotation.IdRes;
@@ -16,6 +17,13 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.datepicker.DateSelector;
+import com.google.android.material.datepicker.MaterialDatePicker;
+
+import org.robolectric.util.ReflectionHelpers;
+
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 
 /** Finds and taps things on the screens that {@link Screens} opens. */
@@ -47,6 +55,27 @@ final class Taps {
     static void pick(@NonNull Fragment screen, @NonNull String text) {
         rowIn(dialogOf(screen).requireView(), R.id.choices, text).performClick();
         Screens.settle();
+    }
+
+    /** Chooses from the {@link ChoiceDialog} that a tap on this field opens. */
+    static void choose(@NonNull Fragment screen, @NonNull View field, int index) {
+        field.performClick();
+        ListView options = ((AlertDialog) dialogOf(screen).requireDialog()).getListView();
+        options.performItemClick(options.getChildAt(index), index, index);
+        Screens.settle();
+    }
+
+    /** Picks a day in the calendar that a tap on this field opens. */
+    static void pickDate(@NonNull Fragment screen, @NonNull View field, @NonNull LocalDate date) {
+        field.performClick();
+        MaterialDatePicker<?> calendar = (MaterialDatePicker<?>) dialogOf(screen);
+        // The day may be in a month that is far away in the calendar.
+        DateSelector<Long> selector =
+            ReflectionHelpers.callInstanceMethod(calendar, "getDateSelector");
+        selector.setSelection(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
+        calendar.requireDialog().findViewById(com.google.android.material.R.id.confirm_button)
+            .performClick();
+        Screens.waitUntil(() -> !hasDialog(screen));
     }
 
     /** The row of a list with this text, once it is there. */

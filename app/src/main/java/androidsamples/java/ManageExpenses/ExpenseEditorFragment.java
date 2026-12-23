@@ -1,40 +1,27 @@
 package androidsamples.java.ManageExpenses;
 
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextWatcher;
-import android.text.method.DigitsKeyListener;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
-import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Objects;
-import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentExpenseEditorBinding;
-import androidsamples.java.ManageExpenses.databinding.ItemSuggestionBinding;
 
 /** Adds, edits, duplicates or deletes an expense, in a sheet over the list. */
 public class ExpenseEditorFragment extends EditorSheet {
     private static final String DATE_PICKER = "date_picker";
     private static final String GROUP_PICKER = "group_picker";
     private static final String CONFIRM_DELETE = "delete_expense";
-    private static final int MAX_TITLE_LENGTH = 200;
-    /** What {@link Calculator} understands. */
-    private static final String AMOUNT_CHARACTERS = "0123456789.,+-*/()\u00D7\u00F7\u2212 ";
 
     private ExpenseEditorViewModel mViewModel;
     private FragmentExpenseEditorBinding mBinding;
-    private LabelFields mLabelFields;
+    private ExpenseFields mFields;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -58,11 +45,8 @@ public class ExpenseEditorFragment extends EditorSheet {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         keepFocusVisible(mBinding.fields);
-        prepareForErrors(mBinding.titleLayout);
-        prepareForErrors(mBinding.amountLayout);
-        mLabelFields = new LabelFields(this, mBinding.labels, mViewModel.labels(), () -> {});
-        setUpAmount();
-        setUpSuggestions();
+        mFields = new ExpenseFields(this, view, mViewModel.labels());
+        mFields.suggestTitles(mViewModel.suggestions, mViewModel::canType);
         setUpDateAndGroup();
         if (savedInstanceState == null && opensKeyboard()) mBinding.title.requestFocus();
 
@@ -92,11 +76,11 @@ public class ExpenseEditorFragment extends EditorSheet {
 
     private void fill(Expense expense) {
         String amount = Money.format(expense.amountMinor);
-        mViewModel.expectTitle(expense.title);
+        mViewModel.suggestions.expectTitle(expense.title);
         mBinding.title.setText(expense.title);
         mBinding.amount.setText(amount);
         mViewModel.onFieldsFilled(expense, amount);
-        mLabelFields.show();
+        mFields.labels.show();
         showReady();
     }
 
@@ -117,9 +101,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.delete.setVisibility(isNew ? View.GONE : View.VISIBLE);
 
         boolean canType = mViewModel.canType();
-        mBinding.title.setEnabled(canType);
-        mBinding.amount.setEnabled(canType);
-        mLabelFields.setEnabled(canType);
+        mFields.setEnabled(canType);
         mBinding.group.setEnabled(canType);
         mBinding.date.setEnabled(canType);
         boolean canSave = mViewModel.canSave();
@@ -127,91 +109,6 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.duplicate.setEnabled(canSave);
         mBinding.delete.setEnabled(canSave);
         showDate();
-    }
-
-    // Amount
-
-    private void setUpAmount() {
-        // The usual listener of a number field would drop the characters of a sum.
-        mBinding.amount.setKeyListener(DigitsKeyListener.getInstance(AMOUNT_CHARACTERS));
-        // Still the number keyboard; "signed" adds the minus on most of them.
-        mBinding.amount.setRawInputType(InputType.TYPE_CLASS_NUMBER
-            | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
-        onTextChanged(mBinding.amount, this::showResult);
-        mBinding.amount.setOnFocusChangeListener((v, focused) ->
-            mBinding.bottom.keys.setVisibility(focused ? View.VISIBLE : View.GONE));
-        for (int i = 0; i < mBinding.bottom.keys.getChildCount(); i++) {
-            Button key = (Button) mBinding.bottom.keys.getChildAt(i);
-            key.setOnClickListener(v -> type(key.getText()));
-        }
-    }
-
-    /** Shows what a sum comes to while it is typed. Errors wait until the user wants to save. */
-    private void showResult(String text) {
-        Calculator.Result result = Calculator.evaluate(text);
-        if (!result.isSum) {
-            mBinding.amountLayout.setHelperText(null);
-        } else if (result.status == Calculator.Status.OK) {
-            mBinding.amountLayout.setHelperText(getString(R.string.sum_result,
-                Ui.formatAmount(requireContext(), result.amountMinor)));
-        } else {
-            // Keeps the line, so that the fields below do not jump with every other key.
-            mBinding.amountLayout.setHelperText(" ");
-        }
-    }
-
-    /** What a key of the keyboard would do. */
-    private void type(CharSequence characters) {
-        EditText field = mBinding.amount;
-        int start = Math.max(0, Math.min(field.getSelectionStart(), field.getSelectionEnd()));
-        int end = Math.max(0, Math.max(field.getSelectionStart(), field.getSelectionEnd()));
-        field.getText().replace(start, end, characters);
-    }
-
-    // Suggestions
-
-    private void setUpSuggestions() {
-        onTextChanged(mBinding.title, text -> {
-            if (mViewModel.canType()) mViewModel.onTitleChanged(text);
-        });
-        mBinding.title.setOnFocusChangeListener((v, focused) -> showSuggestions());
-        mViewModel.getSuggestions().observe(getViewLifecycleOwner(), list -> showSuggestions());
-        // For their icons.
-        mLabelFields.setOnLoaded(this::showSuggestions);
-    }
-
-    private void showSuggestions() {
-        List<TitleSuggestion> suggestions = mViewModel.getSuggestions().getValue();
-        boolean show = suggestions != null && !suggestions.isEmpty() && mBinding.title.hasFocus();
-        mBinding.suggestionsCard.setVisibility(show ? View.VISIBLE : View.GONE);
-        mBinding.suggestions.removeAllViews();
-        if (!show) return;
-        for (TitleSuggestion suggestion : suggestions) {
-            ItemSuggestionBinding row = ItemSuggestionBinding.inflate(
-                getLayoutInflater(), mBinding.suggestions, true);
-            Category category = mLabelFields.category(suggestion.categoryId);
-            if (category == null) {
-                row.icon.showNotSet();
-            } else {
-                row.icon.show(CategoryLook.Icon.of(category.icon),
-                    CategoryLook.Colour.of(category.colour));
-            }
-            row.title.setText(suggestion.title);
-            row.amount.setText(Ui.formatAmount(requireContext(), suggestion.amountMinor));
-            row.getRoot().setOnClickListener(v -> use(suggestion));
-        }
-    }
-
-    private void use(TitleSuggestion suggestion) {
-        mViewModel.expectTitle(suggestion.title);
-        mBinding.title.setText(suggestion.title);
-        mViewModel.labels().fill(suggestion.categoryId, suggestion.typeId);
-        mLabelFields.show();
-        if (textOf(mBinding.amount).isEmpty()) {
-            mBinding.amount.setText(Money.format(suggestion.amountMinor));
-            mBinding.amount.selectAll(); // to be replaced by the first digit, or kept
-        }
-        mBinding.amount.requestFocus();
     }
 
     // Date and group
@@ -253,47 +150,10 @@ public class ExpenseEditorFragment extends EditorSheet {
 
     private void save() {
         if (!mViewModel.canSave()) return;
-        String title = textOf(mBinding.title);
-        String amountText = textOf(mBinding.amount);
-        String titleError = findTitleError(title);
-        Long unchanged = mViewModel.getUnchangedAmount(amountText);
-        Calculator.Result result = Calculator.evaluate(amountText);
-        String amountError = unchanged != null ? null : findAmountError(result);
-        // The title comes last, so that it gets the focus if both are wrong.
-        if (amountError != null) showError(mBinding.amountLayout, amountError);
-        if (titleError != null) showError(mBinding.titleLayout, titleError);
-        if (amountError != null || titleError != null) return;
-        mViewModel.save(title, unchanged != null ? unchanged : result.amountMinor);
-    }
-
-    @Nullable
-    private String findTitleError(String title) {
-        String filled = mViewModel.getFilledTitle();
         // Old versions of the app allowed any title. It can stay when something else is changed.
-        if (filled != null && title.equals(filled.trim())) return null;
-        if (title.isEmpty()) return getString(R.string.title_missing);
-        if (title.length() <= MAX_TITLE_LENGTH) return null;
-        return getResources().getQuantityString(
-            R.plurals.title_too_long, MAX_TITLE_LENGTH, MAX_TITLE_LENGTH);
-    }
-
-    @Nullable
-    private String findAmountError(Calculator.Result result) {
-        switch (result.status) {
-            case OK:
-                return result.amountMinor > 0 ? null : getString(R.string.amount_not_positive);
-            case EMPTY:
-                return getString(R.string.amount_missing);
-            case UNFINISHED:
-                return getString(R.string.amount_unfinished);
-            case DIVISION_BY_ZERO:
-                return getString(R.string.amount_division_by_zero);
-            case TOO_LARGE:
-                return getString(R.string.amount_too_large,
-                    Ui.formatAmount(requireContext(), Money.MAX_MINOR));
-            default:
-                return getString(R.string.amount_invalid);
-        }
+        Long amount = mFields.check(mViewModel.getFilledTitle(),
+            mViewModel.getUnchangedAmount(mFields.amount()));
+        if (amount != null) mViewModel.save(mFields.title(), amount);
     }
 
     private void confirmDelete() {
@@ -303,24 +163,5 @@ public class ExpenseEditorFragment extends EditorSheet {
             getString(R.string.delete_expense_message,
                 ExpenseAdapter.titleOf(requireContext(), title)),
             getString(R.string.delete));
-    }
-
-    private static String textOf(EditText field) {
-        return Objects.requireNonNull(field.getText()).toString().trim();
-    }
-
-    private static void onTextChanged(EditText field, Consumer<String> action) {
-        field.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
-
-            @Override
-            public void afterTextChanged(Editable text) {
-                action.accept(text.toString());
-            }
-        });
     }
 }

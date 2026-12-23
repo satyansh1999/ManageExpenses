@@ -23,7 +23,22 @@
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+      <meta-data
+          android:name="android.app.shortcuts"
+          android:resource="@xml/shortcuts" />
     </activity>
+
+    <!-- Adds an expense from the widget or the shortcut, without the PIN. In a task of its own, so
+         that nothing of the app is behind it. -->
+    <activity
+        android:name=".QuickAddActivity"
+        android:excludeFromRecents="true"
+        android:exported="false"
+        android:label="@string/new_expense"
+        android:launchMode="singleTask"
+        android:taskAffinity=""
+        android:theme="@style/Theme.ManageExpenses.QuickAdd"
+        android:windowSoftInputMode="adjustResize" />
 
     <!-- The app lock, see docs/SECURITY.md. -->
     <activity

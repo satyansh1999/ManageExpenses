@@ -13,7 +13,6 @@ import androidx.lifecycle.ViewModel;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collections;
-import java.util.List;
 import java.util.UUID;
 
 /**
@@ -23,8 +22,6 @@ import java.util.UUID;
 public class ExpenseEditorViewModel extends ViewModel {
     /** Why the editor should close. */
     enum Outcome { SAVED, DELETED, GONE }
-
-    private static final int MAX_SUGGESTIONS = 5;
 
     /** Id of the expense in the database; missing for a new one. */
     private static final String STORED_ID = "stored_id";
@@ -41,16 +38,13 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** What the fields were filled with; missing until then. */
     private static final String FILLED_TITLE = "filled_title";
     private static final String FILLED_AMOUNT = "filled_amount";
-    /** The title that has been answered with suggestions, or needs none. */
-    private static final String ANSWERED_TITLE = "answered_title";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
     private final MutableLiveData<Expense> mLoaded = new MutableLiveData<>();
-    private final MutableLiveData<List<TitleSuggestion>> mSuggestions =
-        new MutableLiveData<>(Collections.emptyList());
     private final LabelChoice mLabels;
 
+    final TitleSuggestions suggestions;
     /** The group that the expense is or will be in. Null if it has been deleted. */
     final LiveData<ExpenseGroup> group;
     /** True while a change is being saved, and once it has been: ignore further taps. */
@@ -60,6 +54,7 @@ public class ExpenseEditorViewModel extends ViewModel {
 
     public ExpenseEditorViewModel(@NonNull SavedStateHandle state) {
         mState = state;
+        suggestions = new TitleSuggestions(state);
         ExpenseEditorFragmentArgs args = ExpenseEditorFragmentArgs.fromSavedStateHandle(state);
         boolean restored = state.contains(NEW_ID); // after process death
         if (!restored) {
@@ -80,6 +75,12 @@ public class ExpenseEditorViewModel extends ViewModel {
 
     boolean isNew() {
         return !mState.contains(STORED_ID);
+    }
+
+    /** Only for an expense that is not {@link #isNew}. */
+    @NonNull
+    UUID getStoredId() {
+        return UUID.fromString(mState.get(STORED_ID));
     }
 
     /** Whether this is a duplicate that has not been saved yet. */
@@ -234,28 +235,5 @@ public class ExpenseEditorViewModel extends ViewModel {
                 saving.setValue(false);
             }
         };
-    }
-
-    // Suggestions
-
-    /** Earlier titles that match what is typed. */
-    @NonNull
-    LiveData<List<TitleSuggestion>> getSuggestions() {
-        return mSuggestions;
-    }
-
-    /** Also called when a rotation restores the field, which must not bring back old suggestions. */
-    void onTitleChanged(@NonNull String title) {
-        if (title.equals(mState.get(ANSWERED_TITLE))) return;
-        mState.set(ANSWERED_TITLE, title);
-        mRepository.suggestTitles(title, MAX_SUGGESTIONS, found -> {
-            if (title.equals(mState.get(ANSWERED_TITLE))) mSuggestions.setValue(found);
-        });
-    }
-
-    /** Call this before putting a title in the field that needs no suggestions. */
-    void expectTitle(@NonNull String title) {
-        mState.set(ANSWERED_TITLE, title);
-        mSuggestions.setValue(Collections.emptyList());
     }
 }
