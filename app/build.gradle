@@ -108,9 +108,7 @@ dependencies {
   
   androidTestImplementation 'androidx.test.ext:junit:1.2.1'
   androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
-  androidTestImplementation "androidx.navigation:navigation-testing:$nav_version"
   androidTestImplementation "androidx.room:room-testing:$room_version"
   androidTestImplementation "androidx.arch.core:core-testing:2.2.0"
   
-  debugImplementation 'androidx.fragment:fragment-testing:1.8.5'
 }
