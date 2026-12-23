@@ -384,6 +384,24 @@ public class BackupTest {
         assertEquals("after the ones that are there", first, photos.get(4).id);
     }
 
+    /** Android's own backup brings the database to a new phone, but not the photos. */
+    @Test
+    public void photosWhoseFilesAreMissing_comeBack() throws IOException {
+        Expense tea = addExpense(addGroup("Food"), "Tea", 1);
+        UUID lost = addPhoto(tea, 0, (byte) 1, (byte) 2);
+        UUID there = addPhoto(tea, 1, (byte) 3);
+        backUp();
+        List<Object> before = everything();
+        assertTrue(mRepository.photos().file(lost).delete());
+        Files.write(mRepository.photos().file(there).toPath(), new byte[] {3});
+
+        BackupResult result = restore();
+        assertEquals(before, everything());
+        assertEquals(1, result.photos);
+        assertEquals(1, result.alreadyPresent);
+        assertEquals("nothing is missing any more", 0, restore().photos);
+    }
+
     @Test
     public void recurringExpenses_areNotAddedTwice() {
         RecurringRule rent = RecurringRule.create("Rent", 100, null, null, null, null, Unit.MONTH, 1,

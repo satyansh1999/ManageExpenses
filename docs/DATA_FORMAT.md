@@ -134,8 +134,8 @@ It adds what the app does not have. It changes or deletes nothing, so restoring 
 - **Everything is matched by its id.** Groups outside the trash are also matched by exact name, categories and types also by name without regard to capital letters. Expenses then go to the group, category and type that the app has.
 - **What the app has stays as it is**, even if it was edited after the backup. A note that was removed does not come back.
 - **What is in the trash in the app** but was not in the backup is taken out of it. What was in the trash in the backup goes to the trash. If its 30 days are over, or its date is in the future because a clock was wrong, it gets 30 new ones.
-- **Photos** that an expense lacks are added, up to 5. This also brings back photos that were removed from an expense since the backup.
+- **Photos** that an expense lacks are added, up to 5. This also brings back photos that were removed from an expense since the backup. A photo whose file the app has lost gets it back, for example after Android's own restore, which leaves the photos out.
 - **Recurring expenses** go on where they were. Days for which one has been added are never added again, whether the backup or the app knows of them. Afterwards the app adds what has become due since the backup.
-- **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup.
+- **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup. If one has the name of another that the user had deleted, the deleted one, which every new app has again, takes the free name.
 
 **If it fails**, because of a wrong password, a damaged file or full storage, nothing is changed. The file is checked completely before anything is read from it. The photos are copied to a folder of their own first, and get to their place in the same step in which the database is changed.

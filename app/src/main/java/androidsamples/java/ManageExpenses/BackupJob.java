@@ -173,7 +173,8 @@ final class BackupJob {
     // Restoring
 
     /**
-     * Adds what the backup has and the app does not have.
+     * Adds what the backup has and the app does not have, also the files of photos that the app only
+     * has in its database: Android's own backup leaves the files out.
      *
      * <p>The photos are first copied to a directory of their own. They are moved to their place inside
      * the transaction, and deleted again if that fails. If the app is closed at that moment, the
@@ -189,14 +190,19 @@ final class BackupJob {
              InputStream content = backup.content()) {
             BackupContent.Reader reader = new BackupContent.Reader(content);
             BackupContent.Data data = reader.readData();
+            Set<UUID> known = new HashSet<>(mDatabase.photoDao().allIds());
             Set<UUID> wanted = new HashSet<>();
-            for (ExpensePhoto photo : data.photos) wanted.add(photo.id);
-            wanted.removeAll(mDatabase.photoDao().allIds());
+            for (ExpensePhoto photo : data.photos) {
+                if (!known.contains(photo.id) || !mPhotos.file(photo.id).exists()) {
+                    wanted.add(photo.id);
+                }
+            }
             if (!mRestoreDirectory.mkdirs()) throw new IOException("Cannot make a directory");
             Map<UUID, File> photos = reader.readPhotos(wanted, mRestoreDirectory);
             RestorePlan plan = add(data, photos, now);
-            return new BackupResult(plan.addedExpenses(), plan.newPhotos.size(),
-                plan.newRules.size(), plan.alreadyPresent, plan.photosMissing, plan.photosTooMany);
+            return new BackupResult(plan.addedExpenses(),
+                plan.newPhotos.size() + plan.returnedPhotos.size(), plan.newRules.size(),
+                plan.alreadyPresent, plan.photosMissing, plan.photosTooMany);
         } finally {
             deleteLeftovers();
         }
@@ -214,6 +220,10 @@ final class BackupJob {
                     for (ExpensePhoto photo : p.newPhotos) {
                         moved.add(photo.id);
                         mPhotos.moveIn(photos.get(photo.id), photo.id);
+                    }
+                    for (UUID id : p.returnedPhotos) {
+                        moved.add(id);
+                        mPhotos.moveIn(photos.get(id), id);
                     }
                     return p;
                 });

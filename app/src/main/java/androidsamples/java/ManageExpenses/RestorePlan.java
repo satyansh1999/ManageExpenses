@@ -33,6 +33,8 @@ final class RestorePlan {
     /** Expenses to take out of the trash, as they are afterwards. */
     final List<Expense> restoredExpenses = new ArrayList<>();
     final List<ExpensePhoto> newPhotos = new ArrayList<>();
+    /** Photos that the app has in its database, but whose file only the backup has. */
+    final Set<UUID> returnedPhotos = new HashSet<>();
     final List<RecurringRule> newRules = new ArrayList<>();
     /** All of the backup. The database leaves out those it has. */
     final List<RecurringOccurrence> occurrences;
@@ -51,7 +53,7 @@ final class RestorePlan {
     private final Set<UUID> mActiveGroups = new HashSet<>();
 
     /**
-     * @param availablePhotos photos of the backup whose file could be read
+     * @param availablePhotos photos whose file is missing in the app and could be read from the backup
      * @throws BackupException if an expense of the backup has no group
      */
     @NonNull
@@ -245,18 +247,20 @@ final class RestorePlan {
     }
 
     private void planPhotos(Set<UUID> available) {
-        Set<UUID> known = new HashSet<>();
+        Set<UUID> inApp = new HashSet<>();
         Map<UUID, Integer> counts = new HashMap<>();
         Map<UUID, Integer> positions = new HashMap<>();
         for (ExpensePhoto photo : mApp.photos) {
-            known.add(photo.id);
+            inApp.add(photo.id);
             counts.merge(photo.expenseId, 1, Integer::sum);
             positions.merge(photo.expenseId, photo.position + 1, Math::max);
         }
         Set<UUID> expenses = new HashSet<>();
         for (Expense expense : mApp.expenses) expenses.add(expense.id);
         for (Expense expense : newExpenses) expenses.add(expense.id);
+        Set<UUID> known = new HashSet<>(inApp);
         for (ExpensePhoto photo : mBackup.photos) {
+            if (inApp.contains(photo.id) && available.contains(photo.id)) returnedPhotos.add(photo.id);
             if (!expenses.contains(photo.expenseId) || !known.add(photo.id)) continue;
             if (!available.contains(photo.id)) {
                 photosMissing++;

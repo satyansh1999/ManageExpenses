@@ -15,7 +15,7 @@ public final class BackupResult {
      * added or took out of the trash.
      */
     public final int expenses;
-    /** Photos in the backup that was written, or added by a restore. */
+    /** Photos in the backup that was written, or whose files a restore added. */
     public final int photos;
     /** Rules for recurring expenses in the backup that was written, or added by a restore. */
     public final int rules;
