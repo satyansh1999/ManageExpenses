@@ -11,9 +11,16 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.room.Room;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 
@@ -137,14 +144,56 @@ public class ExpenseRepository {
 
     /** Writes everything to the file the user picked. */
     public void exportCsv(@NonNull Uri file, @NonNull Callback<TransferResult> callback) {
-        mExecutor.execute(() -> deliver(callback, new TransferResult(0, 0, 0,
-            new UnsupportedOperationException("not implemented yet"))));
+        mExecutor.execute(() -> deliver(callback, transfer(() -> writeCsv(file))));
     }
 
-    /** Adds the expenses in the file to those already in the app. All or nothing. */
+    /**
+     * Adds the expenses in the file to those already in the app. All or nothing. Fails with
+     * {@link CsvBackup.UnknownFormatException} if the file is not an export of this app.
+     */
     public void importCsv(@NonNull Uri file, @NonNull Callback<TransferResult> callback) {
-        mExecutor.execute(() -> deliver(callback, new TransferResult(0, 0, 0,
-            new UnsupportedOperationException("not implemented yet"))));
+        mExecutor.execute(() -> deliver(callback, transfer(() -> readCsv(file))));
+    }
+
+    private static TransferResult transfer(Callable<TransferResult> work) {
+        try {
+            return work.call();
+        } catch (Exception e) {
+            return new TransferResult(0, 0, 0, e);
+        }
+    }
+
+    private TransferResult writeCsv(Uri file) throws IOException {
+        List<ExpenseGroup> groups = mDao.allGroups();
+        List<Expense> expenses = mDao.allExpenses();
+        // Built in memory first: opening the file empties it, and it may be the user's only backup.
+        StringWriter csv = new StringWriter();
+        CsvBackup.write(csv, groups, expenses);
+        byte[] bytes = csv.toString().getBytes(StandardCharsets.UTF_8);
+        // "t" truncates; with plain "w" a longer old file keeps its end.
+        try (OutputStream out = mContext.getContentResolver().openOutputStream(file, "wt")) {
+            if (out == null) throw new IOException("Cannot open the file for writing");
+            out.write(bytes);
+        }
+        return new TransferResult(expenses.size(), 0, 0, null);
+    }
+
+    private TransferResult readCsv(Uri file) throws IOException {
+        CsvBackup.Contents contents;
+        try (InputStream in = mContext.getContentResolver().openInputStream(file)) {
+            if (in == null) throw new IOException("Cannot open the file for reading");
+            contents = CsvBackup.read(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        ImportPlan plan = mDatabase.runInTransaction(() -> {
+            ImportPlan p = ImportPlan.create(contents.rows, mDao.allGroups(), mDao.allExpenses());
+            for (ExpenseGroup group : p.newGroups) {
+                if (mDao.insertGroup(group) == -1) throw new IllegalStateException("Group exists");
+            }
+            mDao.insertExpenses(p.newExpenses);
+            return p;
+        });
+        return new TransferResult(
+            plan.newExpenses.size(), plan.alreadyPresent, contents.unreadable, null);
     }
 
     private <T> void deliver(Callback<T> callback, T result) {
