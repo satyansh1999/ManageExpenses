@@ -1,0 +1,58 @@
+package androidsamples.java.ManageExpenses;
+
+import android.app.Dialog;
+import android.os.Bundle;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+/** Asks before doing something. A fragment, so that the question survives a rotation. */
+public class ConfirmDialog extends DialogFragment {
+    private static final String ARG_KEY = "key";
+    private static final String ARG_TITLE = "title";
+    private static final String ARG_MESSAGE = "message";
+    private static final String ARG_ACTION = "action";
+
+    /**
+     * @param key names the question; pass the same one to {@link #onConfirmed}
+     * @param action label of the button that confirms
+     */
+    static void ask(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
+                    @NonNull String message, @NonNull String action) {
+        FragmentManager fragments = screen.getChildFragmentManager();
+        if (fragments.findFragmentByTag(key) != null) return; // double tap
+        Bundle args = new Bundle();
+        args.putString(ARG_KEY, key);
+        args.putString(ARG_TITLE, title);
+        args.putString(ARG_MESSAGE, message);
+        args.putString(ARG_ACTION, action);
+        ConfirmDialog dialog = new ConfirmDialog();
+        dialog.setArguments(args);
+        dialog.showNow(fragments, key);
+    }
+
+    /** Call from {@code onViewCreated}, so that it is set again after a rotation. */
+    static void onConfirmed(@NonNull Fragment screen, @NonNull String key,
+                            @NonNull Runnable action) {
+        screen.getChildFragmentManager().setFragmentResultListener(
+            key, screen.getViewLifecycleOwner(), (requestKey, result) -> action.run());
+    }
+
+    @NonNull
+    @Override
+    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        Bundle args = requireArguments();
+        return new MaterialAlertDialogBuilder(requireContext())
+            .setTitle(args.getString(ARG_TITLE))
+            .setMessage(args.getString(ARG_MESSAGE))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(args.getString(ARG_ACTION), (dialog, which) ->
+                getParentFragmentManager().setFragmentResult(args.getString(ARG_KEY), Bundle.EMPTY))
+            .create();
+    }
+}
