@@ -414,7 +414,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
 | `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |
-| `ProcessDeathTest`, `ScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
+| `ProcessDeathTest`, `ScreenScanTest`, `SecondScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
 | `DocumentsTest` | Claims of `LIMITATIONS.md` |
 | `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
 | `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all", with Robolectric |

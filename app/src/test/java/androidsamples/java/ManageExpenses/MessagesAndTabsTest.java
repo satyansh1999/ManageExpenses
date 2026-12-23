@@ -167,6 +167,33 @@ public class MessagesAndTabsTest {
             Taps.snackbar(mActivity).getText()));
     }
 
+    /** "Repeat" opens an editor over the editor. */
+    @Test
+    public void aFailedSave_isToldInTheUpperOfTwoSheets() {
+        Screens.close();
+        Context context = app();
+        NoWork.start(context);
+        ExpenseDatabase database = ExpenseDatabase.builder(context, null)
+            .allowMainThreadQueries().build();
+        ExpenseRepository.setInstance(
+            new ExpenseRepository(context, database, LocalDateTime::now));
+        UUID trip = Screens.addGroup("Trip");
+        Expense lunch = new Expense(UUID.randomUUID(), trip, "Lunch", LocalDateTime.now(), 500);
+        Await.<Boolean>result(done -> ExpenseRepository.getInstance().addExpense(lunch, done));
+        database.getOpenHelper().getWritableDatabase().execSQL("CREATE TRIGGER fail BEFORE INSERT "
+            + "ON recurring_rules BEGIN SELECT RAISE(ABORT, 'test'); END");
+        mActivity = Screens.open();
+        Ui.navigate(screen(), NavGraphDirections.editExpense(trip).setExpenseId(lunch.id));
+        waitUntilReady();
+        view(R.id.repeat).performClick();
+        View upper = Taps.dialogOf(screen()).requireView();
+        Screens.waitUntil(() -> upper.findViewById(R.id.save).isEnabled());
+        upper.findViewById(R.id.save).performClick();
+        Screens.waitUntil(() -> upper.getRootView().findViewById(SNACKBAR) != null);
+        assertNull("in the lower sheet", screen().requireView().findViewById(SNACKBAR));
+        Screens.waitUntil(() -> upper.findViewById(R.id.save).isEnabled());
+    }
+
     /** Not behind the sheet, where it cannot be seen. */
     @Test
     public void aFailedSave_isToldWhereTheUserLooks() {
