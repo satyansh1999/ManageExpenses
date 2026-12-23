@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For a dialog that fills the screen and draws behind the system bars; see PhotoViewer. As for the
+     sheets, the buttons of the navigation bar are always white before Android 8.1; see values-v27. -->
+<resources>
+  <style name="ThemeOverlay.ManageExpenses.FullScreen" parent="Base.ThemeOverlay.ManageExpenses.FullScreen">
+    <item name="android:navigationBarColor">@color/navigation_bar_scrim</item>
+  </style>
+
+  <style name="Base.ThemeOverlay.ManageExpenses.FullScreen" parent="">
+    <item name="android:windowBackground">?attr/colorSurface</item>
+    <item name="android:windowIsFloating">false</item>
+    <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+  </style>
+</resources>
