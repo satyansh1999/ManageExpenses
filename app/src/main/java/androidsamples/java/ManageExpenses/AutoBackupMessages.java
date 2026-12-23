@@ -30,6 +30,7 @@ final class AutoBackupMessages {
                 Ui.showMessage(activity, text);
             }
         });
+        if (model.openProblem != null) model.toldProblem = null; // after a rotation
         // Behind the lock screen the problem may be solved before anyone reads about it.
         model.state.observe(activity, state ->
             AppLock.whenUnlocked(() -> showProblem(activity, model, navController)));
@@ -41,15 +42,20 @@ final class AutoBackupMessages {
         AutoBackup.Problem told = model.toldProblem;
         if (activity.isDestroyed() || state.running || state.problem == told) return;
         if (told != null) Ui.dismissMessage(activity, activity.getString(told.text));
-        model.toldProblem = state.problem;
-        if (state.problem == null || isOnScreen(navController)) return;
-        Ui.showLastingMessage(activity, activity.getString(state.problem.text),
+        AutoBackup.Problem problem = state.problem;
+        model.toldProblem = problem;
+        model.openProblem = null;
+        if (problem == null || isOnScreen(navController)) return;
+        model.openProblem = problem;
+        Ui.showLastingMessage(activity, activity.getString(problem.text),
             R.string.auto_backup_show, () -> {
                 if (!isOnScreen(navController)) {
                     TransferMessages.openFromSettings(
                         navController, NavSettingsDirections.openAutoBackup());
                 }
-            }, () -> {});
+            }, () -> {
+                if (model.openProblem == problem) model.openProblem = null;
+            });
     }
 
     private static boolean isOnScreen(NavController navController) {
