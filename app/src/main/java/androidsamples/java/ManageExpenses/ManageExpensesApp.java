@@ -11,5 +11,6 @@ public class ManageExpensesApp extends Application {
         AppLock.init(this);
         AutoBackup.init(this);
         Upkeep.init(this);
+        MonthWidget.init(this);
     }
 }

@@ -40,6 +40,22 @@
         android:theme="@style/Theme.ManageExpenses.QuickAdd"
         android:windowSoftInputMode="adjustResize" />
 
+    <receiver
+        android:name=".MonthWidget"
+        android:exported="false"
+        android:label="@string/widget_name">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <!-- Each of these can change the month or how the amount is written. -->
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data
+          android:name="android.appwidget.provider"
+          android:resource="@xml/month_widget_info" />
+    </receiver>
+
     <!-- The app lock, see docs/SECURITY.md. -->
     <activity
         android:name=".LockScreenActivity"
