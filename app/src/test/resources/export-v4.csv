@@ -1,0 +1,45 @@
+Group,Date,Amount,Description
+Goa trip,"Mon, Jan 05, 2026 09:00:00",0.00,_
+Goa trip,"Mon, Jan 05, 2026 13:45:10",450.50,"Lunch, two people"
+Goa trip,"Tue, Jan 06, 2026 00:00:00",1200.00,"Taxi ""airport"""
+Goa trip,"Wed, Jan 07, 2026 10:00:00",12345678.90,Hotel
+Goa trip,"Thu, Jan 08, 2026 10:00:00",99.00,_
+Groceries,"Sun, Mar 01, 2026 08:00:00",0.00,_
+Groceries,"Sun, Feb 01, 2026 08:00:00",0.00,_
+Groceries,"Sun, Mar 01, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 02, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 03, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 04, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 05, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 06, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 07, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 08, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 09, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 10, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 11, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 12, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 13, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 14, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 15, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 16, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 17, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 18, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 19, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 20, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 21, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 22, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 23, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 24, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 25, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 26, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 27, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 28, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 01, 2026 07:30:00",0.10,Milk
+Groceries,"Sun, Mar 02, 2026 07:30:00",0.10,Milk
+Groceries,"Mon, Mar 02, 2026 07:30:00",0.20,back\slash 🙂
+Orphans,"Fri, Aug 01, 2025 00:00:00",77.77,Imported without a group row
+Old phone,"Wed, Sept 01, 2021 00:00:00",0.00,_
+Old phone,"Thu, Sept 02, 2021 00:00:00",12.35,
+Old phone,someday,5.00,Bad date
+,"Fri, Jan 02, 2026 00:00:00",3.00,No group
+Empty,"Sat, Jan 03, 2026 12:00:00",0.00,_
