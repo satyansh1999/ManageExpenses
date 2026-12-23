@@ -1,62 +1,139 @@
 package androidsamples.java.ManageExpenses;
 
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
+import androidx.core.view.MenuProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.FloatingWindow;
 import androidx.navigation.NavBackStackEntry;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
+import androidx.navigation.NavGraph;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+
+import java.util.Objects;
+
 import androidsamples.java.ManageExpenses.databinding.ActivityMainBinding;
 
-/** The only activity: a toolbar above the current screen. The screens are in nav_graph.xml. */
+/**
+ * The only activity: a toolbar, the current screen, and the tabs below it, or beside it in a wide
+ * window. The screens are in nav_graph.xml.
+ */
 public class MainActivity extends AppCompatActivity {
+    /** The first screens of the tabs, which have no Up arrow. */
+    private static final int[] TOP_LEVEL = {R.id.groups, R.id.compare, R.id.search};
+
+    private ActivityMainBinding mBinding;
     private NavController mNavController;
     private AppBarConfiguration mAppBarConfiguration;
+    private Insets mBars = Insets.NONE;
+    private Insets mKeyboard = Insets.NONE;
+    /** Whether the current screen belongs to a tab. The settings do not. */
+    private boolean mInTab = true;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
-        // Android 15 always draws the app behind the system bars; do the same on older versions, so
-        // that there is one layout to maintain. "dark" gives light icons, for our dark background.
-        SystemBarStyle bars = SystemBarStyle.dark(Color.TRANSPARENT);
-        EdgeToEdge.enable(this, bars, bars);
+        ThemePrefs.applyColourTheme(this);
+        drawBehindSystemBars();
         super.onCreate(savedInstanceState);
-        ActivityMainBinding binding = ActivityMainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
+        mBinding = ActivityMainBinding.inflate(getLayoutInflater());
+        setContentView(mBinding.getRoot());
 
-        // Keeps everything clear of the system bars and the camera cutout. The insets are consumed,
-        // so the screens and snackbars must not (and do not) handle them again.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (view, windowInsets) -> {
-            Insets insets = windowInsets.getInsets(
+        // The insets are consumed, so the screens and messages must not (and do not) handle them.
+        ViewCompat.setOnApplyWindowInsetsListener(mBinding.getRoot(), (view, insets) -> {
+            mBars = insets.getInsets(
                 WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            view.setPadding(insets.left, insets.top, insets.right, insets.bottom);
+            mKeyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+            arrange();
             return WindowInsetsCompat.CONSUMED;
         });
+        // Replaces the listener of the bar itself, which would add the insets a second time.
+        ViewCompat.setOnApplyWindowInsetsListener(mBinding.tabs, (view, insets) -> insets);
 
-        setSupportActionBar(binding.toolbar);
-        mNavController = binding.navHost.<NavHostFragment>getFragment().getNavController();
-        mAppBarConfiguration = new AppBarConfiguration.Builder(mNavController.getGraph()).build();
+        setSupportActionBar(mBinding.toolbar);
+        mNavController = mBinding.navHost.<NavHostFragment>getFragment().getNavController();
+        mAppBarConfiguration = new AppBarConfiguration.Builder(TOP_LEVEL).build();
         NavigationUI.setupActionBarWithNavController(this, mNavController, mAppBarConfiguration);
-        restoreToolbarBelowDialog();
+        NavigationUI.setupWithNavController(mBinding.tabs, mNavController);
+        mBinding.tabs.setOnItemReselectedListener(tab -> goToStartOf(tab.getItemId()));
+        addMenuProvider(new SettingsMenu());
+        mNavController.addOnDestinationChangedListener((controller, destination, arguments) -> {
+            if (!(destination instanceof FloatingWindow)) onScreenChanged(destination);
+        });
+        restoreScreenBelowDialog();
+
+        TransferMessages.observe(this, new ViewModelProvider(this).get(TransferViewModel.class));
+    }
+
+    /**
+     * Android 15 always draws the app behind the system bars; do the same on older versions, so that
+     * there is one layout to maintain. "auto" gives dark icons in a light theme.
+     */
+    private void drawBehindSystemBars() {
+        SystemBarStyle status = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT);
+        // Before Android 8 the navigation bar cannot have dark icons and gets the second colour.
+        SystemBarStyle navigation = SystemBarStyle.auto(
+            Color.TRANSPARENT, getColor(R.color.navigation_bar_scrim));
+        EdgeToEdge.enable(this, status, navigation);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // No veil behind the buttons: the tabs below them have a plain background already.
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+    }
+
+    /** Keeps everything clear of the system bars, the camera cutout and the keyboard. */
+    private void arrange() {
+        boolean keyboardOpen = mKeyboard.bottom > 0;
+        boolean tabsShown = mInTab && !keyboardOpen;
+        boolean tabsBelow = mBinding.tabs instanceof BottomNavigationView;
+        mBinding.tabs.setVisibility(tabsShown ? View.VISIBLE : View.GONE);
+        // The bar at the bottom reaches behind the navigation bar, with its own colour.
+        int bottom = Math.max(mBars.bottom, mKeyboard.bottom);
+        mBinding.tabs.setPadding(0, 0, 0, tabsBelow ? mBars.bottom : 0);
+        mBinding.getRoot().setPadding(
+            mBars.left, mBars.top, mBars.right, tabsShown && tabsBelow ? 0 : bottom);
+    }
+
+    private void onScreenChanged(NavDestination screen) {
+        mInTab = false;
+        for (NavDestination place = screen; place != null; place = place.getParent()) {
+            if (mBinding.tabs.getMenu().findItem(place.getId()) != null) mInTab = true;
+        }
+        arrange();
+        invalidateMenu();
+    }
+
+    /** A tap on the tab that is open already leads back to its first screen. */
+    private void goToStartOf(int tab) {
+        NavGraph graph = (NavGraph) Objects.requireNonNull(
+            mNavController.getGraph().findNode(tab));
+        mNavController.popBackStack(NavGraph.findStartDestination(graph).getId(), false);
     }
 
     /**
      * NavigationUI ignores dialogs, so after a rotation with a dialog open it does not set the
      * title and the Up arrow of the screen below.
      */
-    private void restoreToolbarBelowDialog() {
+    private void restoreScreenBelowDialog() {
         NavDestination current = mNavController.getCurrentDestination();
         NavBackStackEntry below = mNavController.getPreviousBackStackEntry();
         ActionBar actionBar = getSupportActionBar();
@@ -64,11 +141,38 @@ public class MainActivity extends AppCompatActivity {
         actionBar.setTitle(below.getDestination().fillInLabel(this, below.getArguments()));
         actionBar.setDisplayHomeAsUpEnabled(
             !mAppBarConfiguration.isTopLevelDestination(below.getDestination()));
+        onScreenChanged(below.getDestination());
     }
 
     @Override
     public boolean onSupportNavigateUp() {
         return NavigationUI.navigateUp(mNavController, mAppBarConfiguration)
             || super.onSupportNavigateUp();
+    }
+
+    /** The way to the settings, on the first screen of every tab. */
+    private final class SettingsMenu implements MenuProvider {
+        @Override
+        public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+            inflater.inflate(R.menu.main, menu);
+        }
+
+        @Override
+        public void onPrepareMenu(@NonNull Menu menu) {
+            menu.findItem(R.id.settings).setVisible(isOnFirstScreen());
+        }
+
+        @Override
+        public boolean onMenuItemSelected(@NonNull MenuItem item) {
+            if (item.getItemId() != R.id.settings) return false;
+            // Not on the second tap of a double tap.
+            if (isOnFirstScreen()) mNavController.navigate(NavGraphDirections.openSettings());
+            return true;
+        }
+
+        private boolean isOnFirstScreen() {
+            NavDestination current = mNavController.getCurrentDestination();
+            return current != null && mAppBarConfiguration.isTopLevelDestination(current);
+        }
     }
 }

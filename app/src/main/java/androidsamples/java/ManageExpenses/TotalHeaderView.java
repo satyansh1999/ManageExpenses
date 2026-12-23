@@ -1,0 +1,69 @@
+package androidsamples.java.ManageExpenses;
+
+import android.content.Context;
+import android.content.res.TypedArray;
+import android.util.AttributeSet;
+import android.util.TypedValue;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.LinearLayout;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import androidsamples.java.ManageExpenses.databinding.ViewTotalHeaderBinding;
+
+/** The total at the top of a screen, with a label above it and room for a remark below it. */
+public class TotalHeaderView extends LinearLayout {
+    private final ViewTotalHeaderBinding mBinding;
+    private final float mLargestTextSize;
+
+    public TotalHeaderView(@NonNull Context context, @Nullable AttributeSet attrs) {
+        super(context, attrs);
+        setOrientation(VERTICAL);
+        int side = dp(24);
+        setPadding(side, dp(8), side, dp(20));
+        mBinding = ViewTotalHeaderBinding.inflate(LayoutInflater.from(context), this);
+        mLargestTextSize = mBinding.total.getTextSize();
+        TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.TotalHeaderView);
+        setLabel(a.getText(R.styleable.TotalHeaderView_label));
+        a.recycle();
+        // Read aloud as one thing: "Total, 1250.00, 12 expenses".
+        setFocusable(true);
+    }
+
+    void setLabel(@Nullable CharSequence label) {
+        mBinding.totalLabel.setText(label);
+    }
+
+    /** @param minor in hundredths */
+    void setAmount(long minor) {
+        mBinding.total.setText(Money.format(minor));
+        // The text view would not ask for it, as its height stays the same; onMeasure must run.
+        mBinding.total.requestLayout();
+    }
+
+    /** For example how many expenses the total is of; null for nothing. */
+    void setDetail(@Nullable CharSequence detail) {
+        mBinding.totalDetail.setText(detail);
+        mBinding.totalDetail.setVisibility(detail == null ? View.GONE : View.VISIBLE);
+    }
+
+    /** Makes a long amount smaller, so that it always fits on one line. */
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        float room = MeasureSpec.getSize(widthMeasureSpec) - getPaddingLeft() - getPaddingRight();
+        mBinding.total.setTextSize(TypedValue.COMPLEX_UNIT_PX, mLargestTextSize);
+        float width = mBinding.total.getPaint().measureText(mBinding.total.getText().toString());
+        if (width > room && room > 0) {
+            // A little less, because letters do not get smaller in exact proportion.
+            mBinding.total.setTextSize(
+                TypedValue.COMPLEX_UNIT_PX, mLargestTextSize * room / width * 0.98f);
+        }
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Replaces a colour of AppCompat: the strip behind the status bar while the bar for selected rows
+     is open. It would be black or white. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:override="true">
+  <item android:color="?attr/colorSurfaceContainerHigh" />
+</selector>

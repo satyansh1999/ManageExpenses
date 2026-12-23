@@ -7,7 +7,7 @@
   <string name="save">Save</string>
 
   <!-- Groups -->
-  <string name="no_groups">No groups yet.\nTap + to create one.</string>
+  <string name="no_groups">No groups yet</string>
   <string name="new_group">New group</string>
   <string name="rename_group">Rename group</string>
   <string name="rename_group_named">Rename %1$s</string>
@@ -47,7 +47,7 @@
 
   <!-- Expenses of a group -->
   <string name="total">Total</string>
-  <string name="no_expenses">No expenses in this group yet.\nTap + to add one.</string>
+  <string name="no_expenses">No expenses in this group yet</string>
   <!-- Expenses from old versions of the app may have no title. -->
   <string name="no_title">(no title)</string>
   <string name="show_oldest_first">Show oldest first</string>

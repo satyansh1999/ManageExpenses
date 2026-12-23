@@ -168,7 +168,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     private void confirmDelete() {
         String title = mViewModel.getStoredTitle();
         if (mClosing || title == null) return;
-        ConfirmDialog.ask(this, CONFIRM_DELETE, getString(R.string.delete_expense_title),
+        ConfirmDialog.askToDelete(this, CONFIRM_DELETE, getString(R.string.delete_expense_title),
             getString(R.string.delete_expense_message,
                 ExpenseAdapter.titleOf(requireContext(), title)),
             getString(R.string.delete));

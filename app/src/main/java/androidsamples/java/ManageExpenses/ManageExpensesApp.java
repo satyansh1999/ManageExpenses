@@ -6,6 +6,7 @@ public class ManageExpensesApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        ThemePrefs.applyMode(this);
         ExpenseRepository.init(this);
     }
 }

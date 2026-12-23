@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_groups"
+    app:startDestination="@id/groups">
+
+  <fragment
+      android:id="@+id/groups"
+      android:name="androidsamples.java.ManageExpenses.GroupsFragment"
+      android:label="@string/app_name"
+      tools:layout="@layout/fragment_groups">
+    <action
+        android:id="@+id/open_group"
+        app:destination="@id/expenses"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+    <action
+        android:id="@+id/edit_group"
+        app:destination="@id/group_editor" />
+  </fragment>
+
+  <!-- Creates a group, or renames one if groupId is given. -->
+  <dialog
+      android:id="@+id/group_editor"
+      android:name="androidsamples.java.ManageExpenses.GroupEditorFragment"
+      tools:layout="@layout/fragment_group_editor">
+    <argument
+        android:name="groupId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+    <argument
+        android:name="currentName"
+        android:defaultValue=""
+        app:argType="string" />
+  </dialog>
+
+  <fragment
+      android:id="@+id/expenses"
+      android:name="androidsamples.java.ManageExpenses.ExpensesFragment"
+      android:label="{groupName}"
+      tools:layout="@layout/fragment_expenses">
+    <argument
+        android:name="groupId"
+        app:argType="java.util.UUID" />
+    <argument
+        android:name="groupName"
+        app:argType="string" />
+  </fragment>
+</navigation>
