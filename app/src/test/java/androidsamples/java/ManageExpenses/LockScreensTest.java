@@ -214,6 +214,15 @@ public class LockScreensTest {
     }
 
     @Test
+    public void forgottenPin_alsoAfterSomeDigits_whichAreDropped() {
+        turnOn();
+        ActivityController<LockScreenActivity> screen = openLockScreen();
+        model(screen).digits.append('1');
+        assertNotNull(holdTheMiddle(screen));
+        assertTrue(model(screen).digits.isEmpty());
+    }
+
+    @Test
     public void forgottenPin_wrongAnswer_isStillSaidAfterARotation() {
         turnOn();
         ActivityController<LockScreenActivity> screen = openLockScreen();

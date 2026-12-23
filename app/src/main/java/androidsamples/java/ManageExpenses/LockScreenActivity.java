@@ -87,7 +87,9 @@ public class LockScreenActivity extends AppCompatActivity {
 
             @Override
             public void onCheckHeld() {
-                if (!mModel.isBusy() && mModel.digits.isEmpty()) askQuestion();
+                if (mModel.isBusy()) return;
+                mModel.digits.clear(); // of a try that the user gives up
+                askQuestion();
             }
         });
     }
