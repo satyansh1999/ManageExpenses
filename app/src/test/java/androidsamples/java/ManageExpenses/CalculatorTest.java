@@ -78,9 +78,20 @@ public class CalculatorTest {
             "1+.", "2*-", "((3)");
         assertStatus(Status.DIVISION_BY_ZERO, "5/0", "5/0.0", "5/(1-1)", "0/0", "5/0+");
         assertStatus(Status.TOO_LARGE, "1000000000", "-1000000000", "999999999.995", "999999999*2");
-        assertStatus(Status.INVALID, "abc", "1,5", "1e5", "1 2", "3)", "()", "5+*3", "*3", "1.2.3",
+        assertStatus(Status.INVALID, "abc", "1e5", "1 2", "3)", "()", "5+*3", "*3", "1.2.3",
             "..", "2(3)", "(2)3", "+5", "NaN", "\u0967", "5%", "--5", "$5");
         assertStatus(Status.INVALID, new String(new char[300]).replace('\0', '('));
+    }
+
+    /** A comma is accepted only where it cannot be meant to separate thousands. */
+    @Test
+    public void commas() {
+        assertAmount(1250, "12,5");
+        assertAmount(1250, "12,50");
+        assertAmount(1500, "12,50+2,5");
+        assertStatus(Status.UNFINISHED, "12,", "1+12,");
+        assertStatus(Status.INVALID, "12,500", "1,20,000", "1,234.50", "1.234,50", "12,5000", ",5", ",",
+            "12,+3", "1,2,3");
     }
 
     /** Whatever is typed, there is an answer and not an exception. */

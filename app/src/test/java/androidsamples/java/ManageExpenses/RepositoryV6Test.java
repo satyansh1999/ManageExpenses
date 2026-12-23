@@ -521,13 +521,13 @@ public class RepositoryV6Test {
         androidx.lifecycle.LiveData<SearchResult> results = mRepository.search(filter);
         List<SearchResult> seen = new ArrayList<>();
         results.observeForever(seen::add);
-        Await.until(() -> !seen.isEmpty());
+        Screens.waitUntil(() -> !seen.isEmpty());
         assertEquals(2, seen.get(0).items.size());
         assertEquals(12, seen.get(0).totalMinor);
         filter.setValue(SearchFilter.ALL.withText("iced"));
-        Await.until(() -> seen.get(seen.size() - 1).items.size() == 1);
+        Screens.waitUntil(() -> seen.get(seen.size() - 1).items.size() == 1);
         delete(iced);
-        Await.until(() -> seen.get(seen.size() - 1).items.isEmpty());
+        Screens.waitUntil(() -> seen.get(seen.size() - 1).items.isEmpty());
     }
 
     @Test
@@ -547,14 +547,14 @@ public class RepositoryV6Test {
         MutableLiveData<List<UUID>> choice = new MutableLiveData<>(Arrays.asList(mar.id, feb.id));
         List<Comparison> seen = new ArrayList<>();
         mRepository.compare(choice).observeForever(seen::add);
-        Await.until(() -> !seen.isEmpty());
+        Screens.waitUntil(() -> !seen.isEmpty());
         assertEquals(Arrays.asList(feb, mar), seen.get(0).groups);
         assertEquals(5, seen.get(0).totals[1]);
         assertEquals("until today", 15, seen.get(0).cumulative.get(1).length);
         delete(feb);
-        Await.until(() -> seen.get(seen.size() - 1).groups.size() == 1);
+        Screens.waitUntil(() -> seen.get(seen.size() - 1).groups.size() == 1);
         choice.setValue(Collections.emptyList());
-        Await.until(() -> seen.get(seen.size() - 1).groups.isEmpty());
+        Screens.waitUntil(() -> seen.get(seen.size() - 1).groups.isEmpty());
     }
 
     // Export and import

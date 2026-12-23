@@ -50,10 +50,10 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mAdapter = new ExpenseAdapter(expense -> Ui.navigate(this,
-            ExpensesFragmentDirections.editExpense(mArgs.getGroupId()).setExpenseId(expense.id)));
+            NavGraphDirections.editExpense(mArgs.getGroupId()).setExpenseId(expense.id)));
         mBinding.list.setAdapter(mAdapter);
         mBinding.add.setOnClickListener(v -> Ui.navigate(this,
-            ExpensesFragmentDirections.editExpense(mArgs.getGroupId())));
+            NavGraphDirections.editExpense(mArgs.getGroupId())));
 
         mViewModel.expenses.observe(getViewLifecycleOwner(), this::showExpenses);
         mViewModel.group.observe(getViewLifecycleOwner(), group -> {
@@ -76,7 +76,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     private void showExpenses(List<Expense> newestFirst) {
         long total = 0;
         for (Expense expense : newestFirst) total += expense.amountMinor;
-        mBinding.total.setText(Money.format(total));
+        mBinding.totalHeader.setAmount(total);
         mBinding.empty.setVisibility(newestFirst.isEmpty() ? View.VISIBLE : View.GONE);
         Ui.showList(mBinding.list, mAdapter, inChosenOrder(newestFirst));
     }
@@ -125,7 +125,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
         String message = count == 0
             ? getString(R.string.delete_empty_group_message, name)
             : getResources().getQuantityString(R.plurals.delete_group_message, count, name, count);
-        ConfirmDialog.ask(this, CONFIRM_DELETE, getString(R.string.delete_group_title), message,
-            getString(R.string.delete));
+        ConfirmDialog.askToDelete(this, CONFIRM_DELETE, getString(R.string.delete_group_title),
+            message, getString(R.string.delete));
     }
 }

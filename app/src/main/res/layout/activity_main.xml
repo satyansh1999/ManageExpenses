@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- For wide windows, such as a phone on its side, see layout-w600dp. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -10,13 +12,28 @@
       android:layout_width="match_parent"
       android:layout_height="?attr/actionBarSize" />
 
-  <androidx.fragment.app.FragmentContainerView
-      android:id="@+id/nav_host"
-      android:name="androidx.navigation.fragment.NavHostFragment"
+  <!-- Messages (Ui.showMessage) appear at the bottom of this part, above the tabs, and stay there
+       when the screen changes. -->
+  <androidx.coordinatorlayout.widget.CoordinatorLayout
+      android:id="@+id/content"
       android:layout_width="match_parent"
       android:layout_height="0dp"
-      android:layout_weight="1"
-      app:defaultNavHost="true"
-      app:navGraph="@navigation/nav_graph" />
+      android:layout_weight="1">
+
+    <androidx.fragment.app.FragmentContainerView
+        android:id="@+id/nav_host"
+        android:name="androidx.navigation.fragment.NavHostFragment"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        app:defaultNavHost="true"
+        app:navGraph="@navigation/nav_graph" />
+  </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+  <com.google.android.material.bottomnavigation.BottomNavigationView
+      android:id="@+id/tabs"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      app:menu="@menu/tabs"
+      tools:viewBindingType="com.google.android.material.navigation.NavigationBarView" />
 
 </LinearLayout>

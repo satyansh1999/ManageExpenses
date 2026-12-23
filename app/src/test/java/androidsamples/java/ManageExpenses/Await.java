@@ -1,16 +1,11 @@
 package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.robolectric.Shadows.shadowOf;
-
-import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
@@ -19,23 +14,7 @@ import java.util.function.Predicate;
  * has to let callbacks through.
  */
 final class Await {
-    private static final long TIMEOUT_MS = 30_000;
-
     private Await() {}
-
-    static void until(BooleanSupplier condition) {
-        long end = System.currentTimeMillis() + TIMEOUT_MS;
-        while (true) {
-            shadowOf(Looper.getMainLooper()).idle();
-            if (condition.getAsBoolean()) return;
-            assertTrue("timeout", System.currentTimeMillis() < end);
-            try {
-                Thread.sleep(1);
-            } catch (InterruptedException e) {
-                throw new AssertionError(e);
-            }
-        }
-    }
 
     /** Runs a repository method and returns what its callback receives. */
     static <T> T result(Consumer<ExpenseRepository.Callback<T>> method) {
@@ -72,7 +51,7 @@ final class Await {
     private static <T> Outcome<T> outcome(Consumer<ExpenseRepository.Callback<T>> method) {
         Outcome<T> outcome = new Outcome<>();
         method.accept(outcome);
-        until(() -> outcome.done);
+        Screens.waitUntil(() -> outcome.done);
         return outcome;
     }
 
@@ -89,7 +68,7 @@ final class Await {
         };
         data.observeForever(observer);
         try {
-            until(() -> outcome.done);
+            Screens.waitUntil(() -> outcome.done);
         } finally {
             data.removeObserver(observer);
         }

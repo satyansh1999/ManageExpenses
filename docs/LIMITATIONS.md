@@ -38,4 +38,4 @@ Known limitations of version 5.0.0.
 - The usual build is signed with the debug key of the computer it was built on. An app built on another computer cannot be installed over it; see [BUILDING.md](BUILDING.md#signing).
 - The app is not in any app store and does not update itself.
 - It has not been run on versions older than Android 15. For Android 7 to 14 there is only the check by Android Lint that the code uses nothing those versions lack.
-- The interface is in English and always dark. Only the dates follow the language of the phone.
+- The interface is in English. Only the dates follow the language of the phone.

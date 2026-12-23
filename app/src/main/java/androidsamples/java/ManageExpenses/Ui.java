@@ -1,16 +1,28 @@
 package androidsamples.java.ManageExpenses;
 
+import android.app.Activity;
 import android.content.Context;
+import android.os.Bundle;
 import android.text.format.DateUtils;
+import android.view.View;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.NavDirections;
+import androidx.navigation.NavGraph;
+import androidx.navigation.NavOptions;
+import androidx.navigation.fragment.DialogFragmentNavigator;
+import androidx.navigation.fragment.FragmentNavigator;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.google.android.material.snackbar.Snackbar;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -21,15 +33,85 @@ final class Ui {
     private Ui() {}
 
     /**
-     * Opens a screen. Does nothing on the second tap of a double tap: the app is then already at the
-     * new screen, which does not have this action, and navigating again would crash.
+     * Opens a screen. Does nothing on the second tap of a double tap, or if the user opened something
+     * else at the same moment: {@code from} is then no longer the screen in front.
      */
     static void navigate(@NonNull Fragment from, @NonNull NavDirections action) {
         NavController navController = NavHostFragment.findNavController(from);
-        NavDestination current = navController.getCurrentDestination();
-        if (current != null && current.getAction(action.getActionId()) != null) {
-            navController.navigate(action);
+        if (isInFront(from, navController)) navController.navigate(action);
+    }
+
+    /**
+     * Opens another tab.
+     *
+     * @param tab id of its navigation graph, for example {@code R.id.nav_search}
+     * @param args for the first screen of the tab, which then starts afresh. Null to find the tab the
+     *     way the user left it
+     */
+    static void openTab(@NonNull Fragment from, @IdRes int tab, @Nullable Bundle args) {
+        NavController navController = NavHostFragment.findNavController(from);
+        if (!isInFront(from, navController)) return;
+        // Else the next tap on the tab would bring back what was there before.
+        if (args != null) navController.clearBackStack(tab);
+        int start = NavGraph.findStartDestination(navController.getGraph()).getId();
+        // The same as NavigationUI does for a tap on the tab.
+        navController.navigate(tab, args, new NavOptions.Builder()
+            .setPopUpTo(start, false, true)
+            .setLaunchSingleTop(true)
+            .setRestoreState(args == null)
+            .build());
+    }
+
+    private static boolean isInFront(Fragment fragment, NavController navController) {
+        Fragment screen = fragment;
+        while (!(screen.getParentFragment() instanceof NavHostFragment)) {
+            screen = screen.requireParentFragment(); // a fragment inside a screen
         }
+        String name = screen.getClass().getName();
+        NavDestination current = navController.getCurrentDestination();
+        if (current instanceof FragmentNavigator.Destination) {
+            return ((FragmentNavigator.Destination) current).getClassName().equals(name);
+        }
+        return current instanceof DialogFragmentNavigator.Destination
+            && ((DialogFragmentNavigator.Destination) current).getClassName().equals(name);
+    }
+
+    /** Shows a short message for some seconds. It stays when the screen changes. */
+    static void showMessage(@NonNull Activity activity, @NonNull CharSequence text) {
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null);
+    }
+
+    /** Shows a message until the user closes it. */
+    static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text) {
+        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, android.R.string.ok, () -> {});
+    }
+
+    /** Shows a message with a button, for example to undo what it tells. */
+    static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
+                            @StringRes int button, @NonNull Runnable action) {
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action);
+    }
+
+    private static void showSnackbar(Activity activity, CharSequence text, int duration,
+                                     @StringRes int button, @Nullable Runnable action) {
+        View content = activity.findViewById(R.id.content);
+        // Posted, so that a screen that is just being opened or closed is there or gone.
+        content.post(() -> {
+            Snackbar message = Snackbar.make(content, text, duration);
+            // The default of two lines cuts off an import result in a large font.
+            message.setTextMaxLines(6);
+            if (action != null) message.setAction(button, v -> action.run());
+            View add = content.findViewById(R.id.add);
+            if (add != null && add.isShown()) message.setAnchorView(add); // not over the + button
+            message.show();
+        });
+    }
+
+    /** An amount to read, with the separators of the phone's language; see {@link Money#display}. */
+    @NonNull
+    static String formatAmount(@NonNull Context context, long amountMinor) {
+        return Money.display(amountMinor,
+            context.getResources().getConfiguration().getLocales().get(0));
     }
 
     /** For example "Mon, Jan 1, 2024", in the phone's language. */

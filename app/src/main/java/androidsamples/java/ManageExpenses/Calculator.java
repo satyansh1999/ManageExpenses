@@ -9,6 +9,9 @@ import java.math.RoundingMode;
  * Works out what is typed in the amount field, such as "120+35*2". Knows + - * / ( ) and × ÷ with
  * the usual precedence, and a point as decimal separator. Pure Java.
  *
+ * <p>A comma is taken for a decimal separator too, but only where it cannot be meant to separate
+ * thousands: "12,5" and "12,50" are fine, "12,500" and "1,20,000" are not.
+ *
  * <p>Keeps every value as an exact fraction and divides only at the end, so that 10/3*3 is 10.
  */
 public final class Calculator {
@@ -152,17 +155,29 @@ public final class Calculator {
         int start = mPos;
         int digits = 0;
         int points = 0;
+        int commas = 0;
         for (; mPos < mText.length(); mPos++) {
             char d = mText.charAt(mPos);
             if (d >= '0' && d <= '9') digits++;
             else if (d == '.') points++;
+            else if (d == ',') commas++;
             else break;
         }
         if (points > 1) throw new Stop(Status.INVALID);
         if (digits == 0) {
             throw new Stop(points == 1 && peek() == 0 ? Status.UNFINISHED : Status.INVALID);
         }
-        return new Fraction(new BigDecimal(mText.substring(start, mPos)), BigDecimal.ONE);
+        String number = mText.substring(start, mPos);
+        if (commas > 0) {
+            int decimals = number.length() - 1 - number.indexOf(',');
+            if (decimals == 0 && peek() == 0) throw new Stop(Status.UNFINISHED);
+            if (commas > 1 || points > 0 || decimals < 1 || decimals > 2
+                || decimals == number.length() - 1) {
+                throw new Stop(Status.INVALID);
+            }
+            number = number.replace(',', '.');
+        }
+        return new Fraction(new BigDecimal(number), BigDecimal.ONE);
     }
 
     /** The next character that is not a space, or 0 at the end. */

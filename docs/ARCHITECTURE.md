@@ -10,7 +10,7 @@ app/schemas/                     Table layout of every database version, written
 app/src/main/AndroidManifest.xml
 app/src/main/java/...            The code
 app/src/main/res/                Layouts, menus, texts, navigation graph
-app/src/test/                    Tests that run on the computer
+app/src/test/                    Tests that run on the computer, some with Robolectric
 app/src/androidTest/             Tests that run on a device
 docs/                            This documentation
 ```
@@ -36,29 +36,94 @@ The screens:
 
 | Class | Purpose |
 |---|---|
-| `ManageExpensesApp` | The `Application` class. Creates the repository |
-| `MainActivity` | The only activity: a toolbar above the current screen |
-| `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups, and the menu with export, import and delete all |
+| `ManageExpensesApp` | The `Application` class. Creates the repository and applies light or dark mode |
+| `MainActivity` | The only activity: toolbar, current screen and tabs. Handles system bars and keyboard |
+| `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups |
+| `CompareFragment`, `SearchFragment` | The first screens of the other two tabs |
+| `SettingsFragment`, `SettingsViewModel` | The settings, with export, import and delete all |
+| `TransferViewModel`, `TransferMessages` | A running export or import, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
+| `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
+| `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
 | `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total |
 | `GroupEditorFragment`, `GroupEditorViewModel` | Sheet that creates or renames a group |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits or deletes an expense |
 | `EditorSheet` | What both sheets have in common: keyboard, errors, no closing by accident |
-| `ConfirmDialog` | Asks before deleting or importing |
-| `Ui` | Safe navigation on double taps, date format, updating lists |
+| `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing; lets the user choose one of a few options |
+| `Ui` | Safe navigation on double taps, opening a tab, messages, date format, updating lists |
+
+The shared views are listed under [Design](#design).
 
 ## Screen flow
 
 ```
-GroupsFragment --tap on a group--> ExpensesFragment
-      |                                  |
-      + or pencil                        + or tap on an expense
-      v                                  v
-GroupEditorFragment (sheet)        ExpenseEditorFragment (sheet)
+Tab Groups                               Tab Compare        Tab Search
+GroupsFragment --tap--> ExpensesFragment CompareFragment    SearchFragment
+      | + or pencil
+      v
+GroupEditorFragment (sheet)
+
+From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
 ```
 
-`res/navigation/nav_graph.xml` defines these connections. The Safe Args plugin generates the classes that pass arguments between the screens. Screens pass ids, not whole expenses.
+Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the two actions that work everywhere:
+
+```java
+Ui.navigate(this, NavGraphDirections.editExpense(groupId).setExpenseId(expenseId)); // without id: a new one
+Ui.navigate(this, NavGraphDirections.openSettings());
+Ui.openTab(this, R.id.nav_search, args); // another tab, starting afresh with arguments
+```
+
+The Safe Args plugin generates the classes that pass arguments between the screens. Screens pass ids, not whole expenses. Always navigate through `Ui`: it ignores the second tap of a double tap.
 
 What must survive turning the phone is kept in the view models, in `SavedStateHandle` where it must also survive Android closing the app in the background. Questions and the date picker are fragments for the same reason. When a group is deleted, its screen closes by itself, because it observes the group.
+
+## Design
+
+The look is Material 3: calm surfaces, one accent, much space, and amounts that line up at the end of the row. New screens are built from the parts below.
+
+**Colours.** Layouts and code use roles, such as `?attr/colorSurface`, never fixed colours. `Theme.ManageExpenses` with `navy_*` colours is the theme Navy; the others are overlays in `themes_palettes.xml` that replace the roles. A change to a palette must be made in `values` and `values-night`. `PaletteTest` checks that all roles are set and that text on them has a contrast of 4.5:1.
+
+| Use | Role |
+|---|---|
+| Screen, toolbar | `colorSurface` |
+| Rows, cards, tabs | `colorSurfaceContainer` |
+| Text; quieter text and icons | `colorOnSurface`; `colorOnSurfaceVariant` |
+| Section titles, links, the main button | `colorPrimary` |
+| Whatever deletes | `colorError` |
+| Selected row | `colorSurfaceContainerHighest` with a frame in `colorPrimary`. Do not put text in `colorPrimary` or `colorError` on it |
+
+The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dots and bars. They stand out on every surface but are too weak for text, and they must never be the only thing that tells two items apart.
+
+**Measures.** 16dp from the edge of the screen to cards, 24dp to text without a card and inside sheets, 16dp inside cards. Touch targets are at least 48dp. Rows and buttons grow with the text: use `minHeight`, never a fixed height.
+
+**Parts.**
+
+| Part | What it is for |
+|---|---|
+| `TotalHeaderView` | The total at the top of a screen: `setLabel`, `setAmount`, `setDetail`. Put it in an `AppBarLayout`, as in `fragment_expenses.xml`, so that it scrolls away |
+| `Widget.ManageExpenses.RowCard` with `RowContent`, `RowTitle`, `RowDetail`, `RowAmount` | A row of a list; see `item_expense.xml`. For a selection, call `setChecked` on the card and `setRowSelected` on its `CategoryIconView` |
+| `AmountRow` | Holds the texts and the amount of a row. Moves the amount below the texts when it needs too much room |
+| `item_section_header.xml` | Title of a section in a list, with an optional subtotal |
+| `SectionHeader`, `Widget.ManageExpenses.SectionCard` | Title and card of a section on a fixed screen |
+| `CategoryIconView` | The round icon of a category, 40dp in rows: `show(icon, colour)` or `showNotSet()` |
+| `EmptyStateView` | In place of an empty list: `app:icon`, `app:title`, `app:hint`, or `show(...)` |
+| `Widget.ManageExpenses.Chip.Choice`, `.Chip.Filter` | Chips to choose from; chips that show an active filter and remove it |
+| `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
+| `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
+| `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask` | Questions. `askToDelete` has a red button |
+| `Ui.showMessage`, `Ui.showLastingMessage` | A message at the bottom, with a button if wanted. It stays when the screen changes |
+| `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
+| `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`) |
+
+For selected rows, `startSupportActionMode` gives a bar that covers the toolbar in the right colours.
+
+**System bars and keyboard.** `MainActivity` keeps the content clear of them and hides the tabs while a keyboard is open. Screens do nothing about insets. A list below a + button needs 88dp of padding at the bottom.
+
+**A new section in the settings** is a `SectionHeader` and a `SectionCard` with `SettingRow`s in `fragment_settings.xml`, and one `setUp...` method in `SettingsFragment`. Its screens go into `nav_settings.xml`.
+
+**Icons** are from Material Icons by Google (Apache License 2.0): outlined for the interface, rounded for categories. To add one for categories, add `ic_cat_<key>.xml`, a text and a line in `CategoryLook`. Existing keys never change.
+
+**Looking at the result.** `ScreenPicturesTest` and `ComponentPicturesTest` draw the screens on the computer, in several themes, sideways and with the largest font, to `app/build/screens`. New screens belong there too. The rule `Screens` opens the app for a test.
 
 ## Data flow
 

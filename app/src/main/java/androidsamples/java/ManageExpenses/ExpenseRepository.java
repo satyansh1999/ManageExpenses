@@ -146,10 +146,14 @@ public class ExpenseRepository {
 
     @StringRes
     public static int describeFailure(@NonNull Exception error) {
+        return isStorageFull(error) ? R.string.save_failed_storage_full : R.string.save_failed;
+    }
+
+    static boolean isStorageFull(@NonNull Exception error) {
         for (Throwable t = error; t != null; t = t.getCause()) {
-            if (t instanceof SQLiteFullException) return R.string.save_failed_storage_full;
+            if (t instanceof SQLiteFullException) return true;
         }
-        return R.string.save_failed;
+        return false;
     }
 
     /** To the second, as the database stores it, so that results equal what is loaded later. */

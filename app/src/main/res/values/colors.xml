@@ -1,16 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Navy, the default colour theme: light. themes.xml gives each colour its role. Layouts and code use
+     the roles (?attr/colorPrimary), never these colours. -->
 <resources>
-  <color name="navy">#1B2A41</color>
-  <!-- Rows, dialogs and the bottom sheet, one step lighter than the background. -->
-  <color name="navy_raised">#263B4E</color>
-  <color name="navy_outline">#8A97AB</color>
-
-  <color name="text">#D8D5E8</color>
-  <color name="text_secondary">#B7BBCE</color>
-
-  <!-- Fill of the buttons. -->
-  <color name="sage">#7C9082</color>
-  <color name="on_sage">#0F1A29</color>
-  <!-- For text and outlines: sage itself is too dark to read on navy. -->
-  <color name="sage_light">#A9BFAF</color>
+  <color name="navy_primary">#274468</color>
+  <color name="navy_on_primary">#FFFFFF</color>
+  <color name="navy_primary_container">#BFD3C6</color>
+  <color name="navy_on_primary_container">#14291D</color>
+  <color name="navy_primary_inverse">#A9BFAF</color>
+  <color name="navy_secondary">#47634F</color>
+  <color name="navy_on_secondary">#FFFFFF</color>
+  <color name="navy_secondary_container">#D5E3DA</color>
+  <color name="navy_on_secondary_container">#1F3527</color>
+  <color name="navy_tertiary">#7A5A21</color>
+  <color name="navy_on_tertiary">#FFFFFF</color>
+  <color name="navy_tertiary_container">#FBE3B9</color>
+  <color name="navy_on_tertiary_container">#2B1D00</color>
+  <color name="navy_error">#B3261E</color>
+  <color name="navy_on_error">#FFFFFF</color>
+  <color name="navy_error_container">#F9DEDC</color>
+  <color name="navy_on_error_container">#5F1512</color>
+  <color name="navy_background">#F6F8FB</color>
+  <color name="navy_on_background">#1B2A41</color>
+  <color name="navy_surface">#F6F8FB</color>
+  <color name="navy_on_surface">#1B2A41</color>
+  <color name="navy_surface_variant">#DCE3EC</color>
+  <color name="navy_on_surface_variant">#4A5870</color>
+  <color name="navy_outline">#6F7D93</color>
+  <color name="navy_outline_variant">#C3CCD9</color>
+  <color name="navy_surface_container_lowest">#FFFFFF</color>
+  <color name="navy_surface_container_low">#F0F3F8</color>
+  <color name="navy_surface_container">#EAEFF5</color>
+  <color name="navy_surface_container_high">#E3E9F1</color>
+  <color name="navy_surface_container_highest">#DCE3EC</color>
+  <color name="navy_surface_dim">#D5DCE6</color>
+  <color name="navy_surface_bright">#FAFBFD</color>
+  <color name="navy_surface_inverse">#1B2A41</color>
+  <color name="navy_on_surface_inverse">#EAEFF5</color>
+  <color name="navy_primary_fixed">#BFD3C6</color>
+  <color name="navy_primary_fixed_dim">#A8BEB8</color>
+  <color name="navy_on_primary_fixed">#14291D</color>
+  <color name="navy_on_primary_fixed_variant">#1C343B</color>
+  <color name="navy_secondary_fixed">#D5E3DA</color>
+  <color name="navy_secondary_fixed_dim">#C0D0C5</color>
+  <color name="navy_on_secondary_fixed">#1F3527</color>
+  <color name="navy_on_secondary_fixed_variant">#2F4737</color>
+  <color name="navy_tertiary_fixed">#FBE3B9</color>
+  <color name="navy_tertiary_fixed_dim">#E8CEA2</color>
+  <color name="navy_on_tertiary_fixed">#2B1D00</color>
+  <color name="navy_on_tertiary_fixed_variant">#4B350D</color>
 </resources>

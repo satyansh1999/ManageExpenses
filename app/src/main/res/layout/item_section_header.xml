@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The header of a section in a list, for example a year and what was spent in it. -->
+<androidsamples.java.ManageExpenses.AmountRow xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:minHeight="48dp"
+    android:paddingStart="24dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="32dp"
+    android:paddingBottom="8dp">
+
+  <TextView
+      android:id="@+id/section_title"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:accessibilityHeading="true"
+      android:textAppearance="?attr/textAppearanceTitleSmall"
+      android:textColor="?attr/colorPrimary"
+      tools:ignore="UnusedAttribute"
+      tools:text="2026" />
+
+  <TextView
+      android:id="@+id/section_amount"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+      tools:text="12500.00" />
+
+</androidsamples.java.ManageExpenses.AmountRow>

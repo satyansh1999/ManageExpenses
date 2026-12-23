@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Whether the system bars lie on a light background and need dark icons. -->
+  <bool name="light_bars">true</bool>
+  <color name="navigation_bar_scrim">#80000000</color>
+</resources>

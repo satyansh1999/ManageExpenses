@@ -1,27 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/ListRow"
-    android:paddingStart="16dp"
-    android:paddingEnd="4dp">
+    style="@style/Widget.ManageExpenses.RowCard">
 
-  <TextView
-      android:id="@+id/name"
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:ellipsize="end"
-      android:maxLines="2"
-      android:paddingVertical="8dp"
-      android:textAppearance="?attr/textAppearanceTitleMedium"
-      tools:text="Goa trip" />
+  <LinearLayout
+      style="@style/RowContent"
+      android:paddingStart="16dp"
+      android:paddingEnd="4dp">
 
-  <ImageButton
-      android:id="@+id/rename"
-      android:layout_width="48dp"
-      android:layout_height="48dp"
-      android:background="?attr/selectableItemBackgroundBorderless"
-      android:src="@drawable/ic_edit"
-      android:contentDescription="@string/rename_group" />
+    <TextView
+        android:id="@+id/name"
+        style="@style/RowTitle"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        tools:text="Goa trip" />
 
-</LinearLayout>
+    <ImageButton
+        android:id="@+id/rename"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="8dp"
+        android:background="?attr/actionBarItemBackground"
+        android:contentDescription="@string/rename_group"
+        android:src="@drawable/ic_edit" />
+  </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

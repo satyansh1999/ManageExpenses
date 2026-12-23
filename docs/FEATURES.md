@@ -23,7 +23,7 @@ What ManageExpenses 5.0.0 does. What it does not do is in [LIMITATIONS.md](LIMIT
 
 ## Export and import
 
-Both are in the menu of the first screen.
+Both are in the settings, under "Data".
 
 - "Export to CSV" writes all groups and expenses to one file, in a place you choose with the system file picker. The suggested name contains the date and time.
 - "Import from CSV" adds the content of a file to what is already in the app. Files exported by versions 2 to 5 are accepted, other files are refused.
@@ -35,7 +35,15 @@ The details are in [DATA_FORMAT.md](DATA_FORMAT.md).
 
 ## Deleting everything
 
-"Delete all" in the menu of the first screen deletes all groups and expenses in the app, after asking. Exported files are not touched.
+"Delete all" in the settings deletes all groups and expenses in the app, after asking. Exported files are not touched.
+
+## Appearance
+
+- Three tabs: Groups, Compare and Search. Each remembers where you were. On a wide screen they are at the side.
+- The gear at the top opens the settings.
+- "Mode" chooses light or dark, or follows the phone.
+- "Colour theme" offers Navy (the default), Indigo, Nord, Solarized, Gruvbox, Catppuccin, Rosé Pine and Dracula, and on Android 12 and newer the colours of your wallpaper. Each has a light and a dark variant.
+- The app icon follows the colours of the phone if themed icons are turned on (Android 13 and newer).
 
 ## Permissions and privacy
 

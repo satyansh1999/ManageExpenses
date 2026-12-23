@@ -189,7 +189,7 @@ public class ScreensTest {
         addExpense("House", 1_234_567_890);
         openTrip();
         waitFor(withText("House"));
-        onView(withId(R.id.total)).check(matches(withText("12345678.90")));
+        onView(withId(R.id.total)).check(matches(withText("12,345,678.90")));
         openExpense("House");
         onView(withId(R.id.amount)).check(matches(withText("12345678.90")));
         onView(withId(R.id.title)).perform(replaceText("Flat"));

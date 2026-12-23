@@ -49,7 +49,7 @@ class ExpenseAdapter extends ListAdapter<Expense, ExpenseAdapter.Holder> {
         Context context = row.getRoot().getContext();
         row.title.setText(titleOf(context, expense.title));
         row.date.setText(Ui.formatDate(context, expense.date));
-        row.amount.setText(Money.format(expense.amountMinor));
+        row.amount.setText(Ui.formatAmount(row.amount.getContext(), expense.amountMinor));
         row.getRoot().setOnClickListener(v -> mOnOpen.accept(expense));
     }
 

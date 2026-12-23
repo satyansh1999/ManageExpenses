@@ -151,7 +151,8 @@ public class ExpenseEditorFragment extends EditorSheet {
         if (amountText.isEmpty()) {
             amountError = getString(R.string.amount_missing);
         } else if (amount == null) {
-            amountError = getString(R.string.amount_unreadable, Money.format(Money.MAX_MINOR));
+            amountError = getString(R.string.amount_unreadable, 
+                Ui.formatAmount(requireContext(), Money.MAX_MINOR));
         } else if (amount <= 0) {
             amountError = getString(R.string.amount_not_positive);
         }
@@ -168,7 +169,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     private void confirmDelete() {
         String title = mViewModel.getStoredTitle();
         if (mClosing || title == null) return;
-        ConfirmDialog.ask(this, CONFIRM_DELETE, getString(R.string.delete_expense_title),
+        ConfirmDialog.askToDelete(this, CONFIRM_DELETE, getString(R.string.delete_expense_title),
             getString(R.string.delete_expense_message,
                 ExpenseAdapter.titleOf(requireContext(), title)),
             getString(R.string.delete));

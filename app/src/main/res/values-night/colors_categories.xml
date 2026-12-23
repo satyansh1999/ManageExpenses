@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colours of categories and types; see CategoryLook. Dark variants: lighter than the background
+     of every colour theme (PaletteTest). -->
+<resources>
+  <color name="category_red">#F2A198</color>
+  <color name="category_orange">#FFA464</color>
+  <color name="category_amber">#F2C94C</color>
+  <color name="category_green">#93CF7E</color>
+  <color name="category_teal">#5FD0BC</color>
+  <color name="category_cyan">#6CCBE6</color>
+  <color name="category_blue">#91BAF8</color>
+  <color name="category_indigo">#B0B5F7</color>
+  <color name="category_purple">#D0A7F2</color>
+  <color name="category_pink">#F59CC5</color>
+  <color name="category_brown">#D6AF9E</color>
+  <color name="category_grey">#B4BECB</color>
+</resources>
