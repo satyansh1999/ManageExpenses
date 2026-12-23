@@ -49,9 +49,11 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        mAdapter = new ExpenseAdapter(expense -> Ui.navigate(this,
-            NavGraphDirections.editExpense(mArgs.getGroupId()).setExpenseId(expense.id)));
+        mAdapter = new ExpenseAdapter(false, item -> Ui.navigate(this,
+            NavGraphDirections.editExpense(mArgs.getGroupId()).setExpenseId(item.expense.id)));
         mBinding.list.setAdapter(mAdapter);
+        ExpenseSelection.attach(this, mAdapter).setOnModeChanged(active ->
+            mBinding.add.setVisibility(active ? View.GONE : View.VISIBLE));
         mBinding.add.setOnClickListener(v -> Ui.navigate(this,
             NavGraphDirections.editExpense(mArgs.getGroupId())));
 
@@ -63,7 +65,8 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
             }
         });
 
-        ConfirmDialog.onConfirmed(this, CONFIRM_DELETE, mViewModel::deleteGroup);
+        ConfirmDialog.onConfirmed(this, CONFIRM_DELETE,
+            () -> mViewModel.deleteGroup(mArgs.getGroupName(), Undo.of(this)));
         requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
     }
 
@@ -73,17 +76,17 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
         mBinding = null;
     }
 
-    private void showExpenses(List<Expense> newestFirst) {
+    private void showExpenses(List<ExpenseItem> newestFirst) {
         long total = 0;
-        for (Expense expense : newestFirst) total += expense.amountMinor;
+        for (ExpenseItem item : newestFirst) total += item.expense.amountMinor;
         mBinding.totalHeader.setAmount(total);
         mBinding.empty.setVisibility(newestFirst.isEmpty() ? View.VISIBLE : View.GONE);
         Ui.showList(mBinding.list, mAdapter, inChosenOrder(newestFirst));
     }
 
-    private List<Expense> inChosenOrder(List<Expense> newestFirst) {
+    private List<ExpenseItem> inChosenOrder(List<ExpenseItem> newestFirst) {
         if (mViewModel.isNewestFirst()) return newestFirst;
-        List<Expense> oldestFirst = new ArrayList<>(newestFirst);
+        List<ExpenseItem> oldestFirst = new ArrayList<>(newestFirst);
         Collections.reverse(oldestFirst);
         return oldestFirst;
     }
@@ -101,7 +104,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
 
     @Override
     public boolean onMenuItemSelected(@NonNull MenuItem item) {
-        List<Expense> expenses = mViewModel.expenses.getValue();
+        List<ExpenseItem> expenses = mViewModel.expenses.getValue();
         if (item.getItemId() == R.id.sort) {
             mViewModel.reverseOrder();
             requireActivity().invalidateMenu();

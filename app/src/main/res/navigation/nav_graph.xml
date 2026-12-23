@@ -25,7 +25,7 @@
       app:popEnterAnim="@anim/slide_in_left"
       app:popExitAnim="@anim/slide_out_right" />
 
-  <!-- Adds an expense, or edits one if expenseId is given. -->
+  <!-- Adds an expense, edits one if expenseId is given, or adds a duplicate of the one in copyOf. -->
   <dialog
       android:id="@+id/expense_editor"
       android:name="androidsamples.java.ManageExpenses.ExpenseEditorFragment"
@@ -35,6 +35,11 @@
         app:argType="java.util.UUID" />
     <argument
         android:name="expenseId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+    <argument
+        android:name="copyOf"
         android:defaultValue="@null"
         app:argType="java.util.UUID"
         app:nullable="true" />

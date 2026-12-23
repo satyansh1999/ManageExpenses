@@ -1,38 +1,73 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.card.MaterialCardView;
+
+import java.util.List;
 import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.ItemExpenseBinding;
 
-class ExpenseAdapter extends ListAdapter<Expense, ExpenseAdapter.Holder> {
-    private static final DiffUtil.ItemCallback<Expense> DIFF = new DiffUtil.ItemCallback<>() {
+/** A list of expenses with their categories and types. {@link ExpenseSelection} lets rows be selected. */
+class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
+    /** Makes a row change in place instead of fading out and in. */
+    private static final Object SELECTION_CHANGED = new Object();
+
+    private static final DiffUtil.ItemCallback<ExpenseItem> DIFF = new DiffUtil.ItemCallback<>() {
         @Override
-        public boolean areItemsTheSame(@NonNull Expense a, @NonNull Expense b) {
-            return a.id.equals(b.id);
+        public boolean areItemsTheSame(@NonNull ExpenseItem a, @NonNull ExpenseItem b) {
+            return a.expense.id.equals(b.expense.id);
         }
 
         @Override
-        public boolean areContentsTheSame(@NonNull Expense a, @NonNull Expense b) {
+        public boolean areContentsTheSame(@NonNull ExpenseItem a, @NonNull ExpenseItem b) {
             return a.equals(b);
         }
     };
 
-    private final Consumer<Expense> mOnOpen;
+    private final Consumer<ExpenseItem> mOnOpen;
+    private final boolean mShowsGroup;
+    @Nullable private ExpenseSelection mSelection;
 
-    ExpenseAdapter(@NonNull Consumer<Expense> onOpen) {
+    /**
+     * @param showsGroup whether the rows say which group the expense is in
+     * @param onOpen receives the expense of the row that was tapped
+     */
+    ExpenseAdapter(boolean showsGroup, @NonNull Consumer<ExpenseItem> onOpen) {
         super(DIFF);
+        mShowsGroup = showsGroup;
         mOnOpen = onOpen;
         // Keeps the scroll position after a rotation: the list arrives after the first layout.
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
+    }
+
+    void setSelection(@NonNull ExpenseSelection selection) {
+        mSelection = selection;
+    }
+
+    void onSelectionChanged() {
+        notifyItemRangeChanged(0, getItemCount(), SELECTION_CHANGED);
+    }
+
+    @Override
+    public void onCurrentListChanged(@NonNull List<ExpenseItem> previous,
+                                     @NonNull List<ExpenseItem> current) {
+        if (mSelection != null) mSelection.onListChanged(current);
     }
 
     @NonNull
@@ -44,13 +79,63 @@ class ExpenseAdapter extends ListAdapter<Expense, ExpenseAdapter.Holder> {
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        Expense expense = getItem(position);
+        ExpenseItem item = getItem(position);
         ItemExpenseBinding row = holder.binding;
         Context context = row.getRoot().getContext();
-        row.title.setText(titleOf(context, expense.title));
-        row.date.setText(Ui.formatDate(context, expense.date));
-        row.amount.setText(Ui.formatAmount(row.amount.getContext(), expense.amountMinor));
-        row.getRoot().setOnClickListener(v -> mOnOpen.accept(expense));
+        row.title.setText(titleOf(context, item.expense.title));
+        String date = Ui.formatDate(context, item.expense.date);
+        row.date.setText(mShowsGroup ? item.groupName + " · " + date : date);
+        row.amount.setText(Ui.formatAmount(context, item.expense.amountMinor));
+        showLabels(row, item);
+
+        boolean selecting = mSelection != null && mSelection.isActive();
+        boolean selected = selecting && mSelection.isSelected(item.expense.id);
+        row.icon.setRowSelected(selected);
+        MaterialCardView card = row.getRoot();
+        card.setCheckable(true); // else setChecked does nothing
+        card.setChecked(selected);
+        card.setCheckable(selecting); // else TalkBack says "not checked" for every row
+        card.setOnClickListener(v -> {
+            if (mSelection != null && mSelection.isActive()) mSelection.toggle(item.expense.id);
+            else mOnOpen.accept(item);
+        });
+        if (mSelection == null) return;
+        card.setOnLongClickListener(v -> {
+            mSelection.toggle(item.expense.id);
+            return true;
+        });
+        ViewCompat.replaceAccessibilityAction(card, AccessibilityActionCompat.ACTION_LONG_CLICK,
+            context.getString(R.string.select_expense), null);
+    }
+
+    private static void showLabels(ItemExpenseBinding row, ExpenseItem item) {
+        Context context = row.getRoot().getContext();
+        if (item.categoryName == null) {
+            row.icon.showNotSet();
+        } else {
+            row.icon.show(CategoryLook.Icon.of(item.categoryIcon),
+                CategoryLook.Colour.of(item.categoryColour));
+        }
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        StringBuilder spoken = new StringBuilder();
+        if (item.categoryName != null) {
+            text.append(item.categoryName);
+            spoken.append(item.categoryName);
+        }
+        if (item.typeName != null) {
+            if (text.length() > 0) {
+                text.append(" · ");
+                spoken.append(", ");
+            }
+            // A dot in the colour of the type. No-break spaces keep it with the name.
+            text.append("●", new ForegroundColorSpan(
+                    CategoryLook.Colour.of(item.typeColour).in(context)),
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE).append('\u00A0').append(item.typeName);
+            spoken.append(item.typeName);
+        }
+        row.labels.setText(text);
+        row.labels.setContentDescription(spoken);
+        row.labels.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
     }
 
     /** The title to show for an expense; old versions of the app allowed it to be empty. */

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="16dp">
+
+  <TextView
+      android:id="@+id/heading"
+      style="@style/SheetHeading"
+      android:accessibilityHeading="true"
+      android:paddingHorizontal="24dp"
+      tools:ignore="UnusedAttribute"
+      tools:text="Category" />
+
+  <!-- Only when several can be chosen: how many, and how many may be. -->
+  <TextView
+      android:id="@+id/count"
+      style="@style/RowDetail"
+      android:layout_marginTop="0dp"
+      android:layout_marginBottom="8dp"
+      android:accessibilityLiveRegion="polite"
+      android:paddingHorizontal="24dp"
+      tools:text="Choose 2 to 12. 3 chosen." />
+
+  <TextView
+      android:id="@+id/nothing"
+      style="@style/RowDetail"
+      android:layout_marginBottom="24dp"
+      android:paddingHorizontal="24dp"
+      android:visibility="gone"
+      tools:text="There is no other group." />
+
+  <!-- The weight lets the list shrink and scroll when there is too little room for all of it. -->
+  <androidx.recyclerview.widget.RecyclerView
+      android:id="@+id/choices"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:clipToPadding="false"
+      android:paddingBottom="16dp"
+      android:scrollbars="vertical"
+      app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+      tools:listitem="@layout/item_picker" />
+
+  <LinearLayout
+      android:id="@+id/picker_buttons"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="end"
+      android:orientation="horizontal"
+      android:paddingHorizontal="24dp"
+      android:paddingTop="12dp"
+      android:paddingBottom="16dp">
+
+    <Button
+        android:id="@+id/clear"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/choose_none" />
+
+    <Button
+        android:id="@+id/done"
+        style="@style/Widget.Material3.Button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:text="@string/done" />
+  </LinearLayout>
+
+</LinearLayout>

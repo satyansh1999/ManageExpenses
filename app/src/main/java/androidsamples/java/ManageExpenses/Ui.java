@@ -92,6 +92,12 @@ final class Ui {
         showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action);
     }
 
+    /** The same for a given time. */
+    static void showMessage(@NonNull Activity activity, @NonNull CharSequence text, int millis,
+                            @StringRes int button, @NonNull Runnable action) {
+        showSnackbar(activity, text, millis, button, action);
+    }
+
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
                                      @StringRes int button, @Nullable Runnable action) {
         View content = activity.findViewById(R.id.content);

@@ -18,14 +18,14 @@ public class ExpensesViewModel extends ViewModel {
     /** Null once the group has been deleted. */
     final LiveData<ExpenseGroup> group;
     /** Newest first. */
-    final LiveData<List<Expense>> expenses;
+    final LiveData<List<ExpenseItem>> expenses;
 
     /** @param state survives rotation and process death; also holds the fragment's arguments */
     public ExpensesViewModel(@NonNull SavedStateHandle state) {
         mState = state;
         mGroupId = ExpensesFragmentArgs.fromSavedStateHandle(state).getGroupId();
         group = mRepository.getGroup(mGroupId);
-        expenses = mRepository.getExpenses(mGroupId);
+        expenses = mRepository.getExpenseItems(mGroupId);
     }
 
     boolean isNewestFirst() {
@@ -36,7 +36,8 @@ public class ExpensesViewModel extends ViewModel {
         mState.set(NEWEST_FIRST, !isNewestFirst());
     }
 
-    void deleteGroup() {
-        mRepository.deleteGroup(mGroupId, undo -> {});
+    /** @param undo of the activity, because this screen closes before the result arrives */
+    void deleteGroup(@NonNull String name, @NonNull Undo undo) {
+        mRepository.deleteGroup(mGroupId, token -> undo.offer(token, name));
     }
 }

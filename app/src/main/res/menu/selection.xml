@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What can be done with the selected expenses; see ExpenseSelection. "always", because the title
+     is only a number: "ifRoom" would hide the second button on narrow phones. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="AlwaysShowAction">
+  <item
+      android:id="@+id/selection_labels"
+      android:icon="@drawable/ic_label"
+      android:title="@string/set_labels"
+      app:showAsAction="always" />
+  <item
+      android:id="@+id/selection_all"
+      android:icon="@drawable/ic_select_all"
+      android:title="@string/select_all"
+      app:showAsAction="always" />
+  <item
+      android:id="@+id/selection_delete"
+      android:icon="@drawable/ic_delete"
+      android:title="@string/delete"
+      app:showAsAction="always" />
+  <item
+      android:id="@+id/selection_move"
+      android:icon="@drawable/ic_move"
+      android:title="@string/move"
+      app:showAsAction="never" />
+  <item
+      android:id="@+id/selection_duplicate"
+      android:icon="@drawable/ic_copy"
+      android:title="@string/duplicate"
+      app:showAsAction="never" />
+</menu>
