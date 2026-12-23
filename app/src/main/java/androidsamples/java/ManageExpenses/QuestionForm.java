@@ -105,6 +105,12 @@ final class QuestionForm {
         return chars;
     }
 
+    /** For {@link KeptSecrets}. */
+    @NonNull
+    EditText answerField() {
+        return mAnswer;
+    }
+
     void clearAnswer() {
         mAnswer.setText(null);
     }

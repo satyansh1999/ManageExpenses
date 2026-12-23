@@ -65,6 +65,21 @@
       android:label="@string/settings_trash"
       tools:layout="@layout/fragment_trash" />
 
+  <!-- Also opened by the message about a problem; see AutoBackupMessages. -->
+  <action
+      android:id="@+id/open_auto_backup"
+      app:destination="@id/auto_backup_screen"
+      app:enterAnim="@anim/slide_in_right"
+      app:exitAnim="@anim/slide_out_left"
+      app:popEnterAnim="@anim/slide_in_left"
+      app:popExitAnim="@anim/slide_out_right" />
+
+  <fragment
+      android:id="@+id/auto_backup_screen"
+      android:name="androidsamples.java.ManageExpenses.AutoBackupFragment"
+      android:label="@string/auto_backup"
+      tools:layout="@layout/fragment_auto_backup" />
+
   <!-- Also opened by the message after an import; see TransferMessages. -->
   <action
       android:id="@+id/open_import_rows"

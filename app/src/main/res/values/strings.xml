@@ -21,8 +21,6 @@
 
   <!-- Export and import -->
   <string name="export_csv">Export to CSV</string>
-  <string name="import_csv">Import from CSV</string>
-  <string name="import_message">Choose a CSV file that was exported from this app, by this version or an older one. Groups, expenses, categories and types that you do not have are added. Expenses of the file that are in the trash are restored. Nothing else is changed.</string>
   <string name="choose_file">Choose file</string>
   <plurals name="exported">
     <item quantity="one">Exported %1$d expense.</item>

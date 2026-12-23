@@ -39,6 +39,7 @@ public class PinSetupActivity extends AppCompatActivity {
         private Step step = Step.EXPLAIN;
         private final PinBuffer digits = new PinBuffer();
         private char[] pin = {};
+        private final KeptSecrets answer = new KeptSecrets();
         private String error;
         private boolean practised;
         /** This screen has turned the lock on, so it may stay open for its last step. */
@@ -47,6 +48,7 @@ public class PinSetupActivity extends AppCompatActivity {
         @Override
         protected void onCleared() {
             digits.clear();
+            answer.wipe();
             Arrays.fill(pin, '\0');
         }
     }
@@ -124,6 +126,13 @@ public class PinSetupActivity extends AppCompatActivity {
     protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
         mQuestionForm.onRestored();
+        mModel.answer.giveBack(mQuestionForm.answerField());
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (isChangingConfigurations()) mModel.answer.keep(mQuestionForm.answerField());
     }
 
     private void drawBehindSystemBars(View root) {

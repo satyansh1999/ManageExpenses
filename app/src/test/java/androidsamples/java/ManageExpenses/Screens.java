@@ -6,13 +6,18 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
 import android.os.Looper;
+import android.os.Parcel;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -27,11 +32,13 @@ import org.junit.rules.ExternalResource;
 import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -69,6 +76,7 @@ public final class Screens extends ExternalResource {
         // Every test has its own files, but the repository of the test before may still be there.
         ExpenseRepository.setInstance(null);
         ExpenseRepository.init(app);
+        AutoBackup.init(app); // uses the repository
         use(ColourTheme.NAVY, ThemePrefs.Mode.LIGHT);
     }
 
@@ -123,6 +131,48 @@ public final class Screens extends ExternalResource {
         sOpen.recreate();
         showBars(sOpen.get(), 0);
         return sOpen.get();
+    }
+
+    /** What Android would write to the storage before it closes the app in the background. */
+    @NonNull
+    static String savedState() {
+        Bundle state = new Bundle();
+        sOpen.saveInstanceState(state);
+        Parcel parcel = Parcel.obtain();
+        try {
+            parcel.writeBundle(state);
+            byte[] bytes = parcel.marshall();
+            // Without the zeros, texts of either encoding can be found in it.
+            return new String(bytes, StandardCharsets.ISO_8859_1).replace("\0", "");
+        } finally {
+            parcel.recycle();
+        }
+    }
+
+    /** The user leaves the app and comes back. */
+    static void leaveAndReturn(@NonNull Runnable whileAway) {
+        sOpen.pause().stop();
+        whileAway.run();
+        sOpen.restart().start().resume();
+        settle();
+    }
+
+    /**
+     * The user chooses something in the picker that the app has just opened, or nothing.
+     *
+     * @return what the app asked for
+     */
+    @NonNull
+    static Intent choose(@Nullable Uri chosen) {
+        settle();
+        ShadowActivity activity = shadowOf(sOpen.get());
+        Intent picker = activity.getNextStartedActivityForResult().intent;
+        sOpen.pause().stop().restart().start();
+        activity.receiveResult(picker, chosen == null ? Activity.RESULT_CANCELED
+            : Activity.RESULT_OK, chosen == null ? null : new Intent().setData(chosen));
+        sOpen.resume();
+        settle();
+        return picker;
     }
 
     /** @param keyboard height in dp; 0 for none */

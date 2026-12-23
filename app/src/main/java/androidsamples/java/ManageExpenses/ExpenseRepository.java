@@ -1046,6 +1046,22 @@ public class ExpenseRepository {
         });
     }
 
+    /**
+     * Deletes a file that the file picker has just created for a backup, because the user does not
+     * want one after all. A file with content is not touched: it was there before.
+     */
+    public void deleteIfEmpty(@NonNull Uri file) {
+        mBackupExecutor.execute(() -> {
+            UriFile target = new UriFile(mContext, file);
+            try (InputStream in = target.openInput()) {
+                if (in.read() != -1) return;
+            } catch (IOException | RuntimeException e) {
+                return; // then it is not known to be empty
+            }
+            target.delete();
+        });
+    }
+
     @NonNull
     ExecutorService backupExecutor() {
         return mBackupExecutor;

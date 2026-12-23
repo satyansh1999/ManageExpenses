@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
@@ -101,6 +102,15 @@ final class Ui {
         if (message instanceof Snackbar) ((Snackbar) message).dismiss();
     }
 
+    /** As above, but only if it is the message with this text. */
+    static void dismissMessage(@NonNull Activity activity, @NonNull CharSequence text) {
+        TextView shown =
+            activity.findViewById(com.google.android.material.R.id.snackbar_text);
+        if (shown != null && text.toString().contentEquals(shown.getText())) {
+            dismissMessage(activity);
+        }
+    }
+
     /** Shows a message with a button, for example to undo what it tells. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
@@ -117,7 +127,8 @@ final class Ui {
                                      @StringRes int button, @Nullable Runnable action) {
         View content = activity.findViewById(R.id.content);
         // Posted, so that a screen that is just being opened or closed is there or gone.
-        content.post(() -> {
+        Runnable show = () -> {
+            if (activity.isDestroyed()) return; // while it waited for the PIN
             Snackbar message = Snackbar.make(content, text, duration);
             // The default of two lines cuts off an import result in a large font.
             message.setTextMaxLines(6);
@@ -126,7 +137,9 @@ final class Ui {
             if (add != null && add.isShown()) message.setAnchorView(add); // not over the + button
             content.setTag(message); // for dismissMessage
             message.show();
-        });
+        };
+        // An activity that may show while the app is locked has nothing to wait for.
+        content.post(activity instanceof ShowsWhileLocked ? show : () -> AppLock.whenUnlocked(show));
     }
 
     /** An amount to read, with the separators of the phone's language; see {@link Money#display}. */
@@ -151,6 +164,15 @@ final class Ui {
         long millis = date.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
             | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_ALL);
+    }
+
+    /** For example "Jan 1, 2024, 13:45", in the phone's language. */
+    @NonNull
+    static String formatDateTime(@NonNull Context context, @NonNull LocalDateTime date) {
+        long millis = date.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
+            | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_SHOW_TIME
+            | DateUtils.FORMAT_ABBREV_ALL);
     }
 
     /** For where the month is known: for example "1 Mon", in the phone's language. */
