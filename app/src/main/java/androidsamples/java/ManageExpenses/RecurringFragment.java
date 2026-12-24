@@ -11,13 +11,18 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDate;
+import java.util.List;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentLabelsBinding;
 
-/** The list of recurring expenses. A tap edits one; the button in its row pauses it. */
+/**
+ * The list of recurring expenses, below what they cost in a month. A tap edits one; the button in its
+ * row pauses it.
+ */
 public class RecurringFragment extends Fragment {
     private FragmentLabelsBinding mBinding;
     private RecurringAdapter mAdapter;
+    private RecurringViewModel mViewModel;
 
     @NonNull
     @Override
@@ -29,22 +34,24 @@ public class RecurringFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        RecurringViewModel viewModel = new ViewModelProvider(this).get(RecurringViewModel.class);
+        mViewModel = new ViewModelProvider(this).get(RecurringViewModel.class);
         mAdapter = new RecurringAdapter(
             rule -> Ui.navigate(this, RecurringFragmentDirections.editRule().setRuleId(rule.id)),
-            viewModel::switchPaused);
+            mViewModel::switchPaused);
         mBinding.list.setAdapter(mAdapter);
         mBinding.add.setContentDescription(getString(R.string.new_recurring));
         mBinding.add.setOnClickListener(v -> Ui.navigate(this, RecurringFragmentDirections.editRule()));
         mBinding.empty.show(R.drawable.ic_repeat,
             R.string.recurring_empty, R.string.recurring_empty_hint);
-        viewModel.rules.observe(getViewLifecycleOwner(), rules -> {
+        mViewModel.rules.observe(getViewLifecycleOwner(), rules -> {
             mBinding.empty.setVisibility(rules.isEmpty() ? View.VISIBLE : View.GONE);
             Ui.showList(mBinding.list, mAdapter, rules);
+            showCost();
         });
-        viewModel.added.observe(getViewLifecycleOwner(), count -> {
+        mViewModel.rates.observe(getViewLifecycleOwner(), rates -> showCost());
+        mViewModel.added.observe(getViewLifecycleOwner(), count -> {
             if (count == null) return;
-            viewModel.added.setValue(null);
+            mViewModel.added.setValue(null);
             Ui.showMessage(requireActivity(), getResources().getQuantityString(
                 R.plurals.rule_expenses_added, count, count));
         });
@@ -54,6 +61,21 @@ public class RecurringFragment extends Fragment {
     public void onStart() {
         super.onStart();
         mAdapter.setToday(LocalDate.now()); // may have changed while the app was away
+        showCost();
+    }
+
+    /** Nothing if no recurring expense goes on. */
+    private void showCost() {
+        List<RecurringItem> rules = mViewModel.rules.getValue();
+        Rates rates = mViewModel.rates.getValue();
+        if (rules == null || rates == null) return;
+        RecurringCost cost = RecurringCost.of(rules, rates, LocalDate.now());
+        mBinding.cost.setText(getString(R.string.recurring_cost,
+            Ui.formatAmount(requireContext(), cost.monthlyMinor)));
+        mBinding.cost.setVisibility(cost.counted > 0 ? View.VISIBLE : View.GONE);
+        mBinding.costLeftOut.setText(getResources().getQuantityString(
+            R.plurals.recurring_cost_left_out, cost.leftOut, cost.leftOut));
+        mBinding.costLeftOut.setVisibility(cost.leftOut > 0 ? View.VISIBLE : View.GONE);
     }
 
     @Override

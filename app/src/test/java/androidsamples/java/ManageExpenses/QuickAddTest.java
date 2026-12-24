@@ -133,7 +133,8 @@ public class QuickAddTest {
         assertEquals(format(old.atEndOfMonth()), text(R.id.date));
         // Back to the month of the date, which is today's again.
         view(R.id.group).performClick();
-        Taps.pick(sheet(), "Month of its date (" + Months.format(old) + ")");
+        Taps.pick(sheet(),
+            mActivity.get().getString(R.string.group_of_date, Months.format(old)));
         Screens.waitUntil(() -> text(R.id.group).equals("Group: " + Months.format(mMonth)));
         assertEquals(format(mToday), text(R.id.date));
         // A date chosen by hand stays.
@@ -229,7 +230,7 @@ public class QuickAddTest {
         assertEquals(0, ((ViewGroup) view(R.id.suggestions)).getChildCount());
         assertEquals(View.GONE, view(R.id.suggestions_card).getVisibility());
         assertEquals(View.GONE, view(R.id.group).getVisibility());
-        assertEquals("Goes to the group of its month, " + Months.format(mMonth),
+        assertEquals(mActivity.get().getString(R.string.group_of_date_hint, Months.format(mMonth)),
             text(R.id.group_hint));
 
         view(R.id.category).performClick();

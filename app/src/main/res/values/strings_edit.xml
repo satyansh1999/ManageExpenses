@@ -32,7 +32,7 @@
 
   <!-- One expense -->
   <string name="duplicate_expense">Duplicate expense</string>
-  <string name="copy_hint">A copy to change as you like. The original stays as it is.</string>
+  <string name="copy_hint">The original does not change.</string>
   <string name="today">Today</string>
   <string name="group_field">Group: %1$s</string>
   <string name="expense_gone">This expense or its group no longer exists</string>
@@ -63,8 +63,8 @@
     <item quantity="other">Delete %1$d expenses?</item>
   </plurals>
   <plurals name="delete_expenses_message">
-    <item quantity="one">It goes to the trash and can be restored for %1$d days.</item>
-    <item quantity="other">They go to the trash and can be restored for %1$d days.</item>
+    <item quantity="one">It goes to the trash, where you can restore it for %1$d days.</item>
+    <item quantity="other">They go to the trash, where you can restore them for %1$d days.</item>
   </plurals>
   <plurals name="expenses_changed">
     <item quantity="one">%1$d expense changed</item>

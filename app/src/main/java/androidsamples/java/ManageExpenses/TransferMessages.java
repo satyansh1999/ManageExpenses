@@ -153,7 +153,7 @@ final class TransferMessages {
 
     /** For example "120 expenses, 14 photos". Leaves out what there is none of, except expenses. */
     private static String content(Activity activity, BackupResult result) {
-        String text = count(activity, R.plurals.count_expenses, result.expenses);
+        String text = count(activity, R.plurals.expense_count, result.expenses);
         if (result.photos > 0) text += ", " + count(activity, R.plurals.count_photos, result.photos);
         if (result.rules > 0) text += ", " + count(activity, R.plurals.count_rules, result.rules);
         return text;

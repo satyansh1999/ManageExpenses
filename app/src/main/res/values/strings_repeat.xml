@@ -7,7 +7,13 @@
   <string name="recurring_screen">Recurring</string>
   <string name="recurring_hint">Rent, subscriptions and whatever else comes again</string>
   <string name="recurring_empty">No recurring expenses</string>
-  <string name="recurring_empty_hint">Tap + to add one. The app then adds the expense by itself whenever its day has come.</string>
+  <string name="recurring_empty_hint">Tap + to add one. The app then adds the expense on each date.</string>
+  <!-- Above the list: what those that go on cost together, such as "About ₹12,400.00 a month" -->
+  <string name="recurring_cost">About %1$s a month</string>
+  <plurals name="recurring_cost_left_out">
+    <item quantity="one">%1$d is left out: no exchange rate for its currency.</item>
+    <item quantity="other">%1$d are left out: no exchange rate for their currencies.</item>
+  </plurals>
   <string name="new_recurring">New recurring expense</string>
   <string name="edit_recurring">Edit recurring expense</string>
   <string name="delete_recurring">Delete recurring expense</string>
@@ -37,8 +43,8 @@
   </plurals>
 
   <!-- A new or changed one -->
-  <string name="rule_edit_hint">Changes count from today on. Expenses that were already added stay as they are.</string>
-  <string name="rule_from_expense_hint">This expense is the first one. The next ones are added when their day has come.</string>
+  <string name="rule_edit_hint">Applies from today. Expenses already added do not change.</string>
+  <string name="rule_from_expense_hint">This expense is the first. The next ones are added on their day.</string>
   <string name="rule_exists_hint">This expense already repeats. Here you can change how.</string>
   <string name="every">Every</string>
   <!-- Short, because the field is narrow -->
@@ -64,7 +70,7 @@
   <string name="rule_end">Until: %1$s</string>
   <string name="rule_end_none">Until (optional)</string>
   <string name="rule_start_out_of_range">Choose a first day between %1$d and %2$d</string>
-  <string name="group_of_each_month">Month of each expense</string>
+  <string name="group_of_each_month">The month it falls in</string>
   <string name="rule_group_trashed">This group is in the trash. Until it is restored, the expenses go to the group of their month.</string>
   <string name="rule_group_gone">This group no longer exists. Choose another one.</string>
   <string name="rule_note">Note (optional)</string>
@@ -100,8 +106,8 @@
   </plurals>
 
   <!-- Adding an expense from the launcher or the widget -->
-  <string name="group_of_date">Month of its date (%1$s)</string>
-  <string name="group_of_date_hint">Goes to the group of its month, %1$s</string>
+  <string name="group_of_date">The month it falls in (%1$s)</string>
+  <string name="group_of_date_hint">Goes to %1$s</string>
   <string name="quick_add_group_gone">The group was deleted. The expense now goes to the group of its month.</string>
   <string name="quick_added">Expense added</string>
   <string name="quick_added_to">Expense added to %1$s</string>

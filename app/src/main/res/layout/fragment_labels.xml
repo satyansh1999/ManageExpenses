@@ -6,17 +6,48 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-  <!-- The bottom padding lets the last row scroll clear of the + button. -->
-  <androidx.recyclerview.widget.RecyclerView
-      android:id="@+id/list"
+  <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="match_parent"
-      android:clipToPadding="false"
-      android:paddingTop="5dp"
-      android:paddingBottom="88dp"
-      android:scrollbars="vertical"
-      app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-      tools:listitem="@layout/item_label" />
+      android:orientation="vertical">
+
+    <!-- What the recurring expenses cost in a month. The other lists do not show it. -->
+    <TextView
+        android:id="@+id/cost"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="4dp"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="?attr/colorOnSurface"
+        android:visibility="gone"
+        tools:text="@string/recurring_cost" />
+
+    <TextView
+        android:id="@+id/cost_left_out"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="4dp"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone"
+        tools:text="@plurals/recurring_cost_left_out" />
+
+    <!-- The bottom padding lets the last row scroll clear of the + button. -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingTop="5dp"
+        android:paddingBottom="88dp"
+        android:scrollbars="vertical"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        tools:listitem="@layout/item_label" />
+  </LinearLayout>
 
   <androidsamples.java.ManageExpenses.EmptyStateView
       android:id="@+id/empty"

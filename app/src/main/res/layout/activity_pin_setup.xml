@@ -34,8 +34,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/security_explain_title"
+            android:accessibilityHeading="true"
             android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="?attr/colorOnSurface"
+            tools:ignore="UnusedAttribute" />
 
         <TextView
             android:layout_width="match_parent"
@@ -98,8 +100,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/security_practise_title"
+            android:accessibilityHeading="true"
             android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="?attr/colorOnSurface"
+            tools:ignore="UnusedAttribute" />
 
         <TextView
             android:layout_width="match_parent"
@@ -146,8 +150,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/security_question_title"
+            android:accessibilityHeading="true"
             android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="?attr/colorOnSurface"
+            tools:ignore="UnusedAttribute" />
 
         <TextView
             android:layout_width="match_parent"
@@ -178,8 +184,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/security_done_title"
+            android:accessibilityHeading="true"
             android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnSurface" />
+            android:textColor="?attr/colorOnSurface"
+            tools:ignore="UnusedAttribute" />
 
         <TextView
             android:layout_width="match_parent"

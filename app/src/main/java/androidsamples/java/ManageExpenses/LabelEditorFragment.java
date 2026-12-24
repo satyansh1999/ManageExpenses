@@ -205,7 +205,7 @@ public class LabelEditorFragment extends EditorSheet {
         // An imported name may be longer; that must not stop the user from changing the colour.
         if (name.length() > MAX_NAME_LENGTH && !name.equals(mViewModel.getStoredName())) {
             showError(mBinding.nameLayout, getResources().getQuantityString(
-                R.plurals.labels_name_too_long, MAX_NAME_LENGTH, MAX_NAME_LENGTH));
+                R.plurals.title_too_long, MAX_NAME_LENGTH, MAX_NAME_LENGTH));
         } else {
             mViewModel.save(name);
         }

@@ -106,7 +106,7 @@ public class SearchFragment extends Fragment {
             mBinding.empty.show(
                 R.drawable.ic_search, R.string.search_nothing, R.string.search_nothing_hint);
             mBinding.resultCount.setText(Ui.describeCount(requireContext(),
-                R.plurals.search_count, result.items.size(), result.converted));
+                R.plurals.expense_count, result.items.size(), result.converted));
             mBinding.resultTotal.setText(Ui.formatAmount(requireContext(), result.totalMinor));
             mAdapter.setSearchedText(result.filter.text());
             Ui.showList(mBinding.list, mAdapter, result.items);

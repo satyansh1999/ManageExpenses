@@ -187,7 +187,7 @@ public class PinSetupActivity extends AppCompatActivity {
                 next = R.string.security_turn_on;
                 break;
             case DONE:
-                next = R.string.security_done;
+                next = R.string.done;
                 break;
             default:
                 break;

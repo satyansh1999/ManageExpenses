@@ -373,7 +373,7 @@ public class ProcessDeathTest {
             android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
         Screens.settle();
         String title = ((TextView) mActivity.findViewById(R.id.title)).getText().toString();
-        assertTrue(title, title.startsWith("Spent until"));
+        assertTrue(title, title.startsWith("Spent up to"));
         restart();
         Screens.waitUntil(() -> mActivity.findViewById(R.id.title) != null);
         assertEquals(title, ((TextView) mActivity.findViewById(R.id.title)).getText().toString());

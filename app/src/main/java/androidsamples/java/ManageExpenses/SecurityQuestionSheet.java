@@ -126,7 +126,7 @@ public class SecurityQuestionSheet extends SecureBottomSheet {
                 return action == EditorInfo.IME_ACTION_DONE;
             });
         } else {
-            title.setText(R.string.security_change_question_title);
+            title.setText(R.string.settings_change_question);
             message.setText(R.string.security_question_message);
             mSubmit.setText(R.string.save);
             mSubmit.setOnClickListener(v -> saveQuestion());

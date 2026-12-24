@@ -86,12 +86,11 @@ public class SettingsFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        setUpAppearance();
-        setUpMoney();
-        setUpHomeTotal();
         setUpOrganise();
-        setUpAppLock();
         setUpBackup();
+        setUpMoney();
+        setUpAppLock();
+        setUpAppearance();
         setUpData();
         setUpAbout();
     }
@@ -120,6 +119,12 @@ public class SettingsFragment extends Fragment {
 
         mBinding.colourTheme.setSummary(getString(ThemePrefs.colourTheme(requireContext()).label));
         mBinding.colourTheme.setOnClickListener(v -> ColourThemeSheet.show(this));
+
+        Runnable showTotal = () -> mBinding.homeTotal.setSummary(
+            HomeTotal.get(requireContext()).describe(requireContext()));
+        HomeTotalChooser chooser = new HomeTotalChooser(this, showTotal);
+        mBinding.homeTotal.setOnClickListener(v -> chooser.show());
+        showTotal.run();
     }
 
     private void setUpMoney() {
@@ -142,14 +147,6 @@ public class SettingsFragment extends Fragment {
             if (rates == null || picked.codes.isEmpty()) return;
             RateSheet.show(this, rates, picked.codes.get(0), false);
         });
-    }
-
-    private void setUpHomeTotal() {
-        Runnable show = () -> mBinding.homeTotal.setSummary(
-            HomeTotal.get(requireContext()).describe(requireContext()));
-        HomeTotalChooser chooser = new HomeTotalChooser(this, show);
-        mBinding.homeTotal.setOnClickListener(v -> chooser.show());
-        show.run();
     }
 
     /** Asks what the new currency is worth, unless there is nothing to convert yet. */
@@ -181,13 +178,11 @@ public class SettingsFragment extends Fragment {
         mBinding.changePin.setOnClickListener(v -> AppLock.startChangePin(requireActivity()));
         mBinding.changeQuestion.setOnClickListener(
             v -> AppLock.startChangeQuestion(requireActivity()));
-        mBinding.lockNow.setOnClickListener(v -> AppLock.lockNow());
         AppLock.enabled().observe(getViewLifecycleOwner(), on -> {
             mBinding.appLock.setChecked(on);
             int visibility = on ? View.VISIBLE : View.GONE;
             mBinding.changePin.setVisibility(visibility);
             mBinding.changeQuestion.setVisibility(visibility);
-            mBinding.lockNow.setVisibility(visibility);
         });
     }
 
@@ -261,11 +256,17 @@ public class SettingsFragment extends Fragment {
         boolean busy = Boolean.TRUE.equals(mTransfers.busy.getValue());
         List<ExpenseGroup> groups = mViewModel.groups.getValue();
         boolean hasGroups = groups != null && !groups.isEmpty();
+        // Until the groups have been read, nobody knows whether there are none.
+        boolean isEmpty = groups != null && groups.isEmpty();
         mBinding.exportCsv.setEnabled(hasGroups && !busy);
+        mBinding.exportCsv.setSummary(getString(
+            isEmpty ? R.string.settings_no_groups : R.string.settings_export_hint));
         mBinding.encryptedBackup.setEnabled(!busy);
         mBinding.importCsv.setEnabled(!busy);
         // The question says how many recurring expenses will be paused.
         mBinding.deleteAll.setEnabled(hasGroups && !busy && mViewModel.rules.getValue() != null);
+        mBinding.deleteAll.setSummary(getString(
+            isEmpty ? R.string.settings_no_groups : R.string.settings_delete_all_hint));
     }
 
     private void confirmDeleteAll() {

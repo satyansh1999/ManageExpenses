@@ -6,6 +6,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -285,7 +286,7 @@ public class BackupScreensTest {
 
         deleteEverything();
         chooseImport("a.mebackup");
-        assertEquals("Restore backup", Taps.find(sheet(), "Restore backup").getText().toString());
+        assertNotNull(Taps.find(sheet(), mActivity.getString(R.string.password_restore_title)));
         assertFalse(repeat().isShown());
         press(R.id.save);
         assertEquals("Enter the password", error(R.id.password_layout));
@@ -293,7 +294,7 @@ public class BackupScreensTest {
         Taps.twice(sheet().findViewById(R.id.save));
         Screens.waitUntil(() -> !Taps.hasDialog(settings()));
         Screens.waitUntil(() ->
-            Taps.message(mActivity).equals("Restored: 2 expenses."));
+            Taps.message(mActivity).equals("Added 2 expenses."));
     }
 
     @Test
@@ -319,7 +320,7 @@ public class BackupScreensTest {
         password().setText(PASSWORD);
         press(R.id.save);
         Screens.waitUntil(() -> !Taps.hasDialog(settings()));
-        assertEquals("Restored: 0 expenses. 2 were already in the app.",
+        assertEquals("Added 0 expenses. 2 were already in the app.",
             Taps.message(mActivity));
     }
 
@@ -364,8 +365,8 @@ public class BackupScreensTest {
         Screens.waitUntil(() -> Taps.snackbar(mActivity) == null);
 
         transfers.restored.setValue(new BackupResult(1, 4, 0, 12, 1, 3));
-        assertEquals("Restored: 1 expense, 4 photos. 12 were already in the app. 1 photo could not "
-            + "be restored, because it is missing in the backup. 3 photos were left out, because "
+        assertEquals("Added 1 expense, 4 photos. 12 were already in the app. 1 photo could not "
+            + "be added, because it is missing in the backup. 3 photos were left out, because "
             + "their expenses already have as many as possible.", Taps.message(mActivity));
     }
 
