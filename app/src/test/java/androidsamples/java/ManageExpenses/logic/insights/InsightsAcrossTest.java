@@ -147,6 +147,14 @@ public class InsightsAcrossTest {
                     int index = i;
                     View line = lines.getChildAt(i);
                     if (!line.isShown() || !line.isClickable()) continue;
+                    if (section.monthChart && list == R.id.rows) {
+                        line.performClick(); // follows it; the button opens what is followed
+                        assertEquals(amountOf(section, line), text(section, R.id.amount));
+                        if (section != InsightsSection.FIXED) openWithButton(section);
+                        line.performClick();
+                        lines = card(section).findViewById(list);
+                        continue;
+                    }
                     assertOpens(section, amountOf(section, line), () ->
                         card(section).<ViewGroup>findViewById(list).getChildAt(index).performClick());
                     lines = card(section).findViewById(list); // the tab has been made anew
@@ -163,7 +171,7 @@ public class InsightsAcrossTest {
                 chart(section).performAccessibilityAction(
                     AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
                 Screens.settle();
-                assertOpens(section, text(section, R.id.amount), () -> chart(section).performClick());
+                openWithButton(section);
                 opened.add(section);
             }
         }
@@ -173,6 +181,11 @@ public class InsightsAcrossTest {
         // The search has no filter for days of the week, nor for days without expenses.
         assertEquals(EnumSet.complementOf(
             EnumSet.of(InsightsSection.WEEKDAYS, InsightsSection.NO_SPEND)), opened);
+    }
+
+    private void openWithButton(InsightsSection section) {
+        assertOpens(section, text(section, R.id.amount),
+            () -> card(section).findViewById(R.id.open).performClick());
     }
 
     /** What the list behind this line has to add up to. */

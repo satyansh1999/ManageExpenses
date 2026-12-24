@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A row that can be selected, such as the category that is followed in the chart above it. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="?attr/colorControlHighlight">
+  <item
+      android:id="@android:id/mask"
+      android:drawable="@android:color/white" />
+  <item>
+    <selector>
+      <item android:state_selected="true">
+        <shape>
+          <solid android:color="?attr/colorSurfaceContainerHighest" />
+        </shape>
+      </item>
+    </selector>
+  </item>
+</ripple>

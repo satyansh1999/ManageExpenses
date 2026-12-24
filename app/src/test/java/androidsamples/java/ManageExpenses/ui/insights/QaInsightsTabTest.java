@@ -53,6 +53,7 @@ import androidsamples.java.ManageExpenses.testing.NoWork;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.Taps;
 import androidsamples.java.ManageExpenses.ui.charts.ChartView;
+import androidsamples.java.ManageExpenses.ui.charts.MonthChartView;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.search.FoundExpensesFragment;
 import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
@@ -370,7 +371,10 @@ public class QaInsightsTabTest {
         addMuch();
         open(ALL, choice -> {});
         for (InsightsSection section : InsightsSection.values()) {
-            View tapped = firstThatOpens(card(section));
+            MonthChartView chart = section == InsightsSection.YEAR_AGO ? null // its lines open too
+                : card(section).findViewById(R.id.chart);
+            if (chart != null) chart.choose(1);
+            View tapped = chart != null ? in(section, R.id.open) : firstThatOpens(card(section));
             if (tapped == null) continue; // No-spend days and Days of the week open nothing
             View tab = mActivity.findViewById(R.id.charts);
             tab.scrollTo(0, card(section).getTop() + 7);
@@ -459,7 +463,7 @@ public class QaInsightsTabTest {
             tab.scrollTo(0, card(InsightsSection.SHARES).getTop());
             Screens.settle();
             int place = tab.getScrollY();
-            in(InsightsSection.YEAR_AGO, R.id.chart).performClick(); // its choices have amounts
+            in(InsightsSection.YEAR_AGO, R.id.open).performClick(); // its choices have amounts
             android.app.Dialog question =
                 Taps.dialogOf(Screens.screen(mActivity)).requireDialog();
             assertTrue(LockTests.isSecure(question.getWindow()));

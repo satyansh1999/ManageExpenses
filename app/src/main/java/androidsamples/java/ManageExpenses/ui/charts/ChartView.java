@@ -3,6 +3,8 @@ package androidsamples.java.ManageExpenses.ui.charts;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Typeface;
 import android.icu.math.BigDecimal;
 import android.icu.text.CompactDecimalFormat;
 import android.os.Bundle;
@@ -25,23 +27,64 @@ import com.google.android.material.R.attr;
 import com.google.android.material.color.MaterialColors;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.IntConsumer;
 
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
+import androidsamples.java.ManageExpenses.logic.insights.ChartShape;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
+import androidsamples.java.ManageExpenses.ui.motion.Tween;
 
 /**
  * A chart with amounts at the side and a number of places from left to right, such as the days of a
  * month. The user chooses a place by moving a finger across, with the arrow keys, or with TalkBack
  * as on a slider; the screen then shows the amounts of that place as text.
+ *
+ * <p>Everything it draws is first worked out as a {@link ChartShape}. When the numbers change, the
+ * chart moves from one shape to the next. What a finger hits is where things are going, not where
+ * they are for a moment.
  */
 public abstract class ChartView extends View {
     private static final int PERCENT = 100;
 
+    /** A text below the chart, such as the name of a month. */
+    static final class Label {
+        final int place;
+        final String text;
+        final float y;
+        final float halfWidth;
+        final boolean isStrong;
+        /** Not there before the present movement. */
+        private boolean mIsNew;
+
+        /** @param place the key of the place that it belongs to */
+        Label(int place, @NonNull String text, float y, float halfWidth, boolean isStrong) {
+            this.place = place;
+            this.text = text;
+            this.y = y;
+            this.halfWidth = halfWidth;
+            this.isStrong = isStrong;
+        }
+
+        private boolean isIn(List<Label> labels) {
+            for (Label other : labels) {
+                if (place == other.place && y == other.y && text.equals(other.text)) return true;
+            }
+            return false;
+        }
+    }
+
     final float mDp = getResources().getDisplayMetrics().density;
     final Paint mText = new Paint(Paint.ANTI_ALIAS_FLAG);
+    final LineLook mLook = new LineLook(this);
     private final Paint mGrid = new Paint();
+    final int mStrong = MaterialColors.getColor(this, attr.colorOnSurface);
+    private final Path mPath = new Path();
     private final int mTouchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
 
     /** How many places there are. They count from 1. */
@@ -50,13 +93,22 @@ public abstract class ChartView extends View {
     public int mPlace;
     @Nullable private IntConsumer mOnChosen;
 
-    // Where the chart itself is. Worked out in arrange.
+    /** What the chart looks like, or will when it has stopped. Null without a size or numbers. */
+    @Nullable ChartShape mShape;
+    /** From 0 to 1, how far it is on the way there. */
+    private final Tween mProgress = new Tween(this);
+    @Nullable private ChartShape.Move mMove;
+    private List<Label> mLabels = Collections.emptyList();
+    /** Those that go in the present movement. */
+    private final List<Label> mGoingLabels = new ArrayList<>();
+
+    // Where the chart itself is. Worked out in layOut.
     float mLeft;
     float mRight;
     float mTop;
     float mBottom;
-    private double[] mTicks = {};
-    private String[] mTickLabels = {};
+    private final List<ChartShape.Tick> mTicks = new ArrayList<>();
+    private double[] mTickAmounts = {};
     private ChartMath.Range mRange = new ChartMath.Range(0, 0);
 
     private float mDownX;
@@ -73,13 +125,29 @@ public abstract class ChartView extends View {
         ViewCompat.setAccessibilityDelegate(this, new Slider());
     }
 
-    /** Works out where everything goes, whenever the size or the numbers change. */
-    abstract void arrange();
+    /**
+     * Works out where everything goes, whenever the size or the numbers change. The view has a size.
+     *
+     * @param labels receives the texts below the chart
+     * @return null if there is nothing to draw
+     */
+    @Nullable
+    abstract ChartShape layOut(@NonNull List<Label> labels);
+
+    /** The key of a place in the shape. */
+    abstract int keyOf(int place);
 
     abstract int placeAt(float x);
 
     /** The finger went up where it had come down. */
     abstract void onTapped(float x, float y);
+
+    /** The finger moves across, and is at this place now. */
+    void read(int place) {
+        if (place == mPlace) return;
+        choose(place);
+        Haptics.smallStep(this);
+    }
 
     /** The finger went up after it had moved across, or left the chart. */
     void onReleased() {}
@@ -87,7 +155,62 @@ public abstract class ChartView extends View {
     @Override
     protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
         super.onSizeChanged(width, height, oldWidth, oldHeight);
-        arrange();
+        mMove = null; // nothing is where it was
+        mShape = null;
+        change();
+    }
+
+    // Moving
+
+    /** The numbers have changed: moves to the new ones, if that would be seen. */
+    void change() {
+        List<Label> labels = new ArrayList<>();
+        ChartShape next = getWidth() == 0 ? null : layOut(labels);
+        if (next != null && mShape != null && next.isSame(mShape)) {
+            if (!isMoving()) mLabels = labels;
+            invalidate();
+            return; // or go on with the present movement
+        }
+        moveTo(next);
+        if (mMove != null) {
+            for (Label label : mLabels) if (!label.isIn(labels)) mGoingLabels.add(label);
+            for (Label label : labels) label.mIsNew = !label.isIn(mLabels);
+        }
+        mLabels = labels;
+    }
+
+    void moveTo(@Nullable ChartShape next) {
+        ChartShape now = now();
+        mShape = next;
+        mMove = now == null || next == null || !Motion.canBeSeen(this) ? null : now.to(next);
+        start();
+        mGoingLabels.clear();
+        for (Label label : mLabels) label.mIsNew = false;
+    }
+
+    /** Lets the bars grow and the lines be drawn, for the first time that the chart is seen. */
+    public void grow() {
+        if (mShape == null || isMoving()) return;
+        mMove = mShape.growing();
+        start();
+    }
+
+    private void start() {
+        mProgress.set(mMove == null ? 1 : 0);
+        mProgress.to(1);
+    }
+
+    public boolean isMoving() {
+        return mMove != null && mProgress.isMoving();
+    }
+
+    /** What to draw at this moment. */
+    @Nullable
+    ChartShape now() {
+        double part = mMove == null ? 1 : mProgress.now()[0];
+        if (part < 1) return mMove.at(part);
+        mMove = null;
+        return mShape;
     }
 
     // The amounts at the side
@@ -96,25 +219,49 @@ public abstract class ChartView extends View {
     void setRange(@NonNull ChartMath.Range range) {
         int steps = (int) Math.max(
             2, Math.min(5, (mBottom - mTop) / (3 * mText.getTextSize())));
-        mTicks = ChartMath.ticks(range, steps);
-        setTickLabels(shortAmounts(mTicks));
+        mTickAmounts = ChartMath.ticks(range, steps);
+        setTickLabels(shortAmounts(mTickAmounts), false);
     }
 
     /** From 0 to 100 percent. */
     void setPercentRange() {
-        mTicks = new double[] {0, PERCENT / 2f, PERCENT};
+        mTickAmounts = new double[] {0, PERCENT / 2f, PERCENT};
         NumberFormat format = NumberFormat.getPercentInstance(locale());
-        String[] labels = new String[mTicks.length];
-        for (int i = 0; i < labels.length; i++) labels[i] = format.format(mTicks[i] / PERCENT);
-        setTickLabels(labels);
+        String[] labels = new String[mTickAmounts.length];
+        for (int i = 0; i < labels.length; i++) labels[i] = format.format(mTickAmounts[i] / PERCENT);
+        setTickLabels(labels, true);
     }
 
-    private void setTickLabels(String[] labels) {
-        mRange = new ChartMath.Range(mTicks[0], mTicks[mTicks.length - 1]);
-        mTickLabels = labels;
+    private void setTickLabels(String[] labels, boolean isPercent) {
+        mRange = new ChartMath.Range(mTickAmounts[0], mTickAmounts[mTickAmounts.length - 1]);
+        mTicks.clear();
         float widest = 0;
-        for (String label : labels) widest = Math.max(widest, mText.measureText(label));
+        for (int i = 0; i < labels.length; i++) {
+            mTicks.add(new ChartShape.Tick(mTickAmounts[i], isPercent, labels[i]));
+            widest = Math.max(widest, mText.measureText(labels[i]));
+        }
         mLeft = widest + 8 * mDp;
+    }
+
+    /**
+     * A shape with the scale of {@link #setRange}. The rest is still to be set.
+     *
+     * @param places the key of each
+     * @param slot from one place to the next
+     */
+    @NonNull
+    ChartShape newShape(boolean isPercent, @NonNull int[] places, @NonNull List<ChartShape.Part> parts,
+                        float slot) {
+        ChartShape shape = new ChartShape(isPercent, new ArrayList<>(mTicks), places, parts);
+        shape.set(ChartShape.LEFT, mLeft);
+        shape.set(ChartShape.RIGHT, mRight);
+        shape.set(ChartShape.ZERO, y(0));
+        shape.set(ChartShape.UNIT, y(0) - (double) y(1));
+        shape.set(ChartShape.SLOT, slot);
+        for (int i = 0; i < mTickAmounts.length; i++) shape.setTick(i, y(mTickAmounts[i]), 1);
+        for (int i = 0; i < places.length; i++) shape.setLook(i, 1, 0);
+        for (int i = 0; i < parts.size(); i++) shape.setStrength(i, 1);
+        return shape;
     }
 
     float y(double amount) {
@@ -147,14 +294,107 @@ public abstract class ChartView extends View {
         return format.format(BigDecimal.valueOf(amountMinor).movePointLeft(2));
     }
 
-    void drawAmounts(@NonNull Canvas canvas) {
+    // Drawing
+
+    void drawAmounts(@NonNull Canvas canvas, @NonNull ChartShape shape) {
         float middle = (mText.ascent() + mText.descent()) / 2;
+        float left = (float) shape.get(ChartShape.LEFT);
+        float right = (float) shape.get(ChartShape.RIGHT);
         mText.setTextAlign(Paint.Align.RIGHT);
-        for (int i = 0; i < mTicks.length; i++) {
-            float y = y(mTicks[i]);
-            canvas.drawLine(mLeft, y, mRight, y, mGrid);
-            canvas.drawText(mTickLabels[i], mLeft - 6 * mDp, y - middle, mText);
+        for (int i = 0; i < shape.ticks.size(); i++) {
+            float y = (float) shape.tickY(i);
+            double strength = shape.tickStrength(i);
+            mGrid.setAlpha(LineLook.alpha(strength));
+            canvas.drawLine(left, y, right, y, mGrid);
+            // The old amounts are gone before the new ones come: percentages are at the same places.
+            mText.setAlpha(LineLook.alpha(Math.max(0, 2 * strength - 1)));
+            canvas.drawText(shape.ticks.get(i).label, left - 6 * mDp, y - middle, mText);
         }
+        mText.setAlpha(255);
+    }
+
+    void drawLabels(@NonNull Canvas canvas, @NonNull ChartShape shape) {
+        mText.setTextAlign(Paint.Align.CENTER);
+        // The old ones are gone before the new ones come, as they would cover each other.
+        double part = shape == mShape ? 1 : mProgress.now()[0];
+        for (Label label : mGoingLabels) drawLabel(canvas, shape, label, 1 - 2 * part);
+        for (Label label : mLabels) {
+            drawLabel(canvas, shape, label, label.mIsNew ? 2 * part - 1 : 1);
+        }
+    }
+
+    private void drawLabel(Canvas canvas, ChartShape shape, Label label, double strength) {
+        int place = shape.indexOf(label.place);
+        if (strength <= 0 || place < 0) return;
+        float x = (float) shape.x(place);
+        if (x < shape.get(ChartShape.LEFT) - mDp || x > shape.get(ChartShape.RIGHT) + mDp) return;
+        int normal = mText.getColor();
+        if (label.isStrong) {
+            mText.setTypeface(Typeface.DEFAULT_BOLD);
+            mText.setColor(mStrong);
+        }
+        mText.setAlpha(LineLook.alpha(strength));
+        canvas.drawText(label.text, inside(x, label.halfWidth), label.y, mText);
+        mText.setTypeface(null);
+        mText.setColor(normal);
+    }
+
+    /** Keeps a centred label from being cut off at the edges. */
+    float inside(float x, float half) {
+        return Math.max(half, Math.min(getWidth() - half, x));
+    }
+
+    // One line of a shape. It is drawn as far as it has come, and then has a number at its end.
+
+    void drawLine(@NonNull Canvas canvas, @NonNull ChartShape shape, int part) {
+        mPath.reset();
+        int first = shape.firstOf(part);
+        for (int i = first; i <= shape.lastOf(part); i++) {
+            float x = (float) shape.x(i);
+            if (i == first) mPath.moveTo(x, (float) shape.end(part, i));
+            else mPath.lineTo(x, (float) shape.end(part, i));
+        }
+        Paint paint = mLook.line(shape.parts.get(part).look, shape.strength(part));
+        if (shape == mShape) {
+            canvas.drawPath(mPath, paint);
+            return;
+        }
+        canvas.save();
+        canvas.clipRect((float) shape.get(ChartShape.LEFT) - 2 * mDp, 0,
+            (float) shape.reach(part), getHeight());
+        canvas.drawPath(mPath, paint);
+        canvas.restore();
+    }
+
+    void drawLeader(@NonNull Canvas canvas, @NonNull ChartShape shape, int part) {
+        int end = endOf(shape, part);
+        canvas.drawLine((float) shape.x(end), (float) shape.end(part, end),
+            (float) shape.numberX(part) - mLook.badge / 2, (float) shape.numberY(part),
+            mLook.leader(shape.parts.get(part).look, numberStrength(shape, part)));
+    }
+
+    /** At the chosen place, or at the end of the line if none is. */
+    void drawDot(@NonNull Canvas canvas, @NonNull ChartShape shape, int part) {
+        int place = mPlace == 0 ? endOf(shape, part) : shape.indexOf(keyOf(mPlace));
+        if (place < shape.firstOf(part) || place > endOf(shape, part)) return;
+        mLook.drawDot(canvas, shape.parts.get(part).look, (float) shape.x(place),
+            (float) shape.end(part, place), numberStrength(shape, part));
+    }
+
+    void drawNumber(@NonNull Canvas canvas, @NonNull ChartShape shape, int part) {
+        mLook.drawNumber(canvas, shape.parts.get(part).look, (float) shape.numberX(part),
+            (float) shape.numberY(part), numberStrength(shape, part));
+    }
+
+    private static double numberStrength(ChartShape shape, int part) {
+        return shape.strength(part) * shape.numberStrength(part);
+    }
+
+    /** In a movement a line can still have places that it is about to lose. */
+    private int endOf(ChartShape shape, int part) {
+        int own = shape.parts.size() - part;
+        if (mShape == null || shape == mShape || own > mShape.parts.size()) return shape.lastOf(part);
+        return shape.indexOf(mShape.places[mShape.lastOf(mShape.parts.size() - own)]);
     }
 
     // Choosing a place
@@ -174,7 +414,11 @@ public abstract class ChartView extends View {
         int valid = Math.max(0, Math.min(mPlaces, place));
         if (valid == mPlace) return;
         setPlace(valid);
-        if (mOnChosen != null) mOnChosen.accept(valid);
+        tellChosen();
+    }
+
+    void tellChosen() {
+        if (mOnChosen != null) mOnChosen.accept(mPlace);
     }
 
     /** Up and down scrolls the screen; only a tap or a movement to the side is for the chart. */
@@ -192,7 +436,7 @@ public abstract class ChartView extends View {
                     mDragging = true;
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }
-                if (mDragging) choose(placeAt(event.getX()));
+                if (mDragging) read(placeAt(event.getX()));
                 return true;
             case MotionEvent.ACTION_UP:
                 if (mDragging) onReleased();
@@ -223,6 +467,9 @@ public abstract class ChartView extends View {
         return true;
     }
 
+    /** Says what a click does that has no place, from the keyboard or TalkBack. */
+    void describeClick(@NonNull AccessibilityNodeInfoCompat info) {}
+
     /** The place before the chosen one, or where to start if none is. */
     int previous() {
         return mPlace == 0 ? mPlaces : mPlace - 1;
@@ -235,6 +482,7 @@ public abstract class ChartView extends View {
                                                       @NonNull AccessibilityNodeInfoCompat info) {
             super.onInitializeAccessibilityNodeInfo(host, info);
             info.setClassName(SeekBar.class.getName());
+            describeClick(info);
             int place = mPlace == 0 ? mPlaces : mPlace;
             info.setRangeInfo(RangeInfoCompat.obtain(
                 RangeInfoCompat.RANGE_TYPE_INT, 1, mPlaces, place));

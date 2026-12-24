@@ -277,7 +277,7 @@ public class ScreensTest {
 
     /** The charts draw on the phone's own canvas, with its fonts. */
     @Test
-    public void insights_drawAllCharts_andATapOnAMonthOpensIt() {
+    public void insights_drawAllCharts_andTheButtonOpensTheMonths() {
         LocalDateTime today = LocalDateTime.now();
         mRepository.addExpense(new Expense(UUID.randomUUID(), mTrip, "Lunch", today, 1250),
             saved -> {});
@@ -287,9 +287,10 @@ public class ScreensTest {
         for (int card : new int[] {R.id.categories, R.id.types, R.id.calendar, R.id.weekdays}) {
             onView(withId(card)).perform(androidx.test.espresso.action.ViewActions.scrollTo());
         }
-        // Without a finger it opens all months that are shown.
-        onView(allOf(withId(R.id.chart), androidx.test.espresso.matcher.ViewMatchers
-            .isDescendantOfA(withId(R.id.months)))).perform(tap(1));
+        // Without a selected month it opens all that are shown.
+        onView(allOf(withId(R.id.open), androidx.test.espresso.matcher.ViewMatchers
+            .isDescendantOfA(withId(R.id.months))))
+            .perform(androidx.test.espresso.action.ViewActions.scrollTo(), tap(1));
         waitFor(withText("Lunch"));
     }
 

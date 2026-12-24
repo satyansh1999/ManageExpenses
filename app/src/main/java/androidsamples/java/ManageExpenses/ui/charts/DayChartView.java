@@ -2,8 +2,6 @@ package androidsamples.java.ManageExpenses.ui.charts;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.graphics.Path;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
@@ -14,6 +12,7 @@ import java.util.Collections;
 import java.util.List;
 
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
+import androidsamples.java.ManageExpenses.logic.insights.ChartShape;
 import androidsamples.java.ManageExpenses.logic.insights.Comparison;
 
 /**
@@ -24,12 +23,10 @@ public class DayChartView extends ChartView {
     /** Lines at least this long end near the right edge and have their numbers beside it. */
     private static final int SHORTEST_MONTH = 28;
 
-    private final LineLook mLook = new LineLook(this);
-
     private List<long[]> mLines = Collections.emptyList();
+    private List<String> mKeys = Collections.emptyList();
 
-    // Worked out in arrange, whenever the size or the lines change.
-    private final List<Path> mPaths = new ArrayList<>();
+    // Worked out in layOut
     /** Centre of the number of each line. */
     private float[][] mNumbers = {};
 
@@ -41,13 +38,15 @@ public class DayChartView extends ChartView {
     /**
      * @param lines see {@link Comparison#cumulative}
      * @param days number of days of the longest month
+     * @param keys one per line, for what it is about. When the lines change, one with the same key
+     *     moves, and the others go or are drawn anew
      */
-    public void setLines(@NonNull List<long[]> lines, int days) {
+    public void setLines(@NonNull List<long[]> lines, int days, @NonNull List<String> keys) {
+        if (lines.size() != mLines.size()) requestLayout(); // the height depends on their number
         mLines = lines;
+        mKeys = keys;
         mPlaces = days;
-        requestLayout(); // the height depends on the number of lines
-        arrange();
-        invalidate();
+        change();
     }
 
     @Override
@@ -58,25 +57,38 @@ public class DayChartView extends ChartView {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), Math.round(height));
     }
 
+    @Nullable
     @Override
-    void arrange() {
-        if (getWidth() == 0) return;
-        float text = mText.getTextSize();
+    ChartShape layOut(@NonNull List<Label> labels) {
         mTop = mLook.badge / 2;
-        mBottom = getHeight() - 2.5f * text;
+        mBottom = getHeight() - 2.5f * mText.getTextSize();
         setRange(ChartMath.Range.of(mLines));
         mRight = getWidth() - mLook.badge - 14 * mDp;
-
-        mPaths.clear();
-        for (long[] line : mLines) {
-            Path path = new Path();
-            for (int i = 0; i < line.length; i++) {
-                if (i == 0) path.moveTo(x(1), y(line[0]));
-                else path.lineTo(x(i + 1), y(line[i]));
-            }
-            mPaths.add(path);
-        }
         placeNumbers();
+        addLabels(labels);
+
+        int[] days = new int[mPlaces];
+        for (int i = 0; i < days.length; i++) days[i] = i + 1;
+        List<ChartShape.Part> parts = new ArrayList<>();
+        for (int i = 0; i < mLines.size(); i++) {
+            if (mLines.get(i).length > 0) parts.add(new ChartShape.Part(mKeys.get(i), true, i));
+        }
+        ChartShape shape =
+            newShape(false, days, parts, (mRight - mLeft) / Math.max(1, mPlaces - 1));
+        for (int i = 0; i < days.length; i++) shape.setX(i, x(i + 1));
+        for (int part = 0; part < parts.size(); part++) {
+            int index = parts.get(part).look;
+            long[] line = mLines.get(index);
+            for (int i = 0; i < line.length; i++) shape.setPiece(part, i, y(line[i]), y(line[i]), 0);
+            shape.setLine(
+                part, line.length - 1, getWidth(), mNumbers[index][0], mNumbers[index][1]);
+        }
+        return shape;
+    }
+
+    @Override
+    int keyOf(int place) {
+        return place;
     }
 
     private void placeNumbers() {
@@ -127,29 +139,26 @@ public class DayChartView extends ChartView {
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
-        drawAmounts(canvas);
-        drawDays(canvas);
-        if (mPlace > 0) canvas.drawLine(x(mPlace), mTop, x(mPlace), mBottom, mText);
-
-        for (int i = 0; i < mPaths.size(); i++) canvas.drawPath(mPaths.get(i), mLook.line(i));
-        for (int i = 0; i < mPaths.size(); i++) {
-            long[] line = mLines.get(i);
-            if (line.length == 0) continue;
-            canvas.drawLine(xOfEnd(i), yOfEnd(i), mNumbers[i][0] - mLook.badge / 2, mNumbers[i][1],
-                mLook.leader(i));
-            if (mPlace == 0) mLook.drawDot(canvas, i, xOfEnd(i), yOfEnd(i));
-            else if (mPlace <= line.length) mLook.drawDot(canvas, i, x(mPlace), y(line[mPlace - 1]));
+        ChartShape shape = now();
+        if (shape == null) return;
+        drawAmounts(canvas, shape);
+        drawLabels(canvas, shape);
+        int chosen = mPlace == 0 ? -1 : shape.indexOf(mPlace);
+        if (chosen >= 0) {
+            float x = (float) shape.x(chosen);
+            canvas.drawLine(x, mTop, x, mBottom, mText);
         }
-        for (int i = 0; i < mPaths.size(); i++) {
-            if (mLines.get(i).length > 0) {
-                mLook.drawNumber(canvas, i, mNumbers[i][0], mNumbers[i][1]);
-            }
+        int parts = shape.parts.size();
+        for (int i = 0; i < parts; i++) drawLine(canvas, shape, i);
+        for (int i = 0; i < parts; i++) {
+            drawLeader(canvas, shape, i);
+            drawDot(canvas, shape, i);
         }
+        for (int i = 0; i < parts; i++) drawNumber(canvas, shape, i);
     }
 
     /** 1, 5, 10 and so on, or fewer in a large font. */
-    private void drawDays(Canvas canvas) {
-        mText.setTextAlign(Paint.Align.CENTER);
+    private void addLabels(List<Label> labels) {
         float y = getHeight() - mText.descent() - 2 * mDp;
         float room = mText.measureText("30") + 8 * mDp;
         int step = 5;
@@ -157,7 +166,7 @@ public class DayChartView extends ChartView {
         float end = Float.NEGATIVE_INFINITY;
         for (int day = 1; day <= mPlaces; day = day == 1 ? step : day + step) {
             if (x(day) - room / 2 < end) continue;
-            canvas.drawText(String.valueOf(day), x(day), y, mText);
+            labels.add(new Label(day, String.valueOf(day), y, 0, false));
             end = x(day) + room / 2;
         }
     }

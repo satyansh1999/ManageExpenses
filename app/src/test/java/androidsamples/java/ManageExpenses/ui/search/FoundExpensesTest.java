@@ -349,12 +349,12 @@ public class FoundExpensesTest {
         assertTrue(place > 0);
         View chart = mActivity.findViewById(R.id.types).findViewById(R.id.chart);
         for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-            // Close to the top, above the bar, where it stands for the whole month.
             MotionEvent event = MotionEvent.obtain(0, 0, action, chart.getWidth() * 0.45f,
-                chart.getHeight() * 0.01f, 0);
+                chart.getHeight() * 0.5f, 0);
             chart.dispatchTouchEvent(event);
             event.recycle();
         }
+        mActivity.findViewById(R.id.types).findViewById(R.id.open).performClick();
         Screens.waitUntil(() -> screen() instanceof FoundExpensesFragment);
         return place;
     }

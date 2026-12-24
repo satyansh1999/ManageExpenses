@@ -24,6 +24,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.data.model.ExpenseGroup;
@@ -302,7 +303,8 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             if (group.month != null) days = Math.max(days, group.month.lengthOfMonth());
         }
         mDay = Math.min(mDay, days);
-        card.chart.setLines(comparison.cumulative, days);
+        card.chart.setLines(comparison.cumulative, days, comparison.groups.stream()
+            .map(group -> group.id.toString()).collect(Collectors.toList()));
         card.chart.setPlace(mDay);
         List<ItemCompareLineBinding> rows =
             holder.rows(card.rows, comparison.groups.size(), inflater ->

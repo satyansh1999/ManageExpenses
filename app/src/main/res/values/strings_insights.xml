@@ -16,7 +16,17 @@
   <string name="insights_months">Spending by month</string>
   <string name="insights_categories">Categories by month</string>
   <string name="insights_types">Types by month</string>
-  <string name="insights_months_hint">Move your finger across a chart to read a month. Tap a month to see its expenses.</string>
+  <string name="insights_months_hint">Move your finger across a chart to read a month, or tap a month to keep it. A tap on a name below a chart follows it through the months.</string>
+  <string name="see_expenses">See expenses</string>
+  <!-- When only a part of them is in the chart, but the list cannot leave out the others -->
+  <string name="insights_see_all_expenses">See all expenses</string>
+  <!-- The name of a category or type, and the time -->
+  <string name="insights_part_in_time">%1$s · %2$s</string>
+  <!-- What a tap does, read aloud after "double tap to" -->
+  <string name="insights_show_all_months">show all months</string>
+  <string name="insights_choose_last_month">choose the last month</string>
+  <string name="insights_follow">follow it through the months</string>
+  <string name="insights_follow_no_more">show all of them again</string>
   <plurals name="insights_total">
     <item quantity="one">Total of %1$d month</item>
     <item quantity="other">Total of %1$d months</item>

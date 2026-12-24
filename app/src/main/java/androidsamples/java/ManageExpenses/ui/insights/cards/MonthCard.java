@@ -17,10 +17,9 @@ import com.google.android.material.R.attr;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.databinding.CardInsightsMonthsBinding;
@@ -29,16 +28,27 @@ import androidsamples.java.ManageExpenses.logic.insights.Comparison;
 import androidsamples.java.ManageExpenses.logic.insights.Insights;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsSection;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsTime;
+import androidsamples.java.ManageExpenses.logic.insights.MonthChoice;
 import androidsamples.java.ManageExpenses.ui.charts.MonthChartView;
 import androidsamples.java.ManageExpenses.ui.common.CategoryLook;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsViewModel;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 
 /**
- * A chart by month with everything around it. Every number is there as text: that of all months, or
- * those of the month below the finger.
+ * A chart by month with everything around it. Every number is there as text: that of all months, of
+ * the selected month, or of the one below the finger. What can be selected and followed is in {@link
+ * MonthChoice}.
  */
 final class MonthCard {
+    interface OnOpen {
+        /**
+         * @param month index of the month, or -1 for all
+         * @param part index of the part, or -1 for all
+         */
+        void open(int month, int part);
+    }
+
     private final CardInsightsMonthsBinding mCard;
     private final Context mContext;
     private final List<ItemInsightsPartBinding> mRows = new ArrayList<>();
@@ -48,48 +58,38 @@ final class MonthCard {
     private List<Comparison.Part> mParts = new ArrayList<>();
     /** Null if the rows do not tell shares. */
     @Nullable private int[] mTotalPercents;
-    /** Whether a tap on a row opens the expenses of its part. */
-    private boolean mRowsOpen = true;
-    /** Chosen before the view was made anew; 0 for none. */
-    private int mPlaceBefore;
+    /** Whether the expenses that it opens are always those of all parts. */
+    private boolean mOpensAllParts;
+    /** The amount at the top, to know whether the next one is more. */
+    private long mAmount;
+    @NonNull private Runnable mKeepChosen = () -> {};
 
-    /** @param onOpen receives the months and parts whose expenses the user wants to see */
+    /** @param onOpen receives the month and part whose expenses the user wants to see */
     MonthCard(@NonNull CardInsightsMonthsBinding card, @StringRes int title,
-              @StringRes int description, @NonNull MonthChartView.OnOpen onOpen) {
+              @StringRes int description, @NonNull OnOpen onOpen) {
         mCard = card;
         mContext = card.getRoot().getContext();
         card.title.setText(title);
         card.chart.setContentDescription(mContext.getString(description));
         card.chart.setOnChosen(month -> showNumbers());
-        card.chart.setOnOpen(onOpen);
-        ViewCompat.replaceAccessibilityAction(card.chart, AccessibilityActionCompat.ACTION_CLICK,
-            mContext.getString(R.string.show_expenses), null);
+        card.open.setOnClickListener(v ->
+            onOpen.open(card.chart.selectedIndex(), card.chart.indexOfFollowed()));
         // Their state comes from the choice, not from a view before a rotation.
         card.firstWay.setSaveEnabled(false);
         card.secondWay.setSaveEnabled(false);
     }
 
-    /**
-     * Lets the chosen month outlive the view, which goes when its expenses are opened.
-     *
-     * @param before the place in the chart that was chosen then, or 0 for none
-     */
-    void keepPlace(int before, @NonNull IntConsumer onChosen) {
-        mPlaceBefore = before;
-        mCard.chart.setOnChosen(place -> {
-            onChosen.accept(place);
-            showNumbers();
-        });
+    /** Lets what is chosen outlive the view, and the chart grow when it is first seen. */
+    void keepChosen(@NonNull InsightsViewModel model, @NonNull InsightsSection section) {
+        MonthChartView chart = mCard.chart;
+        chart.restore(model.getMonth(section), model.getFollowed(section));
+        mKeepChosen = () -> model.keepChosen(section, chart.selectedMonth(), chart.followed());
+        Entrance.onFirstSight(chart, section.key, chart::grow);
     }
 
-    /** As above, with the {@link InsightsViewModel} to remember the month of a section. */
-    void keepPlace(@NonNull InsightsViewModel model, @NonNull InsightsSection section) {
-        keepPlace(model.getPlace(section.key), place -> model.setPlace(section.key, place));
-    }
-
-    /** For parts whose expenses cannot be opened. Call it before the numbers are shown. */
-    void keepRowsClosed() {
-        mRowsOpen = false;
+    /** For parts whose expenses cannot be opened alone. */
+    void openAllParts() {
+        mOpensAllParts = true;
     }
 
     /** The two chips for how to show the numbers; {@code onSecond} receives whether it is the second. */
@@ -138,8 +138,10 @@ final class MonthCard {
         int bars = colour == null
             ? MaterialColors.getColor(mCard.getRoot(), androidx.appcompat.R.attr.colorPrimary)
             : colourOf(colour);
-        mCard.chart.show(MonthChartView.Kind.BARS, time.months, time.currentMonth(),
-            Collections.singletonList(sum.amounts), new int[] {bars}, sum.average);
+        int[] colours = new int[rows.size()];
+        Arrays.fill(colours, bars);
+        mCard.chart.showBars(time.months, time.currentMonth(), sum.amounts, bars,
+            chartParts(rows, colours), sum.average);
         for (ItemInsightsPartBinding row : mRows) {
             if (colour == null) showSwatch(row, null);
             else showSwatch(row, bars);
@@ -151,7 +153,7 @@ final class MonthCard {
                    @NonNull List<Comparison.Part> parts) {
         prepare(time, sum, parts, null);
         mCard.chart.show(MonthChartView.Kind.LINES, time.months, time.currentMonth(),
-            amountsOf(parts), new int[0], null);
+            chartParts(parts, new int[parts.size()]));
         for (int i = 0; i < mRows.size(); i++) {
             showSwatch(mRows.get(i), null);
             mRows.get(i).key.setIndex(i);
@@ -184,7 +186,7 @@ final class MonthCard {
             for (long amount : parts.get(i).amounts) belowZero |= amount < 0;
         }
         mCard.chart.show(shares ? MonthChartView.Kind.SHARES : MonthChartView.Kind.STACKS,
-            time.months, time.currentMonth(), amountsOf(parts), colours, null);
+            time.months, time.currentMonth(), chartParts(parts, colours));
         showNote(belowZero ? R.string.compare_below_zero : 0);
         finish(null, 0);
     }
@@ -204,10 +206,17 @@ final class MonthCard {
         mCard.hint.setVisibility(shown ? View.VISIBLE : View.GONE);
     }
 
-    private static List<long[]> amountsOf(List<Comparison.Part> parts) {
-        List<long[]> amounts = new ArrayList<>();
-        for (Comparison.Part part : parts) amounts.add(part.amounts);
-        return amounts;
+    private static List<MonthChartView.Part> chartParts(List<Comparison.Part> parts, int[] colours) {
+        List<MonthChartView.Part> all = new ArrayList<>();
+        for (int i = 0; i < colours.length; i++) {
+            all.add(new MonthChartView.Part(keyOf(parts.get(i)), parts.get(i).amounts, colours[i]));
+        }
+        return all;
+    }
+
+    /** Stays the same when the time or the way to show it changes. */
+    private static String keyOf(Comparison.Part part) {
+        return part.id != null ? part.id.toString() : part.name == null ? "" : part.name;
     }
 
     /** @param colour null for none */
@@ -226,28 +235,27 @@ final class MonthCard {
         LayoutInflater inflater = LayoutInflater.from(mContext);
         while (mRows.size() < rows.size()) {
             ItemInsightsPartBinding row = ItemInsightsPartBinding.inflate(inflater, mCard.rows, false);
-            int index = mRows.size();
-            if (mRowsOpen) {
-                row.getRoot().setOnClickListener(v -> mCard.chart.open(index));
-                ViewCompat.replaceAccessibilityAction(row.getRoot(),
-                    AccessibilityActionCompat.ACTION_CLICK,
-                    mContext.getString(R.string.show_expenses), null);
-            } else {
-                row.getRoot().setBackground(null);
-                row.getRoot().setFocusable(true); // so that TalkBack reads the row as one
-            }
             mCard.rows.addView(row.getRoot());
             mRows.add(row);
         }
         while (mRows.size() > rows.size()) {
             mCard.rows.removeView(mRows.remove(mRows.size() - 1).getRoot());
         }
+        for (int i = 0; i < rows.size(); i++) {
+            setCanBeFollowed(mRows.get(i).getRoot(), rows.size() > 1, keyOf(rows.get(i)));
+        }
+    }
+
+    private void setCanBeFollowed(View row, boolean canBeFollowed, String key) {
+        row.setOnClickListener(canBeFollowed ? v -> mCard.chart.follow(key) : null);
+        row.setClickable(canBeFollowed);
+        row.setFocusable(true); // also without a click, so that TalkBack reads the row as one
+        if (!canBeFollowed) row.setBackground(null);
+        else if (row.getBackground() == null) row.setBackgroundResource(R.drawable.bg_part_row);
     }
 
     /** When the chart has its months, of which one can be chosen. */
     private void finish(@Nullable Long average, int averagedMonths) {
-        if (mPlaceBefore > 0) mCard.chart.setPlace(mPlaceBefore);
-        mPlaceBefore = 0;
         mCard.average.setVisibility(average == null ? View.GONE : View.VISIBLE);
         if (average != null) {
             mCard.average.setText(mContext.getResources().getQuantityString(
@@ -257,10 +265,68 @@ final class MonthCard {
         showNumbers();
     }
 
-    /** Those of the month that is chosen in the chart, or of all. TalkBack reads them there. */
+    /** Those of the month that the chart is about now, or of all. TalkBack reads them there. */
     private void showNumbers() {
         if (mTime == null || mSum == null) return;
-        int month = mCard.chart.mPlace - 1; // -1 for all
+        MonthChartView chart = mCard.chart;
+        mKeepChosen.run();
+        int month = chart.mPlace - 1; // -1 for all
+        int followed = chart.indexOfFollowed();
+        // The texts of a month can be shorter. The chart must not move below the finger.
+        mCard.header.setMinimumHeight(month < 0 && followed < 0 ? 0 : mCard.header.getHeight());
+        long shown = followed < 0 ? amountOf(mSum.total, mSum.amounts, month)
+            : amountOf(mParts.get(followed).total, mParts.get(followed).amounts, month);
+        String time = describe(month, followed);
+        String amount = Ui.formatAmount(mContext, shown);
+        mCard.time.setText(time);
+        // Below a fast finger the digits that roll already go on to the newest amount.
+        if (chart.isBeingRead() && mCard.amount.isRolling()) mCard.amount.setText(amount);
+        else mCard.amount.roll(amount, shown > mAmount);
+        mAmount = shown;
+
+        List<String> spoken = new ArrayList<>();
+        spoken.add(mContext.getString(R.string.compare_group_bar, time, amount));
+        for (int i = 0; i < mRows.size(); i++) {
+            Comparison.Part part = mParts.get(i);
+            long own = amountOf(part.total, part.amounts, month);
+            String name = nameOf(part);
+            if (mTotalPercents != null && own >= 0) {
+                name = mContext.getString(R.string.compare_share, name,
+                    month < 0 ? mTotalPercents[i] : part.percents[month]);
+            }
+            String text = Ui.formatAmount(mContext, own);
+            mRows.get(i).name.setText(name);
+            mRows.get(i).amount.setText(text);
+            spoken.add(mContext.getString(R.string.compare_group_bar, name, text));
+            View row = mRows.get(i).getRoot();
+            row.setSelected(i == followed);
+            if (mRows.size() == 1) continue;
+            ViewCompat.replaceAccessibilityAction(row, AccessibilityActionCompat.ACTION_CLICK,
+                mContext.getString(i == followed ? R.string.insights_follow_no_more
+                    : R.string.insights_follow), null);
+        }
+        ViewCompat.setStateDescription(chart,
+            TextUtils.join(mContext.getString(R.string.list_separator), spoken));
+
+        int open = mOpensAllParts && followed >= 0
+            ? R.string.insights_see_all_expenses : R.string.see_expenses;
+        mCard.open.setText(open);
+        mCard.open.setContentDescription(mContext.getString(R.string.compare_group_bar,
+            mContext.getString(open),
+            describe(chart.selectedIndex(), mOpensAllParts ? -1 : followed)));
+    }
+
+    private static long amountOf(long total, long[] amounts, int month) {
+        return month < 0 ? total : amounts[month];
+    }
+
+    /**
+     * What an amount is of.
+     *
+     * @param month -1 for all
+     * @param part -1 for all
+     */
+    private String describe(int month, int part) {
         String time;
         if (month < 0) {
             time = InsightsCard.describeTotal(mContext, mTime);
@@ -272,26 +338,8 @@ final class MonthCard {
         } else {
             time = Ui.formatDateRange(mContext, mTime.firstDay(month), mTime.lastDay(month));
         }
-        String amount = Ui.formatAmount(mContext, month < 0 ? mSum.total : mSum.amounts[month]);
-        mCard.time.setText(time);
-        mCard.amount.setText(amount);
-        List<String> spoken = new ArrayList<>();
-        spoken.add(mContext.getString(R.string.compare_group_bar, time, amount));
-        for (int i = 0; i < mRows.size(); i++) {
-            Comparison.Part part = mParts.get(i);
-            long own = month < 0 ? part.total : part.amounts[month];
-            String name = nameOf(part);
-            if (mTotalPercents != null && own >= 0) {
-                name = mContext.getString(R.string.compare_share, name,
-                    month < 0 ? mTotalPercents[i] : part.percents[month]);
-            }
-            String text = Ui.formatAmount(mContext, own);
-            mRows.get(i).name.setText(name);
-            mRows.get(i).amount.setText(text);
-            spoken.add(mContext.getString(R.string.compare_group_bar, name, text));
-        }
-        ViewCompat.setStateDescription(mCard.chart,
-            TextUtils.join(mContext.getString(R.string.list_separator), spoken));
+        return part < 0 ? time : mContext.getString(
+            R.string.insights_part_in_time, nameOf(mParts.get(part)), time);
     }
 
     private String nameOf(Comparison.Part part) {
