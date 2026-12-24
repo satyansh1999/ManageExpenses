@@ -23,7 +23,7 @@
   <string name="insights_year_ago_shortened">The latest %1$d months.</string>
   <!-- An amount, and by how many percent it is more or less -->
   <string name="insights_year_ago_more_percent">%1$s more, +%2$,d%%</string>
-  <string name="insights_year_ago_less_percent">%1$s less, −%2$,d%%</string>
+  <string name="insights_year_ago_less_percent">%1$s less, -%2$,d%%</string>
   <string name="insights_year_ago_more">%1$s more</string>
   <string name="insights_year_ago_less">%1$s less</string>
   <string name="insights_year_ago_same">The same amount.</string>
