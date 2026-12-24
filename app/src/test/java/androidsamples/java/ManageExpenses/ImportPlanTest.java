@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.UUID;
 
 public class ImportPlanTest {
+    private static final List<Category> NO_CATEGORIES = Collections.emptyList();
+    private static final List<SpendType> NO_TYPES = Collections.emptyList();
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
     private static final String V4 = "Group,Date,Amount,Description\n";
     private static final String V5 = "Group,Date,Amount,Description,ID\n";
@@ -51,7 +53,7 @@ public class ImportPlanTest {
 
     private String export() throws IOException {
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, mGroups, mExpenses);
+        CsvBackup.write(out, mGroups, mExpenses, NO_CATEGORIES, NO_TYPES);
         return out.toString();
     }
 
@@ -90,6 +92,27 @@ public class ImportPlanTest {
         assertImport(V4 + "Food,\"Mon, Jan 01, 2024 00:00:00\",0.00,_\n"
             + "Food,\"Mon, Jan 01, 2024 00:00:00\",12.35,Lunch\n", 0, 1);
         assertEquals(1, mGroups.size());
+    }
+
+    /** v2 and v3 wrote only the day. */
+    @Test
+    public void rowsWithoutATimeStandForAnExpenseOfThatDay() throws IOException {
+        String at = "Food,\"Mon, Jan 01, 2024 ";
+        String v3 = "Food,Mon, Jan 01, 2024,5.0,Tea\n";
+        assertImport(V4 + at + "13:45:10\",5.00,Tea\n" + at + "00:00:00\",5.00,Tea\n", 2, 0);
+        assertImport(v3 + v3, 0, 2);
+        assertImport(v3 + v3 + v3, 1, 2);
+        assertImport("Food,Tue, Jan 02, 2024,5.0,Tea\nFood,Mon, Jan 01, 2024,5.0,tea\n"
+            + "Food,Mon, Jan 01, 2024,5.1,Tea\nTrip,Mon, Jan 01, 2024,5.0,Tea\n", 4, 0);
+    }
+
+    /** The row with the time gets its own expense, although the one without comes first. */
+    @Test
+    public void equalTimesAreMatchedFirst() throws IOException {
+        String exact = "Food,\"Mon, Jan 01, 2024 13:45:10\",5.00,Tea\n";
+        assertImport(V4 + exact, 1, 0);
+        assertImport(V4 + "Food," + DATE + ",5.00,Tea\n" + exact, 1, 1);
+        assertEquals(DAY, mExpenses.get(1).date);
     }
 
     @Test

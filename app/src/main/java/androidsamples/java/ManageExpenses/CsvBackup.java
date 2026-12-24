@@ -7,9 +7,17 @@ import com.opencsv.RFC4180Parser;
 import com.opencsv.RFC4180ParserBuilder;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.Writer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.time.DateTimeException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,8 +31,10 @@ import java.util.UUID;
 /**
  * Reads and writes the CSV files used for export and import. Has no Android dependencies.
  *
- * <p>Three layouts exist:
+ * <p>Four layouts exist:
  * <ul>
+ *   <li>v6: header {@code Group,Date,Amount,Description,ID,Category,Type,Kind,From,To}. Expenses have
+ *       a category and a type, groups have the last three.
  *   <li>v5: header {@code Group,Date,Amount,Description,ID}, quoted as in RFC 4180.
  *   <li>v4: the same without the ID.
  *   <li>v2 and v3: no header and no quoting at all, although every date contains two commas:
@@ -33,13 +43,25 @@ import java.util.UUID;
  * In all of them a row with the description "_" and amount 0 stands for the group itself.
  */
 public final class CsvBackup {
-    private static final String[] HEADER = {"Group", "Date", "Amount", "Description", "ID"};
+    private static final String[] HEADER = {"Group", "Date", "Amount", "Description", "ID",
+        "Category", "Type", "Kind", "From", "To"};
+    /** Columns that every file with a header has. */
+    private static final int V4_COLUMNS = 4;
+    private static final int TITLE = 3;
+    private static final int ID = 4;
+    private static final String KIND_MONTH = "Month";
+    private static final String KIND_CUSTOM = "Custom";
     private static final String GROUP_MARK = "_";
     /** The dates of v4, which {@link LegacyDate} reads. */
     private static final DateTimeFormatter DATE =
         DateTimeFormatter.ofPattern("EEE, MMM dd, uuuu HH:mm:ss", Locale.US);
     /** Over 100,000 expenses. Stops a video picked by mistake from using up the memory. */
     private static final int MAX_CHARS = 20_000_000;
+    /**
+     * Of a title or a name. Android cannot load a row of more than about 2 MB, and then every list
+     * with it fails. No text that somebody typed is as long as this.
+     */
+    private static final int MAX_TEXT = 100_000;
 
     private CsvBackup() {}
 
@@ -54,11 +76,23 @@ public final class CsvBackup {
     static final class Row {
         final String group;
         final LocalDateTime date;
+        /** False if the file has only the day, as v2 and v3 wrote it. The time is then 00:00:00. */
+        boolean hasTime = true;
         final long amountMinor;
         final String title;
         /** Null in files from before v5. */
         @Nullable final UUID id;
         final boolean isGroup;
+        /** Name of the category of an expense; empty for "Not set" and in files from before v6. */
+        String category = "";
+        /** Name of the type of an expense, as for the category. */
+        String type = "";
+        /** Of a group in a v6 file; null if the file does not say it. */
+        @Nullable ExpenseGroup.Kind kind;
+        /** Month of a month group. */
+        @Nullable YearMonth month;
+        @Nullable LocalDate from;
+        @Nullable LocalDate to;
 
         Row(String group, LocalDateTime date, long amountMinor, String title, @Nullable UUID id,
             boolean isGroup) {
@@ -75,24 +109,38 @@ public final class CsvBackup {
     static final class Contents {
         final List<Row> rows = new ArrayList<>();
         /** Rows that were left out because they have no readable date or amount. */
+        final List<ImportRow> unreadableRows = new ArrayList<>();
+        /** Number of {@link #unreadableRows}. */
         int unreadable;
     }
 
     /** Writes all groups and then all expenses, in the given order. */
     static void write(@NonNull Writer out, @NonNull List<ExpenseGroup> groups,
-                      @NonNull List<Expense> expenses) throws IOException {
+                      @NonNull List<Expense> expenses, @NonNull List<Category> categories,
+                      @NonNull List<SpendType> types) throws IOException {
         writeRow(out, HEADER);
+        Map<UUID, String> labels = new HashMap<>();
+        labels.put(null, "");
+        for (Category category : categories) labels.put(category.id, category.name);
+        for (SpendType type : types) labels.put(type.id, type.name);
         Map<UUID, String> names = new HashMap<>();
         // First, because read() takes the first "_" row with a group's name as the group.
         for (ExpenseGroup group : groups) {
             names.put(group.id, group.name);
             writeRow(out, group.name, DATE.format(group.createdAt), Money.format(0), GROUP_MARK,
-                group.id.toString());
+                group.id.toString(), "", "", group.isMonth() ? KIND_MONTH : KIND_CUSTOM,
+                dayOrEmpty(group.month != null ? group.month.atDay(1) : group.startDate),
+                dayOrEmpty(group.month != null ? group.month.atEndOfMonth() : group.endDate));
         }
         for (Expense expense : expenses) {
             writeRow(out, names.get(expense.groupId), DATE.format(expense.date),
-                Money.format(expense.amountMinor), expense.title, expense.id.toString());
+                Money.format(expense.amountMinor), expense.title, expense.id.toString(),
+                labels.get(expense.categoryId), labels.get(expense.typeId), "", "", "");
         }
+    }
+
+    private static String dayOrEmpty(@Nullable LocalDate day) {
+        return day == null ? "" : day.toString();
     }
 
     private static void writeRow(Writer out, String... fields) throws IOException {
@@ -110,8 +158,61 @@ public final class CsvBackup {
         return plain ? field : '"' + field.replace("\"", "\"\"") + '"';
     }
 
+    /** Opens the file from its start; may be used several times. */
+    interface Source {
+        @NonNull
+        InputStream open() throws IOException;
+    }
+
     /**
-     * Reads a file in any of the three layouts.
+     * Reads a file as {@link #read(Reader)} does, and finds out its encoding. The app writes UTF-8,
+     * but Excel saves CSV as Windows-1252, and some programs as UTF-16 with a byte order mark.
+     */
+    @NonNull
+    static Contents read(@NonNull Source file) throws IOException {
+        try (InputStream in = file.open()) {
+            int first = in.read();
+            int second = in.read();
+            if ((first == 0xFE && second == 0xFF) || (first == 0xFF && second == 0xFE)) {
+                return read(file, StandardCharsets.UTF_16);
+            }
+        }
+        try (InputStream in = file.open()) {
+            // This decoder fails at the first letter that is not UTF-8.
+            return read(new InputStreamReader(in, StandardCharsets.UTF_8.newDecoder()));
+        } catch (CharacterCodingException e) {
+            return read(file, isMostlyUtf8(file)
+                ? StandardCharsets.UTF_8 : Charset.forName("windows-1252"));
+        }
+    }
+
+    private static Contents read(Source file, Charset charset) throws IOException {
+        try (InputStream in = file.open()) {
+            return read(new InputStreamReader(in, charset));
+        }
+    }
+
+    /**
+     * v4 could leave the end of an older export in a file, which may begin in the middle of a
+     * letter. One such place must not damage all other letters of the file.
+     */
+    private static boolean isMostlyUtf8(Source file) throws IOException {
+        String text;
+        try (InputStream in = file.open()) {
+            Reader reader = new InputStreamReader(in, StandardCharsets.UTF_8);
+            if (reader.read() == '\uFEFF') return true;
+            text = readAll(reader);
+        }
+        int balance = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.charAt(i) == '\uFFFD') balance--;
+            else if (text.charAt(i) > 127) balance++;
+        }
+        return balance > 0;
+    }
+
+    /**
+     * Reads a file in any of the four layouts.
      *
      * @throws UnknownFormatException if nothing in it looks like an export. A file with a header is
      *     never refused: if all its rows are bad, they are only counted as unreadable.
@@ -141,6 +242,11 @@ public final class CsvBackup {
         private int mPos;
         private boolean mHasHeader;
         private boolean mHasIds;
+        /** Position of each column after the first four, by lower-case name; from the last header. */
+        private final Map<String, Integer> mExtraColumns = new HashMap<>();
+        /** The line at {@link #mCountedTo}, counted from 1. */
+        private int mLine = 1;
+        private int mCountedTo;
         /** Names whose "_" row has been read, since the last header. */
         private final Set<String> mGroupsRead = new HashSet<>();
 
@@ -154,21 +260,94 @@ public final class CsvBackup {
                 String line = nextLine();
                 if (isBlank(line)) continue;
                 Row row = null;
+                String[] fields = null;
                 if (!mHasHeader) row = findRow(line.split(",", -1));
                 if (row == null) {
                     mPos = start;
-                    String[] fields = nextRecord();
+                    fields = nextRecord();
                     if (fields != null) {
                         if (readHeader(fields)) continue;
                         row = rowFromColumns(fields);
                         if (row == null) row = findRow(fields);
                     }
                 }
-                if (row != null) mContents.rows.add(row);
-                else mContents.unreadable++;
+                if (row == null) {
+                    addUnreadable(start, fields, false);
+                } else if (isTooLong(row)) {
+                    addUnreadable(start, fields != null ? fields : line.split(",", -1), true);
+                } else {
+                    mContents.rows.add(row);
+                }
             }
             if (!mHasHeader && mContents.rows.isEmpty()) throw new UnknownFormatException();
             return mContents;
+        }
+
+        private static boolean isTooLong(Row row) {
+            return Math.max(Math.max(row.group.length(), row.title.length()),
+                Math.max(row.category.length(), row.type.length())) > MAX_TEXT;
+        }
+
+        /** @param fields null if the quotes do not match */
+        private void addUnreadable(int start, @Nullable String[] fields, boolean tooLong) {
+            for (; mCountedTo < start; mCountedTo++) {
+                if (mText.charAt(mCountedTo) == '\n') mLine++;
+            }
+            String raw = withoutCr(mText.substring(start, Math.min(mPos - 1, mText.length())));
+            mContents.unreadableRows.add(describe(mLine, raw, fields, tooLong));
+            mContents.unreadable++;
+        }
+
+        /** Finds what can be told apart in a row that cannot be read. */
+        private ImportRow describe(int line, String raw, @Nullable String[] fields,
+                                   boolean tooLong) {
+            if (fields == null) {
+                return new ImportRow(0, line, raw, ImportRow.Reason.QUOTES, null, null, null, null,
+                    null, null, null, null);
+            }
+            if (fields.length < TITLE) {
+                return new ImportRow(0, line, raw, ImportRow.Reason.COLUMNS, null, null, null, null,
+                    null, null, null, null);
+            }
+            String group = fields[0];
+            String date = fields[1];
+            String amount = fields[2];
+            String title;
+            UUID id = null;
+            String category = "";
+            String type = "";
+            int year = findYear(fields);
+            if (year > 0) { // the layout of v2 and v3, with a date in three pieces
+                group = join(fields, 0, year - 2);
+                date = join(fields, year - 2, year + 1);
+                amount = fields[year + 1];
+                title = join(fields, year + 2, fields.length);
+            } else {
+                int titleEnd = titleEnd(fields);
+                title = join(fields, TITLE, titleEnd);
+                // The id of a group must not become that of an expense.
+                if (!GROUP_MARK.equals(title)) id = parseId(extra(fields, titleEnd, "ID"));
+                category = extra(fields, titleEnd, "Category");
+                type = extra(fields, titleEnd, "Type");
+            }
+            boolean badDate = LegacyDate.parse(date) == null;
+            boolean badAmount = parseAmount(amount) == null;
+            ImportRow.Reason reason = tooLong ? ImportRow.Reason.TOO_LONG
+                : !badAmount ? ImportRow.Reason.DATE
+                : badDate ? ImportRow.Reason.DATE_AND_AMOUNT : ImportRow.Reason.AMOUNT;
+            return new ImportRow(0, line, raw, reason, LegacyMigration.groupName(group), date.trim(),
+                amount.trim(), title, id, category, type, null);
+        }
+
+        /** @return the position of the year in a date that is split at its commas, or 0 */
+        private static int findYear(String[] fields) {
+            for (int i = TITLE; i + 1 < fields.length; i++) {
+                if (isYear(fields[i]) && (isNumber(fields[i + 1])
+                    || LegacyDate.parse(join(fields, i - 2, i + 1)) != null)) {
+                    return i;
+                }
+            }
+            return 0;
         }
 
         /** Spreadsheets write an empty row as a line of commas. */
@@ -233,12 +412,17 @@ public final class CsvBackup {
 
         /** Two exports pasted into one file have a header in the middle, too. */
         private boolean readHeader(String[] fields) {
-            if (fields.length < 4) return false;
-            for (int i = 0; i < 4; i++) {
+            if (fields.length < V4_COLUMNS) return false;
+            for (int i = 0; i < V4_COLUMNS; i++) {
                 if (!HEADER[i].equalsIgnoreCase(fields[i].trim())) return false;
             }
             mHasHeader = true;
-            mHasIds = fields.length > 4 && HEADER[4].equalsIgnoreCase(fields[4].trim());
+            mHasIds = fields.length > ID && HEADER[ID].equalsIgnoreCase(fields[ID].trim());
+            mExtraColumns.clear();
+            // By name, so that columns that a later version adds do no harm.
+            for (int i = V4_COLUMNS; i < fields.length; i++) {
+                mExtraColumns.put(fields[i].trim().toLowerCase(Locale.ROOT), i);
+            }
             mGroupsRead.clear();
             return true;
         }
@@ -251,15 +435,78 @@ public final class CsvBackup {
             Long amount = parseAmount(fields[2]);
             if (date == null || amount == null) return null;
 
-            int titleEnd = fields.length;
-            UUID id = null;
-            if (mHasIds && titleEnd > 4) {
-                String last = fields[titleEnd - 1].trim();
-                id = parseId(last);
-                // Anything else in the last column belongs to a title with unquoted commas.
-                if (id != null || last.isEmpty()) titleEnd--;
+            int titleEnd = titleEnd(fields);
+            String kind = extra(fields, titleEnd, "Kind").trim();
+            Row row = newRow(fields[0], date, amount, join(fields, TITLE, titleEnd),
+                parseId(extra(fields, titleEnd, "ID")), !kind.isEmpty());
+            row.hasTime = fields[1].indexOf(':') >= 0;
+            if (!row.isGroup) {
+                row.category = extra(fields, titleEnd, "Category").trim();
+                row.type = extra(fields, titleEnd, "Type").trim();
+            } else if (!kind.isEmpty()) {
+                readGroupDetails(row, kind, parseDay(extra(fields, titleEnd, "From")),
+                    parseDay(extra(fields, titleEnd, "To")));
             }
-            return newRow(fields[0], date, amount, join(fields, 3, titleEnd), id);
+            return row;
+        }
+
+        private static void readGroupDetails(Row row, String kind, @Nullable LocalDate from,
+                                             @Nullable LocalDate to) {
+            if (kind.equalsIgnoreCase(KIND_MONTH)) {
+                row.month = from != null ? YearMonth.from(from) : Months.recognise(row.group);
+                if (row.month != null) row.kind = ExpenseGroup.Kind.MONTH;
+            } else if (kind.equalsIgnoreCase(KIND_CUSTOM)) {
+                row.kind = ExpenseGroup.Kind.CUSTOM;
+                row.from = from;
+                row.to = from != null && to != null && to.isBefore(from) ? null : to;
+            }
+        }
+
+        /**
+         * Finds where the title ends. That is after one field, unless somebody typed a title with
+         * commas and no quotes.
+         *
+         * @return the position of the ID column in this row, if the file has one
+         */
+        private int titleEnd(String[] fields) {
+            int length = fields.length;
+            if (!mHasIds || length <= ID) return length;
+            boolean onlyIds = mExtraColumns.size() == 1;
+            if (onlyIds) {
+                // v5. Anything but an id in the last column belongs to the title.
+                String last = fields[length - 1].trim();
+                return last.isEmpty() || parseId(last) != null ? length - 1 : length;
+            }
+            if (isIdOrEmpty(fields[ID])) return ID;
+            for (int i = ID + 1; i < length; i++) {
+                if (parseId(fields[i]) != null) return i;
+            }
+            for (int i = ID + 1; i < length; i++) {
+                if (fields[i].trim().isEmpty()) return i;
+            }
+            return length;
+        }
+
+        private static boolean isIdOrEmpty(String text) {
+            return text.trim().isEmpty() || parseId(text) != null;
+        }
+
+        /** @return the field of a column after the title, or "" if the file or the row has none */
+        private String extra(String[] fields, int titleEnd, String column) {
+            Integer position = mExtraColumns.get(column.toLowerCase(Locale.ROOT));
+            if (position == null) return "";
+            int i = titleEnd + position - V4_COLUMNS;
+            return i < fields.length ? fields[i] : "";
+        }
+
+        @Nullable
+        private static LocalDate parseDay(String text) {
+            try {
+                return LocalDate.parse(text.trim());
+            } catch (DateTimeException e) {
+                LocalDateTime date = LegacyDate.parse(text);
+                return date == null ? null : date.toLocalDate();
+            }
         }
 
         /**
@@ -269,24 +516,37 @@ public final class CsvBackup {
         @Nullable
         private Row findRow(String[] fields) {
             for (int i = 1; i + 3 < fields.length; i++) {
-                if (!fields[i + 2].matches("\\s*\\p{Nd}{4}\\s*") || !isNumber(fields[i + 3])) continue;
+                if (!isYear(fields[i + 2]) || !isNumber(fields[i + 3])) continue;
                 LocalDateTime date = LegacyDate.parse(join(fields, i, i + 3));
                 if (date == null) continue;
                 Long amount = parseAmount(fields[i + 3]);
-                return amount == null ? null
-                    : newRow(join(fields, 0, i), date, amount, join(fields, i + 4, fields.length), null);
+                if (amount == null) return null;
+                Row row = newRow(join(fields, 0, i), date, amount,
+                    join(fields, i + 4, fields.length), null, false);
+                row.hasTime = fields[i + 2].indexOf(':') >= 0;
+                return row;
             }
             return null;
         }
 
+        private static boolean isYear(String text) {
+            return text.matches("\\s*\\p{Nd}{4}\\s*");
+        }
+
+        /** @param hasKind the row says what kind of group it is, which only a group does */
         private Row newRow(String group, LocalDateTime date, long amount, String title,
-                           @Nullable UUID id) {
+                           @Nullable UUID id, boolean hasKind) {
             String name = LegacyMigration.groupName(group);
             boolean isGroup = GROUP_MARK.equals(title) && amount == 0;
-            // An expense may look just like that as well. With ids, each group has only one such
-            // row; without them v4 could write several, all of which mean the group.
-            if (isGroup && !mGroupsRead.add(name) && id != null) isGroup = false;
+            // An expense may look just like that as well. In v6 it has no kind. In v5 each group has
+            // only one such row. Without ids v4 could write several, all of which mean the group.
+            boolean isFirst = !isGroup || mGroupsRead.add(name);
+            if (isGroup && id != null) isGroup = hasKind || (isFirst && !hasColumn("Kind"));
             return new Row(name, date, amount, title, id, isGroup);
+        }
+
+        private boolean hasColumn(String name) {
+            return mExtraColumns.containsKey(name.toLowerCase(Locale.ROOT));
         }
 
         @Nullable
@@ -305,7 +565,8 @@ public final class CsvBackup {
         }
 
         @Nullable
-        private static UUID parseId(String text) {
+        private static UUID parseId(String field) {
+            String text = field.trim();
             try {
                 UUID id = UUID.fromString(text);
                 // fromString also accepts shortened ids such as "1-1-1-1-1".

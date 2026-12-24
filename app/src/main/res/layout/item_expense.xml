@@ -1,41 +1,47 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/ListRow"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="8dp">
+    style="@style/Widget.ManageExpenses.RowCard">
 
-  <LinearLayout
-      android:layout_width="0dp"
-      android:layout_height="wrap_content"
-      android:layout_weight="1"
-      android:orientation="vertical">
+  <LinearLayout style="@style/RowContent">
 
-    <TextView
-        android:id="@+id/title"
-        android:layout_width="match_parent"
+    <androidsamples.java.ManageExpenses.CategoryIconView
+        android:id="@+id/icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="16dp" />
+
+    <androidsamples.java.ManageExpenses.AmountRow
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textAppearance="?attr/textAppearanceTitleMedium"
-        tools:text="Lunch" />
+        android:layout_weight="1">
 
-    <TextView
-        android:id="@+id/date"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="?attr/textAppearanceBodyMedium"
-        android:textColor="?attr/colorOnSurfaceVariant"
-        tools:text="Mon, Jan 1, 2024" />
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/title"
+            style="@style/RowTitle"
+            tools:text="Lunch" />
+
+        <TextView
+            android:id="@+id/date"
+            style="@style/RowDetail"
+            tools:text="Mon, Jan 1, 2024" />
+
+        <TextView
+            android:id="@+id/labels"
+            style="@style/RowDetail"
+            tools:text="Food · Need" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/amount"
+          style="@style/RowAmount"
+          tools:text="12.50" />
+    </androidsamples.java.ManageExpenses.AmountRow>
   </LinearLayout>
 
-  <TextView
-      android:id="@+id/amount"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:layout_marginStart="16dp"
-      android:textAppearance="?attr/textAppearanceTitleMedium"
-      android:textStyle="bold"
-      tools:text="12.50" />
-
-</LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -8,6 +9,7 @@
   <!-- When the keyboard leaves too little room, the weight makes this part shrink and scroll, so
        that the buttons below it stay visible. -->
   <androidx.core.widget.NestedScrollView
+      android:id="@+id/fields"
       android:layout_width="match_parent"
       android:layout_height="0dp"
       android:layout_weight="1">
@@ -21,26 +23,138 @@
 
       <TextView
           android:id="@+id/heading"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:gravity="center_vertical"
-          android:minHeight="56dp"
-          android:textAppearance="?attr/textAppearanceTitleLarge"
+          style="@style/SheetHeading"
           tools:text="@string/new_group" />
 
-      <com.google.android.material.textfield.TextInputLayout
-          android:id="@+id/name_layout"
+      <com.google.android.material.button.MaterialButtonToggleGroup
+          android:id="@+id/kind"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:hint="@string/group_name">
+          android:layout_marginBottom="8dp"
+          app:selectionRequired="true"
+          app:singleSelection="true">
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/name"
+        <Button
+            android:id="@+id/kind_month"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/kind_month" />
+
+        <Button
+            android:id="@+id/kind_custom"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/kind_custom" />
+      </com.google.android.material.button.MaterialButtonToggleGroup>
+
+      <!-- When an existing group is about to change its kind. -->
+      <TextView
+          android:id="@+id/kind_hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="0dp"
+          android:layout_marginBottom="8dp"
+          android:text="@string/kind_change_hint"
+          android:visibility="gone"
+          tools:visibility="visible" />
+
+      <LinearLayout
+          android:id="@+id/month_part"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical">
+
+        <androidsamples.java.ManageExpenses.MonthPickerView
+            android:id="@+id/month"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <TextView
+            android:id="@+id/month_error"
+            style="@style/FieldError"
+            tools:text="@string/month_taken" />
+      </LinearLayout>
+
+      <LinearLayout
+          android:id="@+id/custom_part"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical">
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/name_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:imeOptions="actionDone|flagNoExtractUi"
-            android:inputType="textCapSentences" />
-      </com.google.android.material.textfield.TextInputLayout>
+            android:hint="@string/group_name">
+
+          <com.google.android.material.textfield.TextInputEditText
+              android:id="@+id/name"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:imeOptions="actionDone|flagNoExtractUi"
+              android:inputType="textCapSentences" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+          <com.google.android.material.button.MaterialButton
+              android:id="@+id/start"
+              style="@style/Widget.ManageExpenses.Button.Picker"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              app:icon="@drawable/ic_calendar"
+              tools:text="@string/start_date_none" />
+
+          <ImageButton
+              android:id="@+id/clear_start"
+              android:layout_width="48dp"
+              android:layout_height="48dp"
+              android:layout_marginEnd="-12dp"
+              android:background="?attr/actionBarItemBackground"
+              android:contentDescription="@string/remove_start_date"
+              android:src="@drawable/ic_close" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+          <com.google.android.material.button.MaterialButton
+              android:id="@+id/end"
+              style="@style/Widget.ManageExpenses.Button.Picker"
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:layout_weight="1"
+              app:icon="@drawable/ic_calendar"
+              tools:text="@string/end_date_none" />
+
+          <ImageButton
+              android:id="@+id/clear_end"
+              android:layout_width="48dp"
+              android:layout_height="48dp"
+              android:layout_marginEnd="-12dp"
+              android:background="?attr/actionBarItemBackground"
+              android:contentDescription="@string/remove_end_date"
+              android:src="@drawable/ic_close" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/dates_error"
+            style="@style/FieldError"
+            tools:text="@string/end_before_start" />
+      </LinearLayout>
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 

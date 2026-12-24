@@ -2,6 +2,39 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 6.0.0 (version code 6) - 2026-12-24
+
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
+
+New:
+
+- Month groups and custom groups. A month is chosen from a picker, and a custom group can have a first and a last day. Existing groups named like a month, such as "Mar 2026" or "2026-03", become month groups and keep their name.
+- The groups screen has a total of all groups and sorts the months by year.
+- Categories with an icon and a colour, and the types Need, Want and Savings/Investment. Both can be changed in the settings. Existing expenses start as "Not set".
+- Several expenses can be selected to set their category and type, to move them or to delete them.
+- The tab Compare shows 2 to 12 groups side by side: totals, categories, types and spending by day.
+- The tab Search finds expenses by title and filters them by date, amount, group, category and type.
+- Earlier titles are suggested while typing, with their amount, category and type.
+- The amount field works out sums such as `120+35`.
+- An expense can be duplicated or moved to another group.
+- After deleting something, "Undo" brings it back. Deleted groups and expenses stay in the trash for 30 days.
+- Rows of an imported file that could not be read are listed in the app, where they can be corrected and added.
+
+Changed:
+
+- New design with tabs for groups, comparison and search. Export, import and "Delete all" have moved from the menu to the settings.
+- Light and dark mode and a choice of colour themes. The colours of version 5 are now the theme "Navy". The app follows the mode of the phone; version 5 was always dark.
+- "Delete all" moves everything to the trash instead of deleting it at once.
+- Exported files have five new columns: `Category`, `Type`, `Kind`, `From` and `To`.
+- Importing a file that contains an expense from the trash takes it out of the trash.
+- Importing a file from version 2 or 3, which has no times, no longer adds expenses again that the app has with a time on the same day.
+- Files in Windows-1252, as Excel saves them, and in UTF-16 are imported with the right letters.
+
+Project:
+
+- Database version 5, with a migration from version 4.
+- The tests for the database and the screens run on the computer, with Robolectric. They also draw the screens to pictures.
+
 ## 5.0.0 (version code 5) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md).

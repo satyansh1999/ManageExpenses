@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- "icon" and "title" are attributes of AppCompat. -->
+  <declare-styleable name="EmptyStateView">
+    <attr name="icon" />
+    <attr name="title" />
+    <!-- What the user can do about it. -->
+    <attr name="hint" format="string" />
+  </declare-styleable>
+
+  <declare-styleable name="SettingRow">
+    <attr name="icon" />
+    <attr name="title" />
+    <attr name="summary" format="string" />
+    <!-- Shows a switch; see SettingRow.setOnSwitched. -->
+    <attr name="hasSwitch" format="boolean" />
+    <!-- Red, for something that deletes. -->
+    <attr name="destructive" format="boolean" />
+  </declare-styleable>
+
+  <declare-styleable name="TotalHeaderView">
+    <attr name="label" format="string" />
+  </declare-styleable>
+</resources>

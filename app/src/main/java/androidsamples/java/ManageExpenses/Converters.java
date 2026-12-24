@@ -1,9 +1,12 @@
 package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.TypeConverter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.UUID;
@@ -14,23 +17,53 @@ public class Converters {
     static final DateTimeFormatter STORED_DATE =
         DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm:ss", Locale.US);
 
+    @Nullable
     @TypeConverter
-    public static UUID toUuid(@NonNull String text) {
-        return UUID.fromString(text);
+    public static UUID toUuid(@Nullable String text) {
+        return text == null ? null : UUID.fromString(text);
     }
 
+    @Nullable
     @TypeConverter
-    public static String fromUuid(@NonNull UUID id) {
-        return id.toString();
+    public static String fromUuid(@Nullable UUID id) {
+        return id == null ? null : id.toString();
     }
 
+    @Nullable
     @TypeConverter
-    public static LocalDateTime toDate(@NonNull String text) {
-        return LocalDateTime.parse(text, STORED_DATE);
+    public static LocalDateTime toDateTime(@Nullable String text) {
+        return text == null ? null : LocalDateTime.parse(text, STORED_DATE);
     }
 
+    @Nullable
     @TypeConverter
-    public static String fromDate(@NonNull LocalDateTime date) {
-        return STORED_DATE.format(date);
+    public static String fromDateTime(@Nullable LocalDateTime date) {
+        return date == null ? null : STORED_DATE.format(date);
+    }
+
+    /** As "2026-03-01". */
+    @Nullable
+    @TypeConverter
+    public static LocalDate toDay(@Nullable String text) {
+        return text == null ? null : LocalDate.parse(text);
+    }
+
+    @Nullable
+    @TypeConverter
+    public static String fromDay(@Nullable LocalDate day) {
+        return day == null ? null : day.toString();
+    }
+
+    /** As "2026-03". */
+    @Nullable
+    @TypeConverter
+    public static YearMonth toMonth(@Nullable String text) {
+        return text == null ? null : YearMonth.parse(text);
+    }
+
+    @Nullable
+    @TypeConverter
+    public static String fromMonth(@Nullable YearMonth month) {
+        return month == null ? null : month.toString();
     }
 }

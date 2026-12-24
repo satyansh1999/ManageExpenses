@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the data layer: why something could not be read or saved. -->
+<resources>
+  <!-- Why a row of an imported file could not be read -->
+  <string name="import_reason_date">The date is missing or cannot be read.</string>
+  <string name="import_reason_amount">The amount is missing or is not a number that the app can store.</string>
+  <string name="import_reason_date_and_amount">Neither the date nor the amount can be read.</string>
+  <string name="import_reason_columns">The row has too few columns.</string>
+  <string name="import_reason_quotes">A quotation mark is not closed.</string>
+  <string name="import_reason_too_long">The title or a name is far too long.</string>
+
+  <!-- A change that could not be written to the database -->
+  <string name="save_failed">The change could not be saved.</string>
+  <string name="save_failed_storage_full">The change could not be saved because the phone’s storage is full. Free some space and try again.</string>
+</resources>

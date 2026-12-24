@@ -7,24 +7,22 @@
   <string name="save">Save</string>
 
   <!-- Groups -->
-  <string name="no_groups">No groups yet.\nTap + to create one.</string>
+  <string name="no_groups">No groups yet</string>
   <string name="new_group">New group</string>
-  <string name="rename_group">Rename group</string>
-  <string name="rename_group_named">Rename %1$s</string>
   <string name="group_name">Group name</string>
-  <string name="group_name_missing">Enter a name</string>
+  <string name="name_missing">Enter a name</string>
   <string name="group_name_taken">There is already a group with this name</string>
   <string name="delete_all">Delete all</string>
   <string name="delete_all_title">Delete all groups?</string>
   <plurals name="delete_all_message">
-    <item quantity="one">%1$d group and all its expenses will be deleted. This cannot be undone.</item>
-    <item quantity="other">%1$d groups and all their expenses will be deleted. This cannot be undone.</item>
+    <item quantity="one">%1$d group and all its expenses will be moved to the trash. You can restore it from there for %2$d days.</item>
+    <item quantity="other">%1$d groups and all their expenses will be moved to the trash. You can restore them from there for %2$d days.</item>
   </plurals>
 
   <!-- Export and import -->
   <string name="export_csv">Export to CSV</string>
   <string name="import_csv">Import from CSV</string>
-  <string name="import_message">Choose a CSV file that was exported from this app. Its expenses are added to the ones you already have.</string>
+  <string name="import_message">Choose a CSV file that was exported from this app, by this version or an older one. Groups, expenses, categories and types that you do not have are added. Expenses of the file that are in the trash are restored. Nothing else is changed.</string>
   <string name="choose_file">Choose file</string>
   <plurals name="exported">
     <item quantity="one">Exported %1$d expense.</item>
@@ -47,7 +45,7 @@
 
   <!-- Expenses of a group -->
   <string name="total">Total</string>
-  <string name="no_expenses">No expenses in this group yet.\nTap + to add one.</string>
+  <string name="no_expenses">No expenses in this group yet</string>
   <!-- Expenses from old versions of the app may have no title. -->
   <string name="no_title">(no title)</string>
   <string name="show_oldest_first">Show oldest first</string>
@@ -56,10 +54,10 @@
   <string name="newest_first">Newest first</string>
   <string name="delete_group">Delete group</string>
   <string name="delete_group_title">Delete this group?</string>
-  <string name="delete_empty_group_message">“%1$s” has no expenses. This cannot be undone.</string>
+  <string name="delete_empty_group_message">“%1$s” has no expenses. It goes to the trash, where you can restore it for 30 days.</string>
   <plurals name="delete_group_message">
-    <item quantity="one">“%1$s” and its %2$d expense will be deleted. This cannot be undone.</item>
-    <item quantity="other">“%1$s” and its %2$d expenses will be deleted. This cannot be undone.</item>
+    <item quantity="one">“%1$s” and its %2$d expense go to the trash, where you can restore them for 30 days.</item>
+    <item quantity="other">“%1$s” and its %2$d expenses go to the trash, where you can restore them for 30 days.</item>
   </plurals>
 
   <!-- One expense -->
@@ -74,9 +72,8 @@
     <item quantity="other">Use at most %1$d characters</item>
   </plurals>
   <string name="amount_missing">Enter an amount</string>
-  <string name="amount_unreadable">Enter a number up to %1$s</string>
   <string name="amount_not_positive">Enter an amount above zero</string>
   <string name="delete_expense">Delete expense</string>
   <string name="delete_expense_title">Delete this expense?</string>
-  <string name="delete_expense_message">“%1$s” will be deleted. This cannot be undone.</string>
+  <string name="delete_expense_message">“%1$s” goes to the trash, where you can restore it for 30 days.</string>
 </resources>

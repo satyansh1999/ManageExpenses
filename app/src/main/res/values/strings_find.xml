@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the tabs Compare and Search. -->
+<resources>
+  <!-- Compare -->
+  <!-- Between names in a list, for example of the groups that are compared -->
+  <string name="list_separator">,\u0020</string>
+  <string name="compare_groups_button">Compared groups: %1$s</string>
+  <string name="compare_view_totals">Totals</string>
+  <string name="compare_view_categories">Categories</string>
+  <string name="compare_view_types">Types</string>
+  <string name="compare_view_days">By day</string>
+  <string name="compare_choose_groups">Groups to compare</string>
+  <string name="compare_no_expenses">These groups have no expenses yet.</string>
+  <!-- A bar read aloud: category, group, amount -->
+  <string name="compare_category_bar">%1$s, %2$s: %3$s</string>
+  <string name="compare_category_all">%1$s, all compared groups: %2$s</string>
+  <string name="compare_group_bar">%1$s: %2$s</string>
+  <!-- What a double tap does, read aloud by TalkBack -->
+  <string name="show_expenses">show these expenses</string>
+  <!-- Name of a type and its share of the group -->
+  <string name="compare_share">%1$s · %2$d%%</string>
+  <string name="compare_below_zero">Amounts below zero have no share.</string>
+  <string name="compare_days_whole">Spent in the whole month</string>
+  <string name="compare_days_until">Spent until day %1$d</string>
+  <string name="compare_days_hint">Touch the chart to see the amounts of a day.</string>
+  <string name="compare_days_reset">Whole month</string>
+  <string name="compare_days_chart">Chart of the money spent until each day of the month, one line per group</string>
+  <string name="compare_days_so_far">Until day %1$d so far</string>
+  <string name="compare_days_none">No expenses yet</string>
+
+  <!-- Search -->
+  <string name="search_hint">Search titles</string>
+  <string name="search_filter">Filter</string>
+  <string name="search_nothing">Nothing found</string>
+  <string name="search_nothing_hint">Try another word, or remove a filter.</string>
+  <string name="search_total">Total of the results</string>
+  <plurals name="search_count">
+    <item quantity="one">%1$d expense</item>
+    <item quantity="other">%1$d expenses</item>
+  </plurals>
+  <!-- Active filters. Date ranges and amount ranges can be open at one end. -->
+  <string name="filter_remove">Remove filter: %1$s</string>
+  <string name="filter_remove_all">Remove all</string>
+  <string name="filter_range">%1$s – %2$s</string>
+  <string name="filter_at_least">At least %1$s</string>
+  <string name="filter_at_most">At most %1$s</string>
+  <plurals name="filter_groups">
+    <item quantity="one">%1$d group</item>
+    <item quantity="other">%1$d groups</item>
+  </plurals>
+  <plurals name="filter_categories">
+    <item quantity="one">%1$d category</item>
+    <item quantity="other">%1$d categories</item>
+  </plurals>
+  <plurals name="filter_types">
+    <item quantity="one">%1$d type</item>
+    <item quantity="other">%1$d types</item>
+  </plurals>
+  <!-- In place of the name of a group, category or type that no longer exists -->
+  <string name="filter_deleted_group">Deleted group</string>
+  <string name="filter_deleted_category">Deleted category</string>
+  <string name="filter_deleted_type">Deleted type</string>
+
+  <!-- The sheet that sets the filters -->
+  <string name="filter_clear">Clear all</string>
+  <string name="filter_apply">Show</string>
+  <string name="filter_dates">Date</string>
+  <string name="filter_date_from">From: %1$s</string>
+  <string name="filter_date_until">Until: %1$s</string>
+  <string name="filter_any_date">any date</string>
+  <string name="filter_remove_from">Remove the first date</string>
+  <string name="filter_remove_until">Remove the last date</string>
+  <string name="filter_dates_wrong">The last date is before the first.</string>
+  <string name="filter_min">At least</string>
+  <string name="filter_max">At most</string>
+  <string name="filter_amounts_wrong">Enter at least %1$s</string>
+  <string name="filter_groups_title">Groups</string>
+  <string name="filter_all_groups">All groups</string>
+  <string name="filter_groups_button">Groups: %1$s</string>
+  <string name="filter_remove_groups">Search all groups</string>
+  <string name="filter_choose_groups">Groups to search</string>
+</resources>

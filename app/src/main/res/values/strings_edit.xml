@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts for groups, expenses and selections. -->
+<resources>
+  <!-- Groups -->
+  <string name="total_of_all_groups">Total of all groups</string>
+  <string name="count_in_groups">%1$s in %2$s</string>
+  <plurals name="group_count">
+    <item quantity="one">%1$d group</item>
+    <item quantity="other">%1$d groups</item>
+  </plurals>
+  <string name="from_date">From %1$s</string>
+  <string name="until_date">Until %1$s</string>
+  <string name="edit_group">Edit group</string>
+  <string name="edit_group_named">Edit %1$s</string>
+
+  <!-- A new or changed group -->
+  <string name="kind_month">Month</string>
+  <string name="kind_custom">Custom</string>
+  <string name="kind_change_hint">The expenses of the group stay as they are.</string>
+  <string name="previous_year">Previous year</string>
+  <string name="next_year">Next year</string>
+  <string name="months_taken">Grey months already have a group.</string>
+  <string name="month_with_group">%1$s, already has a group</string>
+  <string name="month_taken">There is already a group for %1$s</string>
+  <string name="month_name_taken">There is already a group with the name “%1$s”</string>
+  <string name="start_date_none">Start date (optional)</string>
+  <string name="end_date_none">End date (optional)</string>
+  <string name="start_date">Start: %1$s</string>
+  <string name="end_date">End: %1$s</string>
+  <string name="remove_start_date">Remove start date</string>
+  <string name="remove_end_date">Remove end date</string>
+  <string name="end_before_start">The end date is before the start date</string>
+
+  <!-- Expenses of a group -->
+  <plurals name="without_category">
+    <item quantity="one">%1$d without a category</item>
+    <item quantity="other">%1$d without a category</item>
+  </plurals>
+
+  <!-- One expense -->
+  <string name="duplicate_expense">Duplicate expense</string>
+  <string name="copy_hint">A copy to change as you like. The original stays as it is.</string>
+  <string name="group_field">Group: %1$s</string>
+  <string name="expense_gone">This expense or its group no longer exists</string>
+  <string name="sum_result">= %1$s</string>
+  <string name="amount_invalid">Enter a number or a sum, such as 120+35</string>
+  <string name="amount_unfinished">The sum is not finished</string>
+  <string name="amount_division_by_zero">A sum cannot divide by zero</string>
+  <string name="amount_too_large">Enter an amount up to %1$s</string>
+  <!-- The keys for sums, read aloud -->
+  <string name="key_bracket_open">Opening bracket</string>
+  <string name="key_bracket_close">Closing bracket</string>
+  <string name="key_divided_by">Divided by</string>
+  <string name="key_times">Times</string>
+  <string name="key_minus">Minus</string>
+  <string name="key_plus">Plus</string>
+
+  <!-- Selected expenses -->
+  <plurals name="selected">
+    <item quantity="one">%1$d selected</item>
+    <item quantity="other">%1$d selected</item>
+  </plurals>
+  <string name="select_expense">Select</string>
+  <string name="select_all">Select all</string>
+  <string name="move">Move to another group</string>
+  <string name="duplicate">Duplicate</string>
+  <plurals name="delete_expenses_title">
+    <item quantity="one">Delete %1$d expense?</item>
+    <item quantity="other">Delete %1$d expenses?</item>
+  </plurals>
+  <plurals name="delete_expenses_message">
+    <item quantity="one">It goes to the trash and can be restored for %1$d days.</item>
+    <item quantity="other">They go to the trash and can be restored for %1$d days.</item>
+  </plurals>
+  <plurals name="expenses_changed">
+    <item quantity="one">%1$d expense changed</item>
+    <item quantity="other">%1$d expenses changed</item>
+  </plurals>
+  <plurals name="expenses_moved">
+    <item quantity="one">%1$d expense moved to “%2$s”</item>
+    <item quantity="other">%1$d expenses moved to “%2$s”</item>
+  </plurals>
+  <string name="group_gone">This group no longer exists</string>
+
+  <!-- Category and type -->
+  <string name="set_labels">Category and type</string>
+  <plurals name="set_labels_hint">
+    <item quantity="one">For %1$d selected expense</item>
+    <item quantity="other">For %1$d selected expenses</item>
+  </plurals>
+  <string name="category">Category</string>
+  <string name="type">Type</string>
+  <string name="category_field">Category: %1$s</string>
+  <string name="type_field">Type: %1$s</string>
+  <string name="not_set">Not set</string>
+  <string name="no_change">No change</string>
+
+  <!-- Pickers -->
+  <string name="choose_group">Group</string>
+  <plurals name="move_to">
+    <item quantity="one">Move %1$d expense to</item>
+    <item quantity="other">Move %1$d expenses to</item>
+  </plurals>
+  <string name="no_other_group">There is no other group.</string>
+  <string name="nothing_to_choose">There is nothing to choose from.</string>
+  <string name="choose_between">Choose %1$d to %2$d. Chosen: %3$d.</string>
+  <string name="chosen_count">Chosen: %1$d</string>
+  <string name="choose_none">Clear</string>
+  <string name="done">Done</string>
+  <plurals name="expense_count">
+    <item quantity="one">%1$d expense</item>
+    <item quantity="other">%1$d expenses</item>
+  </plurals>
+
+  <!-- After a deletion -->
+  <string name="undo">Undo</string>
+  <string name="undo_incomplete">Not everything could be restored, because some of it is no longer in the trash.</string>
+  <string name="group_deleted">Group “%1$s” deleted</string>
+  <plurals name="groups_deleted">
+    <item quantity="one">%1$d group deleted</item>
+    <item quantity="other">%1$d groups deleted</item>
+  </plurals>
+  <plurals name="expenses_deleted">
+    <item quantity="one">%1$d expense deleted</item>
+    <item quantity="other">%1$d expenses deleted</item>
+  </plurals>
+  <!-- Below an expense in the search: "Goa trip · Feb 14, 2026" -->
+  <string name="group_and_date">%1$s · %2$s</string>
+</resources>

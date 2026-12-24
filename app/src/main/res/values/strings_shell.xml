@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the app's frame: navigation, settings, colour themes, category icons and colours. -->
+<resources>
+  <!-- Tabs -->
+  <string name="tab_groups">Groups</string>
+  <string name="tab_compare">Compare</string>
+  <string name="tab_search">Search</string>
+
+  <!-- Empty screens. The first line is the heading. -->
+  <string name="no_groups_hint">Tap + to create one, for example for a month or a trip.</string>
+  <string name="no_expenses_hint">Tap + to add the first one.</string>
+  <string name="compare_empty">Nothing to compare yet</string>
+  <string name="compare_empty_hint">Add expenses to at least two groups to see them side by side.</string>
+  <string name="search_empty">Find an expense</string>
+  <string name="search_empty_hint">Search all groups at once.</string>
+
+  <!-- Settings -->
+  <string name="settings">Settings</string>
+  <string name="settings_appearance">Appearance</string>
+  <string name="settings_mode">Mode</string>
+  <string name="mode_system">System default</string>
+  <string name="mode_light">Light</string>
+  <string name="mode_dark">Dark</string>
+  <string name="settings_colour_theme">Colour theme</string>
+  <string name="colour_theme_hint">Each has a light and a dark variant.</string>
+  <string name="settings_organise">Organise</string>
+  <string name="settings_categories">Categories</string>
+  <string name="settings_categories_hint">What the money was spent on</string>
+  <string name="settings_types">Types</string>
+  <string name="settings_types_hint">Need, want or savings</string>
+  <string name="settings_data">Data</string>
+  <string name="settings_export_hint">Groups and expenses with their categories and types, without the trash</string>
+  <string name="settings_import_hint">Add what is new in an exported file</string>
+  <string name="settings_trash">Trash</string>
+  <string name="settings_trash_hint">Deleted groups and expenses</string>
+  <string name="settings_delete_all_hint">Move all groups and expenses to the trash</string>
+  <string name="settings_about">About</string>
+  <string name="settings_version">Version %1$s</string>
+
+  <!-- Colour themes -->
+  <string name="colour_theme_navy">Navy</string>
+  <string name="colour_theme_navy_hint">Deep blue and sage green (default)</string>
+  <string name="colour_theme_indigo">Indigo</string>
+  <string name="colour_theme_indigo_hint">Ink blue and brick red</string>
+  <string name="colour_theme_wallpaper">Wallpaper</string>
+  <string name="colour_theme_wallpaper_hint">Colours from your wallpaper</string>
+  <string name="colour_theme_nord" translatable="false">Nord</string>
+  <string name="colour_theme_nord_hint">Cool arctic blues</string>
+  <string name="colour_theme_solarized" translatable="false">Solarized</string>
+  <string name="colour_theme_solarized_hint">Calm cream and deep teal</string>
+  <string name="colour_theme_gruvbox" translatable="false">Gruvbox</string>
+  <string name="colour_theme_gruvbox_hint">Warm retro earth tones</string>
+  <string name="colour_theme_catppuccin" translatable="false">Catppuccin</string>
+  <string name="colour_theme_catppuccin_hint">Soft pastels</string>
+  <string name="colour_theme_rose_pine" translatable="false">Rosé Pine</string>
+  <string name="colour_theme_rose_pine_hint">Muted rose and pine</string>
+  <string name="colour_theme_dracula" translatable="false">Dracula</string>
+  <string name="colour_theme_dracula_hint">Vivid purple and pink</string>
+
+  <!-- Icons and colours of categories and types, read aloud in the pickers -->
+  <string name="icon_food">Restaurant</string>
+  <string name="icon_groceries">Shopping cart</string>
+  <string name="icon_travel">Plane</string>
+  <string name="icon_home">House</string>
+  <string name="icon_bills">Bill</string>
+  <string name="icon_shopping">Shopping bag</string>
+  <string name="icon_health">Heart</string>
+  <string name="icon_entertainment">Film</string>
+  <string name="icon_education">Graduation cap</string>
+  <string name="icon_investment">Rising line</string>
+  <string name="icon_gift">Gift</string>
+  <string name="icon_other">Shapes</string>
+  <string name="icon_cafe">Coffee</string>
+  <string name="icon_bar">Drinks</string>
+  <string name="icon_car">Car</string>
+  <string name="icon_fuel">Fuel pump</string>
+  <string name="icon_train">Train</string>
+  <string name="icon_bus">Bus</string>
+  <string name="icon_taxi">Taxi</string>
+  <string name="icon_hotel">Bed</string>
+  <string name="icon_beach">Beach umbrella</string>
+  <string name="icon_fitness">Dumbbell</string>
+  <string name="icon_medicine">First aid kit</string>
+  <string name="icon_pet">Paw</string>
+  <string name="icon_child">Child</string>
+  <string name="icon_phone">Phone</string>
+  <string name="icon_internet">Wi-Fi</string>
+  <string name="icon_power">Lightning</string>
+  <string name="icon_water">Water drop</string>
+  <string name="icon_repair">Wrench</string>
+  <string name="icon_furniture">Chair</string>
+  <string name="icon_clothes">Clothes hanger</string>
+  <string name="icon_beauty">Scissors</string>
+  <string name="icon_laundry">Washing machine</string>
+  <string name="icon_book">Book</string>
+  <string name="icon_music">Music note</string>
+  <string name="icon_games">Game controller</string>
+  <string name="icon_computer">Computer</string>
+  <string name="icon_work">Briefcase</string>
+  <string name="icon_charity">Hand with heart</string>
+  <string name="icon_bank">Bank</string>
+  <string name="icon_card">Bank card</string>
+  <string name="icon_savings">Piggy bank</string>
+  <string name="icon_insurance">Shield</string>
+  <string name="icon_star">Star</string>
+  <string name="colour_red">Red</string>
+  <string name="colour_orange">Orange</string>
+  <string name="colour_amber">Amber</string>
+  <string name="colour_green">Green</string>
+  <string name="colour_teal">Teal</string>
+  <string name="colour_cyan">Cyan</string>
+  <string name="colour_blue">Blue</string>
+  <string name="colour_indigo">Indigo</string>
+  <string name="colour_purple">Purple</string>
+  <string name="colour_pink">Pink</string>
+  <string name="colour_brown">Brown</string>
+  <string name="colour_grey">Grey</string>
+</resources>

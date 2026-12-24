@@ -8,10 +8,14 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.StringReader;
 import java.io.StringWriter;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -20,8 +24,13 @@ import java.util.Random;
 import java.util.UUID;
 
 public class CsvBackupTest {
+    private static final List<Category> NO_CATEGORIES = Collections.emptyList();
+    private static final List<SpendType> NO_TYPES = Collections.emptyList();
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
     private static final String V4 = "Group,Date,Amount,Description\n";
+    private static final List<ExpenseGroup> NO_GROUPS = Collections.emptyList();
+    private static final String V6 =
+        "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To\n";
     private static final String V5 = "Group,Date,Amount,Description,ID\n";
 
     private static CsvBackup.Contents read(String text) throws IOException {
@@ -52,11 +61,128 @@ public class CsvBackupTest {
         ExpenseGroup group = new ExpenseGroup(new UUID(0, 1), "Food, etc", DAY.plusHours(9));
         Expense expense = new Expense(new UUID(0, 2), group.id, "a \"b\"\\", DAY.plusSeconds(5), -1250);
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense));
-        assertEquals("Group,Date,Amount,Description,ID\n"
-            + "\"Food, etc\",\"Mon, Jan 01, 2024 09:00:00\",0.00,_,00000000-0000-0000-0000-000000000001\n"
+        CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense), NO_CATEGORIES, NO_TYPES);
+        assertEquals(V6
+            + "\"Food, etc\",\"Mon, Jan 01, 2024 09:00:00\",0.00,_,00000000-0000-0000-0000-000000000001"
+            + ",,,Custom,,\n"
             + "\"Food, etc\",\"Mon, Jan 01, 2024 00:00:05\",-12.50,\"a \"\"b\"\"\\\","
-            + "00000000-0000-0000-0000-000000000002\n", out.toString());
+            + "00000000-0000-0000-0000-000000000002,,,,,\n", out.toString());
+    }
+
+    @Test
+    public void write_kindsAndLabels() throws IOException {
+        List<ExpenseGroup> groups = Arrays.asList(
+            ExpenseGroup.month(new UUID(0, 1), "Feb 24", DAY, YearMonth.of(2024, 2)),
+            ExpenseGroup.custom(new UUID(0, 2), "Goa", DAY, LocalDate.of(2024, 2, 3), null));
+        List<Expense> expenses = Collections.singletonList(new Expense(new UUID(0, 3), new UUID(0, 2),
+            "Bus", DAY, 100, BuiltInLabels.CATEGORIES.get(2).id, BuiltInLabels.SAVINGS));
+        StringWriter out = new StringWriter();
+        CsvBackup.write(out, groups, expenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES);
+        String date = "\"Mon, Jan 01, 2024 00:00:00\"";
+        assertEquals(V6
+            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29\n"
+            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,\n"
+            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,\n",
+            out.toString());
+        ImportPlan plan = ImportPlan.create(read(out.toString()), new ImportPlan.AppData(NO_GROUPS,
+            Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
+            Collections.emptyList()));
+        assertEquals(groups, plan.newGroups);
+        assertEquals(expenses, plan.newExpenses);
+        assertTrue(plan.newCategories.isEmpty() && plan.newTypes.isEmpty());
+    }
+
+    // v6 files
+
+    @Test
+    public void readV6_acceptsWhatEditorsDo() throws IOException {
+        String start = V6 + "Food,\"Mon, Jan 01, 2024\",1.00,";
+        UUID id = UUID.randomUUID();
+        assertLabels(start + "Tea," + id + ",Food,Need,,,", id, "Tea", "Food", "Need");
+        assertLabels(start + "Tea,,Food,Need", null, "Tea", "Food", "Need");
+        assertLabels(start + "Tea," + id, id, "Tea", "", "");
+        assertLabels(start + "Tea", null, "Tea", "", "");
+        // Commas in a title without quotes.
+        assertLabels(start + "Tea, hot, sweet," + id + ",Food,Need,,,", id, "Tea, hot, sweet", "Food", "Need");
+        assertLabels(start + "Tea, hot,,Food,Need,,,", null, "Tea, hot", "Food", "Need");
+        assertLabels(start + "Tea, hot", null, "Tea, hot", "", "");
+        // A column that a later version adds.
+        assertLabels(V6.replace("\n", ",Note\n") + "Food,\"Mon, Jan 01, 2024\",1.00,Tea," + id
+            + ",Food,Need,,,,a note", id, "Tea", "Food", "Need");
+    }
+
+    private static void assertLabels(String text, UUID id, String title, String category, String type)
+        throws IOException {
+        CsvBackup.Contents contents = read(text);
+        assertEquals(text, 1, contents.rows.size());
+        CsvBackup.Row row = contents.rows.get(0);
+        assertExpense(row, "Food", DAY, 100, title);
+        assertEquals(text, id, row.id);
+        assertEquals(text, category, row.category);
+        assertEquals(text, type, row.type);
+    }
+
+    @Test
+    public void readV6_groupsWithBadDetails() throws IOException {
+        String row = ",\"Mon, Jan 01, 2024\",0.00,_,,,,";
+        assertEquals(ExpenseGroup.Kind.MONTH, planGroup("Mar 26" + row + "Month,x,x").kind);
+        assertEquals(YearMonth.of(2026, 3), planGroup("Mar 26" + row + "Month,x,x").month);
+        assertEquals("a name that says nothing", ExpenseGroup.Kind.CUSTOM,
+            planGroup("Goa" + row + "Month,,").kind);
+        assertEquals("no kind, so by name", ExpenseGroup.Kind.MONTH, planGroup("Mar 26" + row + ",,").kind);
+        ExpenseGroup trip = planGroup("Mar 26" + row + "custom,2024-02-03,2024-02-01");
+        assertEquals(ExpenseGroup.Kind.CUSTOM, trip.kind);
+        assertEquals(LocalDate.of(2024, 2, 3), trip.startDate);
+        assertNull("before the start", trip.endDate);
+    }
+
+    private static ExpenseGroup planGroup(String row) throws IOException {
+        ImportPlan plan = ImportPlan.create(read(V6 + row).rows, NO_GROUPS, Collections.emptyList());
+        assertEquals(1, plan.newGroups.size());
+        assertEquals(0, plan.newExpenses.size());
+        return plan.newGroups.get(0);
+    }
+
+    private static void assertUnreadable(ImportRow row, int line, ImportRow.Reason reason,
+                                         String group, String date, String amount, String title) {
+        assertEquals(line, row.lineNumber);
+        assertEquals(reason, row.reason);
+        assertEquals(group, row.groupName);
+        assertEquals(date, row.dateText);
+        assertEquals(amount, row.amountText);
+        assertEquals(title, row.title);
+    }
+
+    @Test
+    public void unreadableRowsAreDescribed() throws IOException {
+        UUID id = UUID.randomUUID();
+        List<ImportRow> v6 = read((V6
+            + "\"Food, etc\",yesterday,1.00,\"a, b\"," + id + ",Travel,Need,,,\n"
+            + "Food,\"Mon, Jan 01, 2024\",,x\n"
+            + "Food,,,x\n"
+            + "\"unclosed\n"
+            + "x,y\n"
+            + "Food,never,0.00,_," + id + ",,,Custom,,\n").replace("\n", "\r\n")).unreadableRows;
+        assertEquals(6, v6.size());
+        assertUnreadable(v6.get(0), 2, ImportRow.Reason.DATE, "Food, etc", "yesterday", "1.00", "a, b");
+        assertEquals("\"Food, etc\",yesterday,1.00,\"a, b\"," + id + ",Travel,Need,,,", v6.get(0).rawText);
+        assertEquals(id, v6.get(0).expenseId);
+        assertEquals("Travel", v6.get(0).categoryName);
+        assertEquals("Need", v6.get(0).typeName);
+        assertUnreadable(v6.get(1), 3, ImportRow.Reason.AMOUNT, "Food", "Mon, Jan 01, 2024", "", "x");
+        assertUnreadable(v6.get(2), 4, ImportRow.Reason.DATE_AND_AMOUNT, "Food", "", "", "x");
+        assertUnreadable(v6.get(3), 5, ImportRow.Reason.QUOTES, null, null, null, null);
+        assertEquals("\"unclosed", v6.get(3).rawText);
+        assertUnreadable(v6.get(4), 6, ImportRow.Reason.COLUMNS, null, null, null, null);
+        assertNull("the id of a group", v6.get(5).expenseId);
+
+        List<ImportRow> v3 = read("Food,Mon, Jan 01, 2024,1.0,ok\n"
+            + "Food, etc,Mon, Jan 01, 2024,NaN,a, b\n"
+            + "Food,lun., janv. 01, 2024,1.0,d\n"
+            + "Food,someday,5.0,e").unreadableRows;
+        assertUnreadable(v3.get(0), 2, ImportRow.Reason.AMOUNT, "Food, etc", "Mon, Jan 01, 2024", "NaN", "a, b");
+        assertUnreadable(v3.get(1), 3, ImportRow.Reason.DATE, "Food", "lun., janv. 01, 2024", "1.0", "d");
+        assertUnreadable(v3.get(2), 4, ImportRow.Reason.DATE, "Food", "someday", "5.0", "e");
     }
 
     // What the app exports comes back unchanged
@@ -64,7 +190,7 @@ public class CsvBackupTest {
     private static void assertRoundTrip(List<ExpenseGroup> groups, List<Expense> expenses)
         throws IOException {
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, groups, expenses);
+        CsvBackup.write(out, groups, expenses, NO_CATEGORIES, NO_TYPES);
         // With and without what a spreadsheet does to the file.
         for (String text : new String[] {out.toString(), "\uFEFF" + out}) {
             CsvBackup.Contents contents = read(text);
@@ -84,7 +210,7 @@ public class CsvBackupTest {
         String[] texts = {"plain", "a,b", "\"", "\"\"", "\"quoted\"", "say \"hi\", ok", "\",\"", "back\\slash",
             "\\", "\\\"", "line\nbreak", "\r", "a\r\nb\rc", " leading", "trailing ", " ", "\t", "\n",
             "\uD83C\uDF55 pizza", "caf\u00E9 \u0939\u093F\u0928\u094D\u0926\u0940", "_", "Group",
-            "Group,Date,Amount,Description,ID", "Mon, Jan 01, 2024", "x,Mon, Jan 01, 2024,5,y",
+            "Group,Date,Amount,Description,ID", V6, "Mon, Jan 01, 2024", "x,Mon, Jan 01, 2024,5,y",
             "00000000-0000-0000-0000-000000000001", "\uFEFF", "NaN", "'", ";", "#", "=1+1", "null"};
         for (String text : texts) {
             // Blank group names cannot be created in the app.
@@ -312,11 +438,43 @@ public class CsvBackupTest {
     public void twoExportsInOneFile() throws IOException {
         ExpenseGroup group = new ExpenseGroup(UUID.randomUUID(), "Food", DAY);
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList());
+        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList(), NO_CATEGORIES, NO_TYPES);
         group = new ExpenseGroup(UUID.randomUUID(), "Food", DAY.plusDays(1));
-        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList());
+        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList(), NO_CATEGORIES, NO_TYPES);
         CsvBackup.Contents contents = read(out.toString());
         assertEquals(2, contents.rows.size());
         assertTrue(contents.rows.get(0).isGroup && contents.rows.get(1).isGroup);
+    }
+
+    private static List<String> titles(byte[] file) throws IOException {
+        List<String> titles = new ArrayList<>();
+        for (CsvBackup.Row row : CsvBackup.read(() -> new ByteArrayInputStream(file)).rows) {
+            titles.add(row.title);
+        }
+        return titles;
+    }
+
+    @Test
+    public void findsOutTheEncoding() throws IOException {
+        String text = "Group,Date,Amount,Description\n"
+            + "Food,\"Sun, Mar 01, 2026 08:00:00\",1.00,Caf\u00E9 \u20AC\n";
+        List<String> expected = Collections.singletonList("Caf\u00E9 \u20AC");
+        for (String charset : new String[] {"UTF-8", "windows-1252", "UTF-16"}) {
+            assertEquals(charset, expected, titles(text.getBytes(charset)));
+        }
+        assertEquals(expected, titles(("\uFEFF" + text).getBytes("UTF-8")));
+        assertEquals(expected, titles(("\uFEFF" + text).getBytes("UTF-16LE")));
+        assertThrows(CsvBackup.UnknownFormatException.class, () -> titles(new byte[0]));
+    }
+
+    /** The end of an older file, which v4 could leave there, began in the middle of a letter. */
+    @Test
+    public void oneDamagedLetterDoesNotDamageTheOthers() throws IOException {
+        ByteArrayOutputStream file = new ByteArrayOutputStream();
+        file.write(("Group,Date,Amount,Description\n"
+            + "Food,\"Sun, Mar 01, 2026 08:00:00\",1.00,\u091A\u093E\u092F\n").getBytes("UTF-8"));
+        file.write(0xA4);
+        file.write("d,\"Sun, Mar 01, 2026 09:00:00\",1.00,old\n".getBytes("UTF-8"));
+        assertEquals(Arrays.asList("\u091A\u093E\u092F", "old"), titles(file.toByteArray()));
     }
 }

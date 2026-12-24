@@ -17,6 +17,7 @@ public class ConfirmDialog extends DialogFragment {
     private static final String ARG_TITLE = "title";
     private static final String ARG_MESSAGE = "message";
     private static final String ARG_ACTION = "action";
+    private static final String ARG_DELETES = "deletes";
 
     /**
      * @param key names the question; pass the same one to {@link #onConfirmed}
@@ -24,6 +25,17 @@ public class ConfirmDialog extends DialogFragment {
      */
     static void ask(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
                     @NonNull String message, @NonNull String action) {
+        show(screen, key, title, message, action, false);
+    }
+
+    /** As {@link #ask}, with the button in red. */
+    static void askToDelete(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
+                            @NonNull String message, @NonNull String action) {
+        show(screen, key, title, message, action, true);
+    }
+
+    private static void show(Fragment screen, String key, String title, String message,
+                             String action, boolean deletes) {
         FragmentManager fragments = screen.getChildFragmentManager();
         if (fragments.findFragmentByTag(key) != null) return; // double tap
         Bundle args = new Bundle();
@@ -31,6 +43,7 @@ public class ConfirmDialog extends DialogFragment {
         args.putString(ARG_TITLE, title);
         args.putString(ARG_MESSAGE, message);
         args.putString(ARG_ACTION, action);
+        args.putBoolean(ARG_DELETES, deletes);
         ConfirmDialog dialog = new ConfirmDialog();
         dialog.setArguments(args);
         dialog.showNow(fragments, key);
@@ -47,7 +60,9 @@ public class ConfirmDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Bundle args = requireArguments();
-        return new MaterialAlertDialogBuilder(requireContext())
+        int theme = args.getBoolean(ARG_DELETES)
+            ? R.style.ThemeOverlay_ManageExpenses_Dialog_Delete : 0; // 0: the usual one
+        return new MaterialAlertDialogBuilder(requireContext(), theme)
             .setTitle(args.getString(ARG_TITLE))
             .setMessage(args.getString(ARG_MESSAGE))
             .setNegativeButton(R.string.cancel, null)

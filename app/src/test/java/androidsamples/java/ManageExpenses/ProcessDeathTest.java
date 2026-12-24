@@ -1,0 +1,482 @@
+package androidsamples.java.ManageExpenses;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.net.Uri;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.widget.ActionBarContextView;
+import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.google.android.material.chip.Chip;
+import com.google.android.material.navigation.NavigationBarView;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.List;
+import java.util.UUID;
+
+/** Android closes the app in the background: what was typed or chosen must still be there. */
+@RunWith(AndroidJUnit4.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class ProcessDeathTest {
+    @Rule public final Screens screens = new Screens();
+
+    private static final LocalDateTime DATE = LocalDateTime.of(2026, 2, 14, 12, 30, 15);
+    private static final Category FOOD = BuiltInLabels.CATEGORIES.get(0);
+
+    private MainActivity mActivity;
+    private UUID mTrip;
+    private UUID mMay;
+
+    @Before
+    public void openApp() {
+        mTrip = Screens.addGroup("Goa trip");
+        mMay = month(YearMonth.of(2025, 5));
+        month(YearMonth.of(2025, 6));
+        month(YearMonth.of(2025, 7));
+        mActivity = Screens.open();
+    }
+
+    @Test
+    public void newExpense() {
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip));
+        waitUntilReady();
+        set(R.id.title, "Dinner");
+        set(R.id.amount, "100+20");
+        choose(R.id.category, "Food");
+        choose(R.id.type, "Want");
+        choose(R.id.group, "May 2025");
+        Screens.waitUntil(() -> text(R.id.group).equals("Group: May 2025"));
+        String date = text(R.id.date);
+        restart();
+        waitUntilReady();
+        assertEquals("New expense", text(R.id.heading));
+        assertEquals("Dinner", text(R.id.title));
+        assertEquals("100+20", text(R.id.amount));
+        Screens.waitUntil(() -> text(R.id.category).equals("Category: Food"));
+        assertEquals("Type: Want", text(R.id.type));
+        Screens.waitUntil(() -> text(R.id.group).equals("Group: May 2025"));
+        assertEquals(date, text(R.id.date));
+        choose(R.id.category, "Groceries"); // its usual type is Need
+        assertEquals("the type was chosen by hand", "Type: Want", text(R.id.type));
+        click(R.id.save);
+        Screens.waitUntil(() -> !(screen() instanceof ExpenseEditorFragment));
+        Expense saved = expenses(mMay).get(0);
+        assertEquals(12_000, saved.amountMinor);
+        assertEquals(1, expenses(mMay).size());
+    }
+
+    @Test
+    public void changedExpense_isNotFilledAgain() {
+        UUID id = add(mTrip, "Lunch", FOOD.id, BuiltInLabels.WANT);
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setExpenseId(id));
+        waitUntilReady();
+        set(R.id.title, "Dinner");
+        set(R.id.amount, "3");
+        choose(R.id.category, "Not set");
+        restart();
+        waitUntilReady();
+        assertEquals("Dinner", text(R.id.title));
+        assertEquals("3", text(R.id.amount));
+        assertEquals("Category: Not set", text(R.id.category));
+        assertEquals("Type: Want", text(R.id.type));
+        click(R.id.save);
+        Screens.waitUntil(() -> !(screen() instanceof ExpenseEditorFragment));
+        assertEquals("Dinner", expenses(mTrip).get(0).title);
+        assertEquals(DATE, expenses(mTrip).get(0).date);
+    }
+
+    @Test
+    public void copy_staysACopy() {
+        UUID id = add(mTrip, "Lunch", FOOD.id, BuiltInLabels.WANT);
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setExpenseId(id));
+        waitUntilReady();
+        click(R.id.duplicate);
+        set(R.id.amount, "7");
+        restart();
+        waitUntilReady();
+        assertEquals("Duplicate expense", text(R.id.heading));
+        assertEquals("7", text(R.id.amount));
+        Screens.waitUntil(() -> text(R.id.category).equals("Category: Food"));
+        assertEquals("Type: Want", text(R.id.type));
+        click(R.id.save);
+        Screens.waitUntil(() -> !(screen() instanceof ExpenseEditorFragment));
+        assertEquals(2, expenses(mTrip).size());
+    }
+
+    @Test
+    public void openQuestion_stillDeletes() {
+        UUID id = add(mTrip, "Lunch", null, null);
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setExpenseId(id));
+        waitUntilReady();
+        click(R.id.delete);
+        assertTrue(Taps.hasDialog(screen()));
+        restart();
+        waitUntilReady();
+        Taps.confirm(screen());
+        assertEquals("1 expense deleted", Taps.message(mActivity));
+        Screens.waitUntil(() -> expenses(mTrip).isEmpty());
+    }
+
+    @Test
+    public void openQuestionOfASelection_stillDeletes() {
+        add(mTrip, "Lunch", null, null);
+        add(mTrip, "Taxi", null, null);
+        openTrip();
+        row("Lunch").performLongClick();
+        action(R.id.selection_delete);
+        assertTrue(Taps.hasDialog(screen()));
+        restart();
+        row("Lunch");
+        Taps.confirm(screen());
+        Screens.waitUntil(() -> expenses(mTrip).size() == 1);
+        assertEquals("Taxi", expenses(mTrip).get(0).title);
+    }
+
+    @Test
+    public void openQuestionOfAGroup_stillDeletes() {
+        openTrip();
+        toolbar().getMenu().performIdentifierAction(R.id.delete_group, 0);
+        Screens.waitUntil(() -> Taps.hasDialog(screen()));
+        restart();
+        Taps.confirm(screen());
+        assertEquals("Group “Goa trip” deleted", Taps.message(mActivity));
+        assertTrue(screen() instanceof GroupsFragment);
+    }
+
+    @Test
+    public void openLists_stillChoose() {
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip));
+        waitUntilReady();
+        click(R.id.category);
+        restart();
+        waitUntilReady();
+        Taps.pick(screen(), "Travel");
+        assertEquals("Category: Travel", text(R.id.category));
+        click(R.id.group);
+        restart();
+        waitUntilReady();
+        Taps.pick(screen(), "May 2025");
+        Screens.waitUntil(() -> text(R.id.group).equals("Group: May 2025"));
+        click(R.id.date);
+        String before = text(R.id.date);
+        restart();
+        waitUntilReady();
+        assertEquals(before, text(R.id.date));
+        Taps.dialogOf(screen()).requireDialog()
+            .findViewById(com.google.android.material.R.id.confirm_button).performClick();
+        Screens.waitUntil(() -> !Taps.hasDialog(screen()));
+    }
+
+    @Test
+    public void newMonthGroup() {
+        mActivity.findViewById(R.id.add).performClick();
+        waitUntilReady();
+        click(R.id.previous_year);
+        Taps.find(view(R.id.month), "Mar").performClick();
+        click(R.id.previous_year); // only looks at it
+        String year = text(R.id.year);
+        restart();
+        waitUntilReady();
+        assertEquals(year, text(R.id.year));
+        click(R.id.next_year);
+        assertTrue(((com.google.android.material.button.MaterialButton)
+            Taps.find(view(R.id.month), "Mar")).isChecked());
+        click(R.id.kind_custom);
+        set(R.id.name, "Trip");
+        restart();
+        waitUntilReady();
+        assertEquals("Trip", text(R.id.name));
+        assertTrue(view(R.id.custom_part).isShown());
+        click(R.id.kind_month);
+        assertTrue(((com.google.android.material.button.MaterialButton)
+            Taps.find(view(R.id.month), "Mar")).isChecked());
+    }
+
+    @Test
+    public void changedGroup_isNotFilledAgain() {
+        openTrip();
+        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
+        waitUntilReady();
+        set(R.id.name, "Goa again");
+        restart();
+        waitUntilReady();
+        assertEquals("Goa again", text(R.id.name));
+        assertEquals("Edit group", text(R.id.heading));
+        click(R.id.save);
+        Screens.waitUntil(() -> "Goa again".contentEquals(toolbar().getTitle()));
+    }
+
+    @Test
+    public void category() {
+        openSettings();
+        mActivity.findViewById(R.id.categories).performClick();
+        row("Rent").performClick();
+        waitUntilReady();
+        set(R.id.name, "Home");
+        picture(R.id.icons, "Bank");
+        picture(R.id.colours, "Red");
+        click(R.id.usual_type);
+        AlertDialog types = (AlertDialog) Taps.dialogOf(screen()).requireDialog();
+        types.getListView().performItemClick(types.getListView().getChildAt(2), 2, 2);
+        Screens.settle();
+        assertEquals("Usual type: Want", text(R.id.usual_type));
+        restart();
+        waitUntilReady();
+        assertEquals("Home", text(R.id.name));
+        assertEquals("Icon: Bank", text(R.id.icon_label));
+        assertEquals("Colour: Red", text(R.id.colour_label));
+        Screens.waitUntil(() -> text(R.id.usual_type).equals("Usual type: Want"));
+        assertEquals("Edit category", text(R.id.heading));
+    }
+
+    @Test
+    public void importRow() throws Exception {
+        openSettings();
+        File file = new File(ApplicationProvider.getApplicationContext().getCacheDir(), "in.csv");
+        Files.write(file.toPath(), ("Group,Date,Amount,Description,ID,Category,Type,Kind,From,To\n"
+            + "Food,someday,12.50,Tea,,,,,,\n").getBytes(StandardCharsets.UTF_8));
+        new ViewModelProvider(mActivity).get(TransferViewModel.class).importCsv(Uri.fromFile(file));
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.unreadable_rows).isShown());
+        mActivity.findViewById(R.id.unreadable_rows).performClick();
+        row("Line 2").findViewById(R.id.keep).performClick();
+        waitUntilReady();
+        set(R.id.title, "Green tea");
+        set(R.id.amount, "13");
+        set(R.id.group, "Goa trip");
+        click(R.id.date);
+        Taps.dialogOf(screen()).requireDialog()
+            .findViewById(com.google.android.material.R.id.confirm_button).performClick();
+        Screens.settle();
+        String date = text(R.id.date);
+        restart();
+        waitUntilReady();
+        assertEquals("Green tea", text(R.id.title));
+        assertEquals("13", text(R.id.amount));
+        assertEquals("Goa trip", text(R.id.group));
+        assertEquals(date, text(R.id.date));
+        click(R.id.save);
+        Screens.waitUntil(() -> expenses(mTrip).size() == 1);
+    }
+
+    @Test
+    public void search_itsFilterAndSelection() {
+        add(mTrip, "Lunch", FOOD.id, null);
+        add(mTrip, "Lunch box", FOOD.id, null);
+        Ui.openTab(screen(), R.id.nav_search, null);
+        Screens.settle();
+        ((TextView) mActivity.findViewById(R.id.text)).setText("lunch");
+        mActivity.findViewById(R.id.filter).performClick();
+        View sheet = Taps.dialogOf(screen()).requireView();
+        Screens.waitUntil(() -> Taps.find(sheet.findViewById(R.id.categories), "Food") != null);
+        Taps.find(sheet.findViewById(R.id.categories), "Food").performClick();
+        sheet.<TextView>findViewById(R.id.min).setText("1");
+        sheet.<TextView>findViewById(R.id.max).setText("abc");
+        restart();
+        View again = Taps.dialogOf(screen()).requireView();
+        Screens.waitUntil(() -> Taps.find(again.findViewById(R.id.categories), "Food") != null);
+        assertTrue(((Chip) Taps.find(again.findViewById(R.id.categories), "Food")).isChecked());
+        assertEquals("1", again.<TextView>findViewById(R.id.min).getText().toString());
+        assertEquals("abc", again.<TextView>findViewById(R.id.max).getText().toString());
+        again.<TextView>findViewById(R.id.max).setText("");
+        again.findViewById(R.id.save).performClick();
+        Screens.settle();
+        row("Lunch").performLongClick();
+        assertEquals("1", bar());
+        restart();
+        row("Lunch");
+        assertEquals("1", bar());
+        assertEquals("lunch",
+            ((TextView) mActivity.findViewById(R.id.text)).getText().toString());
+        assertEquals(SearchFilter.ALL.withText("lunch").withAmounts(100L, null)
+            .withCategories(List.of(FOOD.id)),
+            new ViewModelProvider(screen()).get(SearchViewModel.class).getFilter());
+    }
+
+    @Test
+    public void sheetOfASelection() {
+        add(mTrip, "Lunch", null, null);
+        openTrip();
+        row("Lunch").performLongClick();
+        action(R.id.selection_labels);
+        Fragment sheet = Taps.dialogOf(screen());
+        sheet.requireView().findViewById(R.id.category).performClick();
+        Taps.pick(sheet, "Travel");
+        restart();
+        row("Lunch");
+        View root = Taps.dialogOf(screen()).requireView();
+        Screens.waitUntil(() -> Taps.find(root, "Category: Travel") != null);
+        root.findViewById(R.id.save).performClick();
+        assertEquals("1 expense changed", Taps.message(mActivity));
+        assertEquals(BuiltInLabels.CATEGORIES.get(2).id, expenses(mTrip).get(0).categoryId);
+    }
+
+    @Test
+    public void everyTab_keepsItsScreen() {
+        openTrip();
+        tapTab(R.id.nav_search);
+        ((TextView) mActivity.findViewById(R.id.text)).setText("lunch");
+        tapTab(R.id.nav_compare);
+        restart();
+        assertTrue(screen() instanceof CompareFragment);
+        tapTab(R.id.nav_search);
+        assertEquals("lunch",
+            ((TextView) mActivity.findViewById(R.id.text)).getText().toString());
+        tapTab(R.id.nav_groups);
+        assertTrue(screen() instanceof ExpensesFragment);
+        Screens.waitUntil(() -> "Goa trip".contentEquals(toolbar().getTitle()));
+    }
+
+    @Test
+    public void oldestFirst_isKept() {
+        openTrip();
+        toolbar().getMenu().performIdentifierAction(R.id.sort, 0);
+        Screens.settle();
+        String before = toolbar().getMenu().findItem(R.id.sort).getTitle().toString();
+        assertEquals("Show newest first", before);
+        restart();
+        assertEquals(before, toolbar().getMenu().findItem(R.id.sort).getTitle().toString());
+    }
+
+    @Test
+    public void dayOfTheComparison() {
+        add(mMay, "Lunch", null, null);
+        CompareChoice.setView(mActivity, CompareChoice.View.DAYS);
+        Ui.openTab(screen(), R.id.nav_compare, null);
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.chart) != null);
+        mActivity.findViewById(R.id.chart).performAccessibilityAction(
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+        Screens.settle();
+        String title = ((TextView) mActivity.findViewById(R.id.title)).getText().toString();
+        assertTrue(title, title.startsWith("Spent until"));
+        restart();
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.title) != null);
+        assertEquals(title, ((TextView) mActivity.findViewById(R.id.title)).getText().toString());
+    }
+
+    // Helpers
+
+    private void restart() {
+        mActivity = Screens.closeInBackgroundAndReturn();
+    }
+
+    private static UUID month(YearMonth month) {
+        return Await.<GroupResult>result(done ->
+            ExpenseRepository.getInstance().addMonthGroup(month, done)).group.id;
+    }
+
+    private static UUID add(UUID group, String title, UUID category, UUID type) {
+        UUID id = UUID.randomUUID();
+        Await.<Boolean>result(done -> ExpenseRepository.getInstance().addExpense(
+            new Expense(id, group, title, DATE, 1_250, category, type), done));
+        return id;
+    }
+
+    private static List<Expense> expenses(UUID group) {
+        return Await.value(ExpenseRepository.getInstance().getExpenses(group));
+    }
+
+    private Fragment screen() {
+        return Screens.screen(mActivity);
+    }
+
+    private androidx.appcompat.widget.Toolbar toolbar() {
+        return mActivity.findViewById(R.id.toolbar);
+    }
+
+    private void openTrip() {
+        row("Goa trip").performClick();
+        Screens.settle();
+        assertTrue(screen() instanceof ExpensesFragment);
+    }
+
+    private void openSettings() {
+        Ui.navigate(screen(), NavGraphDirections.openSettings());
+        Screens.settle();
+    }
+
+    private View row(String text) {
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.list) != null);
+        return Taps.rowIn(screen().requireView(), R.id.list, text);
+    }
+
+    private void tapTab(int tab) {
+        ((NavigationBarView) mActivity.findViewById(R.id.tabs)).findViewById(tab).performClick();
+        Screens.settle();
+    }
+
+    private void waitUntilReady() {
+        Screens.waitUntil(() -> screen() instanceof DialogFragment && view(R.id.save).isEnabled());
+    }
+
+    private View view(int id) {
+        return screen().requireView().findViewById(id);
+    }
+
+    private String text(int id) {
+        return ((TextView) view(id)).getText().toString();
+    }
+
+    private void set(int id, String text) {
+        ((TextView) view(id)).setText(text);
+        Screens.settle();
+    }
+
+    private void click(int id) {
+        view(id).performClick();
+        Screens.settle();
+    }
+
+    private void choose(int field, String name) {
+        click(field);
+        Taps.pick(screen(), name);
+        assertFalse(Taps.hasDialog(screen()));
+    }
+
+    private void picture(int grid, String name) {
+        ViewGroup choices = (ViewGroup) view(grid);
+        for (int i = 0; i < choices.getChildCount(); i++) {
+            if (name.contentEquals(choices.getChildAt(i).getContentDescription())) {
+                choices.getChildAt(i).performClick();
+                return;
+            }
+        }
+        throw new AssertionError(name);
+    }
+
+    private String bar() {
+        Screens.settle();
+        ActionBarContextView bar = mActivity.findViewById(androidx.appcompat.R.id.action_mode_bar);
+        return bar == null || bar.getVisibility() != View.VISIBLE || bar.getTitle() == null
+            ? null : bar.getTitle().toString();
+    }
+
+    private void action(int id) {
+        ActionBarContextView bar = mActivity.findViewById(androidx.appcompat.R.id.action_mode_bar);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            if (!(bar.getChildAt(i) instanceof androidx.appcompat.widget.ActionMenuView)) continue;
+            ((androidx.appcompat.view.menu.MenuItemImpl) ((androidx.appcompat.widget.ActionMenuView)
+                bar.getChildAt(i)).getMenu().findItem(id)).invoke();
+        }
+        Screens.settle();
+    }
+}

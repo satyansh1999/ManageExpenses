@@ -1,60 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- One graph per tab, and what can be opened from every tab. Any screen reaches the latter with
+     Ui.navigate(this, NavGraphDirections.editExpense(groupId)) and
+     Ui.navigate(this, NavGraphDirections.openSettings()). -->
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/nav_graph"
-    app:startDestination="@id/groups">
+    app:startDestination="@id/nav_groups">
 
-  <fragment
-      android:id="@+id/groups"
-      android:name="androidsamples.java.ManageExpenses.GroupsFragment"
-      android:label="@string/app_name"
-      tools:layout="@layout/fragment_groups">
-    <action
-        android:id="@+id/open_group"
-        app:destination="@id/expenses"
-        app:enterAnim="@anim/slide_in_right"
-        app:exitAnim="@anim/slide_out_left"
-        app:popEnterAnim="@anim/slide_in_left"
-        app:popExitAnim="@anim/slide_out_right" />
-    <action
-        android:id="@+id/edit_group"
-        app:destination="@id/group_editor" />
-  </fragment>
+  <include app:graph="@navigation/nav_groups" />
+  <include app:graph="@navigation/nav_compare" />
+  <include app:graph="@navigation/nav_search" />
+  <include app:graph="@navigation/nav_settings" />
 
-  <!-- Creates a group, or renames one if groupId is given. -->
-  <dialog
-      android:id="@+id/group_editor"
-      android:name="androidsamples.java.ManageExpenses.GroupEditorFragment"
-      tools:layout="@layout/fragment_group_editor">
-    <argument
-        android:name="groupId"
-        android:defaultValue="@null"
-        app:argType="java.util.UUID"
-        app:nullable="true" />
-    <argument
-        android:name="currentName"
-        android:defaultValue=""
-        app:argType="string" />
-  </dialog>
+  <action
+      android:id="@+id/edit_expense"
+      app:destination="@id/expense_editor" />
 
-  <fragment
-      android:id="@+id/expenses"
-      android:name="androidsamples.java.ManageExpenses.ExpensesFragment"
-      android:label="{groupName}"
-      tools:layout="@layout/fragment_expenses">
-    <argument
-        android:name="groupId"
-        app:argType="java.util.UUID" />
-    <argument
-        android:name="groupName"
-        app:argType="string" />
-    <action
-        android:id="@+id/edit_expense"
-        app:destination="@id/expense_editor" />
-  </fragment>
+  <action
+      android:id="@+id/open_settings"
+      app:destination="@id/nav_settings"
+      app:enterAnim="@anim/slide_in_right"
+      app:exitAnim="@anim/slide_out_left"
+      app:popEnterAnim="@anim/slide_in_left"
+      app:popExitAnim="@anim/slide_out_right" />
 
-  <!-- Adds an expense, or edits one if expenseId is given. -->
+  <!-- Adds an expense, edits one if expenseId is given, or adds a duplicate of the one in copyOf. -->
   <dialog
       android:id="@+id/expense_editor"
       android:name="androidsamples.java.ManageExpenses.ExpenseEditorFragment"
@@ -64,6 +35,11 @@
         app:argType="java.util.UUID" />
     <argument
         android:name="expenseId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+    <argument
+        android:name="copyOf"
         android:defaultValue="@null"
         app:argType="java.util.UUID"
         app:nullable="true" />

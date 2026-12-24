@@ -4,11 +4,22 @@ import android.app.Dialog;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextWatcher;
+import android.text.method.DigitsKeyListener;
+import android.view.View;
 import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.fragment.app.FragmentManager;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -22,6 +33,12 @@ import java.util.Objects;
  * stay on "adjust resize".
  */
 abstract class EditorSheet extends BottomSheetDialogFragment {
+    /** What {@link Calculator} understands. */
+    private static final String AMOUNT_CHARACTERS = "0123456789.,+-*/()\u00D7\u00F7\u2212 ";
+    private static final String FOCUSED = "focused_field";
+
+    private int mFocused = View.NO_ID;
+
     /** Whether the user will certainly type, so that the keyboard may open with the sheet. */
     abstract boolean opensKeyboard();
 
@@ -41,6 +58,43 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
                     : WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN));
         }
         return dialog;
+    }
+
+    // The dialog is hidden before its state is saved, and hiding takes the focus away. Without this
+    // the field would not have it any more after a rotation or a visit to another app.
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) mFocused = savedInstanceState.getInt(FOCUSED, View.NO_ID);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        View field = mFocused == View.NO_ID ? null : requireView().findViewById(mFocused);
+        if (field != null) field.requestFocus();
+        mFocused = View.NO_ID;
+    }
+
+    @Override
+    public void onStop() {
+        rememberFocus();
+        super.onStop();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        // Old versions of Android save before they stop. Newer ones have stopped and hidden the
+        // dialog by now, and while a physical keyboard is used the first field then has the focus.
+        if (mFocused == View.NO_ID) rememberFocus();
+        outState.putInt(FOCUSED, mFocused);
+    }
+
+    private void rememberFocus() {
+        View focused = getView() == null ? null : getView().findFocus();
+        if (focused != null) mFocused = focused.getId();
     }
 
     /**
@@ -70,13 +124,98 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         });
     }
 
+    /** The sheet that the user sees, or null. A question or picker may lie on top of it. */
+    @Nullable
+    static EditorSheet inFront(@NonNull FragmentActivity activity) {
+        return inFront(activity.getSupportFragmentManager());
+    }
+
+    @Nullable
+    private static EditorSheet inFront(FragmentManager fragments) {
+        EditorSheet found = null;
+        for (Fragment fragment : fragments.getFragments()) {
+            if (!fragment.isAdded() || fragment.getView() == null) continue;
+            if (fragment instanceof EditorSheet) found = (EditorSheet) fragment;
+            EditorSheet inside = inFront(fragment.getChildFragmentManager());
+            if (inside != null) found = inside;
+        }
+        return found;
+    }
+
+    /** Lets the user type what {@link Calculator} understands, with the number keyboard. */
+    static void allowSums(@NonNull EditText field) {
+        // The usual listener of a number field would drop a comma and the characters of a sum.
+        field.setKeyListener(DigitsKeyListener.getInstance(AMOUNT_CHARACTERS));
+        // "Signed" adds the minus on most keyboards.
+        field.setRawInputType(InputType.TYPE_CLASS_NUMBER
+            | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED);
+    }
+
+    /** Why this is not an amount, or null if it is one. */
+    @Nullable
+    final String describeError(@NonNull Calculator.Result result) {
+        switch (result.status) {
+            case OK:
+                return null;
+            case EMPTY:
+                return getString(R.string.amount_missing);
+            case UNFINISHED:
+                return getString(R.string.amount_unfinished);
+            case DIVISION_BY_ZERO:
+                return getString(R.string.amount_division_by_zero);
+            case TOO_LARGE:
+                return getString(R.string.amount_too_large,
+                    Ui.formatAmount(requireContext(), Money.MAX_MINOR));
+            default:
+                return getString(R.string.amount_invalid);
+        }
+    }
+
+    /** Scrolls to the field with the cursor when the keyboard takes away room. */
+    static void keepFocusVisible(@NonNull View scrollView) {
+        scrollView.addOnLayoutChangeListener((v, left, top, right, bottom,
+                                              oldLeft, oldTop, oldRight, oldBottom) -> {
+            if (bottom - top < oldBottom - oldTop) {
+                v.post(() -> {
+                    View field = v.findFocus();
+                    if (field == null) return;
+                    field.requestRectangleOnScreen(
+                        new Rect(0, 0, field.getWidth(), field.getHeight()));
+                });
+            }
+        });
+    }
+
     static void showError(@NonNull TextInputLayout field, @NonNull String error) {
         field.setError(error);
         field.requestFocus();
         scrollToEnd(field); // for when the error was there already
     }
 
-    private static void scrollToEnd(TextInputLayout field) {
+    /** For anything but a text field: shows the error in a text with the style FieldError. */
+    static void showError(@NonNull TextView view, @Nullable String error) {
+        view.setText(error);
+        view.setVisibility(error == null ? View.GONE : View.VISIBLE);
+        // Once it has its place.
+        if (error != null) view.post(() -> scrollToEnd(view));
+    }
+
+    /** Puts the cursor in a field that has just appeared, and opens the keyboard. */
+    final void showKeyboard(@NonNull EditText field) {
+        field.requestFocus();
+        keyboard(field).show(WindowInsetsCompat.Type.ime());
+    }
+
+    final void hideKeyboard() {
+        keyboard(requireView()).hide(WindowInsetsCompat.Type.ime());
+    }
+
+    private WindowInsetsControllerCompat keyboard(View view) {
+        return WindowCompat.getInsetsController(
+            Objects.requireNonNull(requireDialog().getWindow()), view);
+    }
+
+    private static void scrollToEnd(View field) {
         field.requestRectangleOnScreen(
             new Rect(0, field.getHeight() - 1, field.getWidth(), field.getHeight()));
     }

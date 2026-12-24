@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the screens opened from the settings: categories, types, trash, unreadable rows. -->
+<resources>
+  <!-- Categories and types: the lists -->
+  <string name="labels_no_categories">No categories</string>
+  <string name="labels_no_categories_hint">Tap + to add one, for example for food or rent.</string>
+  <string name="labels_no_types">No types</string>
+  <string name="labels_no_types_hint">Tap + to add one, for example for what you need and what you want.</string>
+  <string name="labels_usual_type">Usual type: %1$s</string>
+
+  <!-- Categories and types: the editor -->
+  <string name="labels_new_category">New category</string>
+  <string name="labels_edit_category">Edit category</string>
+  <string name="labels_new_type">New type</string>
+  <string name="labels_edit_type">Edit type</string>
+  <string name="labels_name">Name</string>
+  <string name="labels_category_taken">There is already a category with this name</string>
+  <string name="labels_type_taken">There is already a type with this name</string>
+  <plurals name="labels_name_too_long">
+    <item quantity="one">Use at most %1$d character</item>
+    <item quantity="other">Use at most %1$d characters</item>
+  </plurals>
+  <string name="labels_choose_usual_type">Usual type</string>
+  <string name="labels_usual_type_hint">Filled in when you choose this category for an expense.</string>
+  <string name="labels_colour">Colour: %1$s</string>
+  <string name="labels_icon">Icon: %1$s</string>
+
+  <!-- Categories and types: deleting. The parts are put together with spaces between them. -->
+  <string name="labels_delete_category">Delete category</string>
+  <string name="labels_delete_title">Delete “%1$s”?</string>
+  <string name="labels_delete_type">Delete type</string>
+  <string name="labels_no_expense_affected">No expense uses it.</string>
+  <plurals name="labels_expenses_affected">
+    <item quantity="one">%1$d expense uses it and will be “Not set”.</item>
+    <item quantity="other">%1$d expenses use it and will be “Not set”.</item>
+  </plurals>
+  <plurals name="labels_expenses_and_trash_affected">
+    <item quantity="one">%1$d expense, and %2$d in the trash, use it and will be “Not set”.</item>
+    <item quantity="other">%1$d expenses, and %2$d in the trash, use it and will be “Not set”.</item>
+  </plurals>
+  <plurals name="labels_trash_affected">
+    <item quantity="one">%1$d expense in the trash uses it and will be “Not set”.</item>
+    <item quantity="other">%1$d expenses in the trash use it and will be “Not set”.</item>
+  </plurals>
+  <plurals name="labels_categories_affected">
+    <item quantity="one">%1$d category will no longer have a usual type.</item>
+    <item quantity="other">%1$d categories will no longer have a usual type.</item>
+  </plurals>
+  <string name="labels_cannot_undo">This cannot be undone.</string>
+
+  <!-- Trash -->
+  <string name="trash_empty">The trash is empty</string>
+  <string name="trash_empty_hint">What you delete stays here for 30 days and can be restored.</string>
+  <plurals name="trash_group">
+    <item quantity="one">Group with %1$d expense</item>
+    <item quantity="other">Group with %1$d expenses</item>
+  </plurals>
+  <string name="trash_empty_group">Group without expenses</string>
+  <string name="trash_expense">From “%1$s”</string>
+  <string name="trash_expense_of_trashed_group">From “%1$s”, which is in the trash too</string>
+  <string name="trash_removed_after">Removed for good after %1$s</string>
+  <string name="trash_restore">Restore</string>
+  <string name="trash_restore_named">Restore %1$s</string>
+  <string name="trash_delete_named">Delete %1$s for good</string>
+  <string name="trash_restored">“%1$s” is restored.</string>
+  <string name="trash_restored_with_group">“%1$s” is restored. Its group “%2$s” was in the trash too and is back as well.</string>
+  <string name="trash_group_renamed">The group is now called “%1$s”, because there is another one with its old name.</string>
+  <string name="trash_delete_title">Delete for good?</string>
+  <string name="trash_delete_message">“%1$s” will be deleted. This cannot be undone.</string>
+  <plurals name="trash_delete_group_message">
+    <item quantity="one">The group “%1$s” and its %2$d expense will be deleted. This cannot be undone.</item>
+    <item quantity="other">The group “%1$s” and its %2$d expenses will be deleted. This cannot be undone.</item>
+  </plurals>
+  <string name="trash_empty_action">Empty trash</string>
+  <string name="trash_empty_title">Empty the trash?</string>
+  <plurals name="trash_empty_message">
+    <item quantity="one">%1$d entry and all it contains will be deleted for good. This cannot be undone.</item>
+    <item quantity="other">%1$d entries and all they contain will be deleted for good. This cannot be undone.</item>
+  </plurals>
+
+  <!-- Rows of an imported file that could not be read -->
+  <string name="import_rows">Unreadable rows</string>
+  <!-- The title of their screen: short, to fit in the toolbar in a large font -->
+  <string name="import_rows_screen">Unreadable</string>
+  <plurals name="import_rows_summary">
+    <item quantity="one">%1$d row of an imported file waits to be corrected</item>
+    <item quantity="other">%1$d rows of imported files wait to be corrected</item>
+  </plurals>
+  <string name="import_rows_show">Show</string>
+  <string name="import_rows_none">No unreadable rows</string>
+  <string name="import_rows_none_hint">If a row of an imported file cannot be read, you can correct it here.</string>
+  <string name="import_row_line">Line %1$d</string>
+  <string name="import_row_correct">Correct</string>
+  <string name="import_row_dismiss">Dismiss</string>
+  <string name="import_row_dismiss_line">Dismiss line %1$d</string>
+  <string name="import_row_dismiss_title">Dismiss line %1$d?</string>
+  <string name="import_row_dismiss_message">Nothing is added to your expenses. The row comes back only if you import the file again.</string>
+  <string name="import_rows_dismiss_all">Dismiss all</string>
+  <string name="import_rows_dismiss_all_title">Dismiss all rows?</string>
+  <plurals name="import_rows_dismiss_all_message">
+    <item quantity="one">%1$d row leaves this list, and nothing is added to your expenses. It comes back only if you import the file again.</item>
+    <item quantity="other">%1$d rows leave this list, and nothing is added to your expenses. They come back only if you import the file again.</item>
+  </plurals>
+
+  <!-- Correcting such a row -->
+  <string name="import_row_title">Correct line %1$d</string>
+  <string name="import_row_raw">The row in the file: %1$s</string>
+  <string name="import_row_is_group">The row stands for a group and not for an expense. The group is created together with its first expense, so you can dismiss this row.</string>
+  <string name="import_row_in_file">In the file: %1$s</string>
+  <string name="import_row_choose_date">Choose a date</string>
+  <string name="import_row_date_missing">Choose a date for the expense</string>
+  <string name="import_row_choose_group">Choose a group</string>
+  <string name="import_row_group_missing">Enter or choose a group</string>
+  <string name="import_row_new_group">This group will be created.</string>
+  <string name="import_row_add">Add</string>
+  <string name="import_row_added">“%1$s” is added to “%2$s”.</string>
+</resources>

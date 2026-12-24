@@ -1,57 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The theme of the app. As it is, it is the colour theme "Navy", light or dark. ThemePrefs puts
+     another colour theme on top (themes_palettes.xml), which replaces the colour roles and nothing
+     else. So everything below, all layouts and all code must use roles such as
+     ?attr/colorPrimary, never colours. docs/ARCHITECTURE.md, "Design", explains the components. -->
 <resources>
-  <!-- The app is always dark, whatever the phone's setting, so there is no values-night. -->
-  <style name="Theme.ManageExpenses" parent="Theme.Material3.Dark.NoActionBar">
-    <item name="colorPrimary">@color/sage_light</item>
-    <item name="colorOnPrimary">@color/on_sage</item>
-    <item name="colorPrimaryContainer">@color/sage</item>
-    <item name="colorOnPrimaryContainer">@color/on_sage</item>
-    <item name="colorSecondary">@color/sage_light</item>
-    <item name="colorOnSecondary">@color/on_sage</item>
-    <item name="colorSecondaryContainer">@color/sage</item>
-    <item name="colorOnSecondaryContainer">@color/on_sage</item>
-
-    <item name="android:colorBackground">@color/navy</item>
-    <item name="colorOnBackground">@color/text</item>
-    <item name="colorSurface">@color/navy</item>
-    <item name="colorOnSurface">@color/text</item>
-    <item name="colorOnSurfaceVariant">@color/text_secondary</item>
-    <item name="colorSurfaceContainerLow">@color/navy_raised</item>
-    <item name="colorSurfaceContainer">@color/navy_raised</item>
-    <item name="colorSurfaceContainerHigh">@color/navy_raised</item>
-    <item name="colorSurfaceInverse">@color/text</item>
-    <item name="colorOnSurfaceInverse">@color/navy</item>
+  <style name="Theme.ManageExpenses" parent="Theme.Material3.DayNight.NoActionBar">
+    <item name="colorPrimary">@color/navy_primary</item>
+    <item name="colorOnPrimary">@color/navy_on_primary</item>
+    <item name="colorPrimaryContainer">@color/navy_primary_container</item>
+    <item name="colorOnPrimaryContainer">@color/navy_on_primary_container</item>
+    <item name="colorPrimaryInverse">@color/navy_primary_inverse</item>
+    <item name="colorSecondary">@color/navy_secondary</item>
+    <item name="colorOnSecondary">@color/navy_on_secondary</item>
+    <item name="colorSecondaryContainer">@color/navy_secondary_container</item>
+    <item name="colorOnSecondaryContainer">@color/navy_on_secondary_container</item>
+    <item name="colorTertiary">@color/navy_tertiary</item>
+    <item name="colorOnTertiary">@color/navy_on_tertiary</item>
+    <item name="colorTertiaryContainer">@color/navy_tertiary_container</item>
+    <item name="colorOnTertiaryContainer">@color/navy_on_tertiary_container</item>
+    <item name="colorError">@color/navy_error</item>
+    <item name="colorOnError">@color/navy_on_error</item>
+    <item name="colorErrorContainer">@color/navy_error_container</item>
+    <item name="colorOnErrorContainer">@color/navy_on_error_container</item>
+    <item name="android:colorBackground">@color/navy_background</item>
+    <item name="colorOnBackground">@color/navy_on_background</item>
+    <item name="colorSurface">@color/navy_surface</item>
+    <item name="colorOnSurface">@color/navy_on_surface</item>
+    <item name="colorSurfaceVariant">@color/navy_surface_variant</item>
+    <item name="colorOnSurfaceVariant">@color/navy_on_surface_variant</item>
     <item name="colorOutline">@color/navy_outline</item>
-    <item name="colorOutlineVariant">@color/navy_outline</item>
-    <item name="colorControlNormal">@color/text_secondary</item>
+    <item name="colorOutlineVariant">@color/navy_outline_variant</item>
+    <item name="colorSurfaceContainerLowest">@color/navy_surface_container_lowest</item>
+    <item name="colorSurfaceContainerLow">@color/navy_surface_container_low</item>
+    <item name="colorSurfaceContainer">@color/navy_surface_container</item>
+    <item name="colorSurfaceContainerHigh">@color/navy_surface_container_high</item>
+    <item name="colorSurfaceContainerHighest">@color/navy_surface_container_highest</item>
+    <item name="colorSurfaceDim">@color/navy_surface_dim</item>
+    <item name="colorSurfaceBright">@color/navy_surface_bright</item>
+    <item name="colorSurfaceInverse">@color/navy_surface_inverse</item>
+    <item name="colorOnSurfaceInverse">@color/navy_on_surface_inverse</item>
+    <item name="colorPrimaryFixed">@color/navy_primary_fixed</item>
+    <item name="colorPrimaryFixedDim">@color/navy_primary_fixed_dim</item>
+    <item name="colorOnPrimaryFixed">@color/navy_on_primary_fixed</item>
+    <item name="colorOnPrimaryFixedVariant">@color/navy_on_primary_fixed_variant</item>
+    <item name="colorSecondaryFixed">@color/navy_secondary_fixed</item>
+    <item name="colorSecondaryFixedDim">@color/navy_secondary_fixed_dim</item>
+    <item name="colorOnSecondaryFixed">@color/navy_on_secondary_fixed</item>
+    <item name="colorOnSecondaryFixedVariant">@color/navy_on_secondary_fixed_variant</item>
+    <item name="colorTertiaryFixed">@color/navy_tertiary_fixed</item>
+    <item name="colorTertiaryFixedDim">@color/navy_tertiary_fixed_dim</item>
+    <item name="colorOnTertiaryFixed">@color/navy_on_tertiary_fixed</item>
+    <item name="colorOnTertiaryFixedVariant">@color/navy_on_tertiary_fixed_variant</item>
+
+    <item name="android:windowBackground">?attr/colorSurface</item>
+    <item name="colorAccent">?attr/colorPrimary</item>
+    <item name="colorControlNormal">?attr/colorOnSurfaceVariant</item>
+    <!-- Material's own text colours do not follow the colour theme everywhere. -->
     <item name="android:textColorPrimary">@color/text_primary</item>
     <item name="android:textColorSecondary">@color/text_secondary</item>
+    <item name="actionOverflowButtonStyle">@style/Widget.ManageExpenses.OverflowButton</item>
+    <item name="toolbarStyle">@style/Widget.ManageExpenses.Toolbar</item>
+
+    <item name="materialAlertDialogTheme">@style/ThemeOverlay.ManageExpenses.Dialog</item>
+    <item name="bottomSheetDialogTheme">@style/ThemeOverlay.ManageExpenses.BottomSheet</item>
+
+    <!-- A bar for selected rows (ActionMode) covers the toolbar instead of pushing it down. -->
+    <item name="windowActionModeOverlay">true</item>
+    <item name="actionModeStyle">@style/Widget.ManageExpenses.ActionMode</item>
+    <item name="actionModeCloseDrawable">@drawable/ic_close</item>
   </style>
 
-  <!-- A group or an expense in a list. -->
-  <style name="ListRow">
-    <item name="android:layout_width">match_parent</item>
-    <item name="android:layout_height">wrap_content</item>
-    <item name="android:layout_marginStart">8dp</item>
-    <item name="android:layout_marginTop">4dp</item>
-    <item name="android:layout_marginEnd">8dp</item>
-    <item name="android:layout_marginBottom">4dp</item>
-    <item name="android:background">@color/navy_raised</item>
-    <item name="android:foreground">?attr/selectableItemBackground</item>
-    <item name="android:gravity">center_vertical</item>
-    <item name="android:minHeight">64dp</item>
-    <item name="android:orientation">horizontal</item>
+  <style name="ThemeOverlay.ManageExpenses.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog" />
+
+  <!-- For questions before something is deleted: the button that does it is red. -->
+  <style name="ThemeOverlay.ManageExpenses.Dialog.Delete">
+    <item name="buttonBarPositiveButtonStyle">@style/Widget.ManageExpenses.Button.Dialog.Delete</item>
   </style>
 
-  <!-- Shown in the middle of an empty list. -->
-  <style name="EmptyText">
-    <item name="android:layout_width">wrap_content</item>
-    <item name="android:layout_height">wrap_content</item>
-    <item name="android:layout_gravity">center</item>
-    <item name="android:gravity">center</item>
-    <item name="android:padding">32dp</item>
-    <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
-    <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
-    <item name="android:visibility">gone</item>
+  <!-- Sheets reach behind the navigation bar and shrink above the keyboard. Before Android 8.1 the
+       buttons of that bar are always white, so they get a grey ground; see values-v27. -->
+  <style name="ThemeOverlay.ManageExpenses.BottomSheet" parent="Base.ThemeOverlay.ManageExpenses.BottomSheet">
+    <item name="android:navigationBarColor">@color/navigation_bar_scrim</item>
+  </style>
+
+  <style name="Base.ThemeOverlay.ManageExpenses.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+    <!-- The default in dialogs forces one line on every button, whatever style the button has. That
+         is too short for a date in a large font. -->
+    <item name="materialButtonStyle">@style/Widget.Material3.Button</item>
+    <item name="enableEdgeToEdge">true</item>
+    <item name="android:windowSoftInputMode">adjustResize</item>
   </style>
 </resources>

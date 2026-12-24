@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The content of an EmptyStateView. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="32dp">
+
+  <ImageView
+      android:id="@+id/empty_icon"
+      android:layout_width="88dp"
+      android:layout_height="88dp"
+      android:layout_marginBottom="20dp"
+      android:background="@drawable/bg_empty_icon"
+      android:importantForAccessibility="no"
+      android:padding="24dp"
+      android:scaleType="fitCenter"
+      tools:src="@drawable/ic_groups" />
+
+  <TextView
+      android:id="@+id/empty_title"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:gravity="center"
+      android:textAppearance="?attr/textAppearanceTitleLarge"
+      android:textColor="?attr/colorOnSurface"
+      tools:text="@string/no_groups" />
+
+  <TextView
+      android:id="@+id/empty_hint"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:gravity="center"
+      android:maxWidth="320dp"
+      android:textAppearance="?attr/textAppearanceBodyMedium"
+      android:textColor="?attr/colorOnSurfaceVariant"
+      tools:text="@string/no_groups_hint" />
+
+</LinearLayout>

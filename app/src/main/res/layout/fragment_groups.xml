@@ -5,6 +5,23 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+  <!-- The total scrolls away with the list, because a phone on its side has no room for both. -->
+  <com.google.android.material.appbar.AppBarLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:background="@null"
+      app:elevation="0dp">
+
+    <androidsamples.java.ManageExpenses.TotalHeaderView
+        android:id="@+id/total_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:label="@string/total_of_all_groups"
+        app:layout_scrollFlags="scroll"
+        tools:visibility="visible" />
+  </com.google.android.material.appbar.AppBarLayout>
+
   <!-- The bottom padding lets the last row scroll clear of the + button. -->
   <androidx.recyclerview.widget.RecyclerView
       android:id="@+id/list"
@@ -14,20 +31,18 @@
       android:paddingBottom="88dp"
       android:scrollbars="vertical"
       app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+      app:layout_behavior="@string/appbar_scrolling_view_behavior"
       tools:listitem="@layout/item_group" />
 
-  <TextView
+  <androidsamples.java.ManageExpenses.EmptyStateView
       android:id="@+id/empty"
-      style="@style/EmptyText"
-      android:text="@string/no_groups" />
-
-  <!-- Runs during an export or import. -->
-  <com.google.android.material.progressindicator.LinearProgressIndicator
-      android:id="@+id/progress"
       android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:indeterminate="true"
-      android:visibility="gone" />
+      android:layout_height="match_parent"
+      android:visibility="gone"
+      app:hint="@string/no_groups_hint"
+      app:icon="@drawable/ic_groups"
+      app:layout_behavior="@string/appbar_scrolling_view_behavior"
+      app:title="@string/no_groups" />
 
   <com.google.android.material.floatingactionbutton.FloatingActionButton
       android:id="@+id/add"

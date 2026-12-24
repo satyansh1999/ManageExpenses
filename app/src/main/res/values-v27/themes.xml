@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- From Android 8.1 on, the buttons of the navigation bar can be dark, for a light sheet. -->
+  <style name="ThemeOverlay.ManageExpenses.BottomSheet" parent="Base.ThemeOverlay.ManageExpenses.BottomSheet">
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLightNavigationBar">@bool/light_bars</item>
+  </style>
+</resources>

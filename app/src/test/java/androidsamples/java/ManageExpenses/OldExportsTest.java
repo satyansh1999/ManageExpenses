@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -9,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.time.YearMonth;
 import java.util.Collections;
 
 /**
@@ -16,7 +18,8 @@ import java.util.Collections;
  * in {@code src/test/resources}; if one of these tests fails, the import is wrong.
  *
  * <p>{@code export-v4.csv} was exported by the real v4 app. {@code export-v3.csv} holds the same data
- * in the layout of v3's export code (v2 wrote the same layout).
+ * in the layout of v3's export code (v2 wrote the same layout). {@code export-v5.csv} was written by
+ * the export code of v5.0.0, before anything was changed for v6.
  */
 public class OldExportsTest {
     @Test
@@ -30,6 +33,38 @@ public class OldExportsTest {
     public void v3() throws IOException {
         // As above, and without the expense that has no group name (3.00).
         check("export-v3.csv", 37, 12_347_521_72L);
+    }
+
+    @Test
+    public void v5() throws IOException {
+        CsvBackup.Contents contents = read("export-v5.csv");
+        assertEquals(0, contents.unreadable);
+        ImportPlan plan = ImportPlan.create(
+            contents.rows, Collections.emptyList(), Collections.emptyList());
+        assertEquals(9, plan.newGroups.size());
+        assertEquals(30, plan.newExpenses.size());
+        long sum = 0;
+        for (Expense expense : plan.newExpenses) {
+            sum += expense.amountMinor;
+            assertEquals("00005555-0000-4000-8000", expense.id.toString().substring(0, 23));
+            assertNull(expense.categoryId);
+            assertNull(expense.typeId);
+        }
+        assertEquals(9_223_381_932_783L, sum);
+        // The groups named like months become months and keep their names.
+        String[] months = {"Jan 2026", "February 2026", "Mar 26", "apr'26", "MAY-2026", "2026-06"};
+        for (int i = 0; i < months.length; i++) {
+            String name = months[i];
+            YearMonth month = YearMonth.of(2026, i + 1);
+            assertTrue(name, plan.newGroups.stream()
+                .anyMatch(g -> g.name.equals(name) && g.isMonth() && month.equals(g.month)));
+        }
+        assertEquals(6, plan.newGroups.stream().filter(ExpenseGroup::isMonth).count());
+
+        ImportPlan again = ImportPlan.create(contents.rows, plan.newGroups, plan.newExpenses);
+        assertEquals(0, again.newExpenses.size());
+        assertEquals(0, again.newGroups.size());
+        assertEquals(30, again.alreadyPresent);
     }
 
     private static void check(String file, int expenses, long total) throws IOException {

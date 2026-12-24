@@ -1,10 +1,13 @@
 package androidsamples.java.ManageExpenses;
 
+import android.icu.text.NumberFormat;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.Locale;
 
 /** Converts between amounts as text and the whole hundredths that the database stores. */
 public final class Money {
@@ -49,7 +52,23 @@ public final class Money {
         }
     }
 
-    /** Formats hundredths with a point and two decimals and no grouping: 1250 becomes "12.50". */
+    /**
+     * Formats hundredths for the user to read, with the separators of the language and two decimals:
+     * 100001408548 becomes "1,00,00,14,085.48" in India. {@link #parse} does not read this back.
+     */
+    @NonNull
+    public static String display(long minor, @NonNull Locale locale) {
+        // The one of ICU: java.text does not know groups of two digits on every Android version.
+        NumberFormat format = NumberFormat.getNumberInstance(locale);
+        format.setMinimumFractionDigits(2);
+        format.setMaximumFractionDigits(2);
+        return format.format(BigDecimal.valueOf(minor, 2));
+    }
+
+    /**
+     * Formats hundredths for CSV files and for the amount field, with a point, two decimals and no
+     * grouping: 1250 becomes "12.50". See {@link #display} for amounts to read.
+     */
     @NonNull
     public static String format(long minor) {
         return BigDecimal.valueOf(minor, 2).toPlainString();

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- When the keyboard leaves too little room, the weight makes this part shrink and scroll, so
+       that the buttons below it stay visible. -->
+  <androidx.core.widget.NestedScrollView
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+      <TextView
+          android:id="@+id/heading"
+          style="@style/SheetHeading"
+          tools:text="Correct line 12" />
+
+      <TextView
+          android:id="@+id/reason"
+          style="@style/RowDetail"
+          tools:text="@string/import_reason_date" />
+
+      <TextView
+          android:id="@+id/raw_text"
+          style="@style/RawText"
+          android:maxLines="6"
+          tools:text="Food,someday,12.50,Lunch" />
+
+      <TextView
+          android:id="@+id/group_hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:text="@string/import_row_is_group" />
+
+      <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/title_layout"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp"
+          android:hint="@string/expense_title">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionNext|flagNoExtractUi"
+            android:inputType="textCapSentences" />
+      </com.google.android.material.textfield.TextInputLayout>
+
+      <!-- Signed, because old versions wrote negative amounts, which stay as they are. -->
+      <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/amount_layout"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:hint="@string/expense_amount">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/amount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionNext|flagNoExtractUi"
+            android:inputType="numberDecimal|numberSigned" />
+      </com.google.android.material.textfield.TextInputLayout>
+
+      <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/group_layout"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:hint="@string/choose_group"
+          app:endIconContentDescription="@string/import_row_choose_group"
+          app:endIconDrawable="@drawable/ic_groups"
+          app:endIconMode="custom">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="textCapSentences" />
+      </com.google.android.material.textfield.TextInputLayout>
+
+      <com.google.android.material.button.MaterialButton
+          android:id="@+id/date"
+          style="@style/Widget.ManageExpenses.Button.Picker"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp"
+          app:icon="@drawable/ic_calendar"
+          tools:text="Mon, Jan 1, 2024" />
+
+      <!-- What the file says, or that a date must be chosen. -->
+      <TextView
+          android:id="@+id/date_hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="4dp"
+          android:accessibilityLiveRegion="polite"
+          android:paddingHorizontal="16dp"
+          android:textAppearance="?attr/textAppearanceBodySmall"
+          tools:text="In the file: someday" />
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+
+  <include
+      android:id="@+id/buttons"
+      layout="@layout/editor_buttons" />
+
+</LinearLayout>

@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+  <androidx.coordinatorlayout.widget.CoordinatorLayout
+      android:id="@+id/content"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+    <!-- The choices scroll away with the chart, because a phone on its side has no room for both. -->
+    <com.google.android.material.appbar.AppBarLayout
+        android:id="@+id/header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@null"
+        app:elevation="0dp">
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical"
+          android:paddingHorizontal="16dp"
+          android:paddingTop="4dp"
+          android:paddingBottom="8dp"
+          app:layout_scrollFlags="scroll">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/groups"
+            style="@style/Widget.ManageExpenses.Button.Picker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            app:icon="@drawable/ic_groups"
+            tools:text="Jan 2026, Feb 2026, Mar 2026" />
+
+        <!-- Narrow, so that all four fit into one row of a small phone. -->
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/views"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            app:chipSpacingHorizontal="6dp"
+            app:chipSpacingVertical="0dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/view_totals"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/compare_view_totals"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/view_categories"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/compare_view_categories"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/view_types"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/compare_view_types"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
+
+          <com.google.android.material.chip.Chip
+              android:id="@+id/view_days"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/compare_view_days"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
+        </com.google.android.material.chip.ChipGroup>
+      </LinearLayout>
+    </com.google.android.material.appbar.AppBarLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="16dp"
+        android:scrollbars="vertical"
+        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+        app:layout_behavior="@string/appbar_scrolling_view_behavior"
+        tools:listitem="@layout/item_compare_card" />
+  </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+  <androidsamples.java.ManageExpenses.EmptyStateView
+      android:id="@+id/empty"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:visibility="gone"
+      app:hint="@string/compare_empty_hint"
+      app:icon="@drawable/ic_compare"
+      app:title="@string/compare_empty" />
+</FrameLayout>

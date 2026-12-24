@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shared look of the screens. docs/ARCHITECTURE.md, "Design", says when to use which. -->
+<resources>
+  <!-- Amounts. Digits of equal width, so that amounts below each other line up. -->
+  <style name="TextAppearance.ManageExpenses.Amount" parent="TextAppearance.Material3.TitleMedium">
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
+  <!-- A subtotal, for example in the header of a section. -->
+  <style name="TextAppearance.ManageExpenses.Amount.Small" parent="TextAppearance.Material3.LabelLarge">
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+  </style>
+
+  <!-- The total of a screen. -->
+  <style name="TextAppearance.ManageExpenses.Amount.Large" parent="TextAppearance.Material3.DisplaySmall">
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
+  <!-- A row of a list: a card with a RowContent in it. Checkable, for lists with a selection. -->
+  <style name="Widget.ManageExpenses.RowCard" parent="Widget.Material3.CardView.Filled">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginStart">16dp</item>
+    <item name="android:layout_marginTop">3dp</item>
+    <item name="android:layout_marginEnd">16dp</item>
+    <item name="android:layout_marginBottom">3dp</item>
+    <item name="android:clickable">true</item>
+    <item name="android:focusable">true</item>
+    <item name="android:checkable">true</item>
+    <item name="cardBackgroundColor">@color/row_background</item>
+    <item name="cardForegroundColor">@android:color/transparent</item>
+    <item name="checkedIcon">@null</item>
+    <item name="shapeAppearance">?attr/shapeAppearanceCornerLarge</item>
+    <item name="strokeColor">@color/row_stroke</item>
+    <item name="strokeWidth">2dp</item>
+  </style>
+
+  <!-- Groups things that belong together, such as the rows of a section in the settings. -->
+  <style name="Widget.ManageExpenses.SectionCard" parent="Widget.Material3.CardView.Filled">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginStart">16dp</item>
+    <item name="android:layout_marginEnd">16dp</item>
+    <item name="cardBackgroundColor">?attr/colorSurfaceContainer</item>
+    <item name="shapeAppearance">?attr/shapeAppearanceCornerLarge</item>
+  </style>
+
+  <!-- The content of a row: usually a CategoryIconView, texts that take the free room, an amount. -->
+  <style name="RowContent">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:minHeight">68dp</item>
+    <item name="android:orientation">horizontal</item>
+    <item name="android:paddingStart">16dp</item>
+    <item name="android:paddingTop">12dp</item>
+    <item name="android:paddingEnd">16dp</item>
+    <item name="android:paddingBottom">12dp</item>
+  </style>
+
+  <style name="RowTitle">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:maxLines">2</item>
+    <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
+  <!-- The second, quieter line of a row. -->
+  <style name="RowDetail">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">2dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceBodyMedium</item>
+    <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
+  </style>
+
+  <!-- The amount at the end of a row. -->
+  <style name="RowAmount">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginStart">16dp</item>
+    <item name="android:gravity">end</item>
+    <item name="android:textAppearance">@style/TextAppearance.ManageExpenses.Amount</item>
+  </style>
+
+  <!-- The title of a section; item_section_header.xml adds an amount to it. -->
+  <style name="SectionHeader">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:gravity">bottom</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:paddingStart">24dp</item>
+    <item name="android:paddingTop">16dp</item>
+    <item name="android:paddingEnd">24dp</item>
+    <item name="android:paddingBottom">8dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceTitleSmall</item>
+    <item name="android:textColor">?attr/colorPrimary</item>
+  </style>
+
+  <!-- The heading of a sheet. -->
+  <style name="SheetHeading">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:minHeight">56dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceHeadlineSmall</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
+  <!-- An error below something that is not a text field. Shown with EditorSheet.showError. -->
+  <style name="FieldError">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_marginTop">4dp</item>
+    <item name="android:accessibilityLiveRegion">polite</item>
+    <item name="android:freezesText">true</item>
+    <item name="android:textAppearance">?attr/textAppearanceBodySmall</item>
+    <item name="android:textColor">?attr/colorError</item>
+    <item name="android:visibility">gone</item>
+  </style>
+
+  <!-- Chips to choose from, such as categories or types. -->
+  <style name="Widget.ManageExpenses.Chip.Choice" parent="Widget.Material3.Chip.Filter">
+    <item name="ensureMinTouchTargetSize">true</item>
+    <item name="chipIconTint">@color/chip_content</item>
+    <item name="android:textColor">@color/chip_content</item>
+  </style>
+
+  <!-- Chips that show an active filter and remove it with their cross. -->
+  <style name="Widget.ManageExpenses.Chip.Filter" parent="Widget.Material3.Chip.Input">
+    <item name="ensureMinTouchTargetSize">true</item>
+    <item name="closeIconVisible">true</item>
+    <item name="closeIconTint">?attr/colorOnSurfaceVariant</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
+  <!-- A field that opens a picker instead of the keyboard. Looks like the text fields around it. -->
+  <style name="Widget.ManageExpenses.Button.Picker" parent="Widget.Material3.Button.OutlinedButton.Icon">
+    <item name="android:gravity">start|center_vertical</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="android:maxLines">3</item>
+    <item name="android:minHeight">56dp</item>
+    <item name="android:paddingStart">16dp</item>
+    <item name="android:paddingEnd">16dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+    <item name="android:textColor">@color/text_primary</item>
+    <item name="iconPadding">12dp</item>
+    <item name="iconTint">?attr/colorOnSurfaceVariant</item>
+    <item name="shapeAppearance">?attr/shapeAppearanceCornerExtraSmall</item>
+    <item name="strokeColor">?attr/colorOutline</item>
+  </style>
+
+  <!-- One of the keys for sums above the keyboard. -->
+  <style name="Widget.ManageExpenses.Button.Key" parent="Widget.Material3.Button.TextButton">
+    <item name="android:layout_width">0dp</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:layout_weight">1</item>
+    <item name="android:insetTop">0dp</item>
+    <item name="android:insetBottom">0dp</item>
+    <item name="android:minWidth">48dp</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:paddingStart">0dp</item>
+    <item name="android:paddingEnd">0dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceTitleLarge</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
+  <style name="Widget.ManageExpenses.Button.Dialog.Delete" parent="Widget.Material3.Button.TextButton.Dialog">
+    <item name="android:textColor">?attr/colorError</item>
+    <item name="rippleColor">?attr/colorError</item>
+  </style>
+
+  <style name="Widget.ManageExpenses.Toolbar" parent="Widget.Material3.Toolbar">
+    <item name="titleTextColor">?attr/colorOnSurface</item>
+    <item name="navigationIconTint">?attr/colorOnSurface</item>
+  </style>
+
+  <!-- AppCompat makes it only 40dp wide. -->
+  <style name="Widget.ManageExpenses.OverflowButton" parent="Widget.AppCompat.ActionButton.Overflow">
+    <item name="android:minWidth">48dp</item>
+    <item name="android:minHeight">48dp</item>
+  </style>
+
+  <!-- The bar that covers the toolbar while rows are selected. -->
+  <style name="Widget.ManageExpenses.ActionMode" parent="Widget.Material3.ActionMode">
+    <item name="background">?attr/colorSurfaceContainerHigh</item>
+  </style>
+</resources>

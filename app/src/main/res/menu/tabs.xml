@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The ids are those of the navigation graphs: that is how the bar finds the tab to open. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+  <item
+      android:id="@id/nav_groups"
+      android:icon="@drawable/ic_tab_groups"
+      android:title="@string/tab_groups" />
+  <item
+      android:id="@id/nav_compare"
+      android:icon="@drawable/ic_compare"
+      android:title="@string/tab_compare" />
+  <item
+      android:id="@id/nav_search"
+      android:icon="@drawable/ic_search"
+      android:title="@string/tab_search" />
+</menu>

@@ -58,9 +58,9 @@ public class ScreensTest {
 
     @Before
     public void startWithOneGroup() {
-        mRepository.deleteAll();
+        mRepository.deleteAll(undo -> {});
         await(mRepository.getGroups(), List::isEmpty);
-        mRepository.addGroup("Trip", added -> {});
+        mRepository.addCustomGroup("Trip", null, null, added -> {});
         mTrip = await(mRepository.getGroups(), groups -> groups.size() == 1).get(0).id;
         mScenario = ActivityScenario.launch(MainActivity.class);
     }
@@ -68,7 +68,7 @@ public class ScreensTest {
     @After
     public void close() {
         mScenario.close();
-        mRepository.deleteAll();
+        mRepository.deleteAll(undo -> {});
     }
 
     // Double taps
@@ -77,9 +77,9 @@ public class ScreensTest {
     public void doubleTapOnGroup_opensItOnce() {
         waitFor(withText("Trip"));
         onView(rowWith("Trip")).perform(tap(2));
-        waitFor(withId(R.id.total));
+        waitFor(withId(R.id.sort));
         onView(withContentDescription("Navigate up")).perform(tap(1));
-        waitFor(withContentDescription("Rename Trip"));
+        waitFor(withContentDescription("Edit Trip"));
     }
 
     @Test
@@ -93,7 +93,7 @@ public class ScreensTest {
         waitUntilDatePickerClosed();
         onView(withId(R.id.cancel)).perform(tap(1));
         waitUntilGone(withText(R.string.new_expense));
-        onView(withId(R.id.total)).check(matches(isDisplayed()));
+        onView(withId(R.id.sort)).check(matches(isDisplayed()));
     }
 
     @Test
@@ -105,7 +105,7 @@ public class ScreensTest {
         waitFor(withText(R.string.edit_expense));
         onView(withId(R.id.cancel)).perform(tap(1));
         waitUntilGone(withText(R.string.edit_expense));
-        onView(withId(R.id.total)).check(matches(isDisplayed()));
+        onView(withId(R.id.sort)).check(matches(isDisplayed()));
     }
 
     @Test
@@ -189,7 +189,7 @@ public class ScreensTest {
         addExpense("House", 1_234_567_890);
         openTrip();
         waitFor(withText("House"));
-        onView(withId(R.id.total)).check(matches(withText("12345678.90")));
+        onView(withId(R.id.total)).check(matches(withText("12,345,678.90")));
         openExpense("House");
         onView(withId(R.id.amount)).check(matches(withText("12345678.90")));
         onView(withId(R.id.title)).perform(replaceText("Flat"));
@@ -207,18 +207,23 @@ public class ScreensTest {
         waitFor(withText("Trip"));
         onView(withId(R.id.add)).perform(tap(1));
         waitFor(withText(R.string.new_group));
+        waitFor(allOf(withId(R.id.save), isEnabled()));
+        onView(withId(R.id.kind_custom)).perform(tap(1)); // it starts with a month
+        waitFor(withId(R.id.name));
         onView(withId(R.id.save)).perform(tap(1));
-        waitFor(withText(R.string.group_name_missing));
+        waitFor(withText(R.string.name_missing));
         onView(withId(R.id.name)).perform(replaceText(" Trip "));
         onView(withId(R.id.save)).perform(tap(1));
         waitFor(withText(R.string.group_name_taken));
+        waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.name)).perform(replaceText("Food"));
         onView(withId(R.id.save)).perform(tap(1));
         waitUntilGone(withText(R.string.new_group));
 
-        waitFor(withContentDescription("Rename Food"));
-        onView(withContentDescription("Rename Food")).perform(tap(1));
-        waitFor(withText(R.string.rename_group));
+        waitFor(withContentDescription("Edit Food"));
+        onView(withContentDescription("Edit Food")).perform(tap(1));
+        waitFor(withText(R.string.edit_group));
+        waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.name)).perform(replaceText("Trip"));
         onView(withId(R.id.save)).perform(tap(1));
         waitFor(withText(R.string.group_name_taken));
@@ -250,7 +255,7 @@ public class ScreensTest {
     public void deletingTheOpenGroup_leavesItsScreen() {
         openTrip();
         openNewExpense();
-        mRepository.deleteGroup(mTrip);
+        mRepository.deleteGroup(mTrip, undo -> {});
         waitFor(withText(R.string.no_groups));
     }
 
@@ -260,13 +265,13 @@ public class ScreensTest {
     private static final int PICKER_CANCEL = com.google.android.material.R.id.cancel_button;
 
     private void addExpense(String title, long amountMinor) {
-        mRepository.addExpense(new Expense(UUID.randomUUID(), mTrip, title, DATE, amountMinor));
+        mRepository.addExpense(new Expense(UUID.randomUUID(), mTrip, title, DATE, amountMinor), saved -> {});
     }
 
     private void openTrip() {
         waitFor(withText("Trip"));
-        onView(rowWith("Trip")).perform(tap(1));
-        waitFor(withId(R.id.total));
+        tapRow("Trip");
+        waitFor(withId(R.id.sort));
     }
 
     private void openNewExpense() {
@@ -276,9 +281,17 @@ public class ScreensTest {
 
     private void openExpense(String title) {
         waitFor(withText(title));
-        onView(rowWith(title)).perform(tap(1));
+        tapRow(title);
         waitFor(withText(R.string.edit_expense));
         waitFor(allOf(withId(R.id.save), isEnabled()));
+    }
+
+    /**
+     * Taps a row once it is there exactly once: while a list fades from the old to the new version
+     * of a row, for example because its total arrived, both are in the list.
+     */
+    private static void tapRow(String text) {
+        retry(() -> onView(rowWith(text)).perform(tap(1)));
     }
 
     /** The list row, which has the click listener, around a text. */

@@ -5,54 +5,58 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-  <LinearLayout
+  <!-- The total scrolls away with the list, because a phone on its side has no room for both. -->
+  <com.google.android.material.appbar.AppBarLayout
       android:layout_width="match_parent"
-      android:layout_height="match_parent"
-      android:orientation="vertical">
+      android:layout_height="wrap_content"
+      android:background="@null"
+      app:elevation="0dp">
 
-    <LinearLayout
+    <androidsamples.java.ManageExpenses.TotalHeaderView
+        android:id="@+id/total_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="12dp">
+        app:label="@string/total"
+        app:layout_scrollFlags="scroll" />
 
-      <TextView
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:text="@string/total"
-          android:textAppearance="?attr/textAppearanceTitleMedium"
-          android:textColor="?attr/colorOnSurfaceVariant" />
+    <!-- Selects the expenses without a category, to give them one. -->
+    <Button
+        android:id="@+id/without_category"
+        style="@style/Widget.Material3.Button.TonalButton.Icon"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="-8dp"
+        android:layout_marginEnd="24dp"
+        android:layout_marginBottom="8dp"
+        android:visibility="gone"
+        app:icon="@drawable/ic_label"
+        app:layout_scrollFlags="scroll"
+        tools:text="3 without a category"
+        tools:visibility="visible" />
+  </com.google.android.material.appbar.AppBarLayout>
 
-      <TextView
-          android:id="@+id/total"
-          android:layout_width="0dp"
-          android:layout_height="wrap_content"
-          android:layout_marginStart="16dp"
-          android:layout_weight="1"
-          android:gravity="end"
-          android:textAppearance="?attr/textAppearanceHeadlineSmall"
-          android:textStyle="bold"
-          tools:text="1250.00" />
-    </LinearLayout>
+  <!-- The bottom padding lets the last row scroll clear of the + button. -->
+  <androidx.recyclerview.widget.RecyclerView
+      android:id="@+id/list"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:clipToPadding="false"
+      android:paddingBottom="88dp"
+      android:scrollbars="vertical"
+      app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+      app:layout_behavior="@string/appbar_scrolling_view_behavior"
+      tools:listitem="@layout/item_expense" />
 
-    <!-- The bottom padding lets the last row scroll clear of the + button. -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/list"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingBottom="88dp"
-        android:scrollbars="vertical"
-        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-        tools:listitem="@layout/item_expense" />
-  </LinearLayout>
-
-  <TextView
+  <androidsamples.java.ManageExpenses.EmptyStateView
       android:id="@+id/empty"
-      style="@style/EmptyText"
-      android:text="@string/no_expenses" />
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:visibility="gone"
+      app:hint="@string/no_expenses_hint"
+      app:icon="@drawable/ic_expense"
+      app:layout_behavior="@string/appbar_scrolling_view_behavior"
+      app:title="@string/no_expenses" />
 
   <com.google.android.material.floatingactionbutton.FloatingActionButton
       android:id="@+id/add"
