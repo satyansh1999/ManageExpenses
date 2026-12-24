@@ -29,7 +29,6 @@
   <string name="security_next">Next</string>
   <string name="security_skip">Skip</string>
   <string name="security_turn_on">Turn on</string>
-  <string name="security_done">Done</string>
   <string name="security_explain_title">App lock</string>
   <string name="security_explain_message">The app will ask for a PIN whenever you open it or come back to it. The lock screen is completely black: nothing on it shows what to do.</string>
   <string name="security_explain_zones">Six hidden zones stand for the digits 1 to 6. Tap your digits, then the strip down the middle.</string>
@@ -78,8 +77,6 @@
   </string-array>
 
   <!-- Settings: change the PIN or the question, turn the lock off -->
-  <string name="security_change_pin_title">Change PIN</string>
-  <string name="security_change_question_title">Change security question</string>
   <string name="security_enter_current_pin">Enter your current PIN.</string>
   <string name="security_enter_new_pin">Enter a new PIN</string>
   <string name="security_pin_changed">PIN changed</string>

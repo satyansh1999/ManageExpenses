@@ -108,6 +108,49 @@ public class RecurringScreenTest {
         assertEquals(View.VISIBLE, view(R.id.group_error).getVisibility());
     }
 
+    @Test
+    public void theCostOfAMonth_isAboveTheList_forThoseThatGoOn() {
+        add(rule("Rent", Unit.MONTH, 1, mToday.plusDays(3), null, null)); // 1,200.00 each
+        RecurringRule insurance = rule("Insurance", Unit.YEAR, 1, mToday.plusDays(9), null, null);
+        add(insurance);
+        add(rule("Gym", Unit.WEEK, 1, mToday.minusDays(1), mToday, null)); // has ended
+        openList(3);
+        Screens.waitUntil(() -> view(R.id.cost).isShown());
+        assertEquals("About ₹1,300.00 a month", text(R.id.cost));
+        assertFalse(view(R.id.cost_left_out).isShown());
+
+        Await.<RecurringResult>result(done -> mRepository.setRulePaused(insurance.id, true, done));
+        Screens.waitUntil(() -> text(R.id.cost).equals("About ₹1,200.00 a month"));
+        mActivity = Screens.recreate();
+        Screens.waitUntil(() -> view(R.id.cost).isShown());
+        assertEquals("About ₹1,200.00 a month", text(R.id.cost));
+    }
+
+    @Test
+    public void theCostOfAMonth_leavesOutWhatHasNoRate_andSaysSo() {
+        add(rule("Netflix", Unit.MONTH, 1, mToday.plusDays(3), null, null).withCurrency("EUR"));
+        openList(1);
+        Screens.waitUntil(() -> view(R.id.cost_left_out).isShown());
+        assertFalse(view(R.id.cost).isShown());
+        assertEquals(mActivity.getResources().getQuantityString(
+            R.plurals.recurring_cost_left_out, 1, 1), text(R.id.cost_left_out));
+
+        Await.<Boolean>result(done -> mRepository.saveRate("EUR", "100", done));
+        Screens.waitUntil(() -> view(R.id.cost).isShown());
+        assertEquals("About ₹120,000.00 a month", text(R.id.cost));
+        assertFalse(view(R.id.cost_left_out).isShown());
+    }
+
+    @Test
+    public void withoutARuleThatGoesOn_thereIsNoCost() {
+        RecurringRule gym = rule("Gym", Unit.WEEK, 1, mToday.plusDays(1), null, null);
+        add(gym);
+        Await.<RecurringResult>result(done -> mRepository.setRulePaused(gym.id, true, done));
+        openList(1);
+        assertFalse(view(R.id.cost).isShown());
+        assertFalse(view(R.id.cost_left_out).isShown());
+    }
+
     // The editor
 
     @Test
@@ -267,7 +310,7 @@ public class RecurringScreenTest {
         assertEquals("1200.00", text(R.id.amount));
         assertEquals("3", text(R.id.every));
         assertEquals("flat", text(R.id.note));
-        assertEquals("Group: Month of each expense", text(R.id.group));
+        assertEquals("Group: " + mActivity.getString(R.string.group_of_each_month), text(R.id.group));
         type(R.id.title, "Flat");
         mActivity = Screens.recreate();
         assertEquals("Flat", text(R.id.title));
@@ -323,7 +366,7 @@ public class RecurringScreenTest {
         tap(R.id.save);
         Screens.waitUntil(() -> text(R.id.group_error).startsWith("This group no longer exists"));
         view(R.id.group).performClick();
-        Taps.pick(screen(), "Month of each expense");
+        Taps.pick(screen(), mActivity.getString(R.string.group_of_each_month));
         Screens.waitUntil(() -> view(R.id.group_error).getVisibility() == View.GONE);
         tap(R.id.save);
         assertClosed();
@@ -340,7 +383,8 @@ public class RecurringScreenTest {
         Taps.twice(view(R.id.repeat));
         Fragment editor = repeatEditor();
         assertEquals("Rent", textIn(editor, R.id.title));
-        assertEquals("Group: Month of each expense", textIn(editor, R.id.group));
+        assertEquals("Group: " + mActivity.getString(R.string.group_of_each_month),
+            textIn(editor, R.id.group));
         assertEquals("First on: " + format(mToday), textIn(editor, R.id.start));
         Screens.picture(mActivity, "recurring_repeat");
         mActivity = Screens.recreate();
@@ -445,6 +489,7 @@ public class RecurringScreenTest {
         add(paused);
         Await.<RecurringResult>result(done -> mRepository.setRulePaused(paused.id, true, done));
         add(rule("Course", Unit.DAY, 10, mToday.minusDays(20), mToday, mTrip));
+        add(rule("Magazine", Unit.MONTH, 1, mToday.plusDays(20), null, null).withCurrency("EUR"));
         for (ThemePrefs.Mode mode : new ThemePrefs.Mode[] {
             ThemePrefs.Mode.LIGHT, ThemePrefs.Mode.DARK}) {
             Screens.close();
@@ -469,7 +514,8 @@ public class RecurringScreenTest {
         mActivity = Screens.open();
         Ui.navigate(screen(), NavGraphDirections.openSettings());
         Screens.settle();
-        openList(4);
+        openList(5);
+        Screens.waitUntil(() -> view(R.id.cost).isShown());
         Screens.picture(mActivity, name + "_list");
         openRow(0);
         Screens.picture(mActivity, name + "_editor");

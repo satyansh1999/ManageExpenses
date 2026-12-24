@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.view.View;
@@ -85,7 +86,7 @@ public class HomeScreenTest {
         Ui.openTab(screen(), R.id.nav_settings, null);
         Screens.settle();
         SettingRow row = mActivity.findViewById(R.id.home_total);
-        assertTrue(Taps.find(row, "Do not show") != null);
+        assertTrue(Taps.find(row, mActivity.getString(R.string.home_total_off)) != null);
         Taps.choose(screen(), row, 2);
         assertTrue(Taps.find(row, "This year") != null);
         Ui.openTab(screen(), R.id.nav_groups, null);
@@ -98,6 +99,69 @@ public class HomeScreenTest {
         open();
         Screens.addExpense(mTrip, "Tea", TODAY.atTime(13, 0), 1_00);
         assertTotal("Total this month", "₹151.00");
+    }
+
+    @Test
+    public void theTotal_saysWhatIsInOtherGroups() {
+        open();
+        assertDetail(2, "₹50.00");
+        chooseTotal(1); // last month has no group, so there are no others
+        assertDetail(1, null);
+        chooseTotal(4);
+        assertDetail(4, null);
+        chooseTotal(0);
+        assertDetail(2, "₹50.00");
+        month(YearMonth.from(TODAY).minusMonths(1));
+        chooseTotal(1);
+        assertDetail(1, "₹7.00");
+        Await.<UndoToken>result(done -> mRepository.deleteGroup(mTrip, done));
+        assertDetail(0, null);
+        chooseTotal(0);
+        assertDetail(1, null);
+    }
+
+    private void assertDetail(int count, String elsewhere) {
+        String text = mActivity.getResources().getQuantityString(
+            R.plurals.expense_count, count, count);
+        String detail = elsewhere == null ? text
+            : mActivity.getString(R.string.home_total_elsewhere, text, elsewhere);
+        Screens.waitUntil(() -> Taps.find(header(), detail) != null);
+    }
+
+    @Test
+    public void theAmount_opensItsExpenses_andTheLabelTheChoice() {
+        open();
+        View label = header().findViewById(R.id.total_label);
+        float dp = mActivity.getResources().getDisplayMetrics().density;
+        assertTrue(label.getHeight() >= 48 * dp);
+        assertTrue(label.isClickable() && header().isClickable());
+        assertDetail(2, "₹50.00");
+        assertEquals("read aloud", "Total this month: ₹150.00, 2 expenses, ₹50.00 of it in other groups",
+            String.valueOf(header().getContentDescription()));
+        Taps.twice(header());
+        assertFound("Taxi", "Lunch");
+        assertEquals(SearchFilter.ALL.withDates(TODAY.withDayOfMonth(1),
+            TODAY.withDayOfMonth(TODAY.lengthOfMonth())), found().getFilter());
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        Screens.waitUntil(() -> screen() instanceof GroupsFragment);
+
+        chooseTotal(4);
+        assertTotal("Total of all time", "₹1,157.00");
+        header().performClick();
+        assertFound("Rent", "Hotel", "Taxi", "Lunch");
+        mActivity.onSupportNavigateUp();
+        Screens.waitUntil(() -> screen() instanceof GroupsFragment);
+    }
+
+    private SearchViewModel found() {
+        return new androidx.lifecycle.ViewModelProvider(screen()).get(SearchViewModel.class);
+    }
+
+    private void assertFound(String... titles) {
+        Screens.waitUntil(() -> screen() instanceof FoundExpensesFragment);
+        for (String title : titles) Taps.rowIn(root(), R.id.list, title);
+        assertEquals(titles.length,
+            ((RecyclerView) root().findViewById(R.id.list)).getAdapter().getItemCount());
     }
 
     // The years
@@ -130,7 +194,7 @@ public class HomeScreenTest {
         OpenSections.setOpen(mActivity, null, false);
         assertRows(String.valueOf(YEAR + 1), "Jan " + (YEAR + 1), YEAR + " · 1 group",
             YEAR - 1 + " · 2 groups", "Custom · 1 group");
-        mActivity.findViewById(R.id.add).performClick();
+        mActivity.findViewById(R.id.new_group).performClick();
         Screens.waitUntil(() -> sheetView(R.id.save).isEnabled());
         sheetView(R.id.kind_custom).performClick();
         ((TextView) sheetView(R.id.name)).setText("Flat");
@@ -190,6 +254,7 @@ public class HomeScreenTest {
         Screens.waitUntil(() -> screen() instanceof CompareFragment);
         assertEquals(2, CompareChoice.groups(mActivity).size());
         assertTrue(CompareChoice.groups(mActivity).containsAll(List.of(mOld, mTrip)));
+        assertNull("picked by hand", CompareChoice.rule(mActivity));
     }
 
     @Test
@@ -233,7 +298,7 @@ public class HomeScreenTest {
     }
 
     private void chooseTotal(int index) {
-        header().performClick();
+        header().findViewById(R.id.total_label).performClick();
         Taps.choose(screen(), index);
     }
 

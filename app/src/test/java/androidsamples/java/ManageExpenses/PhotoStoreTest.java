@@ -31,6 +31,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Adding, showing and deleting photos, with real pictures. */
 @RunWith(AndroidJUnit4.class)
@@ -336,12 +337,13 @@ public class PhotoStoreTest {
         List<UUID> ids = new ArrayList<>();
         for (int i = 0; i < 40; i++) ids.add(add());
         for (UUID id : ids) mPhotos.file(id).setLastModified(1);
+        AtomicBoolean saved = new AtomicBoolean();
         Thread cleaner = new Thread(() -> {
-            while (!Thread.interrupted()) mPhotos.cleanUpNow(System.currentTimeMillis());
+            while (!saved.get()) mPhotos.cleanUpNow(System.currentTimeMillis());
         });
         cleaner.start();
         for (UUID id : ids) save(id);
-        cleaner.interrupt();
+        saved.set(true); // the database may swallow an interrupt
         cleaner.join();
         for (UUID id : ids) assertTrue(exists(id));
     }

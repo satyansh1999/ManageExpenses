@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -41,6 +42,8 @@ public class QuickAddViewModel extends ViewModel {
     final TitleSuggestions suggestions;
     /** The chosen group. Null for the group of the month, and if it has been deleted. */
     final LiveData<ExpenseGroup> group;
+    /** To find a {@link TripOffer} in. Not to be observed while the app lock hides data. */
+    final LiveData<List<ExpenseGroup>> groups = mRepository.getGroups();
     /** True while the expense is being saved, and once it has been: ignore further taps. */
     final MutableLiveData<Boolean> busy = new MutableLiveData<>(false);
     /** The group that the expense was added to. */
@@ -119,6 +122,18 @@ public class QuickAddViewModel extends ViewModel {
         mState.set(DATE, Months.dateForNewExpense(loaded, now()).toString());
     }
 
+    /** The trip that the date lies in, to offer it. */
+    @Nullable
+    ExpenseGroup getTrip() {
+        return TripOffer.find(groups.getValue(), getDateTime().toLocalDate(), getGroupId());
+    }
+
+    /** What the user has chosen; for {@link EditorSheet#content}. */
+    @NonNull
+    String choices() {
+        return getGroupId() + " " + (isDateByHand() ? getDateTime() : "");
+    }
+
     void onGroupGone() {
         chooseGroup(null);
         error.setValue(R.string.quick_add_group_gone);
@@ -134,12 +149,14 @@ public class QuickAddViewModel extends ViewModel {
     }
 
     void save(@NonNull String title, long amountMinor) {
-        if (isBusy()) return;
+        UUID groupId = getGroupId();
+        ExpenseGroup chosen = group.getValue();
+        // A group that was just chosen is still being loaded, for a moment. It may move the date.
+        boolean isLoading = groupId != null && (chosen == null || !chosen.id.equals(groupId));
+        if (isBusy() || isLoading) return;
         busy.setValue(true);
         error.setValue(null);
         UUID id = UUID.fromString(mState.get(ID));
-        UUID groupId = getGroupId();
-        ExpenseGroup chosen = group.getValue();
         // Without a group, the repository finds or adds the one of the month and ignores this id.
         Expense expense = mCurrency.applyTo(new Expense(id, groupId == null ? id : groupId, title,
             getDateTime(), amountMinor, mLabels.category(), mLabels.type()));
@@ -154,7 +171,7 @@ public class QuickAddViewModel extends ViewModel {
             mRepository.addExpense(expense, new Saving<>() {
                 @Override
                 public void onResult(Boolean added) {
-                    if (added && chosen != null) {
+                    if (added) {
                         saved.setValue(chosen);
                     } else {
                         busy.setValue(false);

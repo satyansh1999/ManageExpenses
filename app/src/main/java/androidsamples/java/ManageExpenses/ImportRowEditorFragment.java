@@ -85,7 +85,7 @@ public class ImportRowEditorFragment extends EditorSheet {
             LocalDateTime date = mViewModel.getDateTime();
             mDatePicker.show(date == null ? null : date.toLocalDate());
         });
-        mBinding.buttons.save.setText(R.string.import_row_add);
+        mBinding.buttons.save.setText(R.string.add);
         mBinding.buttons.save.setOnClickListener(v -> add());
         mBinding.buttons.cancel.setOnClickListener(v -> dismiss());
 

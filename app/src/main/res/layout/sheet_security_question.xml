@@ -26,6 +26,8 @@
           android:layout_height="wrap_content"
           android:textAppearance="?attr/textAppearanceHeadlineSmall"
           android:textColor="?attr/colorOnSurface"
+          android:accessibilityHeading="true"
+          tools:ignore="UnusedAttribute"
           tools:text="@string/security_forgotten_title" />
 
       <TextView

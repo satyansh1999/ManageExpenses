@@ -11,10 +11,15 @@ import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentExpenseEditorBinding;
 
-/** Adds, edits, duplicates or deletes an expense, in a sheet over the list. */
+/**
+ * Adds, edits, duplicates or deletes an expense, in a sheet over the list. Opened without a group, it
+ * adds one to the group of the month of its date, unless the user chooses another one.
+ */
 public class ExpenseEditorFragment extends EditorSheet {
     private static final String DATE_PICKER = "date_picker";
     private static final String GROUP_PICKER = "group_picker";
@@ -52,6 +57,25 @@ public class ExpenseEditorFragment extends EditorSheet {
         return mViewModel.isNew() && !mViewModel.isCopy();
     }
 
+    @Override
+    boolean guardsChanges() {
+        return true;
+    }
+
+    @NonNull
+    @Override
+    List<String> content() {
+        List<String> content = new ArrayList<>(mFields.content());
+        content.add(mBinding.extras.note.getText().toString().trim());
+        content.addAll(mViewModel.choices());
+        return content;
+    }
+
+    @Override
+    boolean isSaving() {
+        return mViewModel.isSaving();
+    }
+
     @NonNull
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -65,6 +89,9 @@ public class ExpenseEditorFragment extends EditorSheet {
         keepFocusVisible(mBinding.fields);
         mFields = new ExpenseFields(this, view, mViewModel.labels(), mViewModel.currency());
         mFields.suggestTitles(mViewModel.suggestions, mViewModel::canType);
+        if (mViewModel.selectsAmount()) {
+            mFields.selectAmountOnFirstFocus(mViewModel::onAmountFocused);
+        }
         mNotePhotoFields =
             new NotePhotoFields(this, mBinding.extras, mBinding.bottom, mViewModel, mPhotoSources,
                 this::showReady);
@@ -74,9 +101,11 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.bottom.buttons.cancel.setOnClickListener(v -> dismiss());
         mBinding.bottom.buttons.save.setOnClickListener(v -> save());
         mBinding.duplicate.setOnClickListener(v -> {
+            boolean wasChanged = isChanged();
             mViewModel.duplicate(LocalDateTime.now());
             mFields.currency.show();
             showReady();
+            if (!wasChanged) rememberContent();
         });
         mBinding.repeat.setOnClickListener(v -> {
             if (mViewModel.canSave()) RecurringEditorFragment.repeat(this, mViewModel.getStoredId());
@@ -91,6 +120,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mViewModel.saving.observe(getViewLifecycleOwner(), saving -> showReady());
         mViewModel.outcome.observe(getViewLifecycleOwner(), this::close);
         showReady();
+        if (savedInstanceState == null && mViewModel.canType()) rememberContent();
     }
 
     @Override
@@ -109,11 +139,15 @@ public class ExpenseEditorFragment extends EditorSheet {
         mFields.labels.show();
         mFields.currency.show();
         showReady();
+        rememberContent();
     }
 
     private void close(ExpenseEditorViewModel.Outcome outcome) {
         if (outcome == ExpenseEditorViewModel.Outcome.GONE) {
             Ui.showMessage(requireActivity(), getString(R.string.expense_gone));
+        } else if (mViewModel.getSavedTo() != null) {
+            Ui.showMessage(requireActivity(),
+                getString(R.string.quick_added_to, mViewModel.getSavedTo().name));
         }
         dismiss();
     }
@@ -139,6 +173,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         boolean canType = mViewModel.canType();
         mFields.setEnabled(canType);
         mBinding.chips.group.setEnabled(canType);
+        mBinding.chips.trip.setEnabled(canType);
         mBinding.chips.date.setEnabled(canType);
         mNotePhotoFields.show();
         boolean canSave = mViewModel.canSave();
@@ -146,7 +181,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.duplicate.setEnabled(canSave);
         mBinding.repeat.setEnabled(canSave);
         mBinding.delete.setEnabled(canSave);
-        showDate();
+        showDateAndGroup();
     }
 
     // Date and group
@@ -154,31 +189,61 @@ public class ExpenseEditorFragment extends EditorSheet {
     private void setUpDateAndGroup() {
         DatePicker datePicker = new DatePicker(this, DATE_PICKER, date -> {
             mViewModel.setDate(date);
-            showDate();
+            showDateAndGroup();
         });
         mBinding.chips.date.setOnClickListener(v -> {
             LocalDateTime date = mViewModel.getDateTime();
             if (date != null) datePicker.show(date.toLocalDate());
         });
         PickerSheet.onPicked(this, GROUP_PICKER, picked -> {
-            if (picked.id() != null) mViewModel.setGroup(picked.id());
-        });
-        mBinding.chips.group.setOnClickListener(v -> PickerSheet.groups(GROUP_PICKER)
-            .selected(mViewModel.getGroupId()).show(this));
-        mViewModel.group.observe(getViewLifecycleOwner(), group -> {
-            if (group == null) {
-                close(ExpenseEditorViewModel.Outcome.GONE);
-                return;
-            }
-            ExpenseFields.showGroup(mBinding.chips.group, group.name);
-            mViewModel.onGroupLoaded(group, LocalDateTime.now());
+            mViewModel.setGroup(picked.id());
             showReady();
         });
+        mBinding.chips.group.setOnClickListener(v -> chooseGroup());
+        mViewModel.group.observe(getViewLifecycleOwner(), group -> {
+            if (group != null) {
+                mViewModel.onGroupLoaded(group, LocalDateTime.now());
+            } else if (mViewModel.getGroupId() != null) { // deleted
+                if (!mViewModel.startedWithoutGroup()) {
+                    close(ExpenseEditorViewModel.Outcome.GONE);
+                    return;
+                }
+                // While it is being saved, the answer of the repository counts.
+                if (!mViewModel.isSaving()) mViewModel.onGroupGone();
+            }
+            showReady();
+        });
+        mViewModel.groupGone.observe(getViewLifecycleOwner(), gone -> showError(
+            mBinding.groupError, gone ? getString(R.string.quick_add_group_gone) : null));
+        if (!mViewModel.startedWithoutGroup()) return;
+        mBinding.chips.trip.setOnClickListener(v -> {
+            ExpenseGroup trip = mViewModel.getTrip();
+            if (trip != null) mViewModel.chooseTrip(trip);
+            showReady();
+        });
+        mViewModel.groups.observe(getViewLifecycleOwner(), groups -> showDateAndGroup());
     }
 
-    private void showDate() {
+    private void chooseGroup() {
+        PickerSheet.Request request = PickerSheet.groups(GROUP_PICKER);
+        if (mViewModel.startedWithoutGroup()) {
+            request.withGroupOfDate(
+                getString(R.string.group_of_date, Months.format(mViewModel.getMonth())));
+            if (mViewModel.getGroupId() == null) request.selectedGroupOfDate();
+        }
+        request.selected(mViewModel.getGroupId()).show(this);
+    }
+
+    private void showDateAndGroup() {
         LocalDateTime date = mViewModel.getDateTime();
         if (date != null) ExpenseFields.showDate(mBinding.chips.date, date);
+        ExpenseGroup group = mViewModel.group.getValue();
+        if (mViewModel.startedWithoutGroup() && mViewModel.getGroupId() == null) {
+            ExpenseFields.showGroup(mBinding.chips.group, Months.format(mViewModel.getMonth()));
+        } else if (group != null) {
+            ExpenseFields.showGroup(mBinding.chips.group, group.name);
+        }
+        ExpenseFields.showTrip(mBinding.chips.trip, mViewModel.getTrip());
     }
 
     // Save and delete

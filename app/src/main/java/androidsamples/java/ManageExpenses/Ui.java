@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.IdRes;
@@ -52,7 +53,7 @@ final class Ui {
     /**
      * Opens another tab.
      *
-     * @param tab id of its navigation graph, for example {@code R.id.nav_search}
+     * @param tab id of its navigation graph, for example {@code R.id.nav_compare}
      * @param args for the first screen of the tab, which then starts afresh. Null to find the tab the
      *     way the user left it
      */
@@ -100,7 +101,7 @@ final class Ui {
         showLastingMessage(activity, text, android.R.string.ok, () -> {}, onGone);
     }
 
-    /** As above, with another button. The user can also swipe the message away. */
+    /** As above, with another button, and a cross to close it. */
     static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text,
                                    @StringRes int button, @NonNull Runnable action,
                                    @NonNull Runnable onGone) {
@@ -129,7 +130,7 @@ final class Ui {
         }
     }
 
-    /** Shows a message with a button, for example to undo what it tells. */
+    /** Shows a message with a button, for example to undo what it tells, and a cross to close it. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
         showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action, null, false);
@@ -149,7 +150,7 @@ final class Ui {
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
                                      @StringRes int button, @Nullable Runnable action,
                                      @Nullable Runnable onGone, boolean inSheet) {
-        View content = activity.findViewById(R.id.content);
+        ViewGroup content = activity.findViewById(R.id.content);
         // Posted, so that a screen that is just being opened or closed is there or gone.
         Runnable show = () -> {
             if (activity.isDestroyed()) return; // while it waited for the PIN
@@ -167,11 +168,16 @@ final class Ui {
                     }
                 });
             }
-            // Not over the + button, nor over the buttons of a sheet, which the keyboard moves.
-            View below = sheet == null ? content.findViewById(R.id.add)
-                : sheet.requireView().findViewById(R.id.buttons);
-            if (below != null && below.isShown()) message.setAnchorView(below);
-            message.setAnchorViewLayoutListenerEnabled(sheet != null);
+            MessageBar.swipeBothWays(message);
+            if (action != null && button != android.R.string.ok) MessageBar.addClose(message);
+            if (sheet == null) {
+                MessageBar.liftAdd(content, message);
+            } else {
+                // Not over the buttons of the sheet, which the keyboard moves.
+                View buttons = sheet.requireView().findViewById(R.id.buttons);
+                if (buttons != null && buttons.isShown()) message.setAnchorView(buttons);
+                message.setAnchorViewLayoutListenerEnabled(true);
+            }
             content.setTag(message); // for dismissMessage
             message.show();
         };
@@ -223,6 +229,40 @@ final class Ui {
     static String formatShortDate(@NonNull Context context, @NonNull LocalDate date) {
         // Noon: midnight does not exist on some days in some countries.
         return formatShortDate(context, date.atTime(12, 0));
+    }
+
+    /** For example "Jan 1", or "Jan 1, 2024" if it is not in this year, in the phone's language. */
+    @NonNull
+    static String formatDayAndMonth(@NonNull Context context, @NonNull LocalDateTime date) {
+        long millis = date.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        boolean thisYear = date.getYear() == LocalDate.now().getYear();
+        return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
+            | (thisYear ? DateUtils.FORMAT_NO_YEAR : DateUtils.FORMAT_SHOW_YEAR)
+            | DateUtils.FORMAT_ABBREV_ALL);
+    }
+
+    /** For example "Nov 1 – Dec 24, 2025", in the phone's language. */
+    @NonNull
+    static String formatDateRange(@NonNull Context context, @NonNull LocalDate from,
+                                  @NonNull LocalDate until) {
+        return formatRange(context, from, until, 0);
+    }
+
+    /** For example "Oct – Dec 2025", in the phone's language. */
+    @NonNull
+    static String formatMonthRange(@NonNull Context context, @NonNull YearMonth from,
+                                   @NonNull YearMonth until) {
+        return formatRange(context, from.atDay(1), until.atDay(1), DateUtils.FORMAT_NO_MONTH_DAY);
+    }
+
+    private static String formatRange(Context context, LocalDate from, LocalDate until, int flags) {
+        // Noon: midnight at the end would count as the end of the day before.
+        ZoneId zone = ZoneId.systemDefault();
+        return DateUtils.formatDateRange(context,
+            from.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+            until.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+            flags | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR
+                | DateUtils.FORMAT_ABBREV_MONTH);
     }
 
     /** For example "Jan 1, 2024, 13:45", in the phone's language. */

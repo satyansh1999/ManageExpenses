@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.appcompat.view.menu.MenuItemImpl;
 import androidx.appcompat.widget.ActionBarContextView;
 import androidx.appcompat.widget.ActionMenuView;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -59,13 +60,15 @@ public class SearchScreenTest {
         add(mHome, "Rent", 4, 1_500_000, null, BuiltInLabels.NEED);
         mActivity = Screens.open();
         Ui.openTab(Screens.screen(mActivity), R.id.nav_search, null);
-        Screens.settle();
+        // Only then the chips know the names, and can be tapped.
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.filter_group).isShown());
     }
 
     @Test
-    public void asksForASearchFirst_thenShowsCountTotalAndGroups() {
-        assertTrue(mActivity.findViewById(R.id.empty).isShown());
-        assertNull(Taps.find(root(), "Lunch box"));
+    public void showsTheLatestFirst_thenCountTotalAndGroups() {
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertTrue(shows(mActivity.getString(R.string.search_latest)));
+        assertFalse(mActivity.findViewById(R.id.result_line).isShown());
         type("LUNCH");
         waitForTitles("Lunch box", "Café lunch");
         assertTrue(shows("₹224.00"));
@@ -76,8 +79,123 @@ public class SearchScreenTest {
         waitForTitles("Café lunch");
         assertTrue(shows("1 expense"));
         type("  ");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertTrue(shows(mActivity.getString(R.string.search_latest)));
+        assertFalse(mActivity.findViewById(R.id.result_line).isShown());
+    }
+
+    @Test
+    public void results_canBeSorted_butNotTheLatest() {
+        Toolbar toolbar = mActivity.findViewById(R.id.toolbar);
+        assertFalse(toolbar.getMenu().findItem(R.id.sort).isVisible());
+        type("e");
+        waitForTitles("Rent", "Café lunch");
+        assertTrue(toolbar.getMenu().findItem(R.id.sort).isVisible());
+        toolbar.getMenu().performIdentifierAction(R.id.sort, 0);
+        Screens.settle();
+        Taps.choose(screen(), SortOrder.OLDEST_FIRST.ordinal());
+        waitForTitles("Café lunch", "Rent");
+        mActivity = Screens.recreate();
+        waitForTitles("Café lunch", "Rent");
+        type("lunch");
+        waitForTitles("Café lunch", "Lunch box");
+        type("");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        toolbar = mActivity.findViewById(R.id.toolbar);
+        assertFalse(toolbar.getMenu().findItem(R.id.sort).isVisible());
+        type("nothing like it");
+        waitForTitles();
+        assertFalse(toolbar.getMenu().findItem(R.id.sort).isVisible());
+    }
+
+    @Test
+    public void whereTheMoneyWent_followsTheText_andNotTheLatest() {
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertFalse(sharesBar().isShown());
+        type("a");
+        waitForTitles("Taxi", "Café lunch");
+        assertTrue(sharesBar().isShown());
+        assertEquals("Not set\u00A073% · Food\u00A027%", sharesText());
+        type("lunch");
+        waitForTitles("Lunch box", "Café lunch");
+        assertFalse("a single category", sharesBar().isShown());
+        type("e");
+        waitForTitles("Rent", "Café lunch");
+        assertEquals("Not set\u00A099% · Food\u00A01%", sharesText());
+        type("nothing like it");
+        waitForTitles();
+        assertFalse(sharesBar().isShown());
+        type("");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertFalse(sharesBar().isShown());
+    }
+
+    @Test
+    public void aCategoryOrAType_ofTheResults_becomesTheFilter() {
+        type("a");
+        waitForTitles("Taxi", "Café lunch");
+        Taps.twice(sharesBar());
+        assertEquals(1, screen().getChildFragmentManager().getFragments().size());
+        assertEquals(List.of("Food · 27%|₹125.00", "Not set · 73%|₹340.50"),
+            shareRows(R.id.categories));
+        assertEquals(List.of("Want · 27%|₹125.00", "Not set · 73%|₹340.50"),
+            shareRows(R.id.types));
+        mActivity = Screens.recreate();
+        Screens.waitUntil(() -> !shareRows(R.id.categories).isEmpty());
+        mActivity = Screens.closeInBackgroundAndReturn();
+        Screens.waitUntil(() -> !shareRows(R.id.categories).isEmpty());
+        tapShare(R.id.types, "Want · 27%");
+        waitForTitles("Café lunch");
+        assertFalse(Taps.hasDialog(screen()));
+        assertEquals(SearchFilter.ALL.withText("a").withTypes(List.of(BuiltInLabels.WANT)),
+            filter());
+        assertTrue(chips().contains("Want"));
+
+        filterChip("Want").performCloseIconClick();
+        waitForTitles("Taxi", "Café lunch");
+        sharesBar().performClick();
+        tapShare(R.id.categories, "Not set · 73%");
+        waitForTitles("Taxi");
+        assertEquals(SearchFilter.ALL.withText("a").withCategories(List.of(SearchFilter.NOT_SET)),
+            filter());
+    }
+
+    @Test
+    public void theLatest_areTwenty_andNotInTheFuture() {
+        LocalDate today = LocalDate.now();
+        for (int i = 0; i < 19; i++) {
+            Screens.addExpense(mHome, "Day " + i, today.minusDays(i).atTime(12, 0), 100);
+        }
+        Screens.addExpense(mHome, "Tomorrow", today.plusDays(1).atStartOfDay(), 100);
+        List<String> expected = new ArrayList<>();
+        for (int i = 0; i < 19; i++) expected.add("Day " + i);
+        expected.add("Rent");
+        waitForTitles(expected.toArray(new String[0]));
+        type("tomorrow");
+        waitForTitles("Tomorrow");
+    }
+
+    @Test
+    public void withoutAnyExpense_theScreenSaysWhatItIsFor() {
+        for (UUID group : List.of(mTrip, mHome)) {
+            Await.<UndoToken>result(done -> mRepository.deleteGroup(group, done));
+        }
         Screens.waitUntil(() -> mActivity.findViewById(R.id.empty).isShown());
-        assertTrue(shows("Find an expense"));
+        assertTrue(shows(mActivity.getString(R.string.search_empty)));
+        assertFalse(mActivity.findViewById(R.id.latest).isShown());
+    }
+
+    @Test
+    public void tappingTheTabAgain_startsTyping() {
+        type("lunch");
+        TextView text = root().findViewById(R.id.text);
+        text.clearFocus();
+        View tab = mActivity.findViewById(R.id.tabs).findViewById(R.id.nav_search);
+        tab.performClick();
+        Screens.settle();
+        assertTrue(text.isFocused());
+        assertEquals("the cursor is at the end", 5, text.getSelectionStart());
+        assertEquals("lunch", text.getText().toString());
     }
 
     @Test
@@ -217,8 +335,23 @@ public class SearchScreenTest {
         chooseDate("Between two dates…");
         Taps.confirmDate(screen());
         assertEquals(SearchFilter.ALL.withDates(today.minusDays(40), today.minusDays(38)), filter());
+        assertEquals(Ui.formatDateRange(mActivity, today.minusDays(40), today.minusDays(38)),
+            chips().get(0));
         filterChip(chips().get(0)).performCloseIconClick();
         assertEquals(SearchFilter.ALL, filter());
+
+        LocalDate november = LocalDate.of(2024, 11, 1);
+        open(SearchFilter.ALL.withDates(november, LocalDate.of(2024, 12, 24)));
+        assertEquals("the year only once", "Nov 1 – Dec 24, 2024", plain(chips().get(0)));
+        open(SearchFilter.ALL.withDates(november, LocalDate.of(2025, 1, 2)));
+        assertEquals("Nov 1, 2024 – Jan 2, 2025", plain(chips().get(0)));
+        open(SearchFilter.ALL.withDates(november, november));
+        assertEquals("Nov 1, 2024", plain(chips().get(0)));
+    }
+
+    /** Newer phones put thin spaces around the dash. */
+    private static String plain(String text) {
+        return text.replaceAll("[\\u2009\\u202f\\u00a0]", " ");
     }
 
     private void chooseDate(String choice) {
@@ -370,7 +503,7 @@ public class SearchScreenTest {
     }
 
     @Test
-    public void selection_survivesRotation_andEndsWithoutAFilter() {
+    public void selection_survivesRotation_andKeepsOnlyWhatCanBeSeen() {
         type("lunch");
         waitForTitles("Lunch box", "Café lunch");
         row("Café lunch").performLongClick();
@@ -382,8 +515,10 @@ public class SearchScreenTest {
         waitForTitles("Lunch box");
         assertEquals("only what can be seen", "1", bar());
         type("");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertEquals("still among the latest", "1", bar());
+        type("rent");
         Screens.waitUntil(() -> bar() == null);
-        assertTrue(mActivity.findViewById(R.id.empty).isShown());
     }
 
     // Helpers
@@ -423,6 +558,31 @@ public class SearchScreenTest {
     private SearchFilter filter() {
         Screens.settle();
         return new ViewModelProvider(screen()).get(SearchViewModel.class).getFilter();
+    }
+
+    private View sharesBar() {
+        return root().findViewById(R.id.shares);
+    }
+
+    private String sharesText() {
+        return ((TextView) root().findViewById(R.id.shares_text)).getText().toString();
+    }
+
+    private List<String> shareRows(int list) {
+        ViewGroup rows = sheet().requireView().findViewById(list);
+        List<String> texts = new ArrayList<>();
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View row = rows.getChildAt(i);
+            texts.add(((TextView) row.findViewById(R.id.name)).getText() + "|"
+                + ((TextView) row.findViewById(R.id.amount)).getText());
+        }
+        return texts;
+    }
+
+    private void tapShare(int list, String name) {
+        TextView found = Taps.find(sheet().requireView().findViewById(list), name);
+        ((View) found.getParent().getParent()).performClick();
+        Screens.settle();
     }
 
     private View row(String title) {

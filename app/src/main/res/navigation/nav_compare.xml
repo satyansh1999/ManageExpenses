@@ -9,5 +9,25 @@
       android:id="@+id/compare"
       android:name="androidsamples.java.ManageExpenses.CompareFragment"
       android:label="@string/tab_compare"
-      tools:layout="@layout/fragment_compare" />
+      tools:layout="@layout/fragment_compare">
+    <action
+        android:id="@+id/open_found"
+        app:destination="@id/found_expenses"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+  </fragment>
+
+  <!-- The expenses behind a bar. Each tab that opens them has this screen itself, so that
+       Back leads to where the user came from. -->
+  <fragment
+      android:id="@+id/found_expenses"
+      android:name="androidsamples.java.ManageExpenses.FoundExpensesFragment"
+      android:label="@string/found_expenses"
+      tools:layout="@layout/fragment_search">
+    <argument
+        android:name="filter"
+        app:argType="androidsamples.java.ManageExpenses.SearchFilter" />
+  </fragment>
 </navigation>

@@ -76,11 +76,17 @@ public class SettingRow extends LinearLayout {
         setOnClickListener(v -> action.accept(!mBinding.settingSwitch.isChecked()));
     }
 
-    /** Fades the row as well, so that it looks the way it behaves. */
+    /**
+     * Fades the row as well, so that it looks the way it behaves. Not the summary, which can say why it
+     * cannot be used.
+     */
     @Override
     public void setEnabled(boolean enabled) {
         super.setEnabled(enabled);
-        for (int i = 0; i < getChildCount(); i++) getChildAt(i).setAlpha(enabled ? 1 : 0.38f);
+        float alpha = enabled ? 1 : 0.38f;
+        mBinding.settingIcon.setAlpha(alpha);
+        mBinding.settingTitle.setAlpha(alpha);
+        mBinding.settingSwitch.setAlpha(alpha);
     }
 
     @Override

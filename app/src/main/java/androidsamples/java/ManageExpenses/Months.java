@@ -8,10 +8,13 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -91,6 +94,31 @@ public final class Months {
             if (month.equals(group.month) || name.equals(group.name)) return true;
         }
         return false;
+    }
+
+    /**
+     * The month group before or after another one: the nearest that exists. Two groups for the same
+     * month, as an update can leave them, follow each other as on the first screen.
+     *
+     * @param groups all groups that are not in the trash
+     * @param step -1 for the one before, 1 for the one after
+     * @return null at the end, or if the group is not a month
+     */
+    @Nullable
+    public static ExpenseGroup neighbour(@NonNull Collection<ExpenseGroup> groups,
+                                         @NonNull UUID id, int step) {
+        List<ExpenseGroup> months = new ArrayList<>();
+        for (ExpenseGroup group : groups) if (group.isMonth()) months.add(group);
+        // The other way round than on the first screen, where equal times go by name.
+        months.sort(Comparator.comparing((ExpenseGroup group) -> group.month)
+            .thenComparing(group -> group.createdAt)
+            .thenComparing(group -> group.name, Comparator.reverseOrder()));
+        for (int i = 0; i < months.size(); i++) {
+            if (!months.get(i).id.equals(id)) continue;
+            int found = i + step;
+            return found < 0 || found >= months.size() ? null : months.get(found);
+        }
+        return null;
     }
 
     /**

@@ -17,16 +17,18 @@
       android:importantForAccessibility="no"
       android:padding="24dp"
       android:scaleType="fitCenter"
-      tools:src="@drawable/ic_groups" />
+      tools:src="@drawable/ic_expense" />
 
   <TextView
       android:id="@+id/empty_title"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
+      android:accessibilityHeading="true"
       android:gravity="center"
       android:textAppearance="?attr/textAppearanceTitleLarge"
       android:textColor="?attr/colorOnSurface"
-      tools:text="@string/no_groups" />
+      tools:ignore="UnusedAttribute"
+      tools:text="@string/home_empty" />
 
   <TextView
       android:id="@+id/empty_hint"
@@ -37,6 +39,17 @@
       android:maxWidth="320dp"
       android:textAppearance="?attr/textAppearanceBodyMedium"
       android:textColor="?attr/colorOnSurfaceVariant"
-      tools:text="@string/no_groups_hint" />
+      tools:text="@string/home_empty_hint" />
+
+  <!-- Other things that the user can do, if there are any; see EmptyStateView.addButton. -->
+  <LinearLayout
+      android:id="@+id/empty_buttons"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:gravity="center"
+      android:orientation="vertical"
+      android:paddingTop="16dp"
+      android:visibility="gone"
+      tools:visibility="visible" />
 
 </LinearLayout>

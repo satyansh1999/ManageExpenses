@@ -8,11 +8,18 @@
   <fragment
       android:id="@+id/groups"
       android:name="androidsamples.java.ManageExpenses.GroupsFragment"
-      android:label="@string/app_name"
+      android:label="@string/tab_groups"
       tools:layout="@layout/fragment_groups">
     <action
         android:id="@+id/open_group"
         app:destination="@id/expenses"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+    <action
+        android:id="@+id/open_found"
+        app:destination="@id/found_expenses"
         app:enterAnim="@anim/slide_in_right"
         app:exitAnim="@anim/slide_out_left"
         app:popEnterAnim="@anim/slide_in_left"
@@ -46,5 +53,35 @@
     <argument
         android:name="groupName"
         app:argType="string" />
+    <!-- Take the place of this month, so that Back still leads to the groups. -->
+    <action
+        android:id="@+id/open_previous_month"
+        app:destination="@id/expenses"
+        app:enterAnim="@anim/slide_in_left"
+        app:exitAnim="@anim/slide_out_right"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right"
+        app:popUpTo="@id/expenses"
+        app:popUpToInclusive="true" />
+    <action
+        android:id="@+id/open_next_month"
+        app:destination="@id/expenses"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right"
+        app:popUpTo="@id/expenses"
+        app:popUpToInclusive="true" />
+  </fragment>
+
+  <!-- The expenses behind the total; as in nav_compare.xml. -->
+  <fragment
+      android:id="@+id/found_expenses"
+      android:name="androidsamples.java.ManageExpenses.FoundExpensesFragment"
+      android:label="@string/found_expenses"
+      tools:layout="@layout/fragment_search">
+    <argument
+        android:name="filter"
+        app:argType="androidsamples.java.ManageExpenses.SearchFilter" />
   </fragment>
 </navigation>

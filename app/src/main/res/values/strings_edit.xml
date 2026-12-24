@@ -29,10 +29,25 @@
     <item quantity="one">%1$d without a category</item>
     <item quantity="other">%1$d without a category</item>
   </plurals>
+  <string name="sort">Sort</string>
+  <string name="largest_first">Largest first</string>
+  <!-- The button with three dots, which opens the menu of the group -->
+  <string name="more">More</string>
+  <!-- The buttons that lead to another month group, read aloud: "Previous month: Nov 2026" -->
+  <string name="previous_month">Previous month: %1$s</string>
+  <string name="next_month">Next month: %1$s</string>
+  <!-- A category and its share of the group, among others in one line: "Food 30%" -->
+  <string name="share_short">%1$s\u00A0%2$d%%</string>
+  <!-- The bar of the categories read aloud: "By category: Food 30%, Travel 11%" -->
+  <string name="shares_spoken">By category: %1$s</string>
+  <!-- What a tap on it does, read aloud -->
+  <string name="shares_open">show all categories and types</string>
+  <string name="by_category">By category</string>
+  <string name="by_type">By type</string>
 
   <!-- One expense -->
   <string name="duplicate_expense">Duplicate expense</string>
-  <string name="copy_hint">A copy to change as you like. The original stays as it is.</string>
+  <string name="copy_hint">The original does not change.</string>
   <string name="today">Today</string>
   <string name="group_field">Group: %1$s</string>
   <string name="expense_gone">This expense or its group no longer exists</string>
@@ -63,8 +78,8 @@
     <item quantity="other">Delete %1$d expenses?</item>
   </plurals>
   <plurals name="delete_expenses_message">
-    <item quantity="one">It goes to the trash and can be restored for %1$d days.</item>
-    <item quantity="other">They go to the trash and can be restored for %1$d days.</item>
+    <item quantity="one">It goes to the trash, where you can restore it for %1$d days.</item>
+    <item quantity="other">They go to the trash, where you can restore them for %1$d days.</item>
   </plurals>
   <plurals name="expenses_changed">
     <item quantity="one">%1$d expense changed</item>
@@ -107,6 +122,7 @@
   </plurals>
 
   <!-- After a deletion -->
+  <string name="close_message">Close message</string>
   <string name="undo">Undo</string>
   <string name="undo_incomplete">Not everything could be restored, because some of it is no longer in the trash.</string>
   <string name="group_deleted">Group “%1$s” deleted</string>

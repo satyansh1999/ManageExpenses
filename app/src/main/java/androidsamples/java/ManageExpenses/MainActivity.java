@@ -19,6 +19,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.MenuProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.FloatingWindow;
 import androidx.navigation.NavBackStackEntry;
@@ -42,7 +43,7 @@ import androidsamples.java.ManageExpenses.databinding.ActivityMainBinding;
 public class MainActivity extends AppCompatActivity {
     /** The first screens of the tabs, which have no Up arrow. */
     private static final int[] TOP_LEVEL =
-        {R.id.groups, R.id.compare, R.id.insights, R.id.search};
+        {R.id.groups, R.id.insights, R.id.compare, R.id.search};
 
     private ActivityMainBinding mBinding;
     private NavController mNavController;
@@ -76,7 +77,7 @@ public class MainActivity extends AppCompatActivity {
         mAppBarConfiguration = new AppBarConfiguration.Builder(TOP_LEVEL).build();
         NavigationUI.setupActionBarWithNavController(this, mNavController, mAppBarConfiguration);
         NavigationUI.setupWithNavController(mBinding.tabs, mNavController);
-        mBinding.tabs.setOnItemReselectedListener(tab -> goToStartOf(tab.getItemId()));
+        mBinding.tabs.setOnItemReselectedListener(this::onTabReselected);
         addMenuProvider(new MainMenu());
         // Back from another tab leads to the first one the way a tap on it does. The navigation
         // itself would show its first screen, but remember the group that was open there and bring
@@ -148,7 +149,17 @@ public class MainActivity extends AppCompatActivity {
         invalidateMenu();
     }
 
-    /** A tap on the tab that is open already leads back to its first screen. */
+    /** Leads back to the first screen of the tab. In the search it also starts typing. */
+    private void onTabReselected(MenuItem tab) {
+        goToStartOf(tab.getItemId());
+        Fragment screen = mBinding.navHost.<NavHostFragment>getFragment()
+            .getChildFragmentManager().getPrimaryNavigationFragment();
+        if (tab.getItemId() == R.id.nav_search && screen instanceof SearchFragment
+            && screen.getView() != null) {
+            ((SearchFragment) screen).startTyping();
+        }
+    }
+
     private void goToStartOf(int tab) {
         NavGraph graph = (NavGraph) Objects.requireNonNull(
             mNavController.getGraph().findNode(tab));

@@ -54,7 +54,7 @@ public class TrashScreenTest {
         assertRow(0, "Food", "Group with 1 expense", "₹12.50");
         assertRow(1, "Bus", "From “Food”, which is in the trash too", "₹3.00");
         String date = Ui.formatDate(mActivity, LocalDateTime.now().plusDays(30));
-        assertEquals("Removed for good after " + date, textOf(0, R.id.removal));
+        assertEquals(mActivity.getString(R.string.trash_removed_after, date), textOf(0, R.id.removal));
         assertEquals("Restore Food", button(0, R.id.keep).getContentDescription().toString());
         assertEquals("Delete Bus for good",
             button(1, R.id.remove).getContentDescription().toString());
@@ -120,7 +120,8 @@ public class TrashScreenTest {
         Screens.settle();
         waitForRows(2);
         tapMenu();
-        assertEquals("2 entries and all they contain will be deleted for good. This cannot be undone.",
+        assertEquals(mActivity.getResources()
+                .getQuantityString(R.plurals.trash_empty_message, 2, 2),
             question().<TextView>findViewById(android.R.id.message).getText().toString());
         question().getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         Screens.waitUntil(this::isEmpty);
@@ -135,8 +136,8 @@ public class TrashScreenTest {
         View row = mActivity.findViewById(R.id.delete_all);
         Screens.waitUntil(row::isEnabled);
         row.performClick();
-        assertEquals("2 groups and all their expenses will be moved to the trash. "
-                + "You can restore them from there for 30 days.",
+        assertEquals(mActivity.getResources()
+                .getQuantityString(R.plurals.delete_all_message, 2, 2, 30),
             question().<TextView>findViewById(android.R.id.message).getText().toString());
         question().getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         // Leaving the settings does not take the message away.

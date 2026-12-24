@@ -207,6 +207,10 @@ public class FindPicturesTest {
             .setFilter(filter).build().toBundle());
         Screens.waitUntil(() -> list() != null && list().isShown() && list().getChildCount() > 0);
         Screens.picture(mActivity, name + "_results");
+        mActivity.findViewById(R.id.shares).performClick();
+        Screens.picture(mActivity, name + "_shares");
+        sheet().dismiss();
+        Screens.settle();
         mActivity.findViewById(R.id.filter_amount).performClick();
         Screens.picture(mActivity, name + "_amounts");
         ((TextView) sheet().requireView().findViewById(R.id.max)).setText("5");

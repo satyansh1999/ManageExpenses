@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
@@ -12,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.core.widget.TextViewCompat;
 
 import androidsamples.java.ManageExpenses.databinding.ViewTotalHeaderBinding;
 
@@ -19,15 +21,20 @@ import androidsamples.java.ManageExpenses.databinding.ViewTotalHeaderBinding;
 public class TotalHeaderView extends LinearLayout {
     private final ViewTotalHeaderBinding mBinding;
     private final float mLargestTextSize;
+    private boolean mOpens;
 
     public TotalHeaderView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         setOrientation(VERTICAL);
         int side = dp(24);
-        setPadding(side, dp(8), side, dp(20));
+        // A screen can ask for less height.
+        setPadding(side, getPaddingTop() > 0 ? getPaddingTop() : dp(8),
+            side, getPaddingBottom() > 0 ? getPaddingBottom() : dp(20));
         mBinding = ViewTotalHeaderBinding.inflate(LayoutInflater.from(context), this);
-        mLargestTextSize = mBinding.total.getTextSize();
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.TotalHeaderView);
+        int appearance = a.getResourceId(R.styleable.TotalHeaderView_amountAppearance, 0);
+        if (appearance != 0) TextViewCompat.setTextAppearance(mBinding.total, appearance);
+        mLargestTextSize = mBinding.total.getTextSize();
         setLabel(a.getText(R.styleable.TotalHeaderView_label));
         a.recycle();
         // Read aloud as one thing: "Total, 1250.00, 12 expenses".
@@ -36,23 +43,50 @@ public class TotalHeaderView extends LinearLayout {
 
     void setLabel(@Nullable CharSequence label) {
         mBinding.totalLabel.setText(label);
+        describe();
     }
 
     /**
-     * Lets the user change with a tap what the total is of.
+     * Lets the user change with a tap on the label what the total is of.
      *
      * @param description what the tap does, for reading it aloud
      */
     void setOnChange(@NonNull CharSequence description, @NonNull Runnable action) {
         mBinding.totalLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(
             0, 0, R.drawable.ic_drop_down, 0);
+        // As high as a finger needs, in place of the space above it. The text stays where it is.
+        setPaddingRelative(getPaddingStart(), 0, getPaddingEnd(), getPaddingBottom());
+        mBinding.totalLabel.setMinHeight(dp(48));
+        mBinding.totalLabel.setPaddingRelative(dp(8), 0, dp(8), 0);
+        ((LayoutParams) mBinding.totalLabel.getLayoutParams()).setMarginStart(-dp(8));
+        makeButton(mBinding.totalLabel, description, action);
+    }
+
+    /** Lets the user see with a tap on the amount what the total is made of; as above. */
+    void setOnOpen(@NonNull CharSequence description, @NonNull Runnable action) {
+        makeButton(this, description, action);
+        mOpens = true;
+        describe();
+    }
+
+    /** As a button of its own, the label is no longer read together with the amount. */
+    private void describe() {
+        if (!mOpens) return;
+        String text = getResources().getString(R.string.compare_group_bar,
+            mBinding.totalLabel.getText(), mBinding.total.getText());
+        CharSequence detail = mBinding.totalDetail.getText();
+        setContentDescription(TextUtils.isEmpty(detail) ? text
+            : text + getResources().getString(R.string.list_separator) + detail);
+    }
+
+    private void makeButton(View view, CharSequence description, Runnable action) {
         TypedValue ripple = new TypedValue();
         getContext().getTheme().resolveAttribute(
             android.R.attr.selectableItemBackground, ripple, true);
-        setBackgroundResource(ripple.resourceId);
-        setOnClickListener(v -> action.run());
+        view.setBackgroundResource(ripple.resourceId);
+        view.setOnClickListener(v -> action.run());
         ViewCompat.replaceAccessibilityAction(
-            this, AccessibilityActionCompat.ACTION_CLICK, description, null);
+            view, AccessibilityActionCompat.ACTION_CLICK, description, null);
     }
 
     /** @param minor in hundredths */
@@ -60,12 +94,14 @@ public class TotalHeaderView extends LinearLayout {
         mBinding.total.setText(Ui.formatAmount(getContext(), minor));
         // The text view would not ask for it, as its height stays the same; onMeasure must run.
         mBinding.total.requestLayout();
+        describe();
     }
 
     /** For example how many expenses the total is of; null for nothing. */
     void setDetail(@Nullable CharSequence detail) {
         mBinding.totalDetail.setText(detail);
         mBinding.totalDetail.setVisibility(detail == null ? View.GONE : View.VISIBLE);
+        describe();
     }
 
     /** Makes a long amount smaller, so that it always fits on one line. */

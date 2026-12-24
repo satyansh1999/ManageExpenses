@@ -100,6 +100,17 @@ final class CurrencyChoice {
         return text;
     }
 
+    /** Null for the currency of the app, unless it has been chosen by hand. */
+    @Nullable
+    String chosen() {
+        return mCurrency;
+    }
+
+    /** @param typed the text in the field for the rate, which the app may have filled */
+    boolean isRateByHand(@NonNull String typed) {
+        return mFilled != null && !typed.equals(mFilled);
+    }
+
     /** @param typed the text in the field for the rate; ignored for the currency of the app */
     void settle(@NonNull Rates rates, @NonNull String typed) {
         mSettledCurrency = currency(rates);

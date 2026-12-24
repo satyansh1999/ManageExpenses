@@ -241,8 +241,7 @@ public class GroupScreensTest {
         UUID id = custom("Trip", null, null);
         mActivity = Screens.open();
         openGroup(id, "Trip");
-        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
-        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.edit_group);
         Screens.waitUntil(() -> view(R.id.save).isEnabled());
         type("Goa trip");
         save();
@@ -259,7 +258,7 @@ public class GroupScreensTest {
         mActivity = Screens.open();
         openGroup(id, "Trip");
         Taps.rowIn(mActivity.getWindow().getDecorView(), R.id.list, "Lunch");
-        toolbar().getMenu().performIdentifierAction(R.id.delete_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.delete_group);
         Screens.picture(mActivity, "delete_group");
         Taps.confirm(screen());
         assertEquals("Group “Trip” deleted", Taps.message(mActivity));
@@ -284,8 +283,11 @@ public class GroupScreensTest {
         openGroup(id, "Trip");
         View list = mActivity.getWindow().getDecorView();
         View dinner = Taps.rowIn(list, R.id.list, "Dinner");
-        assertNotNull(Taps.find(dinner, "Food · ●\u00A0Need"));
-        assertEquals("Food, Need", dinner.findViewById(R.id.labels).getContentDescription());
+        assertEquals(Ui.formatDayAndMonth(mActivity, date).replace(' ', '\u00A0')
+                + " · Food · ●\u00A0Need",
+            ((TextView) dinner.findViewById(R.id.date)).getText().toString());
+        assertEquals("Sun, Mar 1, 2026, Food, Need",
+            dinner.findViewById(R.id.date).getContentDescription());
         Button button = new Button();
         assertEquals("2 without a category", button.text());
         button.view.performClick();
@@ -382,7 +384,7 @@ public class GroupScreensTest {
     }
 
     private void openNewGroup() {
-        Taps.twice(mActivity.findViewById(R.id.add));
+        Taps.twice(mActivity.findViewById(R.id.new_group));
         Screens.waitUntil(() -> view(R.id.save).isEnabled());
     }
 

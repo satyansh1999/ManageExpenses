@@ -2,12 +2,18 @@ package androidsamples.java.ManageExpenses;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDate;
@@ -17,13 +23,13 @@ import java.util.UUID;
 import androidsamples.java.ManageExpenses.databinding.FragmentGroupsBinding;
 
 /** The first screen: a total that the user can choose, and all groups with theirs. */
-public class GroupsFragment extends Fragment {
+public class GroupsFragment extends Fragment implements MenuProvider {
     private static final String CONFIRM_DELETE = "delete_group";
-    private static final String CHOOSE_COMPARED = "compare_with";
 
     private GroupsViewModel mViewModel;
     private FragmentGroupsBinding mBinding;
     private GroupAdapter mAdapter;
+    private final FileImport mImport = new FileImport(this, new ExternalPicker(this));
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -47,12 +53,20 @@ public class GroupsFragment extends Fragment {
             header -> OpenSections.setOpen(requireContext(), header.year, !header.isOpen));
         mBinding.list.setAdapter(mAdapter);
         mBinding.add.setOnClickListener(
-            v -> Ui.navigate(this, GroupsFragmentDirections.editGroup()));
+            v -> Ui.navigate(this, NavGraphDirections.editExpense(null)));
+        requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+        setUpEmpty();
         setUpMenu();
 
         HomeTotalChooser chooser = new HomeTotalChooser(this, this::showTotal);
         mBinding.totalHeader.setOnChange(getString(R.string.home_total_change), chooser::show);
-        mViewModel.total.observe(getViewLifecycleOwner(), mBinding.totalHeader::setAmount);
+        mBinding.totalHeader.setOnOpen(getString(R.string.show_expenses), () -> Ui.navigate(this,
+            GroupsFragmentDirections.openFound(
+                HomeTotal.get(requireContext()).filter(LocalDate.now()))));
+        mViewModel.total.observe(getViewLifecycleOwner(), total -> {
+            mBinding.totalHeader.setAmount(total.totalMinor);
+            mBinding.totalHeader.setDetail(describe(total));
+        });
 
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> {
             showGroups();
@@ -85,6 +99,14 @@ public class GroupsFragment extends Fragment {
         mViewModel.setDays(total.from(today), total.until(today));
     }
 
+    /** Also tells why it can differ from the total of the month group below it. */
+    private String describe(PeriodTotal total) {
+        String count = getResources().getQuantityString(
+            R.plurals.expense_count, total.expenseCount, total.expenseCount);
+        return total.elsewhereMinor == 0 ? count : getString(R.string.home_total_elsewhere, count,
+            Ui.formatAmount(requireContext(), total.elsewhereMinor));
+    }
+
     private void showGroups() {
         List<GroupSummary> groups = mViewModel.groups.getValue();
         if (groups == null) return;
@@ -93,6 +115,35 @@ public class GroupsFragment extends Fragment {
         Integer latest = groups.isEmpty() ? null : OpenSections.yearOf(groups.get(0).group);
         Ui.showList(mBinding.list, mAdapter, GroupAdapter.withHeaders(
             groups, year -> OpenSections.isOpen(requireContext(), year, latest)));
+    }
+
+    // A new group, and what can be done while there is nothing
+
+    private void addGroup() {
+        Ui.navigate(this, GroupsFragmentDirections.editGroup());
+    }
+
+    private void setUpEmpty() {
+        mBinding.empty.addButton(R.string.new_group, this::addGroup);
+        Button importing = mBinding.empty.addButton(R.string.home_import, mImport::start);
+        mImport.onViewCreated();
+        new ViewModelProvider(requireActivity()).get(TransferViewModel.class).busy.observe(
+            getViewLifecycleOwner(), busy -> {
+                importing.setEnabled(!busy);
+                mBinding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+            });
+    }
+
+    @Override
+    public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        inflater.inflate(R.menu.groups, menu);
+    }
+
+    @Override
+    public boolean onMenuItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() != R.id.new_group) return false;
+        addGroup();
+        return true;
     }
 
     // The menu of a group
@@ -104,18 +155,14 @@ public class GroupsFragment extends Fragment {
                     Ui.navigate(this, GroupsFragmentDirections.editGroup().setGroupId(id));
                     break;
                 case COMPARE:
-                    PickerSheet.groups(CHOOSE_COMPARED).title(getString(R.string.compare_choose_groups))
-                        .several(Comparison.MIN_GROUPS, Comparison.MAX_GROUPS).selected(id).show(this);
+                    GroupMenuSheet.askToCompare(this, id);
                     break;
                 case DELETE:
                     confirmDelete(id);
                     break;
             }
         });
-        PickerSheet.onPicked(this, CHOOSE_COMPARED, picked -> {
-            CompareChoice.setGroups(requireContext(), picked.ids);
-            Ui.openTab(this, R.id.nav_compare, Bundle.EMPTY);
-        });
+        GroupMenuSheet.openComparison(this);
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE, () -> {
             GroupSummary summary = mViewModel.groupToDelete();
             if (summary != null) mViewModel.delete(summary.group, Undo.of(this));

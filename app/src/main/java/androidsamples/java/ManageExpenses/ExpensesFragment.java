@@ -1,41 +1,50 @@
 package androidsamples.java.ManageExpenses;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Toast;
+import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.MenuProvider;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavDirections;
 import androidx.navigation.fragment.NavHostFragment;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentExpensesBinding;
+import androidsamples.java.ManageExpenses.databinding.ViewGroupHeaderBinding;
 
 /** The expenses of one group and their total. */
-public class ExpensesFragment extends Fragment implements MenuProvider {
+public class ExpensesFragment extends Fragment implements MenuProvider, SharesSheet.Source {
     private static final String CONFIRM_DELETE = "delete_group";
 
     private ExpensesFragmentArgs mArgs;
     private ExpensesViewModel mViewModel;
     private FragmentExpensesBinding mBinding;
+    private ViewGroupHeaderBinding mHeader;
     private ExpenseAdapter mAdapter;
     private ExpenseSelection mSelection;
     private FilterBar mFilterBar;
+    private SharesBar mSharesBar;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -49,6 +58,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         mBinding = FragmentExpensesBinding.inflate(inflater, container, false);
+        mHeader = mBinding.header;
         return mBinding.getRoot();
     }
 
@@ -60,15 +70,21 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
         mSelection = ExpenseSelection.attach(this, mAdapter);
         mSelection.setOnModeChanged(active ->
             mBinding.add.setVisibility(active ? View.GONE : View.VISIBLE));
-        mBinding.withoutCategory.setOnClickListener(v -> mSelection.select(withoutCategory()));
+        mHeader.withoutCategory.setOnClickListener(v -> mSelection.select(withoutCategory()));
         mBinding.add.setOnClickListener(v -> Ui.navigate(this,
             NavGraphDirections.editExpense(mArgs.getGroupId())));
 
-        mFilterBar = new FilterBar(this, mBinding.filters, false, mViewModel::getFilter, filter -> {
-            mViewModel.setFilter(filter);
-            showExpenses();
-            mBinding.list.scrollToPosition(0);
+        mFilterBar = new FilterBar(
+            this, mBinding.filters, false, mViewModel::getFilter, this::setFilter);
+        mSharesBar = new SharesBar(
+            this, mHeader.shares, mViewModel::getFilter, this::setFilter);
+        SortOrder.onChosen(this, order -> {
+            mViewModel.setOrder(order);
+            showExpensesFromTheTop();
         });
+        // The amount and the number change with the filter, far from where the user has tapped.
+        ViewCompat.setAccessibilityLiveRegion(
+            detailLine(), ViewCompat.ACCESSIBILITY_LIVE_REGION_POLITE);
 
         mViewModel.expenses.observe(getViewLifecycleOwner(), expenses -> showExpenses());
         mViewModel.group.observe(getViewLifecycleOwner(), group -> {
@@ -78,8 +94,11 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
                 return;
             }
             showTitle();
+            showMonthSteps();
         });
+        mViewModel.groups.observe(getViewLifecycleOwner(), groups -> showMonthSteps());
         showTitle();
+        setUpGroupMenu();
 
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE,
             () -> mViewModel.deleteGroup(groupName(), Undo.of(this)));
@@ -90,6 +109,16 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     public void onDestroyView() {
         super.onDestroyView();
         mBinding = null;
+        mHeader = null;
+    }
+
+    @Override
+    public void observeShown(@NonNull LifecycleOwner owner,
+                             @NonNull Consumer<List<ExpenseItem>> onShown) {
+        mViewModel.expenses.observe(owner, expenses -> {
+            SearchResult shown = shown();
+            if (shown != null) onShown.accept(shown.items);
+        });
     }
 
     private void showTitle() {
@@ -97,21 +126,25 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
         if (bar != null) bar.setTitle(groupName());
     }
 
+    private void setFilter(SearchFilter filter) {
+        mViewModel.setFilter(filter);
+        showExpenses();
+        mBinding.list.scrollToPosition(0);
+    }
+
     private void showExpenses() {
         List<ExpenseItem> all = mViewModel.expenses.getValue();
-        if (all == null) return;
-        SearchResult shown = shown(all);
+        SearchResult shown = shown();
+        if (all == null || shown == null) return;
         int count = shown.items.size();
         mFilterBar.show();
         mBinding.filters.getRoot().setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
-        mBinding.totalHeader.setLabel(getString(
-            isFiltered() ? R.string.total_of_filtered : R.string.total));
-        mBinding.totalHeader.setAmount(shown.totalMinor);
-        mBinding.totalHeader.setDetail(all.isEmpty() ? null : describeCount(shown, all.size()));
+        showTotal(shown, all.size());
+        mSharesBar.show(shown.items);
         int withoutCategory = withoutCategory().size();
-        mBinding.withoutCategory.setText(getResources().getQuantityString(
+        mHeader.withoutCategory.setText(getResources().getQuantityString(
             R.plurals.without_category, withoutCategory, withoutCategory));
-        mBinding.withoutCategory.setVisibility(withoutCategory > 0 ? View.VISIBLE : View.GONE);
+        mHeader.withoutCategory.setVisibility(withoutCategory > 0 ? View.VISIBLE : View.GONE);
         if (all.isEmpty()) {
             mBinding.empty.show(R.drawable.ic_expense, R.string.no_expenses, R.string.no_expenses_hint);
         } else {
@@ -119,16 +152,46 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
                 R.drawable.ic_search, R.string.search_nothing, R.string.filter_nothing_hint);
         }
         mBinding.empty.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
-        Ui.showList(mBinding.list, mAdapter, inChosenOrder(shown.items));
+        Ui.showList(mBinding.list, mAdapter, mViewModel.getOrder().sort(shown.items));
+    }
+
+    private void showExpensesFromTheTop() {
+        SearchResult shown = shown();
+        if (shown == null) return;
+        mAdapter.submitList(mViewModel.getOrder().sort(shown.items), () -> {
+            if (mBinding != null) mBinding.list.scrollToPosition(0);
+        });
+    }
+
+    private void showTotal(SearchResult shown, int all) {
+        String label = getString(isFiltered() ? R.string.total_of_filtered : R.string.total);
+        String count = all == 0 ? null : describeCount(shown, all);
+        mHeader.totalHeader.setLabel(label);
+        mHeader.totalHeader.setAmount(shown.totalMinor);
+        mHeader.totalHeader.setDetail(count);
+        // The line announces the amount with the number, so the header must not read it again.
+        String amount = Ui.formatAmount(requireContext(), shown.totalMinor);
+        detailLine().setContentDescription(count == null ? null : inOneSentence(amount, count));
+        mHeader.totalHeader.setContentDescription(
+            count == null ? null : inOneSentence(label, amount, count));
+    }
+
+    private TextView detailLine() {
+        return mHeader.totalHeader.findViewById(R.id.total_detail);
+    }
+
+    private String inOneSentence(String... parts) {
+        return TextUtils.join(getString(R.string.list_separator), parts);
     }
 
     private boolean isFiltered() {
         return !mViewModel.getFilter().isEmpty();
     }
 
-    /** What the filter lets through, newest first. */
-    private SearchResult shown(List<ExpenseItem> all) {
-        return SearchResult.of(mViewModel.getFilter(), all, AppCurrency.get(requireContext()));
+    /** What the filter lets through, newest first; null while the expenses are being loaded. */
+    @Nullable
+    private SearchResult shown() {
+        return mViewModel.shown(AppCurrency.get(requireContext()));
     }
 
     private String describeCount(SearchResult shown, int all) {
@@ -144,9 +207,9 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     /** Only of those that are shown: what is selected must be seen. */
     private List<UUID> withoutCategory() {
         List<UUID> ids = new ArrayList<>();
-        List<ExpenseItem> expenses = mViewModel.expenses.getValue();
-        if (expenses == null) return ids;
-        for (ExpenseItem item : shown(expenses).items) {
+        SearchResult shown = shown();
+        if (shown == null) return ids;
+        for (ExpenseItem item : shown.items) {
             if (item.expense.categoryId == null) ids.add(item.expense.id);
         }
         return ids;
@@ -158,11 +221,54 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
         return group == null ? mArgs.getGroupName() : group.name;
     }
 
-    private List<ExpenseItem> inChosenOrder(List<ExpenseItem> newestFirst) {
-        if (mViewModel.isNewestFirst()) return newestFirst;
-        List<ExpenseItem> oldestFirst = new ArrayList<>(newestFirst);
-        Collections.reverse(oldestFirst);
-        return oldestFirst;
+    // Other months
+
+    private void showMonthSteps() {
+        ExpenseGroup group = mViewModel.group.getValue();
+        List<ExpenseGroup> groups = mViewModel.groups.getValue();
+        if (group == null || groups == null) return;
+        mHeader.monthSteps.getRoot().setVisibility(group.isMonth() ? View.VISIBLE : View.GONE);
+        ExpenseGroup before = Months.neighbour(groups, group.id, -1);
+        ExpenseGroup after = Months.neighbour(groups, group.id, 1);
+        showStep(mHeader.monthSteps.previousMonth, before, R.string.insights_previous_month,
+            R.string.previous_month, before == null ? null
+                : ExpensesFragmentDirections.openPreviousMonth(before.id, before.name));
+        showStep(mHeader.monthSteps.nextMonth, after, R.string.insights_next_month,
+            R.string.next_month, after == null ? null
+                : ExpensesFragmentDirections.openNextMonth(after.id, after.name));
+    }
+
+    /**
+     * @param none what the button is called if there is no such month
+     * @param some the same with its name
+     */
+    private void showStep(Button button, @Nullable ExpenseGroup month, @StringRes int none,
+                          @StringRes int some, @Nullable NavDirections open) {
+        button.setEnabled(open != null);
+        button.setContentDescription(
+            month == null ? getString(none) : getString(some, month.name));
+        button.setOnClickListener(open == null ? null : v -> Ui.navigate(this, open));
+    }
+
+    // The toolbar
+
+    private void setUpGroupMenu() {
+        GroupMenuSheet.onChosen(this, (action, id) -> {
+            switch (action) {
+                case EDIT:
+                    Ui.navigate(this, NavGroupsDirections.editGroup().setGroupId(id));
+                    break;
+                case COMPARE:
+                    GroupMenuSheet.askToCompare(this, id);
+                    break;
+                case DELETE:
+                    List<ExpenseItem> expenses = mViewModel.expenses.getValue();
+                    if (expenses == null) return;
+                    GroupsFragment.askToDelete(this, CONFIRM_DELETE, groupName(), expenses.size());
+                    break;
+            }
+        });
+        GroupMenuSheet.openComparison(this);
     }
 
     @Override
@@ -171,32 +277,12 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     }
 
     @Override
-    public void onPrepareMenu(@NonNull Menu menu) {
-        menu.findItem(R.id.sort).setTitle(mViewModel.isNewestFirst()
-            ? R.string.show_oldest_first : R.string.show_newest_first);
-    }
-
-    @Override
     public boolean onMenuItemSelected(@NonNull MenuItem item) {
-        List<ExpenseItem> expenses = mViewModel.expenses.getValue();
         if (item.getItemId() == R.id.sort) {
-            mViewModel.reverseOrder();
-            requireActivity().invalidateMenu();
-            if (expenses != null) {
-                mAdapter.submitList(inChosenOrder(shown(expenses).items), () -> {
-                    if (mBinding != null) mBinding.list.scrollToPosition(0);
-                });
-            }
-            Toast.makeText(requireContext(), mViewModel.isNewestFirst()
-                ? R.string.newest_first : R.string.oldest_first, Toast.LENGTH_SHORT).show();
+            SortOrder.ask(this, mViewModel.getOrder());
             return true;
-        } else if (item.getItemId() == R.id.edit_group) {
-            Ui.navigate(this, NavGroupsDirections.editGroup().setGroupId(mArgs.getGroupId()));
-            return true;
-        } else if (item.getItemId() == R.id.delete_group) {
-            if (expenses != null) {
-                GroupsFragment.askToDelete(this, CONFIRM_DELETE, groupName(), expenses.size());
-            }
+        } else if (item.getItemId() == R.id.more) {
+            GroupMenuSheet.show(this, mArgs.getGroupId(), groupName());
             return true;
         }
         return false;

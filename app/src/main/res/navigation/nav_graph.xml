@@ -9,8 +9,8 @@
     app:startDestination="@id/nav_groups">
 
   <include app:graph="@navigation/nav_groups" />
-  <include app:graph="@navigation/nav_compare" />
   <include app:graph="@navigation/nav_insights" />
+  <include app:graph="@navigation/nav_compare" />
   <include app:graph="@navigation/nav_search" />
   <include app:graph="@navigation/nav_settings" />
 
@@ -26,14 +26,16 @@
       app:popEnterAnim="@anim/slide_in_left"
       app:popExitAnim="@anim/slide_out_right" />
 
-  <!-- Adds an expense, edits one if expenseId is given, or adds a duplicate of the one in copyOf. -->
+  <!-- Adds an expense, edits one if expenseId is given, or adds a duplicate of the one in copyOf.
+       Only a new expense can be without groupId: it goes to the group of the month of its date. -->
   <dialog
       android:id="@+id/expense_editor"
       android:name="androidsamples.java.ManageExpenses.ExpenseEditorFragment"
       tools:layout="@layout/fragment_expense_editor">
     <argument
         android:name="groupId"
-        app:argType="java.util.UUID" />
+        app:argType="java.util.UUID"
+        app:nullable="true" />
     <argument
         android:name="expenseId"
         android:defaultValue="@null"

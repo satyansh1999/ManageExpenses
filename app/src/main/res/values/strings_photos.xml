@@ -12,7 +12,7 @@
   <string name="photos_count">Photos: %1$d of %2$d</string>
   <string name="photos_count_adding">Photos: %1$d of %2$d, adding…</string>
   <string name="photos_removed_hint">Removed photos are deleted when you save.</string>
-  <string name="copy_without_photos">The photos of the original are not copied.</string>
+  <string name="copy_without_photos">Its photos are not copied.</string>
 
   <!-- Thumbnails, read aloud -->
   <string name="photo_number">Photo %1$d of %2$d</string>

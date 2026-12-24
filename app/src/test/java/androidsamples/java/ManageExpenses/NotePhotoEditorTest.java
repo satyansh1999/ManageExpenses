@@ -400,6 +400,7 @@ public class NotePhotoEditorTest {
         pick(picture());
         waitForPhotos(2);
         ((DialogFragment) screen()).requireDialog().onBackPressed();
+        Taps.confirm(screen()); // that the new photo may go
         assertClosed();
         Screens.waitUntil(() -> files().size() == 1);
     }
@@ -456,11 +457,13 @@ public class NotePhotoEditorTest {
         waitForPhotos(3);
         Taps.twice(view(R.id.duplicate));
         waitForPhotos(1); // the new one was never part of the original
-        assertTrue(text(R.id.copy_hint).endsWith("The photos of the original are not copied."));
+        assertTrue(text(R.id.copy_hint)
+            .endsWith(mActivity.getString(R.string.copy_without_photos)));
         assertEquals("from the beach", text(R.id.note));
         Screens.picture(mActivity, "duplicate_with_photos");
         mActivity = Screens.restart();
-        assertTrue(text(R.id.copy_hint).endsWith("The photos of the original are not copied."));
+        assertTrue(text(R.id.copy_hint)
+            .endsWith(mActivity.getString(R.string.copy_without_photos)));
         save();
         assertClosed();
         assertEquals(2, photosOf(id).size());
@@ -471,7 +474,8 @@ public class NotePhotoEditorTest {
 
         Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setCopyOf(id));
         Screens.waitUntil(() -> view(R.id.save).isEnabled()
-            && text(R.id.copy_hint).endsWith("The photos of the original are not copied."));
+            && text(R.id.copy_hint)
+            .endsWith(mActivity.getString(R.string.copy_without_photos)));
         assertGone(R.id.photos);
     }
 

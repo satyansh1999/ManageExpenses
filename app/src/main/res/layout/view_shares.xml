@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Where the money went: a bar of the categories and the largest of them in words. One button, which
+     opens a SharesSheet. See SharesBar. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="vertical"
+    android:paddingHorizontal="24dp"
+    android:paddingVertical="6dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+  <androidsamples.java.ManageExpenses.BarView
+      android:id="@+id/shares_bar"
+      android:layout_width="match_parent"
+      android:layout_height="12dp" />
+
+  <TextView
+      android:id="@+id/shares_text"
+      style="@style/RowDetail"
+      android:layout_marginTop="4dp"
+      tools:text="Rent 42% · Food 30% · Travel 11%" />
+</LinearLayout>

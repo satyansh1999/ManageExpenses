@@ -117,9 +117,9 @@ public class PinSheet extends SecureBottomSheet {
             case TURN_OFF:
                 return R.string.security_turn_off_title;
             case CHANGE_PIN:
-                return R.string.security_change_pin_title;
+                return R.string.settings_change_pin;
             default:
-                return R.string.security_change_question_title;
+                return R.string.settings_change_question;
         }
     }
 

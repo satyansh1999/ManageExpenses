@@ -264,15 +264,19 @@ public class ExpenseRepository {
     }
 
     /**
-     * The total of all expenses of some days, whatever group they are in, in hundredths.
+     * The total of all expenses of some days, whatever group they are in.
      *
      * @param from the first day, or null
      * @param until the last day, or null
      */
     @NonNull
-    public LiveData<Long> getTotalBetween(@Nullable LocalDate from, @Nullable LocalDate until) {
+    public LiveData<PeriodTotal> getTotalBetween(@Nullable LocalDate from,
+                                                 @Nullable LocalDate until) {
+        boolean isMonth = from != null && until != null
+            && from.getDayOfMonth() == 1 && until.equals(from.plusMonths(1).minusDays(1));
         return mDao.observeTotalBetween(from == null ? null : from.atStartOfDay(),
-            until == null ? null : until.plusDays(1).atStartOfDay());
+            until == null ? null : until.plusDays(1).atStartOfDay(),
+            isMonth ? YearMonth.from(from) : null);
     }
 
     // Currencies

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The shared look of the screens. docs/ARCHITECTURE.md, "Design", says when to use which. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Amounts. Digits of equal width, so that amounts below each other line up. -->
   <style name="TextAppearance.ManageExpenses.Amount" parent="TextAppearance.Material3.TitleMedium">
     <item name="android:fontFeatureSettings">tnum</item>
@@ -15,6 +15,12 @@
 
   <!-- The total of a screen. -->
   <style name="TextAppearance.ManageExpenses.Amount.Large" parent="TextAppearance.Material3.DisplaySmall">
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
+  <!-- The same where there is little height. -->
+  <style name="TextAppearance.ManageExpenses.Amount.Medium" parent="TextAppearance.Material3.HeadlineSmall">
     <item name="android:fontFeatureSettings">tnum</item>
     <item name="android:textColor">?attr/colorOnSurface</item>
   </style>
@@ -104,6 +110,7 @@
 
   <!-- The heading of a sheet. -->
   <style name="SheetHeading">
+    <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:gravity">center_vertical</item>
@@ -124,8 +131,10 @@
     <item name="android:visibility">gone</item>
   </style>
 
-  <!-- Chips to choose from, such as categories or types. -->
+  <!-- Chips to choose from, such as categories or types. The height is in sp, here and below, so that
+       a large text does not touch the border. -->
   <style name="Widget.ManageExpenses.Chip.Choice" parent="Widget.Material3.Chip.Filter">
+    <item name="chipMinHeight">32sp</item>
     <item name="ensureMinTouchTargetSize">true</item>
     <item name="chipIconTint">@color/chip_content</item>
     <item name="android:textColor">@color/chip_content</item>
@@ -133,10 +142,11 @@
 
   <!-- Chips of a FilterBar. Selected while they filter, never checked. -->
   <style name="Widget.ManageExpenses.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+    <item name="chipMinHeight">32sp</item>
     <item name="ensureMinTouchTargetSize">true</item>
     <item name="android:checkable">false</item>
     <item name="android:ellipsize">end</item>
-    <item name="android:maxWidth">240dp</item>
+    <item name="android:maxWidth">320dp</item>
     <item name="chipBackgroundColor">@color/filter_chip_background</item>
     <item name="chipStrokeColor">@color/filter_chip_stroke</item>
     <item name="closeIcon">@drawable/ic_drop_down</item>

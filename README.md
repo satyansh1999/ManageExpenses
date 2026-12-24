@@ -2,16 +2,18 @@
 
 A small Android app for writing down expenses, written in Java. Expenses are kept in groups, such as a month or a trip, and can have a category and a type. The app adds them up, compares groups and finds single expenses again. Everything is stored on the phone in a Room (SQLite) database.
 
-Current version: **9.0.0**. Android 7.0 (API 24) or newer.
+Current version: **10.0.0**. Android 7.0 (API 24) or newer.
 
-> **Do you have data in an older version?** Read [docs/MIGRATING.md](docs/MIGRATING.md) before you install version 9. In short: export first, copy the file off the phone, install over the old app, and do not uninstall it.
+> **Do you have data in an older version?** Read [docs/MIGRATING.md](docs/MIGRATING.md) before you install version 10. In short: export first, copy the file off the phone, install over the old app, and do not uninstall it.
 
 ## Features
 
+- Adding an expense with two taps; it goes to the group of its month by itself.
 - A group for each month, and custom groups for anything else, each with an exact total.
 - Categories and types (need, want, savings) that you can change, also for many expenses at once.
 - Expenses in any currency, with totals in one of your choice.
 - A total on the first screen for the month, the year or since a date.
+- In each group and in search results, where the money went: the share of each category and type.
 - Comparison of up to 12 groups: totals, categories, types and spending by day.
 - Charts of all spending over time: by month, category and type, a calendar, and the days of the week.
 - Search in all groups, and the same filters in each group: date, category, type, amount and currency.
@@ -21,7 +23,7 @@ Current version: **9.0.0**. Android 7.0 (API 24) or newer.
 - A widget with the total of the month, and adding an expense straight from the home screen, also while the app is locked.
 - Undo, and a trash that keeps what you delete for 30 days.
 - An encrypted backup of everything, by hand or automatically in a folder of your choice.
-- Export to a CSV file and import from one, including files exported by versions 2 to 8. Rows that cannot be read can be corrected in the app.
+- Export to a CSV file and import from one, including files exported by versions 2 to 9. Rows that cannot be read can be fixed in the app.
 - An optional app lock with a PIN.
 - Light and dark mode and several colour themes.
 - No account and no internet permission.
@@ -43,7 +45,7 @@ Everything else about building is in [docs/BUILDING.md](docs/BUILDING.md). Do no
 
 | Document | What it covers |
 |---|---|
-| [docs/MIGRATING.md](docs/MIGRATING.md) | Moving from an older version to version 9 without losing data |
+| [docs/MIGRATING.md](docs/MIGRATING.md) | Moving from an older version to version 10 without losing data |
 | [docs/FEATURES.md](docs/FEATURES.md) | What the app does |
 | [docs/DATA_FORMAT.md](docs/DATA_FORMAT.md) | The CSV files and encrypted backups that the app writes and reads |
 | [docs/SECURITY.md](docs/SECURITY.md) | How the app lock and the encryption of backups work, and what they do not protect |

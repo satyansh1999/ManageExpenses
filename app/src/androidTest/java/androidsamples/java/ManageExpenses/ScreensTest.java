@@ -158,11 +158,15 @@ public class ScreensTest {
     public void rotation_keepsTheSortOrder() {
         addExpense("Lunch", 1250);
         openTrip();
-        waitFor(withContentDescription("Show oldest first"));
         onView(withId(R.id.sort)).perform(tap(1));
-        waitFor(withContentDescription("Show newest first"));
+        waitFor(withText(R.string.oldest_first));
+        onView(withText(R.string.oldest_first)).perform(click());
+        waitUntilGone(withText(R.string.oldest_first));
         mScenario.recreate();
-        waitFor(withContentDescription("Show newest first"));
+        waitFor(withId(R.id.sort));
+        onView(withId(R.id.sort)).perform(tap(1));
+        waitFor(allOf(withText(R.string.oldest_first),
+            androidx.test.espresso.matcher.ViewMatchers.isChecked()));
     }
 
     // Dates
@@ -206,8 +210,9 @@ public class ScreensTest {
     @Test
     public void groupNames_mustBeUniqueAndNotEmpty() {
         waitFor(withText("Trip"));
-        onView(withId(R.id.add)).perform(tap(1));
-        waitFor(withText(R.string.new_group));
+        onView(withId(R.id.new_group)).perform(tap(1));
+        // The empty first screen has a hidden button with the same text.
+        waitFor(allOf(withId(R.id.heading), withText(R.string.new_group)));
         waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.kind_custom)).perform(tap(1)); // it starts with a month
         waitFor(withId(R.id.name));
@@ -219,7 +224,7 @@ public class ScreensTest {
         waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.name)).perform(replaceText("Food"));
         onView(withId(R.id.save)).perform(tap(1));
-        waitUntilGone(withText(R.string.new_group));
+        waitUntilGone(allOf(withId(R.id.heading), withText(R.string.new_group)));
 
         waitFor(rowWith("Food"));
         onView(rowWith("Food")).perform(longClick());
@@ -259,7 +264,7 @@ public class ScreensTest {
         openTrip();
         openNewExpense();
         mRepository.deleteGroup(mTrip, undo -> {});
-        waitFor(withText(R.string.no_groups));
+        waitFor(withText(R.string.home_empty));
     }
 
     // Insights

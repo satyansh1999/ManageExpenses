@@ -19,6 +19,7 @@ import com.google.android.material.textfield.TextInputLayout;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -46,6 +47,8 @@ final class ExpenseFields {
     private final EditText mAmount;
     private final View mSuggestionsCard;
     private final ViewGroup mSuggestionRows;
+    /** Null once the amount has had the focus, or if that means nothing. */
+    @Nullable private Runnable mOnAmountFocused;
 
     ExpenseFields(@NonNull EditorSheet screen, @NonNull View root, @NonNull LabelChoice labelChoice,
                   @NonNull CurrencyChoice currencyChoice) {
@@ -104,8 +107,23 @@ final class ExpenseFields {
         chip.setContentDescription(chip.getContext().getString(R.string.group_field, name));
     }
 
+    /** Offers a trip that the date lies in, or takes the offer away. */
+    static void showTrip(@NonNull MaterialButton chip, @Nullable ExpenseGroup trip) {
+        chip.setVisibility(trip == null ? View.GONE : View.VISIBLE);
+        if (trip == null) return;
+        chip.setText(trip.name);
+        chip.setContentDescription(chip.getContext().getString(R.string.use_trip, trip.name));
+    }
+
     private Context context() {
         return mTitle.getContext();
+    }
+
+    /** For {@link EditorSheet#content}. */
+    @NonNull
+    List<String> content() {
+        return Arrays.asList(title(), amount(), String.valueOf(mLabelChoice.category()),
+            String.valueOf(mLabelChoice.type()), currency.content());
     }
 
     @NonNull
@@ -143,11 +161,29 @@ final class ExpenseFields {
         mAmount.setOnFocusChangeListener((v, focused) -> {
             keys.setVisibility(focused ? View.VISIBLE : View.GONE);
             if (shareRow) addButtons.setVisibility(focused ? View.GONE : View.VISIBLE);
+            if (!focused) {
+                mAmount.setSelectAllOnFocus(false); // only the first time
+            } else if (mOnAmountFocused != null) {
+                mOnAmountFocused.run();
+                mOnAmountFocused = null;
+            }
         });
         for (int i = 0; i < keys.getChildCount(); i++) {
             Button key = (Button) keys.getChildAt(i);
             key.setOnClickListener(v -> type(key.getText()));
         }
+    }
+
+    /**
+     * Selects the whole amount when it gets the focus for the first time: a digit then replaces it,
+     * and an operator goes on with it. After that the cursor goes where the user taps.
+     *
+     * @param onFocused must make sure that this is not called again after a rotation, or the next
+     *     digit would replace what has been typed since
+     */
+    void selectAmountOnFirstFocus(@NonNull Runnable onFocused) {
+        mAmount.setSelectAllOnFocus(true);
+        mOnAmountFocused = onFocused;
     }
 
     /** Shows what a sum comes to while it is typed. Errors wait until the user wants to save. */

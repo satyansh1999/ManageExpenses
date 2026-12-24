@@ -16,6 +16,7 @@ import java.util.function.Consumer;
 
 public class InsightsViewModel extends AndroidViewModel {
     private static final String CALENDAR_MONTH = "calendar_month";
+    private static final String PLACE = "place_";
 
     private final SavedStateHandle mState;
     private final MutableLiveData<InsightsChoice> mChoice;
@@ -52,6 +53,16 @@ public class InsightsViewModel extends AndroidViewModel {
         if (shown != null && !shown.today.equals(LocalDate.now())) {
             mChoice.setValue(getChoice());
         }
+    }
+
+    /** @return the month that is chosen in a chart, counted from 1, or 0 for none */
+    int getPlace(@NonNull String chart) {
+        Integer place = mState.get(PLACE + chart);
+        return place == null ? 0 : place;
+    }
+
+    void setPlace(@NonNull String chart, int place) {
+        mState.set(PLACE + chart, place);
     }
 
     /** @param month null for the current one */

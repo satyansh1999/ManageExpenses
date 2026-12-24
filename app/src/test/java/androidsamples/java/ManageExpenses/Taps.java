@@ -94,6 +94,14 @@ final class Taps {
         Screens.waitUntil(() -> !hasDialog(screen));
     }
 
+    /** Taps the button with three dots of a group that is open, then an action of its menu. */
+    static void inGroupMenu(@NonNull MainActivity activity, @IdRes int action) {
+        ((androidx.appcompat.widget.Toolbar) activity.findViewById(R.id.toolbar)).getMenu()
+            .performIdentifierAction(R.id.more, 0);
+        dialogOf(Screens.screen(activity)).requireView().findViewById(action).performClick();
+        Screens.settle();
+    }
+
     /** The row of a list with this text, once it is there. */
     @NonNull
     static View rowIn(@NonNull View root, @IdRes int list, @NonNull String text) {

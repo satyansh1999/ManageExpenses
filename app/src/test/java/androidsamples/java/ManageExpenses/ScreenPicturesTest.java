@@ -102,7 +102,7 @@ public class ScreenPicturesTest {
         open();
         waitForRows(5); // with the header
         Screens.picture(mActivity, prefix + "groups");
-        mActivity.findViewById(R.id.add).performClick();
+        mActivity.findViewById(R.id.new_group).performClick();
         Screens.picture(mActivity, prefix + "new_group");
         close();
 

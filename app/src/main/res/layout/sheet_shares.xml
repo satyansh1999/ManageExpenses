@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a group was spent on, by category and by type; see SharesSheet. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingTop="16dp"
+      android:paddingBottom="16dp">
+
+    <TextView
+        style="@style/SheetHeading"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="24dp"
+        android:text="@string/by_category"
+        tools:ignore="UnusedAttribute" />
+
+    <LinearLayout
+        android:id="@+id/categories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/types_heading"
+        style="@style/SheetHeading"
+        android:layout_marginTop="8dp"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="24dp"
+        android:text="@string/by_type"
+        tools:ignore="UnusedAttribute" />
+
+    <LinearLayout
+        android:id="@+id/types"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/below_zero"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="24dp"
+        android:text="@string/compare_below_zero" />
+  </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- To add a section: copy a header with its card, and set what a tap does in SettingsFragment. -->
+<!-- What is used most comes first. To add a section: copy a header with its card, and set what a tap
+     does in SettingsFragment. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -21,7 +22,7 @@
       <TextView
           style="@style/SectionHeader"
           android:accessibilityHeading="true"
-          android:text="@string/settings_appearance"
+          android:text="@string/settings_organise"
           tools:ignore="UnusedAttribute" />
 
       <com.google.android.material.card.MaterialCardView style="@style/Widget.ManageExpenses.SectionCard">
@@ -32,18 +33,83 @@
             android:orientation="vertical">
 
           <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/mode"
+              android:id="@+id/recurring"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              app:icon="@drawable/ic_contrast"
-              app:title="@string/settings_mode" />
+              app:icon="@drawable/ic_repeat"
+              app:summary="@string/recurring_hint"
+              app:title="@string/recurring" />
 
           <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/colour_theme"
+              android:id="@+id/categories"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              app:icon="@drawable/ic_palette"
-              app:title="@string/settings_colour_theme" />
+              app:icon="@drawable/ic_category"
+              app:summary="@string/settings_categories_hint"
+              app:title="@string/settings_categories" />
+
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/types"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              app:icon="@drawable/ic_label"
+              app:summary="@string/settings_types_hint"
+              app:title="@string/settings_types" />
+        </LinearLayout>
+      </com.google.android.material.card.MaterialCardView>
+
+      <TextView
+          style="@style/SectionHeader"
+          android:accessibilityHeading="true"
+          android:text="@string/settings_backup"
+          tools:ignore="UnusedAttribute" />
+
+      <com.google.android.material.card.MaterialCardView style="@style/Widget.ManageExpenses.SectionCard">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/auto_backup"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              app:icon="@drawable/ic_auto_backup"
+              app:title="@string/auto_backup" />
+
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/encrypted_backup"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              app:icon="@drawable/ic_backup"
+              app:summary="@string/encrypted_backup_hint"
+              app:title="@string/encrypted_backup" />
+
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/export_csv"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              app:icon="@drawable/ic_export"
+              app:summary="@string/settings_export_hint"
+              app:title="@string/export_csv" />
+
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/import_csv"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              app:icon="@drawable/ic_import"
+              app:summary="@string/import_file_hint"
+              app:title="@string/import_file" />
+
+          <!-- Only while there are any. -->
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/unreadable_rows"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:visibility="gone"
+              app:icon="@drawable/ic_unreadable"
+              app:title="@string/import_rows" />
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 
@@ -74,52 +140,6 @@
               app:icon="@drawable/ic_exchange"
               app:summary="@string/settings_rates_hint"
               app:title="@string/settings_rates" />
-
-          <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/home_total"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              app:icon="@drawable/ic_total"
-              app:title="@string/home_total" />
-        </LinearLayout>
-      </com.google.android.material.card.MaterialCardView>
-
-      <TextView
-          style="@style/SectionHeader"
-          android:accessibilityHeading="true"
-          android:text="@string/settings_organise"
-          tools:ignore="UnusedAttribute" />
-
-      <com.google.android.material.card.MaterialCardView style="@style/Widget.ManageExpenses.SectionCard">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-          <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/categories"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              app:icon="@drawable/ic_category"
-              app:summary="@string/settings_categories_hint"
-              app:title="@string/settings_categories" />
-
-          <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/types"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              app:icon="@drawable/ic_label"
-              app:summary="@string/settings_types_hint"
-              app:title="@string/settings_types" />
-
-          <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/recurring"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              app:icon="@drawable/ic_repeat"
-              app:summary="@string/recurring_hint"
-              app:title="@string/recurring" />
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 
@@ -145,7 +165,7 @@
               app:summary="@string/settings_app_lock_hint"
               app:title="@string/settings_app_lock" />
 
-          <!-- Only while the lock is on. -->
+          <!-- These two only while the lock is on. -->
           <androidsamples.java.ManageExpenses.SettingRow
               android:id="@+id/change_pin"
               android:layout_width="match_parent"
@@ -162,21 +182,13 @@
               app:icon="@drawable/ic_question"
               app:summary="@string/settings_change_question_hint"
               app:title="@string/settings_change_question" />
-
-          <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/lock_now"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:visibility="gone"
-              app:icon="@drawable/ic_lock"
-              app:title="@string/lock_now" />
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 
       <TextView
           style="@style/SectionHeader"
           android:accessibilityHeading="true"
-          android:text="@string/settings_backup"
+          android:text="@string/settings_appearance"
           tools:ignore="UnusedAttribute" />
 
       <com.google.android.material.card.MaterialCardView style="@style/Widget.ManageExpenses.SectionCard">
@@ -187,44 +199,25 @@
             android:orientation="vertical">
 
           <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/encrypted_backup"
+              android:id="@+id/mode"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              app:icon="@drawable/ic_backup"
-              app:summary="@string/encrypted_backup_hint"
-              app:title="@string/encrypted_backup" />
+              app:icon="@drawable/ic_contrast"
+              app:title="@string/settings_mode" />
 
           <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/auto_backup"
+              android:id="@+id/colour_theme"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              app:icon="@drawable/ic_auto_backup"
-              app:title="@string/auto_backup" />
+              app:icon="@drawable/ic_palette"
+              app:title="@string/settings_colour_theme" />
 
           <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/export_csv"
+              android:id="@+id/home_total"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              app:icon="@drawable/ic_export"
-              app:summary="@string/settings_export_hint"
-              app:title="@string/export_csv" />
-
-          <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/import_csv"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              app:icon="@drawable/ic_import"
-              app:summary="@string/import_file_hint"
-              app:title="@string/import_file" />
-
-          <!-- Only while there are any. -->
-          <androidsamples.java.ManageExpenses.SettingRow
-              android:id="@+id/unreadable_rows"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:visibility="gone"
-              app:icon="@drawable/ic_unreadable"
-              app:title="@string/import_rows" />
+              app:icon="@drawable/ic_total"
+              app:title="@string/home_total" />
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 
@@ -284,7 +277,7 @@
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 
-  <!-- Runs during an export, import, backup or restore. -->
+  <!-- Runs during an export, an import or a backup. -->
   <com.google.android.material.progressindicator.LinearProgressIndicator
       android:id="@+id/progress"
       android:layout_width="match_parent"

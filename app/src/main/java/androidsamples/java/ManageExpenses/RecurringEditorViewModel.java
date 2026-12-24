@@ -181,6 +181,12 @@ public class RecurringEditorViewModel extends ViewModel {
         mState.set(GROUP, id == null ? null : id.toString());
     }
 
+    /** What the user has chosen; for {@link EditorSheet#content}. */
+    @NonNull
+    String choices() {
+        return getUnit() + " " + getStart() + " " + getEnd() + " " + getGroupId();
+    }
+
     boolean canSave() {
         return isReady() && !Boolean.TRUE.equals(busy.getValue());
     }

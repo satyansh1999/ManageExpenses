@@ -89,6 +89,28 @@ public class ComponentPicturesTest {
     }
 
     @Test
+    public void chips_growWithTheFont() {
+        for (int style : new int[] {
+            R.style.Widget_ManageExpenses_Chip_Choice, R.style.Widget_ManageExpenses_Chip_Filter}) {
+            RuntimeEnvironment.setFontScale(1);
+            float normal = chipHeight(style);
+            assertEquals(32, normal, 0.5f);
+            RuntimeEnvironment.setFontScale(2);
+            // Not twice: since Android 14, large sizes grow less than small ones.
+            assertTrue(chipHeight(style) >= 1.2f * normal);
+        }
+    }
+
+    /** What is drawn, in dp, without the room around it that belongs to the touch target. */
+    private static float chipHeight(int style) {
+        Activity activity = Screens.open();
+        float height = ChipDrawable.createFromAttributes(activity, null, 0, style).getIntrinsicHeight()
+            / activity.getResources().getDisplayMetrics().density;
+        Screens.close();
+        return height;
+    }
+
+    @Test
     public void switchInTheSettings_movesOnlyWhenTold() {
         Activity activity = Screens.open();
         SettingRow row = new SettingRow(activity, Robolectric.buildAttributeSet()

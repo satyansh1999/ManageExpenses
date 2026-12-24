@@ -20,58 +20,66 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-      <!-- The time of the charts by month. -->
-      <com.google.android.material.chip.ChipGroup
-          android:id="@+id/spans"
+      <!-- The time of the charts by month, in one line as the chips of a filter. -->
+      <HorizontalScrollView
+          android:id="@+id/spans_scroll"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:paddingHorizontal="16dp"
-          app:chipSpacingHorizontal="6dp"
-          app:chipSpacingVertical="0dp"
-          app:selectionRequired="true"
-          app:singleSelection="true">
+          android:requiresFadingEdge="horizontal"
+          android:scrollbars="none">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/span_six_months"
-            style="@style/Widget.ManageExpenses.Chip.Choice"
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/spans"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/insights_6_months"
-            app:checkedIconVisible="false"
-            app:chipEndPadding="7dp"
-            app:chipStartPadding="5dp" />
+            android:paddingHorizontal="16dp"
+            app:chipSpacingHorizontal="6dp"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/span_twelve_months"
-            style="@style/Widget.ManageExpenses.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/insights_12_months"
-            app:checkedIconVisible="false"
-            app:chipEndPadding="7dp"
-            app:chipStartPadding="5dp" />
+          <com.google.android.material.chip.Chip
+              android:id="@+id/span_six_months"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/insights_6_months"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/span_this_year"
-            style="@style/Widget.ManageExpenses.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/period_this_year"
-            app:checkedIconVisible="false"
-            app:chipEndPadding="7dp"
-            app:chipStartPadding="5dp" />
+          <com.google.android.material.chip.Chip
+              android:id="@+id/span_twelve_months"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/insights_12_months"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
 
-        <!-- Says the dates once they are chosen. -->
-        <com.google.android.material.chip.Chip
-            android:id="@+id/span_dates"
-            style="@style/Widget.ManageExpenses.Chip.Choice"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/insights_choose_dates"
-            app:checkedIconVisible="false"
-            app:chipEndPadding="7dp"
-            app:chipStartPadding="5dp" />
+          <com.google.android.material.chip.Chip
+              android:id="@+id/span_this_year"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/period_this_year"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
+
+          <!-- Says the dates once they are chosen. -->
+          <com.google.android.material.chip.Chip
+              android:id="@+id/span_dates"
+              style="@style/Widget.ManageExpenses.Chip.Choice"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="@string/insights_choose_dates"
+              app:checkedIconVisible="false"
+              app:chipEndPadding="7dp"
+              app:chipStartPadding="5dp" />
       </com.google.android.material.chip.ChipGroup>
+      </HorizontalScrollView>
 
       <TextView
           android:id="@+id/shortened"

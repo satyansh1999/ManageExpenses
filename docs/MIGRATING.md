@@ -1,15 +1,15 @@
-# Moving to version 9
+# Moving to version 10
 
-How to move from an older version to 9.0.0 without losing data. There are two ways:
+How to move from an older version to 10.0.0 without losing data. There are two ways:
 
-1. **Install over the old app.** Version 9 converts the database when you open it, from version 2, 3, 4, 5, 6, 7 or 8. This keeps every expense, and it is the way to try first.
+1. **Install over the old app.** Version 10 converts the database when you open it, from version 2, 3, 4, 5, 6, 7, 8 or 9. This keeps every expense, and it is the way to try first.
 2. **Export, uninstall, install, import.** Only if Android refuses the first way.
 
 Export in both cases. The CSV file is your safety copy, and the conversion cannot be undone.
 
 ## Step 1: export from the old version
 
-**Version 7 or 8**
+**Version 7, 8 or 9**
 
 In the settings (the gear), under "Backup", choose "Encrypted backup". It contains everything, also photos and recurring expenses. If you also want a file that you can read, choose "Export to CSV" as well.
 
@@ -46,7 +46,7 @@ adb pull /sdcard/ManageExpenses/expenses.csv
 
 Also write down the totals of a few groups, to compare them later.
 
-## Step 3: install version 9 over the old app
+## Step 3: install version 10 over the old app
 
 Do not uninstall the old app. Connect the phone and run this in the project folder:
 
@@ -57,7 +57,7 @@ Do not uninstall the old app. Connect the phone and run this in the project fold
 If you have an APK file instead, use `adb install -r` and the path of the file.
 
 - **It is installed.** Open the app and compare your groups and totals. You are done; no import is needed. Keep the CSV file.
-- **It fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.** The old app was signed with another key, usually because it was built on another computer. The old app and its data are still there. If you can, build version 9 on that computer. Otherwise go to step 4.
+- **It fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.** The old app was signed with another key, usually because it was built on another computer. The old app and its data are still there. If you can, build version 10 on that computer. Otherwise go to step 4.
 
 If Android Studio offers to uninstall the old app, answer no until you have finished steps 1 and 2: uninstalling deletes the data.
 
@@ -65,18 +65,27 @@ If Android Studio offers to uninstall the old app, answer no until you have fini
 
 Uninstalling deletes the data in the app. From then on the CSV file is all you have, so test it first.
 
-1. Install version 9 on an emulator or another phone, import the file there, and compare the groups and totals. The message after the import says how many expenses were added and how many rows could not be read.
-2. If rows could not be read, the message leads to a list that shows each of them and the reason. See whether you can correct them there; you will do the same on your phone in step 5.
+1. Install version 10 on an emulator or another phone, import the file there, and compare the groups and totals. The message after the import says how many expenses were added and how many rows could not be read.
+2. If rows could not be read, the message leads to a list that shows each of them and the reason. See whether you can fix them there; you will do the same on your phone in step 5.
 3. Uninstall the old app from your phone.
-4. Install version 9 with `./gradlew installDebug`.
-5. Copy the file to the phone. In the app, open the settings (the gear), choose "Import" and pick the file. Correct the rows that could not be read.
+4. Install version 10 with `./gradlew installDebug`.
+5. Copy the file to the phone. In the app, open the settings (the gear), choose "Import" and pick the file. Fix the rows that could not be read.
 6. Compare the groups and totals, then make an encrypted backup. It contains everything, and an identifier for each expense, which files from versions 2 to 4 lack.
 
 ## What can look different
 
-After an update from version 7:
+After an update from version 9, only the screens differ, not the data:
 
-- All amounts are in rupees and have the sign ₹. No amount and no total changes. If your amounts were in another currency all along, note that choosing it as the currency of the app converts the totals; the amounts themselves stay in rupees.
+- "+" on the first screen adds an expense. A new group is behind the folder with the plus, at the top.
+- The tabs are in the order Groups, Insights, Compare, Search.
+- "Edit" and "Delete" of a group are behind ⋮.
+- The settings are in another order and some have clearer names: "Currency of the app" is "Main currency", "Unreadable rows" is "Rows to fix".
+
+After an update from version 8, there is also the tab Insights.
+
+After an update from version 7, all of this and:
+
+- All amounts are in rupees and have the sign ₹. No amount and no total changes. If your amounts were in another currency all along, note that choosing it as the main currency converts the totals; the amounts themselves stay in rupees.
 - Years before the latest one are closed. Tap a year to open it.
 - The total of this month is at the top of the first screen. Tap it to change or hide it.
 
@@ -93,7 +102,7 @@ After an update from version 2, 3 or 4:
 - A total can be higher than before. Version 4 did not show expenses titled "_" and did not count them in the total; later versions do both.
 - A group can appear that version 4 did not show. Version 4 hid groups that had expenses but no group row of their own, for example after an import.
 - Expenses without a group are in a group called "Ungrouped".
-- An expense can be dated 1 January 1970, with its original date in the title. This happens if version 9 cannot read the date, for example because versions 1 to 3 wrote the month in a language that the phone no longer uses. Before opening version 9 for the first time, set the phone to the language it had then. For an import the same applies, but there such rows go to the list of unreadable rows.
+- An expense can be dated 1 January 1970, with its original date in the title. This happens if version 10 cannot read the date, for example because versions 1 to 3 wrote the month in a language that the phone no longer uses. Before opening version 10 for the first time, set the phone to the language it had then. For an import the same applies, but there such rows go to the list of rows to fix.
 - An amount with more than two decimals is rounded to two.
 
 ## Importing after updating
@@ -110,7 +119,7 @@ Keep the old phone as it is until you have compared them.
 
 ## Version 1
 
-Version 1 has another application id, so Android treats it as a different app. Version 9 is installed next to it and cannot see its data. Because version 1 has no export either, its expenses have to be typed in again.
+Version 1 has another application id, so Android treats it as a different app. Version 10 is installed next to it and cannot see its data. Because version 1 has no export either, its expenses have to be typed in again.
 
 ## Going back
 

@@ -41,4 +41,15 @@
       app:icon="@drawable/ic_groups"
       tools:text="Mar 2026" />
 
+  <!-- Offers the trip that the date lies in, for a new expense; see TripOffer. -->
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/trip"
+      style="@style/Widget.ManageExpenses.Button.Chip"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:visibility="gone"
+      app:icon="@drawable/ic_add"
+      tools:text="Goa trip"
+      tools:visibility="visible" />
+
 </com.google.android.material.chip.ChipGroup>

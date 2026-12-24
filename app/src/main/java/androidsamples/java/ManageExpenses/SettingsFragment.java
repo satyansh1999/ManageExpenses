@@ -1,7 +1,5 @@
 package androidsamples.java.ManageExpenses;
 
-import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -31,7 +29,6 @@ public class SettingsFragment extends Fragment {
     private static final String CHOOSE_MODE = "mode";
     private static final String CHOOSE_CURRENCY = "currency";
     private static final String CHOOSE_RATE = "rate_of";
-    private static final String CONFIRM_IMPORT = "import";
     private static final String CONFIRM_DELETE_ALL = "delete_all";
     private static final DateTimeFormatter FILE_NAME_DATE =
         DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss", Locale.US);
@@ -56,18 +53,7 @@ public class SettingsFragment extends Fragment {
             if (file != null) mTransfers.exportCsv(file);
         });
 
-    private final ActivityResultLauncher<String[]> mPickImportFile = registerForActivityResult(
-        new ActivityResultContracts.OpenDocument() {
-            @NonNull
-            @Override
-            public Intent createIntent(@NonNull Context context, @NonNull String[] types) {
-                // Leaves out online documents that cannot be read as a file.
-                return super.createIntent(context, types).addCategory(Intent.CATEGORY_OPENABLE);
-            }
-        },
-        file -> {
-            if (file != null) mTransfers.importFile(file);
-        });
+    private final FileImport mImport = new FileImport(this, mPicker);
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -86,12 +72,11 @@ public class SettingsFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        setUpAppearance();
-        setUpMoney();
-        setUpHomeTotal();
         setUpOrganise();
-        setUpAppLock();
         setUpBackup();
+        setUpMoney();
+        setUpAppLock();
+        setUpAppearance();
         setUpData();
         setUpAbout();
     }
@@ -120,6 +105,12 @@ public class SettingsFragment extends Fragment {
 
         mBinding.colourTheme.setSummary(getString(ThemePrefs.colourTheme(requireContext()).label));
         mBinding.colourTheme.setOnClickListener(v -> ColourThemeSheet.show(this));
+
+        Runnable showTotal = () -> mBinding.homeTotal.setSummary(
+            HomeTotal.get(requireContext()).describe(requireContext()));
+        HomeTotalChooser chooser = new HomeTotalChooser(this, showTotal);
+        mBinding.homeTotal.setOnClickListener(v -> chooser.show());
+        showTotal.run();
     }
 
     private void setUpMoney() {
@@ -142,14 +133,6 @@ public class SettingsFragment extends Fragment {
             if (rates == null || picked.codes.isEmpty()) return;
             RateSheet.show(this, rates, picked.codes.get(0), false);
         });
-    }
-
-    private void setUpHomeTotal() {
-        Runnable show = () -> mBinding.homeTotal.setSummary(
-            HomeTotal.get(requireContext()).describe(requireContext()));
-        HomeTotalChooser chooser = new HomeTotalChooser(this, show);
-        mBinding.homeTotal.setOnClickListener(v -> chooser.show());
-        show.run();
     }
 
     /** Asks what the new currency is worth, unless there is nothing to convert yet. */
@@ -181,13 +164,11 @@ public class SettingsFragment extends Fragment {
         mBinding.changePin.setOnClickListener(v -> AppLock.startChangePin(requireActivity()));
         mBinding.changeQuestion.setOnClickListener(
             v -> AppLock.startChangeQuestion(requireActivity()));
-        mBinding.lockNow.setOnClickListener(v -> AppLock.lockNow());
         AppLock.enabled().observe(getViewLifecycleOwner(), on -> {
             mBinding.appLock.setChecked(on);
             int visibility = on ? View.VISIBLE : View.GONE;
             mBinding.changePin.setVisibility(visibility);
             mBinding.changeQuestion.setVisibility(visibility);
-            mBinding.lockNow.setVisibility(visibility);
         });
     }
 
@@ -211,17 +192,8 @@ public class SettingsFragment extends Fragment {
 
         mBinding.exportCsv.setOnClickListener(v -> mPicker.open(
             () -> mPickExportFile.launch(fileName(".csv"))));
-        mBinding.importCsv.setOnClickListener(v -> ConfirmDialog.ask(this, CONFIRM_IMPORT,
-            getString(R.string.import_file), getString(R.string.import_file_message),
-            getString(R.string.choose_file)));
-        // Files are not filtered by type: many phones do not recognise CSV files as such.
-        ConfirmDialog.onConfirmed(this, CONFIRM_IMPORT, () -> mPicker.open(
-            () -> mPickImportFile.launch(new String[] {"*/*"})));
-        mTransfers.encryptedFile.observe(getViewLifecycleOwner(), file -> {
-            if (file == null) return;
-            mTransfers.encryptedFile.setValue(null);
-            BackupPasswordSheet.show(this, BackupPasswordSheet.Purpose.RESTORE, file);
-        });
+        mBinding.importCsv.setOnClickListener(v -> mImport.start());
+        mImport.onViewCreated();
 
         mBinding.unreadableRows.setOnClickListener(v -> Ui.navigate(this,
             NavSettingsDirections.openImportRows()));
@@ -261,11 +233,17 @@ public class SettingsFragment extends Fragment {
         boolean busy = Boolean.TRUE.equals(mTransfers.busy.getValue());
         List<ExpenseGroup> groups = mViewModel.groups.getValue();
         boolean hasGroups = groups != null && !groups.isEmpty();
+        // Until the groups have been read, nobody knows whether there are none.
+        boolean isEmpty = groups != null && groups.isEmpty();
         mBinding.exportCsv.setEnabled(hasGroups && !busy);
+        mBinding.exportCsv.setSummary(getString(
+            isEmpty ? R.string.settings_no_groups : R.string.settings_export_hint));
         mBinding.encryptedBackup.setEnabled(!busy);
         mBinding.importCsv.setEnabled(!busy);
         // The question says how many recurring expenses will be paused.
         mBinding.deleteAll.setEnabled(hasGroups && !busy && mViewModel.rules.getValue() != null);
+        mBinding.deleteAll.setSummary(getString(
+            isEmpty ? R.string.settings_no_groups : R.string.settings_delete_all_hint));
     }
 
     private void confirmDeleteAll() {

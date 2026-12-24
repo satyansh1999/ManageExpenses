@@ -102,6 +102,16 @@ public final class Comparison {
         return !cumulative.isEmpty();
     }
 
+    /** True if all groups are months, each following the one before it. */
+    public boolean isMonthsInARow() {
+        for (int i = 0; i < groups.size(); i++) {
+            YearMonth month = groups.get(i).month;
+            if (month == null) return false;
+            if (i > 0 && !month.minusMonths(1).equals(groups.get(i - 1).month)) return false;
+        }
+        return groups.size() >= MIN_GROUPS;
+    }
+
     /**
      * The groups to start with when the user has not chosen any: the latest 3 months, or the latest 3
      * groups if there are no months. A single month is joined by the latest other group, because one
@@ -111,21 +121,26 @@ public final class Comparison {
      */
     @NonNull
     public static List<UUID> defaultChoice(@NonNull Collection<ExpenseGroup> groups) {
-        List<ExpenseGroup> months = new ArrayList<>();
+        List<UUID> chosen = latestMonths(groups, DEFAULT_GROUPS);
         List<ExpenseGroup> others = new ArrayList<>();
-        for (ExpenseGroup group : groups) (group.isMonth() ? months : others).add(group);
-        Comparator<ExpenseGroup> latestFirst = OLD_TO_NEW.reversed();
-        Collections.sort(months, latestFirst);
-        Collections.sort(others, latestFirst);
-        List<UUID> chosen = new ArrayList<>();
-        for (ExpenseGroup group : months) {
-            if (chosen.size() < DEFAULT_GROUPS) chosen.add(group.id);
-        }
-        int wanted = months.isEmpty() ? DEFAULT_GROUPS : MIN_GROUPS;
+        for (ExpenseGroup group : groups) if (!group.isMonth()) others.add(group);
+        Collections.sort(others, OLD_TO_NEW.reversed());
+        int wanted = chosen.isEmpty() ? DEFAULT_GROUPS : MIN_GROUPS;
         for (ExpenseGroup group : others) {
             if (chosen.size() < wanted) chosen.add(group.id);
         }
         return chosen;
+    }
+
+    /** @return at most that many months that have a group, latest first */
+    @NonNull
+    static List<UUID> latestMonths(@NonNull Collection<ExpenseGroup> groups, int count) {
+        List<ExpenseGroup> months = new ArrayList<>();
+        for (ExpenseGroup group : groups) if (group.isMonth()) months.add(group);
+        Collections.sort(months, OLD_TO_NEW.reversed());
+        List<UUID> latest = new ArrayList<>();
+        for (ExpenseGroup group : months) if (latest.size() < count) latest.add(group.id);
+        return latest;
     }
 
     private static final Comparator<ExpenseGroup> OLD_TO_NEW =
@@ -233,7 +248,7 @@ public final class Comparison {
         parts.add(new Part(null, null, null, null, amounts));
     }
 
-    private static void setPercents(List<Part> parts, int groupCount) {
+    static void setPercents(List<Part> parts, int groupCount) {
         for (int g = 0; g < groupCount; g++) {
             long[] amounts = new long[parts.size()];
             for (int i = 0; i < amounts.length; i++) amounts[i] = parts.get(i).amounts[g];

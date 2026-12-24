@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -150,6 +151,15 @@ public class GroupEditorViewModel extends ViewModel {
     private LocalDate date(String key) {
         String text = mState.get(key);
         return text == null ? null : LocalDate.parse(text);
+    }
+
+    /** For {@link EditorSheet#content}. */
+    @NonNull
+    List<String> content(@NonNull String name) {
+        // For a new group, a look at the other kind alone is nothing that could be lost.
+        return Arrays.asList(isNew() ? "" : String.valueOf(isMonthGroup()),
+            String.valueOf(getMonth()), name.trim(), String.valueOf(getStart()),
+            String.valueOf(getEnd()));
     }
 
     /** @param name only used for a custom group */

@@ -2,6 +2,45 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 10.0.0 (version code 11) - 2026-12-24
+
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
+
+This version comes from a review of the whole app: fewer taps for what is done every day, no lost places, and the same words everywhere.
+
+New:
+
+- "+" on the first screen adds an expense. It goes to the group of its month, which is created if needed. A new group is behind the folder with the plus, at the top.
+- During a trip, or any custom group with a first and a last day, a new expense offers that group.
+- A group shows where its money went: a bar of its categories, and a list by category and by type. A tap on a line filters the group.
+- Search results show the same, for what is found: the bar follows the text and the filters, and a tap on a line filters the results. So do the expenses behind a chart or a total.
+- Arrows in a month lead to the month before and after.
+- Expenses can be sorted by the largest amount, in a group and in search results.
+- The search starts with the 20 latest expenses.
+- Compare can follow the calendar: the latest 3 or 6 months, or this month and a year ago.
+- The list of recurring expenses says what they cost together in an average month.
+- Long lists of groups have a search field and headings.
+- The first screen, as long as it is empty, offers to import a backup.
+
+Changed:
+
+- Back from the expenses of a chart returns to the chart, at the same place. Before, it led to the groups, and the search of the user was lost.
+- The tabs are in the order Groups, Insights, Compare, Search.
+- Tapping the total on the first screen shows its expenses; its label changes the period. The line below says how much of a month is in other groups.
+- Rows in a group are shorter, so that more of them fit. On a wide screen, the total takes less room.
+- "Edit" and "Delete" of a group are in a menu behind ⋮, together with "Compare with others".
+- Going back from a sheet with changes asks before they are discarded.
+- Tapping the amount of an existing expense selects it, so that typing replaces it.
+- "+" makes way while a list is scrolled down.
+- Messages, such as the one after a deletion, are at the bottom and "+" moves up for them, instead of the message floating above "+". Those with a button such as "Undo" also have a cross to close them, and all can be swiped away to both sides.
+- The settings are in the order of their use. "Lock now" is only at the top of the tabs, not there as well.
+- Many texts are shorter and clearer. A file is imported, and only the trash restores. "Currency of the app" is "Main currency", and "Unreadable rows" are "Rows to fix".
+- Better with a screen reader and with large fonts: headings, chips that grow with the text, and filters that say what they have found.
+
+Project:
+
+- The database, the export files and the backups are the same as in 9.0.0.
+
 ## 9.0.0 (version code 10) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).

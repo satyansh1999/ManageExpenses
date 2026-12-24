@@ -9,6 +9,8 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.SavedStateHandle;
 
+import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,14 +38,36 @@ public class CompareViewModel extends AndroidViewModel {
     private void choose() {
         List<ExpenseGroup> groups = mGroups.getValue();
         if (groups == null) return; // follows when they are loaded
-        List<UUID> chosen =
-            CompareChoice.resolve(CompareChoice.groups(getApplication()), groups);
+        List<UUID> chosen = CompareChoice.current(getApplication(), groups, LocalDate.now());
         if (!chosen.equals(mChosen.getValue())) mChosen.setValue(chosen);
     }
 
+    /** Call when the screen shows again: another day may have begun, or other groups been chosen. */
+    void refresh() {
+        choose();
+    }
+
+    /** Remembers what the user picked. A rule that gives the same groups stays. */
     void setGroups(@NonNull List<UUID> ids) {
+        List<UUID> compared = mChosen.getValue();
+        if (CompareChoice.rule(getApplication()) != null && compared != null
+            && new HashSet<>(compared).equals(new HashSet<>(ids))) {
+            return;
+        }
         CompareChoice.setGroups(getApplication(), ids);
         choose();
+    }
+
+    void setRule(@NonNull CompareChoice.Rule rule) {
+        CompareChoice.setRule(getApplication(), rule);
+        choose();
+    }
+
+    /** Whether there are enough months for it. */
+    boolean isPossible(@NonNull CompareChoice.Rule rule) {
+        List<ExpenseGroup> groups = mGroups.getValue();
+        return groups != null
+            && rule.choose(groups, LocalDate.now()).size() >= Comparison.MIN_GROUPS;
     }
 
     /** What the user wants to see. {@link CompareChoice.View#DAYS} is not possible for all groups. */

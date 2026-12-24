@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Above search results, before the actions of main.xml. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+  <item
+      android:id="@+id/sort"
+      android:icon="@drawable/ic_sort"
+      android:orderInCategory="1"
+      android:title="@string/sort"
+      app:showAsAction="ifRoom" />
+</menu>

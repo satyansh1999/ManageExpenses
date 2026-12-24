@@ -7,12 +7,14 @@
   <string name="tab_search">Search</string>
 
   <!-- Empty screens. The first line is the heading. -->
-  <string name="no_groups_hint">Tap + to create one, for example for a month or a trip.</string>
+  <string name="home_empty">No expenses yet</string>
+  <string name="home_empty_hint">Tap + to add one. The group of its month is created for you.</string>
+  <string name="home_import">Import a backup</string>
   <string name="no_expenses_hint">Tap + to add the first one.</string>
   <string name="compare_empty">Nothing to compare yet</string>
   <string name="compare_empty_hint">Add expenses to at least two groups to see them side by side.</string>
   <string name="search_empty">Find an expense</string>
-  <string name="search_empty_hint">Search all groups at once.</string>
+  <string name="search_empty_hint">Type a word, or choose a filter above.</string>
 
   <!-- Settings -->
   <string name="settings">Settings</string>
@@ -29,10 +31,12 @@
   <string name="settings_types">Types</string>
   <string name="settings_types_hint">Need, want or savings</string>
   <string name="settings_data">Data</string>
-  <string name="settings_export_hint">Groups and expenses with their categories, types and notes, without photos and the trash</string>
+  <string name="settings_export_hint">For a spreadsheet. Without photos, recurring expenses and trash.</string>
   <string name="settings_trash">Trash</string>
   <string name="settings_trash_hint">Deleted groups and expenses</string>
-  <string name="settings_delete_all_hint">Move all groups and expenses to the trash</string>
+  <string name="settings_delete_all_hint">All groups and expenses go to the trash</string>
+  <!-- Why the two cannot be used: in place of what they do -->
+  <string name="settings_no_groups">There are no groups yet</string>
   <string name="settings_about">About</string>
   <string name="settings_version">Version %1$s</string>
 

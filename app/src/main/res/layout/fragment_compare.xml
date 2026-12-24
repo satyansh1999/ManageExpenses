@@ -29,15 +29,32 @@
           android:paddingBottom="8dp"
           app:layout_scrollFlags="scroll">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/groups"
-            style="@style/Widget.ManageExpenses.Button.Picker"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="2"
-            app:icon="@drawable/ic_groups"
-            tools:text="Jan 2026, Feb 2026, Mar 2026" />
+            android:layout_height="wrap_content">
+
+          <com.google.android.material.button.MaterialButton
+              android:id="@+id/groups"
+              style="@style/Widget.ManageExpenses.Button.Picker"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:ellipsize="end"
+              android:maxLines="2"
+              android:paddingStart="16dp"
+              android:paddingEnd="48dp"
+              app:icon="@drawable/ic_groups"
+              tools:text="Jan – Mar 2026 · 3 months" />
+
+          <!-- The button itself can have only one icon. -->
+          <ImageView
+              android:layout_width="24dp"
+              android:layout_height="24dp"
+              android:layout_gravity="end|center_vertical"
+              android:layout_marginEnd="16dp"
+              android:importantForAccessibility="no"
+              android:src="@drawable/ic_drop_down"
+              app:tint="?attr/colorOnSurfaceVariant" />
+        </FrameLayout>
 
         <!-- Narrow, so that all four fit into one row of a small phone. -->
         <com.google.android.material.chip.ChipGroup

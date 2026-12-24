@@ -56,7 +56,8 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
     private String mSearchedText = "";
 
     /**
-     * @param showsGroup whether the rows say which group the expense is in
+     * @param showsGroup whether the rows say which group the expense is in; without it, date,
+     *     category and type share a line
      * @param onOpen receives the expense of the row that was tapped
      */
     ExpenseAdapter(boolean showsGroup, @NonNull Consumer<ExpenseItem> onOpen) {
@@ -101,10 +102,9 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         ItemExpenseBinding row = holder.binding;
         Context context = row.getRoot().getContext();
         row.title.setText(titleOf(context, item.expense.title));
-        showDate(row, item);
         row.recurringIcon.setVisibility(item.isRecurring ? View.VISIBLE : View.GONE);
         row.amount.setText(describeAmount(context, item.expense));
-        showLabels(row, item);
+        showDateAndLabels(row, item);
         showNoteAndPhotos(row, item);
 
         boolean selecting = mSelection != null && mSelection.isActive();
@@ -142,49 +142,62 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         return text;
     }
 
-    private void showDate(ItemExpenseBinding row, ExpenseItem item) {
+    private void showDateAndLabels(ItemExpenseBinding row, ExpenseItem item) {
         Context context = row.getRoot().getContext();
+        showCategoryIcon(row, item);
         LocalDateTime date = item.expense.date;
         String full = Ui.formatDate(context, date);
-        if (!mShowsGroup) {
-            row.date.setText(full);
+        boolean inItsMonth = YearMonth.from(date).equals(Months.recognise(item.groupName));
+        SpannableStringBuilder labels = describeLabels(context, item);
+        String spokenLabels = speakLabels(context, item);
+        if (mShowsGroup) {
+            // Short enough for one line, and without saying the month twice: "Dec 2025 · 9 Tue".
+            row.date.setText(context.getString(R.string.group_and_date, item.groupName,
+                inItsMonth ? Ui.formatDay(date) : Ui.formatShortDate(context, date)));
+            row.date.setContentDescription(item.groupName + ", " + full);
+            row.labels.setText(labels);
+            row.labels.setContentDescription(spokenLabels);
+            row.labels.setVisibility(labels.length() == 0 ? View.GONE : View.VISIBLE);
             return;
         }
-        // Short enough for one line, and without saying the month twice: "Dec 2025 · 9 Tue".
-        boolean inItsMonth = YearMonth.from(date).equals(Months.recognise(item.groupName));
-        row.date.setText(context.getString(R.string.group_and_date, item.groupName,
-            inItsMonth ? Ui.formatDay(date) : Ui.formatShortDate(context, date)));
-        row.date.setContentDescription(item.groupName + ", " + full);
+        // All on one line: "14 Sat · Food · ● Need". No-break spaces keep the date together.
+        String day = inItsMonth ? Ui.formatDay(date) : Ui.formatDayAndMonth(context, date);
+        SpannableStringBuilder line = new SpannableStringBuilder(day.replace(' ', '\u00A0'));
+        if (labels.length() > 0) line.append(" · ").append(labels);
+        row.date.setText(line);
+        row.date.setContentDescription(spokenLabels.isEmpty() ? full
+            : full + context.getString(R.string.list_separator) + spokenLabels);
+        row.labels.setVisibility(View.GONE);
     }
 
-    private static void showLabels(ItemExpenseBinding row, ExpenseItem item) {
-        Context context = row.getRoot().getContext();
+    private static void showCategoryIcon(ItemExpenseBinding row, ExpenseItem item) {
         if (item.categoryName == null) {
             row.icon.showNotSet();
         } else {
             row.icon.show(CategoryLook.Icon.of(item.categoryIcon),
                 CategoryLook.Colour.of(item.categoryColour));
         }
+    }
+
+    /** For example "Food · ● Need"; empty if neither is set. */
+    private static SpannableStringBuilder describeLabels(Context context, ExpenseItem item) {
         SpannableStringBuilder text = new SpannableStringBuilder();
-        StringBuilder spoken = new StringBuilder();
-        if (item.categoryName != null) {
-            text.append(item.categoryName);
-            spoken.append(item.categoryName);
-        }
+        if (item.categoryName != null) text.append(item.categoryName);
         if (item.typeName != null) {
-            if (text.length() > 0) {
-                text.append(" · ");
-                spoken.append(", ");
-            }
+            if (text.length() > 0) text.append(" · ");
             // A dot in the colour of the type. No-break spaces keep it with the name.
             text.append("●", new ForegroundColorSpan(
                     CategoryLook.Colour.of(item.typeColour).in(context)),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE).append('\u00A0').append(item.typeName);
-            spoken.append(item.typeName);
         }
-        row.labels.setText(text);
-        row.labels.setContentDescription(spoken.toString());
-        row.labels.setVisibility(text.length() == 0 ? View.GONE : View.VISIBLE);
+        return text;
+    }
+
+    /** The same without the dot. */
+    private static String speakLabels(Context context, ExpenseItem item) {
+        if (item.categoryName == null) return item.typeName == null ? "" : item.typeName;
+        return item.typeName == null ? item.categoryName
+            : item.categoryName + context.getString(R.string.list_separator) + item.typeName;
     }
 
     private void showNoteAndPhotos(ItemExpenseBinding row, ExpenseItem item) {

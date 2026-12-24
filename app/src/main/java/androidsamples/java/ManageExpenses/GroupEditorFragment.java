@@ -16,6 +16,7 @@ import com.google.android.material.button.MaterialButton;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentGroupEditorBinding;
@@ -35,6 +36,22 @@ public class GroupEditorFragment extends EditorSheet {
     @Override
     boolean opensKeyboard() {
         return false;
+    }
+
+    @Override
+    boolean guardsChanges() {
+        return true;
+    }
+
+    @NonNull
+    @Override
+    List<String> content() {
+        return mViewModel.content(name());
+    }
+
+    @Override
+    boolean isSaving() {
+        return Boolean.TRUE.equals(mViewModel.saving.getValue());
     }
 
     @NonNull
@@ -100,6 +117,7 @@ public class GroupEditorFragment extends EditorSheet {
                 mBinding.name.setText(group.name);
                 mBinding.name.setSelection(mBinding.name.length());
             }
+            rememberContent();
         }
         mBinding.month.setTaken(mViewModel.takenMonths());
         if (mViewModel.getMonth() != null) mBinding.month.setMonth(mViewModel.getMonth());

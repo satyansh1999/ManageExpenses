@@ -158,7 +158,7 @@ public class ProcessDeathTest {
     @Test
     public void openQuestionOfAGroup_stillDeletes() {
         openTrip();
-        toolbar().getMenu().performIdentifierAction(R.id.delete_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.delete_group);
         Screens.waitUntil(() -> Taps.hasDialog(screen()));
         restart();
         Taps.confirm(screen());
@@ -192,7 +192,7 @@ public class ProcessDeathTest {
 
     @Test
     public void newMonthGroup() {
-        mActivity.findViewById(R.id.add).performClick();
+        mActivity.findViewById(R.id.new_group).performClick();
         waitUntilReady();
         click(R.id.previous_year);
         Taps.find(view(R.id.month), "Mar").performClick();
@@ -218,7 +218,7 @@ public class ProcessDeathTest {
     @Test
     public void changedGroup_isNotFilledAgain() {
         openTrip();
-        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.edit_group);
         waitUntilReady();
         set(R.id.name, "Goa again");
         restart();
@@ -356,11 +356,12 @@ public class ProcessDeathTest {
     public void oldestFirst_isKept() {
         openTrip();
         toolbar().getMenu().performIdentifierAction(R.id.sort, 0);
-        Screens.settle();
-        String before = toolbar().getMenu().findItem(R.id.sort).getTitle().toString();
-        assertEquals("Show newest first", before);
+        restart(); // with the question open
+        Taps.choose(screen(), SortOrder.OLDEST_FIRST.ordinal());
         restart();
-        assertEquals(before, toolbar().getMenu().findItem(R.id.sort).getTitle().toString());
+        toolbar().getMenu().performIdentifierAction(R.id.sort, 0);
+        assertEquals(SortOrder.OLDEST_FIRST.ordinal(),
+            Taps.options(screen()).getCheckedItemPosition());
     }
 
     @Test
@@ -373,7 +374,7 @@ public class ProcessDeathTest {
             android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
         Screens.settle();
         String title = ((TextView) mActivity.findViewById(R.id.title)).getText().toString();
-        assertTrue(title, title.startsWith("Spent until"));
+        assertTrue(title, title.startsWith("Spent up to"));
         restart();
         Screens.waitUntil(() -> mActivity.findViewById(R.id.title) != null);
         assertEquals(title, ((TextView) mActivity.findViewById(R.id.title)).getText().toString());
