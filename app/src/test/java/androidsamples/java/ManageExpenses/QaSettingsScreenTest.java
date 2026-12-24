@@ -12,19 +12,21 @@ import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.Toolbar;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.google.android.material.chip.Chip;
 
 import org.junit.After;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -36,6 +38,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.zip.ZipEntry;
@@ -332,7 +336,6 @@ public class QaSettingsScreenTest {
         Screens.settle();
     }
 
-    @Ignore("QA finding: an open Insights tab writes its old choices over the restored ones")
     @Test
     public void insightsOpenWhenTheSettingsCome_doesNotBringBackTheOldOnes() throws IOException {
         newPhone();
@@ -352,6 +355,103 @@ public class QaSettingsScreenTest {
         assertEquals(InsightsChoice.Span.THIS_YEAR, now.span);
         assertTrue("restored, and not changed by the user", now.shares);
         assertEquals(InsightsChoice.WeekSpan.ALL, now.weekSpan);
+    }
+
+    /** The tab shows the standard sections, and the settings come later. */
+    private void openInsightsDuringRestore(String sections) throws IOException {
+        newPhone();
+        Screens.addExpense(
+            Screens.addGroup("Trip"), "Bus", LocalDate.now().atTime(9, 0), 100);
+        write("{\"home_total\":{\"home_total\":\"all\"},\"insights_sections\":\"" + sections
+            + "\"}", "");
+        openSettings();
+        leaveSheetFor(R.id.nav_insights);
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.charts).isShown());
+    }
+
+    /** The cards on the screen, from top to bottom, by the keys of their sections. */
+    private String cards() {
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.charts).isShown());
+        ViewGroup column = mActivity.findViewById(R.id.column);
+        List<String> keys = new ArrayList<>();
+        for (int i = 0; i < column.getChildCount(); i++) {
+            for (InsightsSection section : InsightsSection.values()) {
+                if (column.getChildAt(i).getId() == section.viewId) keys.add(section.key);
+            }
+        }
+        return String.join(",", keys);
+    }
+
+    private void scrollTo(int card, int beyond) {
+        mActivity.findViewById(R.id.charts)
+            .scrollTo(0, mActivity.findViewById(card).getTop() + beyond);
+        Screens.settle();
+    }
+
+    /** How far the tab is scrolled beyond the top of a card. */
+    private int beyond(int card) {
+        return mActivity.findViewById(R.id.charts).getScrollY()
+            - mActivity.findViewById(card).getTop();
+    }
+
+    @Test
+    public void insightsOpenWhenALayoutComes_showsItInTheSamePlace() throws IOException {
+        String restored = "types,biggest,calendar,months,weekdays";
+        openInsightsDuringRestore(restored);
+        assertEquals("months,categories,types,calendar,weekdays", cards());
+        scrollTo(R.id.calendar, 20);
+        int before = mActivity.<ViewGroup>findViewById(R.id.column).getChildCount();
+        finishRestore();
+        assertEquals(restored, cards());
+        assertEquals("nothing is left of the old ones, and as many are hidden", before,
+            mActivity.<ViewGroup>findViewById(R.id.column).getChildCount());
+        assertEquals(20, beyond(R.id.calendar));
+
+        // A card that was made while the tab was open works as any other.
+        mActivity.findViewById(R.id.span_this_year).performClick();
+        Screens.settle();
+        assertEquals(20, beyond(R.id.calendar));
+        assertEquals(restored, InsightsLayout.load(mApp).write());
+        mActivity = Screens.recreate();
+        assertEquals(restored, cards());
+    }
+
+    @Test
+    public void insightsOpenWhenTheSectionAtTheTopGoes_showsTheTopOfTheTab() throws IOException {
+        openInsightsDuringRestore("types,months,weekdays,biggest,changes");
+        scrollTo(R.id.calendar, 20);
+        finishRestore();
+        assertEquals("types,months,weekdays,biggest,changes", cards());
+        assertEquals(0, mActivity.findViewById(R.id.charts).getScrollY());
+    }
+
+    @Test
+    public void insightsOpenWhenEverythingIsHidden_saysSo() throws IOException {
+        openInsightsDuringRestore("");
+        finishRestore();
+        assertTrue(mActivity.findViewById(R.id.none_shown).isShown());
+        assertFalse(mActivity.findViewById(R.id.charts).isShown());
+    }
+
+    @Test
+    public void insightsInTheBackgroundWhenALayoutComes_showsItAfterwards() throws IOException {
+        openInsightsDuringRestore("types,calendar");
+        Screens.leaveAndReturn(this::finishRestore);
+        assertEquals("types,calendar", cards());
+    }
+
+    @Test
+    public void customiseOpenWhenALayoutComes_showsIt() throws IOException {
+        openInsightsDuringRestore("types,calendar");
+        mActivity.<Toolbar>findViewById(R.id.toolbar).getMenu()
+            .performIdentifierAction(R.id.customise, 0);
+        Screens.settle();
+        finishRestore();
+        RecyclerView list = (RecyclerView) Screens.screen(mActivity).requireView();
+        assertEquals("types,calendar", ((SectionAdapter) list.getAdapter()).getLayout().write());
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        Screens.settle();
+        assertEquals("types,calendar", cards());
     }
 
     private void openCompareDuringRestore() throws IOException {

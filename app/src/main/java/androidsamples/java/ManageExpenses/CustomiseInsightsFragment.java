@@ -64,6 +64,9 @@ public class CustomiseInsightsFragment extends Fragment
         mDrag = new SectionDrag(mList, mAdapter, this::onDragEnd);
         requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         ConfirmDialog.onConfirmed(this, CONFIRM_RESET, this::reset);
+        SettingsBackup.restored().observe(getViewLifecycleOwner(), count -> {
+            if (isReady()) showRestored(); // else at the end of the drag
+        });
     }
 
     @Override
@@ -82,8 +85,21 @@ public class CustomiseInsightsFragment extends Fragment
 
     /** Stores a new layout and shows it. */
     private void change(InsightsLayout layout) {
-        mLayout = layout;
         layout.save(requireContext());
+        show(layout);
+    }
+
+    /** Whether a backup has brought another layout. Every change on this screen is stored at once. */
+    private boolean isRestored() {
+        return !mLayout.equals(InsightsLayout.load(requireContext()));
+    }
+
+    private void showRestored() {
+        if (isRestored()) show(InsightsLayout.load(requireContext()));
+    }
+
+    private void show(InsightsLayout layout) {
+        mLayout = layout;
         if (mOpen != null && !layout.shown().contains(mOpen)) mOpen = null;
         mAdapter.show(layout, mOpen);
         requireActivity().invalidateMenu(); // whether there is anything to reset
@@ -147,14 +163,17 @@ public class CustomiseInsightsFragment extends Fragment
     private void onDragEnd(boolean lifted) {
         if (mList == null) return;
         InsightsLayout dragged = mAdapter.getLayout();
-        if (dragged.equals(mLayout)) return;
-        if (lifted) {
+        boolean restored = isRestored(); // meanwhile: then the drag has moved a row of the old layout
+        if (dragged.equals(mLayout) && !restored) return;
+        if (lifted && !restored) {
             change(dragged);
             return;
         }
         // Not at once: the list may be in the middle of a layout that has taken the row away.
         mList.post(() -> {
-            if (isReady()) mAdapter.show(mLayout, mOpen);
+            if (!isReady()) return;
+            if (isRestored()) showRestored();
+            else mAdapter.show(mLayout, mOpen);
         });
     }
 
