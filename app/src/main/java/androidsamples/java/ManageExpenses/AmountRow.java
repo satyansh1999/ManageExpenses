@@ -34,9 +34,11 @@ public class AmountRow extends ViewGroup {
             amountWidth = amount.getMeasuredWidth() + startMargin(amount);
             amountHeight = amount.getMeasuredHeight();
         }
-        mBelow = amountWidth > room / 2;
+        boolean hasTexts = texts.getVisibility() != GONE;
+        mBelow = hasTexts && amountWidth > room / 2;
         int textsWidth = mBelow ? room : room - amountWidth;
-        texts.measure(MeasureSpec.makeMeasureSpec(textsWidth, MeasureSpec.EXACTLY), unlimited);
+        texts.measure(MeasureSpec.makeMeasureSpec(textsWidth, MeasureSpec.EXACTLY),
+            hasTexts ? unlimited : MeasureSpec.makeMeasureSpec(0, MeasureSpec.EXACTLY));
         int height = mBelow ? texts.getMeasuredHeight() + amountHeight
             : Math.max(texts.getMeasuredHeight(), amountHeight);
         height = Math.max(height + getPaddingTop() + getPaddingBottom(), getSuggestedMinimumHeight());
