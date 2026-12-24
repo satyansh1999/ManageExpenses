@@ -45,6 +45,7 @@ The data layer:
 | `Tags`, `TagDao`, `ExpenseTag`, `RuleTag`, `TagItem` | All tags of the app, their queries, which expense or recurring expense has which, and a tag with the number of its expenses; see [Tags and saved searches](#tags-and-saved-searches) |
 | `TagNames` | The rules for the names of tags: how one is cleaned, which are the same, where one ends |
 | `TagStore` | Writes the tags of expenses and rules, changes those of several with Undo, renames, merges, counts and deletes. For the repository, inside its transactions |
+| `MergedTags` | Remembers in the preferences file `merged_tags` (only ids) which tag was merged into which, so that the filter of an open screen follows. The repository applies it to every filter that it stores |
 | `TagInput`, `TagSuggestions` | A tag that an editor has chosen, by id or as a new name; which ones to offer |
 | `TagChange`, `TagsChanged`, `TagResult`, `TagUses` | What to change on several expenses, what came of it, the result of a new name, and what uses a tag |
 | `SearchStore`, `SavedSearchDao`, `SavedSearchResult` | Saves, replaces, renames, orders and deletes saved searches |
