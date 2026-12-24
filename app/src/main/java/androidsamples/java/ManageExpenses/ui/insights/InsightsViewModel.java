@@ -30,6 +30,8 @@ import androidsamples.java.ManageExpenses.ui.insights.cards.InsightsCards;
 public class InsightsViewModel extends AndroidViewModel {
     private static final String CALENDAR_MONTH = "calendar_month";
     private static final String PLACE = "place_";
+    private static final String MONTH = "month_";
+    private static final String FOLLOWED = "followed_";
     private static final String LEFT_LAYOUT = "left_layout";
     private static final String LEFT_SECTION = "left_section";
     private static final String LEFT_OFFSET = "left_offset";
@@ -108,11 +110,10 @@ public class InsightsViewModel extends AndroidViewModel {
     }
 
     /**
-     * Small things that have to outlive the view, such as the month that is chosen in a chart, or
-     * whether a long list is open.
+     * Small things that have to outlive the view, such as whether a long list is open.
      *
-     * @param name its own for each thing; the cards by month use the key of their section
-     * @return for a chart the month counted from 1, or 0 for none. 0 if it was never set
+     * @param name its own for each thing
+     * @return 0 if it was never set
      */
     public int getPlace(@NonNull String name) {
         Integer place = mState.get(PLACE + name);
@@ -121,6 +122,26 @@ public class InsightsViewModel extends AndroidViewModel {
 
     public void setPlace(@NonNull String name, int place) {
         mState.set(PLACE + name, place);
+    }
+
+    /** The month that is selected in the chart of a section, or null for none. */
+    @Nullable
+    public YearMonth getMonth(@NonNull InsightsSection section) {
+        String month = mState.get(MONTH + section.key);
+        return month == null ? null : YearMonth.parse(month);
+    }
+
+    /** The part that is followed in the chart of a section, by its key there, or null for none. */
+    @Nullable
+    public String getFollowed(@NonNull InsightsSection section) {
+        return mState.get(FOLLOWED + section.key);
+    }
+
+    /** Lets both outlive the view, which goes when the expenses of the month are opened. */
+    public void keepChosen(@NonNull InsightsSection section, @Nullable YearMonth month,
+                           @Nullable String followed) {
+        mState.set(MONTH + section.key, month == null ? null : month.toString());
+        mState.set(FOLLOWED + section.key, followed);
     }
 
     // Where the user was when the tab was left, in case the sections are in another order later

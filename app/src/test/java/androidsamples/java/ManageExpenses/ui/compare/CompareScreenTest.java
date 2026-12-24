@@ -41,9 +41,12 @@ import androidsamples.java.ManageExpenses.logic.insights.CompareChoice;
 import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
 import androidsamples.java.ManageExpenses.logic.time.Months;
 import androidsamples.java.ManageExpenses.testing.Await;
+import androidsamples.java.ManageExpenses.testing.Finger;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.charts.DayChartView;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 import androidsamples.java.ManageExpenses.ui.search.FoundExpensesFragment;
 import androidsamples.java.ManageExpenses.ui.search.SearchViewModel;
 
@@ -202,6 +205,63 @@ public class CompareScreenTest {
         assertEquals(chosen, ((TextView) mActivity.findViewById(R.id.title)).getText().toString());
         tap(R.id.reset);
         assertTrue(state(mActivity.findViewById(R.id.chart)).startsWith("Spent in the whole month"));
+    }
+
+    @Test
+    public void day_aSecondTapClearsIt_andAFingerAcrossOnlyReads() {
+        CompareChoice.setGroups(app(), List.of(mFeb, mMar));
+        CompareChoice.setView(app(), CompareChoice.View.DAYS);
+        openCompare();
+        DayChartView chart = mActivity.findViewById(R.id.chart);
+        touch(chart, chart.getWidth() / 2f);
+        int day = chart.selected();
+        String chosen = state(chart);
+        assertTrue(chosen, chosen.startsWith("Spent up to day " + day + ", "));
+
+        float width = chart.getWidth() / chart.getResources().getDisplayMetrics().density;
+        Finger finger = Finger.on((View) chart.getParent(), chart).move(-width / 4, 0, 160);
+        String read = state(chart);
+        assertTrue(read, chart.mPlace < day && read.startsWith("Spent up to day " + chart.mPlace));
+        assertEquals("not chosen", day, chart.selected());
+        finger.lift();
+        assertEquals("back when the finger goes up", chosen, state(chart));
+
+        touch(chart, chart.getWidth() / 2f);
+        assertTrue(state(chart).startsWith("Spent in the whole month"));
+    }
+
+    @Test
+    public void days_growOnce_andMoveWithTheNumbers() {
+        Entrance.forgetAll();
+        CompareChoice.setGroups(app(), List.of(mFeb, mMar));
+        CompareChoice.setView(app(), CompareChoice.View.DAYS);
+        mActivity = Screens.open();
+        Screens.watchFrames();
+        Ui.openTab(Screens.screen(mActivity), R.id.nav_compare, null);
+        waitUntilMoves();
+        Screens.pass(1_000);
+        DayChartView chart = mActivity.findViewById(R.id.chart);
+        assertFalse(chart.isMoving());
+
+        add(mFeb, 2, 4, 90_000, FOOD, null);
+        waitUntilMoves();
+        assertSame("the same view, else nothing could move", chart, mActivity.findViewById(R.id.chart));
+        assertTrue("the text is there at once", state(chart).contains("Feb 2025: ₹1,050.00"));
+        Screens.pass(1_000);
+
+        tap(R.id.view_totals);
+        Screens.pass(1_000);
+        tap(R.id.view_days);
+        Screens.pass(100);
+        assertFalse("not again", mActivity.<DayChartView>findViewById(R.id.chart).isMoving());
+    }
+
+    private void waitUntilMoves() {
+        Screens.waitUntil(() -> {
+            Screens.pass(16);
+            DayChartView chart = mActivity.findViewById(R.id.chart);
+            return chart != null && chart.isMoving();
+        });
     }
 
     @Test

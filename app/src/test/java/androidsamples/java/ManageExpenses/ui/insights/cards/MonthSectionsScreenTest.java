@@ -2,7 +2,6 @@ package androidsamples.java.ManageExpenses.ui.insights.cards;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.view.MotionEvent;
@@ -225,9 +224,10 @@ public class MonthSectionsScreenTest {
     }
 
     @Test
-    public void yearAgo_aTapAsksWhichOfTheTwo() {
+    public void yearAgo_theButtonAsksWhichOfTheTwo() {
         show(MonthSections.yearAgoExample(), InsightsSection.YEAR_AGO);
         tapChart(0.8f);
+        open();
         assertEquals("March 2026: ₹35,000.00", option(0));
         assertEquals("March 2025: ₹40,000.00", option(1));
         Taps.choose(Screens.screen(mActivity), 1);
@@ -235,21 +235,25 @@ public class MonthSectionsScreenTest {
         Screens.close();
         show(MonthSections.yearAgoExample(), InsightsSection.YEAR_AGO);
         tapChart(0.99f);
+        open();
         Taps.choose(Screens.screen(mActivity), 0);
         assertOpened("2026-04-01", "2026-04-10");
         Screens.close();
         show(MonthSections.yearAgoExample(), InsightsSection.YEAR_AGO);
         tapChart(0.1f);
+        open();
         assertOpened("2025-11-01", "2025-11-30"); // without a question
     }
 
     @Test
-    public void yearAgo_enterKeyOpensAll() {
+    public void yearAgo_theButtonIsThere_whileAMonthIsSelected() {
         show(MonthSections.yearAgoExample(), InsightsSection.YEAR_AGO);
-        chart().performClick();
-        assertEquals("Jan 1 – Apr 10, 2026: ₹105,000.00", option(0));
-        Taps.choose(Screens.screen(mActivity), 1);
-        assertOpened("2025-01-01", "2025-04-10");
+        View button = mCard.findViewById(R.id.see_expenses);
+        assertFalse(button.isShown());
+        tapChart(0.8f);
+        assertTrue(button.isShown());
+        tapChart(0.8f);
+        assertFalse("the lines open all months", button.isShown());
     }
 
     @Test
@@ -262,7 +266,7 @@ public class MonthSectionsScreenTest {
         previousMonth();
         assertEquals("December 2024: ₹500.00, December 2023: ₹700.00, ₹200.00 less, -29%",
             state());
-        chart().performClick();
+        open();
         mActivity = Screens.recreate();
         waitForCard(InsightsSection.YEAR_AGO);
         Taps.choose(Screens.screen(mActivity), 1);
@@ -277,6 +281,7 @@ public class MonthSectionsScreenTest {
         add(LocalDate.of(2024, 12, 3), 50_000);
         openTab("year_ago", "2024-11-01", "2025-02-28");
         tapChart(0.45f);
+        open();
         mActivity = Screens.restart();
         waitForCard(InsightsSection.YEAR_AGO);
         Taps.choose(Screens.screen(mActivity), 1);
@@ -342,16 +347,17 @@ public class MonthSectionsScreenTest {
     }
 
     @Test
-    public void fixed_opensWholeMonths_butNotTheParts() {
+    public void fixed_followsAPart_butOpensWholeMonths() {
         showThisYear(MonthSections.fixedExample(), InsightsSection.FIXED);
+        tapChart(0.6f);
         ViewGroup rows = mCard.findViewById(R.id.rows);
-        for (int i = 0; i < 2; i++) {
-            View row = rows.getChildAt(i);
-            assertFalse(row.isClickable());
-            assertNull(row.getBackground());
-            assertTrue("read as one", row.isFocusable());
-        }
-        tapChart(0.75f); // on a part of March
+        rows.getChildAt(1).performClick();
+        assertEquals("Flexible · March 2026", text(R.id.time));
+        assertEquals("₹13,000.00", text(R.id.amount));
+        assertEquals("the list cannot leave out the others", "See all expenses", text(R.id.see_expenses));
+        assertEquals("See all expenses: March 2026", plain(
+            mCard.findViewById(R.id.see_expenses).getContentDescription()));
+        open();
         assertOpened("2026-03-01", "2026-03-31");
     }
 
@@ -501,6 +507,10 @@ public class MonthSectionsScreenTest {
     private void tapChart(float x) {
         touch(MotionEvent.ACTION_DOWN, x);
         touch(MotionEvent.ACTION_UP, x);
+    }
+
+    private void open() {
+        mCard.findViewById(R.id.see_expenses).performClick();
     }
 
     private void touch(int action, float x) {

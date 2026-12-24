@@ -39,7 +39,7 @@ public class LineKeyView extends View {
         mPath.reset();
         mPath.moveTo(0, middle);
         mPath.lineTo(getWidth() - mLook.badge, middle);
-        canvas.drawPath(mPath, mLook.line(mIndex));
-        mLook.drawNumber(canvas, mIndex, getWidth() - mLook.badge / 2, middle);
+        canvas.drawPath(mPath, mLook.line(mIndex, 1));
+        mLook.drawNumber(canvas, mIndex, getWidth() - mLook.badge / 2, middle, 1);
     }
 }

@@ -181,8 +181,8 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             return viewType == BARS ? new BarsHolder(card) : new SharesHolder(card);
         }
         ItemCompareDaysBinding card = ItemCompareDaysBinding.inflate(inflater, parent, false);
-        card.chart.setOnChosen(day -> chooseDay(card, day));
-        card.reset.setOnClickListener(v -> chooseDay(card, 0));
+        card.chart.setOnChosen(day -> showDay(card));
+        card.reset.setOnClickListener(v -> card.chart.choose(0));
         return new DaysHolder(card);
     }
 
@@ -439,19 +439,20 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
 
     // By day
 
-    private void chooseDay(ItemCompareDaysBinding card, int day) {
+    /** Another day is chosen, or read by a finger that moves across. */
+    private void showDay(ItemCompareDaysBinding card) {
         if (mComparison == null) return;
-        mDay = day;
-        mListener.onDayChosen(day);
-        card.chart.setPlace(day);
+        mDay = card.chart.selected();
+        mListener.onDayChosen(mDay);
         showAmountsOfDay(card, mComparison);
     }
 
     /** The legend has the amounts, and TalkBack reads them when the user moves to another day. */
     private void showAmountsOfDay(ItemCompareDaysBinding card, Comparison comparison) {
         Context context = card.getRoot().getContext();
-        String title = mDay == 0 ? context.getString(R.string.compare_days_whole)
-            : context.getString(R.string.compare_days_until, mDay);
+        int shown = card.chart.mPlace;
+        String title = shown == 0 ? context.getString(R.string.compare_days_whole)
+            : context.getString(R.string.compare_days_until, shown);
         card.title.setText(title);
         // Invisible, so that nothing moves below the finger.
         card.reset.setVisibility(mDay == 0 ? View.INVISIBLE : View.VISIBLE);
@@ -462,11 +463,11 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             long[] line = comparison.cumulative.get(i);
             ItemCompareLineBinding row = ItemCompareLineBinding.bind(card.rows.getChildAt(i));
             // Beyond its end a line has its last amount: more has not been spent so far.
-            int day = mDay == 0 ? line.length : Math.min(mDay, line.length);
+            int day = shown == 0 ? line.length : Math.min(shown, line.length);
             String amount = Ui.formatAmount(context, day == 0 ? 0 : line[day - 1]);
             row.amount.setText(amount);
             boolean unfinished = group.month != null && line.length < group.month.lengthOfMonth()
-                && (mDay == 0 || mDay > line.length);
+                && (shown == 0 || shown > line.length);
             row.detail.setVisibility(unfinished ? View.VISIBLE : View.GONE);
             row.detail.setText(line.length == 0 ? context.getString(R.string.compare_days_none)
                 : context.getString(R.string.compare_days_so_far, line.length));
@@ -496,7 +497,7 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
                 if (group.month != null) days = Math.max(days, group.month.lengthOfMonth());
             }
             mDay = Math.min(mDay, days);
-            mCard.chart.setLines(comparison.cumulative, days);
+            mCard.chart.setLines(comparison.cumulative, days, idsOf(comparison.groups));
             mCard.chart.setPlace(mDay);
             List<ItemCompareLineBinding> rows = mRows.show(idsOf(comparison.groups), joins ->
                 ItemCompareLineBinding.inflate(
@@ -507,6 +508,11 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
                 ViewCompat.setScreenReaderFocusable(rows.get(i).getRoot(), true);
             }
             showAmountsOfDay(mCard, comparison);
+        }
+
+        @Override
+        void grow() {
+            mCard.chart.grow();
         }
     }
 

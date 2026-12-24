@@ -55,6 +55,7 @@ public class InsightsFragment extends Fragment implements MenuProvider {
     /** The chip that {@link #bringIntoView} has shown last. */
     @Nullable private String mSpanInView;
     private DateRangePicker mDates;
+    private ChipSlide mSpans;
     /** The sections that are shown, but have no numbers yet. */
     private final Set<InsightsSection> mWaitingFor = EnumSet.noneOf(InsightsSection.class);
     /** Those on the screen, from top to bottom. */
@@ -281,6 +282,7 @@ public class InsightsFragment extends Fragment implements MenuProvider {
     // The time that several sections share
 
     private void setUpSpans() {
+        mSpans = new ChipSlide(mBinding.spans);
         mDates = new DateRangePicker(this, "insights_dates", (from, until) ->
             mViewModel.change(choice -> {
                 choice.span = Span.DATES;
@@ -308,11 +310,12 @@ public class InsightsFragment extends Fragment implements MenuProvider {
         mBinding.spansScroll.setVisibility(used ? View.VISIBLE : View.GONE);
         mBinding.shortened.setVisibility(used && time.isShortened ? View.VISIBLE : View.GONE);
         if (!used) return;
-        mBinding.spans.check(choice.span.chip);
+        Chip chosen = mBinding.getRoot().findViewById(choice.span.chip);
+        mSpans.check(chosen);
         mBinding.spanDates.setText(choice.span == Span.DATES && choice.dates != null
             ? Ui.formatDateRange(requireContext(), choice.dates.from, choice.dates.until)
             : getString(R.string.insights_choose_dates));
-        bringIntoView(mBinding.getRoot().findViewById(choice.span.chip));
+        bringIntoView(chosen);
         mBinding.shortened.setText(getString(R.string.insights_shortened, Insights.MAX_MONTHS));
     }
 

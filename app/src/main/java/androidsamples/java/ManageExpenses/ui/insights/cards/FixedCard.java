@@ -49,13 +49,13 @@ final class FixedCard extends InsightsCard<FixedSpending> {
     @Override
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         CardInsightsMonthsBinding card = CardInsightsMonthsBinding.inflate(inflater, parent, false);
-        // No filter knows which expenses are recurring, so every tap opens all of a month.
+        // No filter knows which expenses are recurring, so the button opens all of a month.
         mCard = new MonthCard(card, R.string.insights_fixed, R.string.insights_fixed_chart,
             (month, part) -> {
                 if (mSpending != null) mScreen.open(mSpending.time.during(month, SearchFilter.ALL));
             });
-        mCard.keepRowsClosed();
-        mCard.keepPlace(model(), InsightsSection.FIXED);
+        mCard.openAllParts();
+        mCard.keepChosen(model(), InsightsSection.FIXED);
         card.explanation.setVisibility(View.VISIBLE);
         mColours = new int[] {
             MaterialColors.getColor(card.getRoot(), androidx.appcompat.R.attr.colorPrimary),

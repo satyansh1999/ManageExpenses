@@ -81,12 +81,14 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-      <!-- Of all months, or of the one below the finger. -->
-      <androidsamples.java.ManageExpenses.ui.common.AmountRow
+      <!-- Of all months, of the selected one, or of the one below the finger. -->
+      <LinearLayout
+          android:id="@+id/header"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="4dp"
           android:layout_marginBottom="8dp"
+          android:orientation="vertical"
           android:paddingHorizontal="16dp">
 
         <TextView
@@ -95,11 +97,15 @@
             android:layout_marginTop="0dp"
             tools:text="Total of 6 months" />
 
-        <TextView
+        <androidsamples.java.ManageExpenses.ui.common.OneLineAmount
             android:id="@+id/amount"
-            style="@style/RowAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Medium"
+            android:textColor="?attr/colorOnSurface"
             tools:text="₹18,420.00" />
-      </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+      </LinearLayout>
 
       <androidsamples.java.ManageExpenses.ui.charts.MonthChartView
           android:id="@+id/chart"
@@ -114,10 +120,22 @@
           android:layout_marginTop="4dp"
           android:orientation="vertical" />
 
+      <!-- Once a month is selected or a part is followed. -->
+      <Button
+          android:id="@+id/see_expenses"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="4dp"
+          android:minHeight="48dp"
+          android:text="@string/see_expenses"
+          android:visibility="gone"
+          tools:visibility="visible" />
+
       <TextView
           android:id="@+id/average"
           style="@style/RowDetail"
-          android:layout_marginTop="8dp"
+          android:layout_marginTop="4dp"
           android:paddingHorizontal="16dp"
           tools:text="@plurals/insights_average" />
 

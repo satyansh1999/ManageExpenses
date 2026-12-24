@@ -135,42 +135,102 @@ public class InsightsScreenTest {
         chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
         assertEquals("December 2024: ₹200.00, Need · 75%: ₹150.00, Want · 25%: ₹50.00, "
             + "Not set · 0%: ₹0.00", state(chart));
-        chart.performClick();
+        assertEquals("See expenses: December 2024",
+            view(R.id.types, R.id.see_expenses).getContentDescription().toString());
+        view(R.id.types, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)));
         back();
         assertTrue("the month is still chosen",
             state(view(R.id.types, R.id.chart)).startsWith("December 2024: ₹200.00"));
         assertTrue("only in this chart",
             state(view(R.id.months, R.id.chart)).startsWith("Total of 4 months"));
+        // Enter, or a double tap with TalkBack
+        view(R.id.types, R.id.chart).performClick();
+        assertTrue(state(view(R.id.types, R.id.chart)).startsWith("Total of 4 months"));
+        view(R.id.types, R.id.chart).performClick();
+        assertTrue(state(view(R.id.types, R.id.chart)).startsWith("February 2025"));
     }
 
     @Test
-    public void tapOnAMonth_opensIt_withinTheChosenDays() {
+    public void selectedMonth_opensWithinTheChosenDays() {
         open(choice -> choice.dates =
             new InsightsChoice.Days(LocalDate.of(2024, 11, 15), LocalDate.of(2025, 2, 10)));
         tap(view(R.id.months, R.id.chart), 0.99f, 0.5f);
+        assertTrue("a tap only selects", Screens.screen(mActivity) instanceof InsightsFragment);
+        view(R.id.months, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2025, 2, 1), LocalDate.of(2025, 2, 10)));
         back();
         tap(view(R.id.months, R.id.chart), 0.01f, 0.5f);
+        view(R.id.months, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 11, 15), LocalDate.of(2024, 11, 30)));
+        back();
+        tap(view(R.id.months, R.id.chart), 0.01f, 0.5f); // takes it back
+        assertFalse(view(R.id.months, R.id.see_expenses).isShown());
     }
 
     @Test
-    public void tapOnAPieceOrARow_opensThatType() {
+    public void tapOnARow_followsThatType_andTheButtonOpensIt() {
         open(choice -> choice.shares = true);
-        // December: a quarter for Want on top of three for Need.
-        View chart = view(R.id.types, R.id.chart);
-        tap(chart, 0.45f, 0.5f);
-        assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31))
-            .withTypes(Collections.singleton(BuiltInLabels.NEED)));
-        back();
-        tap(view(R.id.types, R.id.chart), 0.45f, 0.12f);
+        tap(view(R.id.types, R.id.chart), 0.45f, 0.5f);
+        View row = ((ViewGroup) view(R.id.types, R.id.rows)).getChildAt(1);
+        row.performClick();
+        assertTrue(row.isSelected());
+        assertEquals("Want · December 2024", text(R.id.types, R.id.time));
+        assertEquals("₹50.00", text(R.id.types, R.id.amount));
+        assertTrue(state(view(R.id.types, R.id.chart)).startsWith("Want · December 2024: ₹50.00, "));
+        view(R.id.types, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31))
             .withTypes(Collections.singleton(BuiltInLabels.WANT)));
         back();
+        assertEquals("still both", "Want · December 2024", text(R.id.types, R.id.time));
+        ((ViewGroup) view(R.id.types, R.id.rows)).getChildAt(1).performClick();
+        assertEquals("only the month", "December 2024", text(R.id.types, R.id.time));
+        tap(view(R.id.types, R.id.chart), 0.45f, 0.5f);
         ((ViewGroup) view(R.id.types, R.id.rows)).getChildAt(2).performClick();
+        view(R.id.types, R.id.see_expenses).performClick();
         assertFilter(dates(WINTER.from, WINTER.until)
             .withTypes(Collections.singleton(SearchFilter.NOT_SET)));
+    }
+
+    @Test
+    public void whatIsChosen_staysWhileItIsInTheChart() {
+        open(choice -> choice.categories = Arrays.asList(FOOD, TRAVEL));
+        tap(view(R.id.categories, R.id.chart), 0.4f, 0.5f);
+        ((ViewGroup) view(R.id.categories, R.id.rows)).getChildAt(1).performClick();
+        assertEquals("Travel · December 2024", text(R.id.categories, R.id.time));
+        view(R.id.categories, R.id.second_way).performClick(); // combined
+        Screens.waitUntil(() -> view(R.id.categories, R.id.average).isShown());
+        assertEquals("Travel · December 2024", text(R.id.categories, R.id.time));
+        mActivity = Screens.recreate();
+        waitForCharts();
+        assertEquals("Travel · December 2024", text(R.id.categories, R.id.time));
+        assertEquals("₹150.00", text(R.id.categories, R.id.amount));
+
+        InsightsViewModel model =
+            new ViewModelProvider(Screens.screen(mActivity)).get(InsightsViewModel.class);
+        model.change(choice -> choice.dates =
+            new InsightsChoice.Days(LocalDate.of(2024, 12, 1), LocalDate.of(2025, 3, 31)));
+        waitForText(R.id.months, R.id.amount, "₹220.00");
+        assertEquals("at another place", "Travel · December 2024",
+            text(R.id.categories, R.id.time));
+        model.change(choice -> choice.dates =
+            new InsightsChoice.Days(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 3, 31)));
+        waitForText(R.id.months, R.id.amount, "₹20.00");
+        assertEquals("the month is gone", "Travel · Total of 3 months",
+            text(R.id.categories, R.id.time));
+        model.change(choice -> {
+            choice.dates = WINTER;
+            choice.categories = Arrays.asList(FOOD, SearchFilter.NOT_SET);
+        });
+        waitForText(R.id.categories, R.id.time, "Total of 4 months");
+    }
+
+    @Test
+    public void aSingleCategory_isNotFollowed() {
+        open(choice -> {});
+        View row = ((ViewGroup) view(R.id.categories, R.id.rows)).getChildAt(0);
+        assertFalse(row.isClickable());
+        assertTrue("read as one", row.isFocusable());
     }
 
     @Test
@@ -196,6 +256,7 @@ public class InsightsScreenTest {
         assertEquals("Dashed line: average of 4 full months, ₹80.00",
             text(R.id.categories, R.id.average));
         tap(view(R.id.categories, R.id.chart), 0.45f, 0.5f);
+        view(R.id.categories, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)).withCategories(
             new HashSet<>(Arrays.asList(FOOD, TRAVEL, SearchFilter.NOT_SET))));
     }

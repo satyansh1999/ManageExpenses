@@ -39,7 +39,7 @@ final class TypeMonthsCard extends InsightsCard<Insights> {
             this::open);
         mCard.setWays(R.string.insights_amounts, R.string.insights_share,
             shares -> model().change(choice -> choice.shares = shares));
-        mCard.keepPlace(model(), InsightsSection.TYPES);
+        mCard.keepChosen(model(), InsightsSection.TYPES);
         return card.getRoot();
     }
 
