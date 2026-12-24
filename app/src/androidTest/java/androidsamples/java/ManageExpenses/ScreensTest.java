@@ -158,11 +158,15 @@ public class ScreensTest {
     public void rotation_keepsTheSortOrder() {
         addExpense("Lunch", 1250);
         openTrip();
-        waitFor(withContentDescription("Show oldest first"));
         onView(withId(R.id.sort)).perform(tap(1));
-        waitFor(withContentDescription("Show newest first"));
+        waitFor(withText(R.string.oldest_first));
+        onView(withText(R.string.oldest_first)).perform(click());
+        waitUntilGone(withText(R.string.oldest_first));
         mScenario.recreate();
-        waitFor(withContentDescription("Show newest first"));
+        waitFor(withId(R.id.sort));
+        onView(withId(R.id.sort)).perform(tap(1));
+        waitFor(allOf(withText(R.string.oldest_first),
+            androidx.test.espresso.matcher.ViewMatchers.isChecked()));
     }
 
     // Dates

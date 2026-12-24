@@ -47,8 +47,6 @@
   <string name="no_expenses">No expenses in this group yet</string>
   <!-- Expenses from old versions of the app may have no title. -->
   <string name="no_title">(no title)</string>
-  <string name="show_oldest_first">Show oldest first</string>
-  <string name="show_newest_first">Show newest first</string>
   <string name="oldest_first">Oldest first</string>
   <string name="newest_first">Newest first</string>
   <string name="delete_group">Delete group</string>

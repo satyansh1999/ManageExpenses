@@ -87,4 +87,24 @@ public class MonthsTest {
         assertEquals(now, Months.dateForNewExpense(
             new ExpenseGroup(UUID.randomUUID(), "Goa", NOW.minusYears(1)), NOW));
     }
+
+    @Test
+    public void neighbours_areTheNearestMonthsThatExist() {
+        ExpenseGroup jan = month(2026, 1);
+        ExpenseGroup may = month(2026, 5);
+        // As an update can leave them; the first screen shows the one that was added later first.
+        ExpenseGroup secondMay = ExpenseGroup.month(
+            UUID.randomUUID(), "May 26", NOW.plusDays(1), YearMonth.of(2026, 5));
+        ExpenseGroup dec = month(2025, 12);
+        ExpenseGroup trip = new ExpenseGroup(UUID.randomUUID(), "Feb 2026", NOW);
+        List<ExpenseGroup> groups = Arrays.asList(secondMay, trip, may, dec, jan);
+        assertNull(Months.neighbour(groups, dec.id, -1));
+        assertEquals(jan, Months.neighbour(groups, dec.id, 1));
+        assertEquals(may, Months.neighbour(groups, jan.id, 1));
+        assertEquals(secondMay, Months.neighbour(groups, may.id, 1));
+        assertEquals(may, Months.neighbour(groups, secondMay.id, -1));
+        assertNull(Months.neighbour(groups, secondMay.id, 1));
+        assertNull("not a month", Months.neighbour(groups, trip.id, 1));
+        assertNull("deleted", Months.neighbour(groups, UUID.randomUUID(), 1));
+    }
 }

@@ -19,6 +19,12 @@
     <item name="android:textColor">?attr/colorOnSurface</item>
   </style>
 
+  <!-- The same where there is little height. -->
+  <style name="TextAppearance.ManageExpenses.Amount.Medium" parent="TextAppearance.Material3.HeadlineSmall">
+    <item name="android:fontFeatureSettings">tnum</item>
+    <item name="android:textColor">?attr/colorOnSurface</item>
+  </style>
+
   <!-- A row of a list: a card with a RowContent in it. Checkable, for lists with a selection. -->
   <style name="Widget.ManageExpenses.RowCard" parent="Widget.Material3.CardView.Filled">
     <item name="android:layout_width">match_parent</item>

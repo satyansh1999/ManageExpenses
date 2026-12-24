@@ -225,6 +225,16 @@ final class Ui {
         return formatShortDate(context, date.atTime(12, 0));
     }
 
+    /** For example "Jan 1", or "Jan 1, 2024" if it is not in this year, in the phone's language. */
+    @NonNull
+    static String formatDayAndMonth(@NonNull Context context, @NonNull LocalDateTime date) {
+        long millis = date.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+        boolean thisYear = date.getYear() == LocalDate.now().getYear();
+        return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
+            | (thisYear ? DateUtils.FORMAT_NO_YEAR : DateUtils.FORMAT_SHOW_YEAR)
+            | DateUtils.FORMAT_ABBREV_ALL);
+    }
+
     /** For example "Jan 1, 2024, 13:45", in the phone's language. */
     @NonNull
     static String formatDateTime(@NonNull Context context, @NonNull LocalDateTime date) {

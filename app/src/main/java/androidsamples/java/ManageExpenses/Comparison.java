@@ -233,7 +233,7 @@ public final class Comparison {
         parts.add(new Part(null, null, null, null, amounts));
     }
 
-    private static void setPercents(List<Part> parts, int groupCount) {
+    static void setPercents(List<Part> parts, int groupCount) {
         for (int g = 0; g < groupCount; g++) {
             long[] amounts = new long[parts.size()];
             for (int i = 0; i < amounts.length; i++) amounts[i] = parts.get(i).amounts[g];
