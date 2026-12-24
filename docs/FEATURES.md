@@ -1,35 +1,40 @@
 # Features
 
-What ManageExpenses 9.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 10.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
-- Four tabs: **Groups**, **Compare**, **Insights** and **Search**. Each remembers where you were. On a wide screen they are at the side, and they hide while the keyboard is open.
+- Four tabs: **Groups**, **Insights**, **Compare** and **Search**. Each remembers where you were. Tapping Search again starts typing. On a wide screen they are at the side, and they hide while the keyboard is open.
 - The gear at the top opens the settings. While the app lock is on, there is a padlock next to it that locks at once.
-- What you have typed stays when you turn the phone, or when Android closes the app in the background.
+- What you have typed stays when you turn the phone, or when Android closes the app in the background. If you go back from a sheet in which you have changed something, the app asks before it discards the changes. "Cancel" does not ask.
 
 ## Groups
 
-Every expense belongs to a group. There are two kinds:
+Every expense belongs to a group. The folder with the plus, at the top of the first screen, adds one. There are two kinds:
 
 - A **month**, such as "Mar 2026". You choose the month and the year; the app suggests the current month, or the next one that has no group yet.
 - A **custom** group, such as a trip or a household, with a name and, if you like, a first and a last day.
 
-The first screen shows every group with its own total. Months are sorted by year, the newest first; custom groups have a section of their own. Tapping the title of a year or of the custom groups closes or opens it. At first the latest year and the custom groups are open. A closed one shows how many groups it has.
+The first screen shows every group with its own total. Months are sorted by year, the newest first; custom groups have a section of their own. Tapping the title of a year or of the custom groups closes or opens it. At first the latest year and the custom groups are open. A closed one shows how many groups it has. As long as there is nothing, the first screen offers to add a group or to import a backup.
 
-**Total.** Above the groups is the total of this month. Tapping it changes it to last month, this year, since a date of your choice or all time, or hides it. The settings have the same choice, under "Money", and bring it back. It counts expenses by their own date, whatever group they are in, so it can differ from the total of a month group.
+**Total.** Above the groups is the total of this month. Tapping its label changes it to last month, this year, since a date of your choice or all time, or hides it. The settings have the same choice, under "Appearance", and bring it back. Tapping the amount shows its expenses. It counts expenses by their own date, whatever group they are in, so it can differ from the total of a month group; for a month, the line below says how much of it is in other groups.
 
-**Menu.** Pressing a group for a moment opens a menu: edit its name and dates, compare it with others, or delete it. The screen of a group has buttons for editing and deleting as well.
+**Menu.** Pressing a group for a moment opens a menu: edit it, compare it with others, or delete it. The ⋮ button on the screen of a group opens the same menu.
 
 Editing a group can change its name, its dates or its kind. Its expenses stay as they are. A group name is unique; the app says so if a name is taken. Upper and lower case count as different, so "Food" and "food" are two groups.
 
 ## Expenses
 
-- Opening a group shows its total and its expenses. The sort button switches between newest first and oldest first.
-- "+" adds an expense. Tapping an expense opens it for editing. Below the title and the amount, small buttons show the category, the type, the date and the group; tapping one changes it. The two icons at the bottom add a note or a photo.
+- Opening a group shows its total and its expenses. The sort button offers newest, oldest or largest first.
+- In a month, two arrows lead to the month before and after it that has a group.
+- "+" adds an expense, in a group to that group. On the first screen the expense goes to the group of the month of its date, which is created if needed, unless you choose another; a message says where it went. If the date lies in a custom group with a first and a last day, such as a trip, a button offers that group. "+" makes way while you scroll down, except with a screen reader.
+- Tapping an expense opens it for editing. Below the title and the amount, small buttons show the category, the type, the date and the group; tapping one changes it. The two icons at the bottom add a note or a photo.
+- Tapping the amount of an expense that is already there selects it: a digit replaces it, an operator such as `+` continues it.
 - An expense needs a title of at most 200 characters and an amount other than zero, up to 999,999,999.99 on either side of it. A negative amount, such as `-50` for a refund, lowers the totals. Amounts are stored as whole hundredths, so totals have no rounding errors.
 - A new expense gets the current date and time. In the group of another month it gets the last day of a past month or the first day of a future one. A calendar changes the date; the time stays and decides the order within a day.
 - Dates are kept as local time without a time zone: travelling does not move an expense to another day.
+
+**Where the money went.** Below the total, a bar shows the shares of the categories and names the three largest. Tapping it opens the whole list, by category and by type, with percentages and amounts. Tapping a line there filters the group by it. The bar follows the filters.
 
 **Filters.** The chips above the expenses filter them by date, category, type, amount and, if there are several, currency. The total and the number then are those of the expenses that are shown. They work as in the [search](#search).
 
@@ -52,12 +57,12 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 - For a foreign currency there is a field for what one unit of it is worth. You type the rate; the app never goes online. It remembers the rate and suggests it the next time. Below the field you see what the amount is worth.
 - Each expense keeps the rate it was entered with. Changing the rate later, in another expense or in the settings, does not change it.
 - Lists show the amount as you entered it, and below it what it is worth. The total of a group says how many of its expenses are converted.
-- "Currency of the app", in the settings under "Money", is the currency of all totals, comparisons and the widget. If you change it, the app asks what the new one is worth and works out every total again. The amounts of the expenses stay as they are, so you can change back.
+- "Main currency", in the settings under "Money", is the currency of all totals, comparisons and the widget. If you change it, the app asks what the new one is worth and works out every total again. The amounts of the expenses stay as they are, so you can change back.
 - "Exchange rates" lists what every currency is worth and lets you change it for expenses that are still to come.
 
 ## Recurring expenses
 
-Rent, subscriptions and whatever else comes again. The settings have a list of them, under "Organise". It says how often each one comes and when next, or that it is paused or has ended.
+Rent, subscriptions and whatever else comes again. The settings have a list of them, under "Organise". It says how often each one comes and when next, or that it is paused or has ended. Above the list is what those that go on cost together in an average month, in the main currency. Those without an exchange rate are left out, and the app says so.
 
 - A recurring expense has a title, an amount in any currency and, if you like, a category, a type and a note. It comes every day, week, month or year, or every so many of them, from a first day on and, if you like, until a last one.
 - The expense goes to the group of its month, which is created if it does not exist, or always to the same custom group.
@@ -74,11 +79,11 @@ Rent, subscriptions and whatever else comes again. The settings have a list of t
 - The **widget** shows the total of the group of the current month and has a button to add an expense. Tapping the rest of it opens the app. Where there is little room, it shortens the amount, for example to "1.2M". Its colours are those of the theme Navy, light or dark like the home screen, whatever is chosen in the app.
 - Holding the app icon offers **New expense**.
 
-Both open only a small sheet over the home screen, with title, amount, category, type, date and group. A note and photos can be added later in the app. The expense goes to the group of the month of its date, which is created when you save if it does not exist; you can choose another group.
+Both open only a small sheet over the home screen, with title, amount, category, type, date and group. A note and photos can be added later in the app. The expense goes to the group of the month of its date, which is created when you save if it does not exist; you can choose another group, and a trip of these days is offered as on the first screen.
 
 While the [app lock](#app-lock) is on, the widget says "Amount hidden". Adding still needs no PIN, but the sheet then shows nothing that you have entered before:
 
-- There are no suggestions.
+- There are no suggestions, and no trip is offered.
 - Only the categories and types that the app starts with are offered, and of these only the ones you have not renamed.
 - The expense always goes to the group of its month. You can move it later in the app.
 
@@ -101,17 +106,6 @@ Press an expense for a moment to select it, in a group or in search results, the
 
 A group that has expenses without a category says how many there are. Tapping that selects exactly these.
 
-## Compare
-
-Compares 2 to 12 groups of either kind. It starts with the latest three months and remembers your choice.
-
-- **Totals**: one bar for each group.
-- **Categories**: each category in all groups, side by side. Tapping a bar shows its expenses in the search.
-- **Types**: how much of each group was a need, a want or savings, with percentages.
-- **By day**, if all groups are months: how the spending grew from day to day.
-
-All amounts can also be read as text, and a screen reader gets a description of the charts.
-
 ## Insights
 
 Shows how all spending changes over time, whatever group it is in. An expense counts in the month and on the day of its own date, so a trip can be in several months, and the numbers can differ from the total of a month group.
@@ -124,19 +118,30 @@ The chips at the top choose the time of the first three charts: 6 months, 12 mon
 - **Calendar**: one month, with arrows to the others. The more was spent on a day, the darker it is. The five shades go by the order of the days, not by the amount, so that a day with the rent does not make all others look the same.
 - **Days of the week**: what is spent on an average Monday, Tuesday and so on, also counting the days without expenses. It has a time of its own, from the last 4 weeks to all time, and can leave out recurring expenses.
 
-Move your finger across a chart to read a month; its numbers appear above and below. Tap a month, a part of it, a line of the legend or a day to see the expenses in the search. The app remembers what you have chosen, except for the month of the calendar.
+Move your finger across a chart to read a month; its numbers appear above and below. Tap a month, a part of it, a line of the legend or a day to see the expenses, in the same tab; Back returns to the same place. The app remembers what you have chosen, except for the month of the calendar.
+
+## Compare
+
+Compares 2 to 12 groups of either kind. It starts with the latest three months and remembers your choice. "Latest 3 months", "Latest 6 months" and "This month and a year ago" move on with the calendar; groups that you pick yourself stay. With more than 10 groups, the list to pick from has a search field, here and wherever a group is chosen.
+
+- **Totals**: one bar for each group.
+- **Categories**: each category in all groups, side by side. Tapping a bar shows its expenses in the same tab; Back returns to the chart.
+- **Types**: how much of each group was a need, a want or savings, with percentages.
+- **By day**, if all groups are months: how the spending grew from day to day.
+
+All amounts can also be read as text, and a screen reader gets a description of the charts.
 
 ## Search
 
-Finds expenses in all groups by their title and their note. Capital letters and accents make no difference. Below the search field is a row of chips, which scrolls to the side. Each opens its choices:
+Finds expenses in all groups by their title and their note. Capital letters and accents make no difference. Before you search, it shows the 20 latest expenses. Below the search field is a row of chips, which scrolls to the side. Each opens its choices:
 
 - **Date**: this month, last month, this year, from a date, or between two dates,
 - **Category** and **Type**: one or several, also "Not set",
-- **Amount**: lowest and highest, in the currency of the app,
+- **Amount**: lowest and highest, in the main currency,
 - **Group**: one or several,
 - **Currency**, if there is more than one.
 
-The filters work together, also without a text. A chip that filters says by what, and its cross takes the filter away. "Clear all" takes all of them away and keeps the text. The number and the total of the results are above the list. Tapping a result opens it for editing.
+The filters work together, also without a text. A chip that filters says by what, and its cross takes the filter away. "Clear all" takes all of them away and keeps the text. The number and the total of the results are above the list, and the sort button at the top changes their order. Tapping a result opens it for editing.
 
 ## Undo and trash
 
@@ -153,7 +158,7 @@ Off at first. In the settings, "App lock" turns it on: the app explains the lock
 
 - The lock screen is **completely black** and does not show that there is something to enter. Six zones along its edges stand for the digits 1 to 6, and the strip down the middle checks the PIN.
 - The PIN has 5 to 12 digits from 1 to 6. The simplest ones, such as 11111, are refused.
-- The app locks whenever you leave it, but not while you choose a file or take a photo for it, for up to 2 minutes. "Lock now", in the settings and at the top of the app, locks at once.
+- The app locks whenever you leave it, but not while you choose a file or take a photo for it, for up to 2 minutes. The padlock at the top of every tab locks at once.
 - After several wrong tries you have to wait, longer each time.
 - If you have forgotten the PIN, hold the strip in the middle for 2 seconds and answer the security question. Then you can set a new PIN.
 - While the lock is on, the recent apps and screenshots do not show the app.
@@ -163,7 +168,7 @@ What the lock protects and what it does not is in [SECURITY.md](SECURITY.md#1-wh
 
 ## Backup
 
-There are two kinds of files. Both are in the settings, under "Backup".
+There are two kinds of files. Both are in the settings, under "Backup". Without any groups there is nothing to export, and the settings say so.
 
 | | Encrypted backup (`.mebackup`) | CSV file |
 |---|---|---|
@@ -194,9 +199,9 @@ Off at first. It makes backups by itself, daily, weekly or monthly, in a folder 
 
 Writes all groups and expenses to one file. The suggested name contains the date and time. The trash is not exported.
 
-### Unreadable rows
+### Rows to fix
 
-If rows of a CSV file could not be read, the message leads to a list of them, with the line number, the text of the row and the reason. You can correct the date, the amount, the title and the group and add the expense, or dismiss the row. The list stays until you have dealt with every row; as long as there are any, the settings show how many.
+If rows of a CSV file could not be read, the message leads to a list of them, with the line number, the text of the row and the reason. You can fix the date, the amount, the title and the group and add the expense, or dismiss the row. The list stays until you have dealt with every row; as long as there are any, the settings show how many.
 
 The file formats and the exact rules of an import are in [DATA_FORMAT.md](DATA_FORMAT.md).
 

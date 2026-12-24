@@ -102,7 +102,7 @@ or a notification:
    closing the app are covered too. This needs them to be `DialogFragment`s.
 2. A new process always starts locked. Nothing about being unlocked is stored.
 3. The app locks when none of its activities has been visible for 0.7 seconds, or 10 seconds while a
-   screen is rebuilt after turning the phone. **Lock now** locks at once.
+   screen is rebuilt after turning the phone. **Lock now**, the padlock at the top, locks at once.
 4. What was typed on the lock screen, and a check that is still running, are dropped when the user
    leaves it.
 5. Messages at the bottom of the screen may contain amounts and names. `Ui` holds them back until the

@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 9.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 10.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -35,6 +35,10 @@ The data layer:
 | `Calculator` | Works out what is typed into the amount field |
 | `SearchFilter`, `SearchResult`, `TitleSuggestion` | Search, and titles suggested while typing |
 | `Comparison` | Totals, shares and running totals of 2 to 12 groups |
+| `GroupShares` | The shares of the categories and types in one group |
+| `PeriodTotal` | The total of the first screen, and how much of a month is in other groups |
+| `RecurringCost` | What the running recurring expenses cost in an average month |
+| `TripOffer` | The custom group whose days include the date of a new expense |
 | `Insights`, `Spending` | The numbers of the tab Insights, from the date, amount, category and type of all expenses |
 | `Week` | The first day of the week and the weekend in the country of the phone |
 | `ComputedLiveData` | Computes a value in the background again whenever a table changes |
@@ -70,24 +74,29 @@ The screens:
 | `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: a total, and the groups with theirs, the months below a header for each year |
 | `OpenSections` | Which years are open on the first screen |
 | `HomeTotal`, `HomeTotalChooser`, `Period` | Which total the first screen shows, and choosing it. `Period` is shared with the filters |
-| `GroupMenuSheet` | What a long press on a group offers |
+| `GroupMenuSheet` | What a long press on a group offers, or ⋮ inside it |
+| `SharesSheet` | "By category" and "By type" of a group. A tap filters the group |
+| `SortOrder` | The order of the expenses in a group or in search results, and choosing it |
+| `FileImport` | Choosing a file and importing it, from the settings and from the empty first screen |
+| `HideOnScrollBehavior` | Moves the + button away while a list is scrolled down, but not with a screen reader |
 | `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
 | `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
 | `ImportRowsFragment`, `ImportRowsViewModel`, `ImportRowAdapter` | The rows of imported files that could not be read |
 | `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
-| `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in the tab Search |
-| `CompareChoice` | Remembers the compared groups and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
-| `InsightsFragment`, `InsightsViewModel` | The tab Insights. A tap on a month, a part of it or a day opens its expenses in the tab Search |
+| `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in `FoundExpensesFragment`, inside the tab |
+| `CompareChoice` | Remembers the compared groups, or a `Rule` such as the latest 3 months that is worked out anew each time, and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
+| `InsightsFragment`, `InsightsViewModel` | The tab Insights. A tap on a month, a part of it or a day opens its expenses in `FoundExpensesFragment`, inside the tab |
 | `MonthCard` | One of its three cards with a chart by month: the chart, the numbers as text, and the legend |
 | `InsightsChoice` | What the charts show: times, categories, and how. Remembered across starts of the app |
 | `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
 | `HeatmapView` | A month as a calendar, with a button for TalkBack on each day |
 | `BarView`, `LineKeyView`, `LineLook`, `ChartMath` | The other parts of charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
 | `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with |
+| `FoundExpensesFragment` | The search without its text field, for the expenses behind a bar, a day or a total. It is the destination `found_expenses` in the graphs of Groups, Insights and Compare, so Back returns to where it was opened |
 | `FilterBar` | The chips that filter a list, in the tab Search and in a group. The screen owns the `SearchFilter`; the bar shows it and hands back the changed one |
 | `AmountRangeSheet`, `DateRangePicker` | Lowest and highest amount; first and last day |
-| `SettingsFragment`, `SettingsViewModel` | The settings, with export, import and delete all |
+| `SettingsFragment`, `SettingsViewModel` | The settings, with export, import (`FileImport`) and delete all |
 | `TransferViewModel`, `TransferMessages` | A running export, import, backup or restore, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
 | `BackupPasswordSheet`, `KeptSecrets` | Asks for the password of a backup. `KeptSecrets` carries what was typed over a rotation, but not into saved state |
 | `AutoBackupFragment`, `AutoBackupViewModel`, `AutoBackupMessages` | The automatic backup: its screen, and the message when the app is opened while backups fail |
@@ -103,7 +112,7 @@ The screens:
 | `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter |
 | `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
-| `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense |
+| `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense. Without the argument `groupId`, a new expense goes to the group of the month of its date |
 | `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
 | `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
 | `Currencies` | Names, signs and the list of all currencies, from Android |
@@ -127,9 +136,12 @@ The shared views are listed under [Design](#design).
 ## Screen flow
 
 ```
-Tab Groups                               Tab Compare        Tab Insights        Tab Search
-GroupsFragment --tap--> ExpensesFragment CompareFragment    InsightsFragment    SearchFragment
-      | +, or long press --> GroupMenuSheet --Edit-->
+Tab Groups                               Tab Insights        Tab Compare        Tab Search
+GroupsFragment --tap--> ExpensesFragment InsightsFragment    CompareFragment    SearchFragment
+      |                   | bar --> SharesSheet  \-- tap on a bar or day --/
+      |                   | arrows --> ExpensesFragment of another month
+      | total --> FoundExpensesFragment            FoundExpensesFragment
+      | folder, or long press or the group's menu --> GroupMenuSheet --Edit-->
       v
 GroupEditorFragment (sheet)
 
@@ -147,10 +159,11 @@ ExpenseEditorFragment --Repeat--> RecurringEditorFragment (sheet over the sheet)
 Widget, shortcut ---------------> QuickAddActivity (task of its own)
 ```
 
-Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml`, `nav_insights.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. Back from another tab does the same as a tap on Groups, so it leads to the group that was open there. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the five and has the actions that work everywhere:
+Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_insights.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. Back from another tab does the same as a tap on Groups, so it leads to the group that was open there. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the five and has the actions that work everywhere:
 
 ```java
 Ui.navigate(this, NavGraphDirections.editExpense(groupId).setExpenseId(expenseId)); // without id: a new one
+Ui.navigate(this, NavGraphDirections.editExpense(null)); // a new one, in the group of its month
 Ui.navigate(this, NavGraphDirections.editExpense(groupId).setCopyOf(expenseId)); // a duplicate
 Ui.navigate(this, NavGraphDirections.openSettings());
 Ui.openTab(this, R.id.nav_search, args); // another tab, starting afresh with arguments
@@ -183,25 +196,25 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 
 | Part | What it is for |
 |---|---|
-| `TotalHeaderView` | The total at the top of a screen: `setLabel`, `setAmount`, `setDetail`, and `setOnChange` if a tap changes what it is about. Put it in an `AppBarLayout`, as in `fragment_expenses.xml`, so that it scrolls away |
+| `TotalHeaderView` | The total at the top of a screen: `setLabel`, `setAmount`, `setDetail`, `setOnChange` if a tap on the label changes what it is about, and `setOnOpen` if a tap on the rest leads somewhere. Put it in an `AppBarLayout`, as in `view_group_header.xml`, so that it scrolls away |
 | `Widget.ManageExpenses.RowCard` with `RowContent`, `RowTitle`, `RowDetail`, `RowAmount` | A row of a list; see `item_expense.xml`. For a selection, call `setChecked` on the card and `setRowSelected` on its `CategoryIconView` |
 | `AmountRow` | Holds the texts and the amount of a row. Moves the amount below the texts when it needs too much room |
 | `item_section_header.xml` | Title of a section in a list, with an optional subtotal and an arrow if it can be closed |
 | `SectionHeader`, `Widget.ManageExpenses.SectionCard` | Title and card of a section on a fixed screen |
 | `CategoryIconView` | The round icon of a category, 40dp in rows: `show(icon, colour)` or `showNotSet()` |
-| `EmptyStateView` | In place of an empty list: `app:icon`, `app:title`, `app:hint`, or `show(...)` |
+| `EmptyStateView` | In place of an empty list: `app:icon`, `app:title`, `app:hint`, or `show(...)`; `addButton` for what can be done about it |
 | `Widget.ManageExpenses.Chip.Choice` | Chips to choose from, as in Compare |
 | `Widget.ManageExpenses.Chip.Filter` in `view_filter_bar.xml` | Chips that open choices, and show and remove what is chosen |
 | `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
 | `Widget.ManageExpenses.Button.Chip` in a `ChipGroup` | The same as small as a chip, for values that usually need no change; see `view_expense_chips.xml`. It shows only the value, so its description must also say what it is |
-| `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
-| `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)`, `.currencies(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from |
+| `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. `guardsChanges`, `content` and `rememberContent` make Back ask before it discards changes. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
+| `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)`, `.currencies(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from. More than 10 groups have a search field and headings; `withShortcut` adds a chip above the list |
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
 | `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask`, `.askWhatToDo` | Questions. `askToDelete` has a red button, `askWhatToDo` a list of actions of which none is selected |
 | `Ui.showMessage`, `Ui.showLastingMessage`, `Ui.showFailure` | A message at the bottom, with a button if wanted. It stays when the screen changes, and waits while the app is locked. A lasting one also survives a rotation, because its reason is forgotten only when the message goes. A failure is shown inside the open sheet, which would cover it otherwise |
 | `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
-| `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`). `setProblem` shows what is wrong in place of the summary |
+| `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`). `setProblem` shows what is wrong in place of the summary. The summary of a disabled one stays readable, to say why |
 | `ExternalPicker.open` | Every picker of files or folders. The camera and the photo picker need `AppLock.openExternal`; `SettingsLockTest` looks for launches without either |
 
 For selected rows, `startSupportActionMode` gives a bar that covers the toolbar in the right colours.
@@ -401,7 +414,7 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
 | 6 | 7.0.0, 7.1.0 | Notes, photos, recurring expenses |
-| 7 | 8.0.0, 9.0.0 | Currencies. All amounts that are there are in rupees |
+| 7 | 8.0.0 to 10.0.0 | Currencies. All amounts that are there are in rupees |
 
 Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6 and 7.
 
@@ -438,7 +451,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 | Test | What it checks |
 |---|---|
-| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `InsightsTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest`, `RatesTest` | The logic without Android |
+| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `InsightsTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest`, `RecurringCostTest`, `RatesTest`, `GroupSharesTest`, `TripOfferTest` | The logic without Android |
 | `CsvBackupTest`, `ImportPlanTest`, `OldExportsTest` | Reading, writing and importing files |
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
 | `CurrencyTest` | Expenses in several currencies: totals, another currency of the app and back, backups and files |
@@ -453,7 +466,10 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |
 | `HomeScreenTest`, `CurrencyScreensTest` | The first screen with its total, years and menu; entering currencies, their settings, and the filters of a group, with Robolectric |
 | `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
+| `AddFromHomeTest`, `DiscardChangesTest`, `HideOnScrollTest` | "+" on the first screen, the question before changes are discarded, and "+" making way, with Robolectric |
+| `GroupViewTest` | The screen of a group: shares, month arrows, order and menu, with Robolectric |
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
+| `FoundExpensesTest`, `GroupPickerTest` | The expenses behind a chart and the way back; choosing groups, with Robolectric |
 | `InsightsScreenTest`, `InsightsPicturesTest` | The tab Insights, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
@@ -461,6 +477,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `ProcessDeathTest`, `ScreenScanTest`, `SecondScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
 | `DocumentsTest` | Claims of `LIMITATIONS.md` |
 | `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
+| `SettingsScreenTest`, `HeadingsTest` | The order of the settings and why some are off; headings for screen readers, with Robolectric |
 | `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all", with Robolectric |
 | `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on, with Robolectric |
 | `ScreensTest` in `androidTest` | The screens on a device |
