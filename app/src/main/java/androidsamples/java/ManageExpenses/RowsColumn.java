@@ -108,6 +108,14 @@ final class RowsColumn {
         }
     }
 
+    /** Of a split: which closed parts can take what is left, which changes with every key. */
+    void offerRest(@NonNull RowsDraft draft) {
+        for (RowsDraft.Row row : draft.rows()) {
+            View card = closedView(row);
+            if (card != null) offerRest(card, row, draft.canTakeRest(row));
+        }
+    }
+
     /** The rows that are gone or open by now, or on the other side of the open one. */
     private void takeAwayMisplaced(List<RowsDraft.Row> rows, int openPlace) {
         Map<UUID, Integer> places = new HashMap<>();
@@ -190,7 +198,6 @@ final class RowsColumn {
         card.setContentDescription(
             TextUtils.join(context.getString(R.string.list_separator), spoken));
         card.setEnabled(mEnabled);
-        offerRest(card, row, draft.canTakeRest(row));
         if (card.hasOnClickListeners()) return; // the row of a view never changes
         card.setOnClickListener(v -> mListener.onOpen(row));
         ViewCompat.replaceAccessibilityAction(card, AccessibilityActionCompat.ACTION_CLICK,

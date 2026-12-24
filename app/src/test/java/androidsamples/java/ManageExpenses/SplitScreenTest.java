@@ -259,10 +259,11 @@ public class SplitScreenTest {
 
     @Test
     public void inAForeignCurrency_allPartsHaveItsOwnRate() {
-        saveRate("86");
         Expense hotel = new Expense(UUID.randomUUID(), mHome, "Hotel", DATE, 10_00)
             .withCurrency("USD", "84.5", "INR");
-        split(add(hotel, Collections.emptyList()));
+        add(hotel, Collections.emptyList());
+        saveRate("86");
+        split(hotel.id);
         assertEquals("$10.00", mScreen.text(R.id.bill_total));
         assertEquals("1 USD in INR: 84.5", mScreen.text(R.id.bill_rate));
         assertFalse(mScreen.isShown(R.id.rate_layout));

@@ -616,6 +616,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         mBand.show(bill.totalMinor(), bill.currency().currency(rates),
             rate == null || rate.isEmpty() ? null : rate, mDraft.divided(),
             open != null && mDraft.canTakeRest(open));
+        mColumn.offerRest(mDraft);
         giveRoomToRows();
     }
 
