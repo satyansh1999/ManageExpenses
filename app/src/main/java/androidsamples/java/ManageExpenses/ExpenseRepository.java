@@ -1343,7 +1343,22 @@ public class ExpenseRepository {
             });
             Arrays.fill(copy, '\0');
             if (result.error == null) addDueAfterRestore();
-            deliver(callback, result);
+            deliver(callback, result, result.settings);
+        });
+    }
+
+    /**
+     * Takes over the settings of a backup first, now that its data is in the app. They cannot turn
+     * the restore into a failure.
+     *
+     * @param settings null if the restore has failed, which changes no setting either
+     */
+    private void deliver(Callback<BackupResult> callback, BackupResult result,
+                         @Nullable SettingsBackup settings) {
+        boolean autoBackup = settings != null && settings.takeOverAutoBackup();
+        mMainThread.post(() -> {
+            boolean others = settings != null && settings.takeOver(mContext);
+            callback.onResult(result.withSettingsTakenOver(autoBackup || others));
         });
     }
 

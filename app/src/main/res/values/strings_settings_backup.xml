@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The settings in an encrypted backup. -->
+<resources>
+  <!-- The last sentence about a restore, only if at least one setting came from the backup. -->
+  <string name="restore_settings">Settings were taken over too.</string>
+</resources>

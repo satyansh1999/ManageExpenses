@@ -3,6 +3,7 @@ package androidsamples.java.ManageExpenses;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.os.Build;
 
 import androidx.annotation.NonNull;
@@ -17,8 +18,8 @@ import com.google.android.material.color.DynamicColors;
 final class ThemePrefs {
     /** The file with the settings of the app. */
     static final String FILE = "settings";
-    private static final String KEY_MODE = "mode";
-    private static final String KEY_COLOUR_THEME = "colour_theme";
+    static final String KEY_MODE = "mode";
+    static final String KEY_COLOUR_THEME = "colour_theme";
 
     /** In the order of the picker. The key is stored in the settings, so it must never change. */
     enum Mode {
@@ -67,6 +68,21 @@ final class ThemePrefs {
     /** Call once, when the app starts. */
     static void applyMode(@NonNull Context context) {
         AppCompatDelegate.setDefaultNightMode(mode(context).nightMode(Build.VERSION.SDK_INT));
+    }
+
+    /** Whether {@link #applyMode} would change something that has not been told to AppCompat yet. */
+    static boolean isModeApplied(@NonNull Context context) {
+        return AppCompatDelegate.getDefaultNightMode()
+            == mode(context).nightMode(Build.VERSION.SDK_INT);
+    }
+
+    /** Whether an activity is light although "dark" was chosen, or the other way round. */
+    static boolean hasOtherMode(@NonNull Activity activity) {
+        Mode mode = mode(activity);
+        int night = activity.getResources().getConfiguration().uiMode
+            & Configuration.UI_MODE_NIGHT_MASK;
+        return mode != Mode.SYSTEM
+            && (mode == Mode.DARK) != (night == Configuration.UI_MODE_NIGHT_YES);
     }
 
     @NonNull

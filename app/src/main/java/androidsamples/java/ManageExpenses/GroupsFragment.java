@@ -72,6 +72,7 @@ public class GroupsFragment extends Fragment implements MenuProvider {
             showGroups();
             showTotal();
         });
+        SettingsBackup.restored().observe(getViewLifecycleOwner(), count -> showTotal());
         OpenSections.changes().observe(getViewLifecycleOwner(), changed -> showGroups());
     }
 

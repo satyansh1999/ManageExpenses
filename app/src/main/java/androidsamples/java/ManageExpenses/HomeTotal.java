@@ -9,6 +9,8 @@ import androidx.annotation.StringRes;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -16,8 +18,8 @@ import java.util.Objects;
  * expenses, whatever group they are in. Kept in the settings of the app.
  */
 final class HomeTotal {
-    private static final String KEY = "home_total";
-    private static final String KEY_FROM = "home_total_from";
+    static final String KEY = "home_total";
+    static final String KEY_FROM = "home_total_from";
 
     /** In the order of the choices. The key is stored in the settings, so it must never change. */
     enum Kind {
@@ -69,22 +71,42 @@ final class HomeTotal {
     /** This month, until the user has chosen something else. */
     @NonNull
     static HomeTotal get(@NonNull Context context) {
-        String key = prefs(context).getString(KEY, null);
+        HomeTotal total = parse(
+            prefs(context).getString(KEY, null), prefs(context).getString(KEY_FROM, null));
+        return total == null ? of(Kind.THIS_MONTH) : total;
+    }
+
+    /**
+     * @param key the stored value of {@link #KEY}
+     * @param from that of {@link #KEY_FROM}, which counts only for {@link Kind#SINCE}
+     * @return null if there is none, or if it is damaged
+     */
+    @Nullable
+    static HomeTotal parse(@Nullable String key, @Nullable String from) {
         for (Kind kind : Kind.values()) {
             if (!kind.key.equals(key)) continue;
             if (kind != Kind.SINCE) return of(kind);
             try {
-                return since(LocalDate.parse(prefs(context).getString(KEY_FROM, "")));
+                return from == null ? null : since(LocalDate.parse(from));
             } catch (DateTimeParseException e) {
-                break; // damaged
+                return null;
             }
         }
-        return of(Kind.THIS_MONTH);
+        return null;
+    }
+
+    /** What is stored, by key. */
+    @NonNull
+    Map<String, Object> values() {
+        Map<String, Object> values = new LinkedHashMap<>();
+        values.put(KEY, kind.key);
+        if (mSince != null) values.put(KEY_FROM, mSince.toString());
+        return values;
     }
 
     void save(@NonNull Context context) {
-        SharedPreferences.Editor editor = prefs(context).edit().putString(KEY, kind.key);
-        if (mSince != null) editor.putString(KEY_FROM, mSince.toString());
+        SharedPreferences.Editor editor = prefs(context).edit();
+        values().forEach((key, value) -> editor.putString(key, (String) value));
         editor.apply();
     }
 

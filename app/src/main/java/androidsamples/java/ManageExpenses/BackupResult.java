@@ -29,25 +29,41 @@ public final class BackupResult {
     /** Restore only: photos left out because their expense already has the most photos possible. */
     public final int photosTooMany;
 
+    /** Restore only: whether settings that were never chosen on this phone came from the backup. */
+    public final boolean settingsTakenOver;
+    /** Restore only: the settings of the backup, which are still to be taken over. */
+    @Nullable final SettingsBackup settings;
+
     BackupResult(int expenses, int photos, int rules, int alreadyPresent, int photosMissing,
                  int photosTooMany) {
-        this.error = null;
+        this(null, expenses, photos, rules, alreadyPresent, photosMissing, photosTooMany, null, false);
+    }
+
+    private BackupResult(@Nullable Exception error, int expenses, int photos, int rules,
+                         int alreadyPresent, int photosMissing, int photosTooMany,
+                         @Nullable SettingsBackup settings, boolean settingsTakenOver) {
+        this.error = error;
         this.expenses = expenses;
         this.photos = photos;
         this.rules = rules;
         this.alreadyPresent = alreadyPresent;
         this.photosMissing = photosMissing;
         this.photosTooMany = photosTooMany;
+        this.settings = settings;
+        this.settingsTakenOver = settingsTakenOver;
     }
 
-    private BackupResult(@NonNull Exception error) {
-        this.error = error;
-        this.expenses = 0;
-        this.photos = 0;
-        this.rules = 0;
-        this.alreadyPresent = 0;
-        this.photosMissing = 0;
-        this.photosTooMany = 0;
+    @NonNull
+    BackupResult withSettings(@NonNull SettingsBackup found) {
+        return new BackupResult(error, expenses, photos, rules, alreadyPresent, photosMissing,
+            photosTooMany, found, false);
+    }
+
+    /** When nothing is left to be done with the settings. */
+    @NonNull
+    BackupResult withSettingsTakenOver(boolean any) {
+        return new BackupResult(error, expenses, photos, rules, alreadyPresent, photosMissing,
+            photosTooMany, null, any);
     }
 
     @NonNull
@@ -55,7 +71,7 @@ public final class BackupResult {
         try {
             return work.call();
         } catch (Exception e) {
-            return new BackupResult(e);
+            return new BackupResult(e, 0, 0, 0, 0, 0, 0, null, false);
         }
     }
 

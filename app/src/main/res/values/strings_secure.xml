@@ -16,7 +16,7 @@
   <string name="auto_backup">Automatic backup</string>
   <string name="import_file">Import</string>
   <string name="import_file_hint">Add what is missing from a backup or CSV file</string>
-  <string name="import_file_message">Choose an encrypted backup (.mebackup) or a CSV file from this app, made by this version or an older one.\n\nWhat you do not have yet is added, and what the file contains is taken out of the trash. Nothing else is changed.</string>
+  <string name="import_file_message">Choose an encrypted backup (.mebackup) or a CSV file from this app, made by this version or an older one.\n\nWhat you do not have yet is added, and what the file contains is taken out of the trash. A backup also brings the settings that you have not chosen on this phone. Nothing else is changed.</string>
   <string name="no_picker">There is no app on this phone to choose files with.</string>
 
   <!-- Asking for a password -->
@@ -86,7 +86,7 @@
   </plurals>
   <string name="auto_backup_encrypted">Encrypted</string>
   <string name="auto_backup_encrypted_on">Contains everything. Opens only with the password.</string>
-  <string name="auto_backup_encrypted_off">Not encrypted: plain CSV files that anyone can read, without photos, recurring expenses and the trash</string>
+  <string name="auto_backup_encrypted_off">Not encrypted: plain CSV files that anyone can read, without photos, recurring expenses, settings and the trash</string>
   <string name="auto_backup_change_password">Change password</string>
   <string name="auto_backup_note">Android decides the exact time and may delay a backup. If one is due when you open the app, it is made then. Copy a backup off the phone now and then: a lost phone takes the folder with it.</string>
   <string name="auto_backup_problem_since">Noticed on %1$s</string>
@@ -94,7 +94,7 @@
   <string name="auto_backup_enter_password">Enter password</string>
   <string name="auto_backup_try_again">Try again</string>
   <string name="auto_backup_csv_title">Turn off encryption?</string>
-  <string name="auto_backup_csv_message">Everyone who can open the folder can then read your expenses, also apps with access to it. The CSV files have no photos, no recurring expenses and nothing from the trash.\n\nThe app forgets the password. Encrypted files that it has already made still need it.</string>
+  <string name="auto_backup_csv_message">Everyone who can open the folder can then read your expenses, also apps with access to it. The CSV files have no photos, no recurring expenses, no settings and nothing from the trash.\n\nThe app forgets the password. Encrypted files that it has already made still need it.</string>
   <string name="auto_backup_csv_action">Use CSV</string>
   <string name="auto_backup_turn_off_title">Turn off automatic backup?</string>
   <string name="auto_backup_turn_off_message">The files stay in the folder. The app forgets the folder and the password, so you have to choose both again to turn it back on.</string>

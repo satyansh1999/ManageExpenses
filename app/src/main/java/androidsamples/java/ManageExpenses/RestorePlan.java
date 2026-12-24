@@ -90,6 +90,18 @@ final class RestorePlan {
         return newExpenses.size() + restoredExpenses.size();
     }
 
+    /** From the ids of the categories in the backup to those of the ones they became in the app. */
+    @NonNull
+    Map<UUID, UUID> categoryIds() {
+        return mCategoryIds;
+    }
+
+    /** As {@link #categoryIds}, for groups. */
+    @NonNull
+    Map<UUID, UUID> groupIds() {
+        return mGroupIds;
+    }
+
     /** A new phone: the labels in the app are only those that every app starts with. */
     private boolean isAppEmpty() {
         return mApp.groups.isEmpty() && mApp.expenses.isEmpty() && mApp.rules.isEmpty();
