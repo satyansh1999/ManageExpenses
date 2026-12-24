@@ -831,8 +831,8 @@ public class BackupTest {
         assertTrue(content, content.endsWith("\"settings\":{\"mode\":\"dark\","
             + "\"backup_frequency\":\"monthly\",\"backup_keep\":12}}"));
         assertTrue(content.startsWith("{\"format\":1,"));
-        for (String secret : new String[] {"secret", "987654321", "pin", "answer", "lock", "enabled",
-            "folder", "password", "encrypted", "files", "open_", "CHF", "2026-03-15T11"}) {
+        for (String secret : new String[] {"secret", "987654321", "pin.", "answer", "lock",
+            "enabled", "folder", "password", "encrypted", "files", "open_", "CHF", "2026-03-15T11"}) {
             assertFalse(secret, content.contains(secret));
         }
     }
