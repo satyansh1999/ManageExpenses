@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.provider.DocumentsContract;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.CompoundButton;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
@@ -378,6 +379,78 @@ public class ProcessDeathTest {
         restart();
         Screens.waitUntil(() -> mActivity.findViewById(R.id.title) != null);
         assertEquals(title, ((TextView) mActivity.findViewById(R.id.title)).getText().toString());
+    }
+
+    /** All sections: their order, what is chosen in them, and the place of the user. */
+    @Test
+    public void insights() {
+        add(mMay, "Lunch", FOOD.id, BuiltInLabels.WANT);
+        InsightsLayout reversed = InsightsLayout.parse("");
+        InsightsSection[] sections = InsightsSection.values();
+        for (int i = sections.length - 1; i >= 0; i--) reversed = reversed.show(sections[i]);
+        reversed.save(mActivity);
+        Ui.openTab(screen(), R.id.nav_insights, null);
+        waitForCharts();
+        mActivity.findViewById(R.id.span_twelve_months).performClick();
+        card(InsightsSection.TYPES).findViewById(R.id.second_way).performClick();
+        card(InsightsSection.BIGGEST).findViewById(R.id.without_recurring).performClick();
+        View chart = card(InsightsSection.MONTHS).findViewById(R.id.chart);
+        chart.performAccessibilityAction(
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+        Screens.settle();
+        String month = Screens.textOf(card(InsightsSection.MONTHS).findViewById(R.id.time));
+        assertFalse(month, month.startsWith("Total"));
+        mActivity.findViewById(R.id.charts).scrollTo(
+            0, card(InsightsSection.TYPES).getTop() + 30);
+        Screens.settle();
+        restart();
+        waitForCharts();
+        assertEquals(card(InsightsSection.TYPES).getTop() + 30,
+            mActivity.findViewById(R.id.charts).getScrollY());
+        for (int i = 1; i < sections.length; i++) {
+            assertTrue(sections[i].key, card(sections[i]).getTop() < card(sections[i - 1]).getTop());
+        }
+        assertTrue(mActivity.<Chip>findViewById(R.id.span_twelve_months).isChecked());
+        assertTrue(card(InsightsSection.TYPES).<Chip>findViewById(R.id.second_way).isChecked());
+        assertFalse(card(InsightsSection.BIGGEST)
+            .<CompoundButton>findViewById(R.id.without_recurring).isChecked());
+        assertTrue("each has its own", card(InsightsSection.NO_SPEND)
+            .<CompoundButton>findViewById(R.id.without_recurring).isChecked());
+        assertEquals(month,
+            Screens.textOf(card(InsightsSection.MONTHS).findViewById(R.id.time)));
+    }
+
+    @Test
+    public void openQuestionInCustomise_stillResets() {
+        add(mMay, "Lunch", FOOD.id, BuiltInLabels.WANT);
+        InsightsLayout.parse("biggest,months").save(mActivity);
+        Ui.openTab(screen(), R.id.nav_insights, null);
+        waitForCharts();
+        toolbar().getMenu().performIdentifierAction(R.id.customise, 0);
+        Screens.settle();
+        toolbar().getMenu().performIdentifierAction(R.id.reset, 0);
+        Screens.settle();
+        assertTrue(Taps.hasDialog(screen()));
+        restart();
+        assertTrue(screen() instanceof CustomiseInsightsFragment);
+        assertEquals("nothing yet", InsightsLayout.parse("biggest,months"),
+            InsightsLayout.load(mActivity));
+        Taps.confirm(screen());
+        Screens.settle();
+        assertEquals(InsightsLayout.DEFAULT, InsightsLayout.load(mActivity));
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        waitForCharts();
+        assertTrue(card(InsightsSection.WEEKDAYS).isShown());
+    }
+
+    private void waitForCharts() {
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.charts) != null
+            && mActivity.findViewById(R.id.charts).isShown());
+        Screens.settle();
+    }
+
+    private View card(InsightsSection section) {
+        return mActivity.findViewById(section.viewId);
     }
 
     @Test

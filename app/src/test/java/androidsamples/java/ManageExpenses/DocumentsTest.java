@@ -9,7 +9,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RuntimeEnvironment;
 
-/** Behaviour that docs/LIMITATIONS.md describes. */
+import java.io.File;
+import java.util.Objects;
+
+/** What docs/LIMITATIONS.md and docs/ARCHITECTURE.md say. */
 @RunWith(AndroidJUnit4.class)
 public class DocumentsTest {
     @Test
@@ -22,5 +25,20 @@ public class DocumentsTest {
     @Test
     public void aCommaIsADecimalSeparatorToo() {
         assertEquals(1_250, Calculator.evaluate("12,5").amountMinor);
+    }
+
+    /** Versions 8 to 11 of the app share it, so an update from them has nothing to convert. */
+    @Test
+    public void theDatabaseIsStillVersion7() {
+        ExpenseDatabase database = ExpenseDatabase.builder(
+            ApplicationProvider.getApplicationContext(), null).allowMainThreadQueries().build();
+        assertEquals(7, database.getOpenHelper().getReadableDatabase().getVersion());
+        database.close();
+        int latest = 0;
+        for (String schema : Objects.requireNonNull(
+            new File("schemas", ExpenseDatabase.class.getName()).list())) {
+            latest = Math.max(latest, Integer.parseInt(schema.replace(".json", "")));
+        }
+        assertEquals(7, latest);
     }
 }
