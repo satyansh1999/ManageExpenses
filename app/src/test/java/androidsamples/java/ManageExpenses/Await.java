@@ -2,6 +2,8 @@ package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertNotNull;
 
+import android.content.Context;
+
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
@@ -15,6 +17,16 @@ import java.util.function.Predicate;
  */
 final class Await {
     private Await() {}
+
+    /**
+     * Lets the start of the app finish and forgets the time that it has noted. Tests with their own
+     * time need this if they look at the trash: the app notes the real time in the background, and a
+     * clock that jumps by months gives everything in the trash a new date.
+     */
+    static void startOfApp(Context context) {
+        Await.<Boolean>result(ExpenseRepository.getInstance()::emptyTrash);
+        context.getSharedPreferences("trash", Context.MODE_PRIVATE).edit().clear().commit();
+    }
 
     /** Runs a repository method and returns what its callback receives. */
     static <T> T result(Consumer<ExpenseRepository.Callback<T>> method) {

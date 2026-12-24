@@ -64,6 +64,7 @@ public class BackupTest {
 
     @Before
     public void open() {
+        Await.startOfApp(mContext);
         newPhone();
     }
 

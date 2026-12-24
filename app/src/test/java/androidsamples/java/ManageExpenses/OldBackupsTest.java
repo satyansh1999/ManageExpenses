@@ -52,6 +52,7 @@ public class OldBackupsTest {
 
     @Before
     public void open() {
+        Await.startOfApp(mContext);
         mDatabase = ExpenseDatabase.builder(mContext, null).allowMainThreadQueries().build();
         mRepository = new ExpenseRepository(mContext, mDatabase, () -> MADE);
     }
