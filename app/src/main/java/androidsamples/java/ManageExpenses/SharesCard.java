@@ -25,7 +25,7 @@ import androidsamples.java.ManageExpenses.databinding.CardInsightsSharesBinding;
 /** How much of the money each category took. */
 final class SharesCard extends InsightsCard<CategoryShares> {
     /** Lines of a long list, before the button that shows all. */
-    static final int FEW = 8;
+    private static final int FEW = 8;
     /** Remembers whether all are shown. */
     private static final String SHOWS_ALL = "shares_all";
 
