@@ -261,7 +261,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         row.foundInNote.setText(marked);
     }
 
-    /** Before the category and type: "This expense · Food · ● Need". */
+    /** In a line of its own above the category and type. */
     private static void markAsThisExpense(ItemExpenseBinding row, ExpenseItem item) {
         Context context = row.getRoot().getContext();
         String mark = context.getString(R.string.part_this_expense);
@@ -272,7 +272,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
                 row.labels, com.google.android.material.R.attr.colorOnSurface)),
             0, mark.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         SpannableStringBuilder labels = describeLabels(context, item);
-        if (labels.length() > 0) text.append(" · ").append(labels);
+        if (labels.length() > 0) text.append('\n').append(labels);
         row.labels.setText(text);
         String spokenLabels = speakLabels(context, item);
         row.labels.setContentDescription(spokenLabels.isEmpty() ? mark

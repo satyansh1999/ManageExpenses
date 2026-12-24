@@ -150,7 +150,7 @@ public class PartsScreenTest {
         assertTrue(textIn("Soap", R.id.date).startsWith("Home"));
         // Only the one the user comes from is marked, and that is said, too.
         String mark = string(R.string.part_this_expense);
-        assertEquals(mark + " · Groceries · ●\u00A0Need", textIn("BigBasket", R.id.labels));
+        assertEquals(mark + "\nGroceries · ●\u00A0Need", textIn("BigBasket", R.id.labels));
         assertEquals(mark + ", Groceries, Need", part("BigBasket").findViewById(R.id.labels)
             .getContentDescription().toString());
         assertEquals("Health", textIn("Soap", R.id.labels));
