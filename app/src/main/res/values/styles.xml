@@ -156,6 +156,24 @@
     <item name="strokeColor">?attr/colorOutline</item>
   </style>
 
+  <!-- As small as a chip, for a value that usually needs no change. Opens a picker. -->
+  <style name="Widget.ManageExpenses.Button.Chip" parent="Widget.Material3.Button.OutlinedButton.Icon">
+    <item name="android:ellipsize">end</item>
+    <item name="android:insetTop">6dp</item>
+    <item name="android:insetBottom">6dp</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:minWidth">48dp</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:paddingStart">12dp</item>
+    <item name="android:paddingEnd">14dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceLabelLarge</item>
+    <item name="android:textColor">@color/text_primary</item>
+    <item name="iconPadding">6dp</item>
+    <item name="iconSize">18dp</item>
+    <item name="iconTint">?attr/colorOnSurfaceVariant</item>
+    <item name="strokeColor">?attr/colorOutline</item>
+  </style>
+
   <!-- One of the keys for sums above the keyboard. -->
   <style name="Widget.ManageExpenses.Button.Key" parent="Widget.Material3.Button.TextButton">
     <item name="android:layout_width">0dp</item>

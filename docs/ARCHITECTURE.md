@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 7.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 7.1.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -174,6 +174,7 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `EmptyStateView` | In place of an empty list: `app:icon`, `app:title`, `app:hint`, or `show(...)` |
 | `Widget.ManageExpenses.Chip.Choice`, `.Chip.Filter` | Chips to choose from; chips that show an active filter and remove it |
 | `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
+| `Widget.ManageExpenses.Button.Chip` in a `ChipGroup` | The same as small as a chip, for values that usually need no change; see `view_expense_chips.xml`. It shows only the value, so its description must also say what it is |
 | `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
 | `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from |
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
@@ -362,7 +363,7 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 3 | 4.0.0 | A time is added to dates that had none |
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
-| 6 | 7.0.0 | Notes, photos, recurring expenses |
+| 6 | 7.0.0, 7.1.0 | Notes, photos, recurring expenses |
 
 Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5 and 6.
 

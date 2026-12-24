@@ -91,7 +91,8 @@ public class LabelsSheet extends BottomSheetDialogFragment {
             getResources().getQuantityString(R.plurals.set_labels_hint, count, count));
         Runnable showWhetherItChangesAnything =
             () -> binding.buttons.save.setEnabled(!mChoice.toChange().isNone());
-        new LabelFields(this, binding.labels, mChoice, showWhetherItChangesAnything);
+        new LabelFields(this, binding.labels.category, binding.labels.type, false, mChoice,
+             showWhetherItChangesAnything);
         showWhetherItChangesAnything.run();
         binding.buttons.cancel.setOnClickListener(v -> dismiss());
         binding.buttons.save.setOnClickListener(v -> {

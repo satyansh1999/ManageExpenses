@@ -111,8 +111,8 @@ public class ExpenseEditorTest {
         assertAmountError("12+", "The sum is not finished");
         Screens.picture(mActivity, "sum_unfinished");
         assertAmountError("12/0", "A sum cannot divide by zero");
-        assertAmountError("0", "Enter an amount above zero");
-        assertAmountError("5-8", "Enter an amount above zero");
+        assertAmountError("0", "Enter an amount other than zero");
+        assertAmountError("8-8", "Enter an amount other than zero");
         assertAmountError("1,20,000", "Enter a number or a sum, such as 120+35");
         assertAmountError("999999999*9", "Enter an amount up to 999,999,999.99");
         type(R.id.title, "");
@@ -133,7 +133,59 @@ public class ExpenseEditorTest {
         assertEquals(-500, only().amountMinor);
         assertEquals(FOOD.id, only().categoryId);
         openExisting(id);
-        assertAmountError("-6", "Enter an amount above zero");
+        assertAmountError("0", "Enter an amount other than zero");
+    }
+
+    /** For example a refund. It lowers the totals. */
+    @Test
+    public void negativeAmounts_canBeTypedAndChanged() {
+        add(mTrip, "Hotel", 10_000, null, null);
+        openNew(mTrip);
+        type(R.id.title, "Refund");
+        view(R.id.amount).requestFocus();
+        view(R.id.key_minus).performClick();
+        append("25.5");
+        assertNull(helper()); // a plain number, not a sum
+        save();
+        assertClosed();
+        Expense refund = expenses(mTrip).stream()
+            .filter(expense -> expense.title.equals("Refund")).findFirst().get();
+        assertEquals(-2_550, refund.amountMinor);
+        assertEquals(7_450L, (long) Await.value(mRepository.getOverallTotal()));
+        openExisting(refund.id);
+        assertEquals("-25.50", text(R.id.amount));
+        type(R.id.amount, "5-8");
+        assertEquals("= -3.00", helper());
+        save();
+        assertClosed();
+        assertEquals(9_700L, (long) Await.value(mRepository.getOverallTotal()));
+    }
+
+    // The chips
+
+    /** They show only the values; what they are is for TalkBack. */
+    @Test
+    public void chips_showValues_andSayWhatTheyAre() {
+        openNew(mTrip);
+        assertFalse(view(R.id.heading).isShown());
+        assertTrue(view(R.id.add_note).isShown());
+        assertChip(R.id.category, "Category", "Category: Not set");
+        assertChip(R.id.type, "Type", "Type: Not set");
+        assertChip(R.id.group, "Goa trip", "Group: Goa trip");
+        choose(R.id.category, "Food");
+        assertChip(R.id.category, "Food", "Category: Food");
+        assertChip(R.id.type, "Need", "Type: Need");
+        LocalDateTime now = LocalDateTime.now();
+        assertChip(R.id.date, "Today", "Date: " + Ui.formatDate(mActivity, now));
+        Taps.pickDate(screen(), view(R.id.date), now.toLocalDate().minusDays(1));
+        String yesterday = Ui.formatDate(mActivity, now.minusDays(1));
+        assertChip(R.id.date, yesterday, "Date: " + yesterday);
+    }
+
+    private void assertChip(int id, String text, String description) {
+        TextView chip = (TextView) view(id);
+        assertEquals(text, chip.getText().toString());
+        assertEquals(description, chip.getContentDescription().toString());
     }
 
     // Category and type
@@ -519,7 +571,7 @@ public class ExpenseEditorTest {
     }
 
     private String text(int id) {
-        return ((TextView) view(id)).getText().toString();
+        return Screens.textOf(view(id));
     }
 
     private void type(int field, String text) {

@@ -373,7 +373,7 @@ public class QuickAddTest {
     }
 
     private String text(int id) {
-        return ((TextView) view(id)).getText().toString();
+        return Screens.textOf(view(id));
     }
 
     private void type(int field, String text) {

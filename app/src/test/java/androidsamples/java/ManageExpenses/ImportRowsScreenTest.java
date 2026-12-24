@@ -155,9 +155,9 @@ public class ImportRowsScreenTest {
         assertEquals(View.GONE, view(R.id.date_hint).getVisibility());
         view(R.id.save).performClick();
         assertEquals("Enter an amount", amount.getError().toString());
-        field(R.id.amount).setText("-3");
+        field(R.id.amount).setText("0");
         view(R.id.save).performClick();
-        assertEquals("Enter an amount above zero", amount.getError().toString());
+        assertEquals("Enter an amount other than zero", amount.getError().toString());
         field(R.id.amount).setText("12,5");
         field(R.id.title).setText(" ");
         field(R.id.group).setText("");

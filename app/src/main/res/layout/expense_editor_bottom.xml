@@ -7,9 +7,53 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-  <include
-      android:id="@+id/buttons"
-      layout="@layout/editor_buttons" />
+  <!-- Below each other when the text is large: ExpenseFields. -->
+  <LinearLayout
+      android:id="@+id/button_row"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:baselineAligned="false"
+      android:gravity="center_vertical"
+      android:orientation="horizontal"
+      tools:ignore="InconsistentLayout">
+
+    <!-- Only where an expense can have them; see NotePhotoFields. -->
+    <LinearLayout
+        android:id="@+id/add_buttons"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        tools:ignore="RtlSymmetry">
+
+      <ImageButton
+          android:id="@+id/add_note"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:background="?attr/actionBarItemBackground"
+          android:contentDescription="@string/add_note"
+          android:src="@drawable/ic_note"
+          android:visibility="gone"
+          tools:visibility="visible" />
+
+      <ImageButton
+          android:id="@+id/add_photo"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:background="?attr/actionBarItemBackground"
+          android:contentDescription="@string/add_photo"
+          android:src="@drawable/ic_camera"
+          android:visibility="gone"
+          tools:visibility="visible" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/buttons"
+        layout="@layout/editor_buttons"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1" />
+  </LinearLayout>
 
   <LinearLayout
       android:id="@+id/keys"

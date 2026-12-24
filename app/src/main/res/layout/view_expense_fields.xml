@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Title, amount, category and type of an expense; see ExpenseFields. fragment_expense_editor.xml has
-     the same views. -->
+<!-- Title and amount of an expense, and the suggestions for the title; see ExpenseFields. The chips
+     for category and type follow in the layout that includes this. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -8,22 +8,54 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-  <com.google.android.material.textfield.TextInputLayout
-      android:id="@+id/title_layout"
+  <!-- Below each other when the text is large: ExpenseFields. Below the amount appears the result of
+       a sum. -->
+  <LinearLayout
+      android:id="@+id/title_and_amount"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:hint="@string/expense_title">
+      android:baselineAligned="false"
+      android:orientation="horizontal">
 
-    <!-- nextFocus: "Next" on the keyboard skips the suggestions. -->
-    <com.google.android.material.textfield.TextInputEditText
-        android:id="@+id/title"
-        android:layout_width="match_parent"
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/title_layout"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:imeOptions="actionNext|flagNoExtractUi"
-        android:inputType="textCapSentences"
-        android:nextFocusForward="@+id/amount" />
-  </com.google.android.material.textfield.TextInputLayout>
+        android:layout_weight="3"
+        android:hint="@string/expense_title">
 
+      <!-- nextFocus: "Next" on the keyboard skips the suggestions. -->
+      <com.google.android.material.textfield.TextInputEditText
+          android:id="@+id/title"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:imeOptions="actionNext|flagNoExtractUi"
+          android:inputType="textCapSentences"
+          android:nextFocusForward="@+id/amount" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/amount_layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="2"
+        android:hint="@string/expense_amount"
+        app:errorIconDrawable="@null"
+        app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
+        app:helperTextTextColor="?attr/colorOnSurface">
+
+      <com.google.android.material.textfield.TextInputEditText
+          android:id="@id/amount"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:imeOptions="actionDone|flagNoExtractUi"
+          android:inputType="numberDecimal|numberSigned" />
+    </com.google.android.material.textfield.TextInputLayout>
+  </LinearLayout>
+
+  <!-- Earlier titles that match (item_suggestion.xml). Part of the sheet and not a popup, which would
+       cover what is below. -->
   <com.google.android.material.card.MaterialCardView
       android:id="@+id/suggestions_card"
       style="@style/Widget.Material3.CardView.Filled"
@@ -40,29 +72,5 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
   </com.google.android.material.card.MaterialCardView>
-
-  <com.google.android.material.textfield.TextInputLayout
-      android:id="@+id/amount_layout"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="8dp"
-      android:hint="@string/expense_amount"
-      app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
-      app:helperTextTextColor="?attr/colorOnSurface">
-
-    <com.google.android.material.textfield.TextInputEditText
-        android:id="@id/amount"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:imeOptions="actionDone|flagNoExtractUi"
-        android:inputType="numberDecimal|numberSigned" />
-  </com.google.android.material.textfield.TextInputLayout>
-
-  <include
-      android:id="@+id/labels"
-      layout="@layout/view_label_fields"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:layout_marginTop="12dp" />
 
 </LinearLayout>

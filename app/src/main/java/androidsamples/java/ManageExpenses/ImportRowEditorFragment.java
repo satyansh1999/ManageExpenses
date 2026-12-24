@@ -199,7 +199,7 @@ public class ImportRowEditorFragment extends EditorSheet {
         String amountText = textOf(mBinding.amount);
         String group = textOf(mBinding.group);
         // What the file says is accepted as it is, as the import does: old versions allowed expenses
-        // without a title and amounts of zero or less.
+        // without a title and amounts of zero.
         Long fileAmount = ImportRowEditorViewModel.amountOf(row);
         boolean asInFile = fileAmount != null && amountText.equals(Money.format(fileAmount));
         Calculator.Result typed = Calculator.evaluate(amountText);
@@ -207,8 +207,8 @@ public class ImportRowEditorFragment extends EditorSheet {
         String titleError = title.equals(ImportRowEditorViewModel.titleOf(row))
             ? null : titleError(title);
         String amountError = asInFile ? null
-            : typed.status == Calculator.Status.OK && amount <= 0
-            ? getString(R.string.amount_not_positive) : describeError(typed);
+            : typed.status == Calculator.Status.OK && amount == 0
+            ? getString(R.string.amount_zero) : describeError(typed);
 
         // From the bottom to the top, so that the first field with an error gets the focus.
         boolean dateMissing = mViewModel.getDateTime() == null;

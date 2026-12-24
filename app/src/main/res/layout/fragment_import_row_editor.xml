@@ -57,7 +57,7 @@
             android:inputType="textCapSentences" />
       </com.google.android.material.textfield.TextInputLayout>
 
-      <!-- Signed, because old versions wrote negative amounts, which stay as they are. -->
+      <!-- Signed, because an amount can be negative. -->
       <com.google.android.material.textfield.TextInputLayout
           android:id="@+id/amount_layout"
           android:layout_width="match_parent"

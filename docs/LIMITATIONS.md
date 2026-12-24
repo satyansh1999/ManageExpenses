@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 7.0.0.
+Known limitations of version 7.1.0.
 
 ## Expenses
 

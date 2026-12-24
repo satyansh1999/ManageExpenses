@@ -2,7 +2,7 @@
 
 A small Android app for writing down expenses, written in Java. Expenses are kept in groups, such as a month or a trip, and can have a category and a type. The app adds them up, compares groups and finds single expenses again. Everything is stored on the phone in a Room (SQLite) database.
 
-Current version: **7.0.0**. Android 7.0 (API 24) or newer.
+Current version: **7.1.0**. Android 7.0 (API 24) or newer.
 
 > **Do you have data in an older version?** Read [docs/MIGRATING.md](docs/MIGRATING.md) before you install version 7. In short: export first, copy the file off the phone, install over the old app, and do not uninstall it.
 

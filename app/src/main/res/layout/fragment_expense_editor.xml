@@ -19,9 +19,11 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="24dp"
-        android:paddingTop="8dp">
+        android:paddingTop="16dp">
 
+      <!-- Not for a new expense, where everything should have room above the keyboard. -->
       <LinearLayout
+          android:id="@+id/heading_row"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:gravity="center_vertical"
@@ -69,83 +71,16 @@
           android:accessibilityLiveRegion="polite"
           android:text="@string/copy_hint" />
 
-      <com.google.android.material.textfield.TextInputLayout
-          android:id="@+id/title_layout"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:hint="@string/expense_title">
-
-        <!-- nextFocus: "Next" on the keyboard skips the suggestions. -->
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:imeOptions="actionNext|flagNoExtractUi"
-            android:inputType="textCapSentences"
-            android:nextFocusForward="@+id/amount" />
-      </com.google.android.material.textfield.TextInputLayout>
-
-      <!-- Earlier titles that match (item_suggestion.xml). Part of the sheet and not a popup, which
-           would cover the amount. -->
-      <com.google.android.material.card.MaterialCardView
-          android:id="@+id/suggestions_card"
-          style="@style/Widget.Material3.CardView.Filled"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="4dp"
-          android:visibility="gone"
-          app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
-          tools:visibility="visible">
-
-        <LinearLayout
-            android:id="@+id/suggestions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-      </com.google.android.material.card.MaterialCardView>
-
-      <!-- Below it appears the result of a sum. The fragment allows the characters of a sum. -->
-      <com.google.android.material.textfield.TextInputLayout
-          android:id="@+id/amount_layout"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="8dp"
-          android:hint="@string/expense_amount"
-          app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
-          app:helperTextTextColor="?attr/colorOnSurface">
-
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@id/amount"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:imeOptions="actionDone|flagNoExtractUi"
-            android:inputType="numberDecimal|numberSigned" />
-      </com.google.android.material.textfield.TextInputLayout>
+      <include
+          android:id="@+id/expense"
+          layout="@layout/view_expense_fields" />
 
       <include
-          android:id="@+id/labels"
-          layout="@layout/view_label_fields"
+          android:id="@+id/chips"
+          layout="@layout/view_expense_chips"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_marginTop="12dp" />
-
-      <com.google.android.material.button.MaterialButton
-          android:id="@+id/date"
-          style="@style/Widget.ManageExpenses.Button.Picker"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="8dp"
-          app:icon="@drawable/ic_calendar"
-          tools:text="Mon, Jan 1, 2024" />
-
-      <com.google.android.material.button.MaterialButton
-          android:id="@+id/group"
-          style="@style/Widget.ManageExpenses.Button.Picker"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="8dp"
-          app:icon="@drawable/ic_groups"
-          tools:text="Group: Mar 2026" />
+          android:layout_marginTop="8dp" />
 
       <include
           android:id="@+id/extras"

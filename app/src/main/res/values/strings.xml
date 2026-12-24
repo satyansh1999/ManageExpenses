@@ -70,7 +70,7 @@
     <item quantity="other">Use at most %1$d characters</item>
   </plurals>
   <string name="amount_missing">Enter an amount</string>
-  <string name="amount_not_positive">Enter an amount above zero</string>
+  <string name="amount_zero">Enter an amount other than zero</string>
   <string name="delete_expense">Delete expense</string>
   <string name="delete_expense_title">Delete this expense?</string>
   <string name="delete_expense_message">“%1$s” goes to the trash, where you can restore it for 30 days.</string>

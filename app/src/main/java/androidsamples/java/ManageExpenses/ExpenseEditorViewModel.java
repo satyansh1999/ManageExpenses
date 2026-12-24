@@ -166,8 +166,8 @@ public class ExpenseEditorViewModel extends ViewModel {
 
     /**
      * The amount that belongs to the text in the field, if the user has not changed it. Old versions
-     * and imports let through amounts that the app does not accept as input, such as negative ones;
-     * they must not keep the user from changing the category.
+     * and imports let through amounts that the app does not accept as input, such as zero; they
+     * must not keep the user from changing the category.
      */
     @Nullable
     Long getUnchangedAmount(@NonNull String text) {

@@ -53,17 +53,6 @@ public class GroupsFragment extends Fragment {
     }
 
     private void showGroups(List<GroupSummary> groups) {
-        long total = 0;
-        int expenses = 0;
-        for (GroupSummary group : groups) {
-            total += group.totalMinor;
-            expenses += group.expenseCount;
-        }
-        mBinding.totalHeader.setAmount(total);
-        mBinding.totalHeader.setDetail(getString(R.string.count_in_groups,
-            getResources().getQuantityString(R.plurals.expense_count, expenses, expenses),
-            getResources().getQuantityString(R.plurals.group_count, groups.size(), groups.size())));
-        mBinding.totalHeader.setVisibility(groups.isEmpty() ? View.GONE : View.VISIBLE);
         mBinding.empty.setVisibility(groups.isEmpty() ? View.VISIBLE : View.GONE);
         Ui.showList(mBinding.list, mAdapter, GroupAdapter.withHeaders(groups));
     }

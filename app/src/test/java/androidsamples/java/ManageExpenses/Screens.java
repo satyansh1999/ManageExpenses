@@ -59,6 +59,18 @@ import java.util.function.BooleanSupplier;
  * {@link #picture} saves what a screen looks like in {@code app/build/screens}.
  */
 public final class Screens extends ExternalResource {
+    /**
+     * What a field says. A chip shows only its value; what it is, is in its description: "Group: Trip".
+     * Of a date only the date.
+     */
+    static String textOf(android.view.View field) {
+        CharSequence description = field.getContentDescription();
+        if (field instanceof com.google.android.material.button.MaterialButton && description != null) {
+            return description.toString().replaceFirst("^Date: ", "");
+        }
+        return ((android.widget.TextView) field).getText().toString();
+    }
+
     static final String PHONE = "w360dp-h740dp-port-xhdpi";
     /** The same phone on its side. */
     static final String LANDSCAPE = "w740dp-h360dp-land-xhdpi";

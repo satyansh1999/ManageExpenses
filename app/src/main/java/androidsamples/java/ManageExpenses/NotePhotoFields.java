@@ -8,34 +8,40 @@ import androidx.annotation.NonNull;
 
 import java.util.List;
 
+import androidsamples.java.ManageExpenses.databinding.ExpenseEditorBottomBinding;
 import androidsamples.java.ManageExpenses.databinding.ViewNotePhotosBinding;
 
 /**
- * The note and the photos in the editor of an expense, view_note_photos.xml. Create it in
- * {@code onViewCreated}.
+ * The note and the photos in the editor of an expense, view_note_photos.xml, and the buttons that add
+ * them, in expense_editor_bottom.xml. Create it in {@code onViewCreated}.
  */
 final class NotePhotoFields {
     private static final String ADD_PHOTO = "add_photo";
 
     private final EditorSheet mScreen;
     private final ViewNotePhotosBinding mBinding;
+    private final View mAddNote;
+    private final View mAddPhoto;
     private final ExpenseEditorViewModel mViewModel;
     private final EditedPhotos mPhotos;
     private final PhotoStrip mStrip;
 
     /** @param onPhotosChanged runs whenever photos have been added or removed */
     NotePhotoFields(@NonNull EditorSheet screen, @NonNull ViewNotePhotosBinding binding,
+                    @NonNull ExpenseEditorBottomBinding buttons,
                     @NonNull ExpenseEditorViewModel viewModel, @NonNull PhotoSources sources,
                     @NonNull Runnable onPhotosChanged) {
         mScreen = screen;
         mBinding = binding;
+        mAddNote = buttons.addNote;
+        mAddPhoto = buttons.addPhoto;
         mViewModel = viewModel;
         mPhotos = viewModel.photos();
         mStrip = new PhotoStrip(mPhotos, (ids, start) -> PhotoViewer.show(screen, ids, start));
         setUpNote();
 
         binding.photos.setAdapter(mStrip);
-        binding.addPhoto.setOnClickListener(v -> addPhoto(sources));
+        mAddPhoto.setOnClickListener(v -> addPhoto(sources));
         ChoiceDialog.onChosen(screen, ADD_PHOTO, index -> {
             if (index == 0) sources.openCamera();
             else sources.openPicker();
@@ -54,7 +60,7 @@ final class NotePhotoFields {
 
     private void setUpNote() {
         NoteLimit.setUp(mBinding.noteLayout, mBinding.note);
-        mBinding.addNote.setOnClickListener(v -> {
+        mAddNote.setOnClickListener(v -> {
             mViewModel.openNote();
             show();
             mScreen.showKeyboard(mBinding.note);
@@ -84,13 +90,12 @@ final class NotePhotoFields {
     void show() {
         boolean noteOpen = mViewModel.isNoteOpen();
         boolean room = mPhotos.room() > 0;
-        setVisible(mBinding.addNote, !noteOpen);
-        setVisible(mBinding.addPhoto, room);
-        setVisible(mBinding.addButtons, !noteOpen || room);
+        setVisible(mAddNote, !noteOpen);
+        setVisible(mAddPhoto, room);
         setVisible(mBinding.noteLayout, noteOpen);
-        mBinding.addNote.setEnabled(mViewModel.canType());
+        mAddNote.setEnabled(mViewModel.canType());
         mBinding.note.setEnabled(mViewModel.canType());
-        mBinding.addPhoto.setEnabled(mViewModel.canChangePhotos());
+        mAddPhoto.setEnabled(mViewModel.canChangePhotos());
         mStrip.setEnabled(mViewModel.canChangePhotos());
 
         List<EditedPhotos.Item> items = mPhotos.items().getValue();

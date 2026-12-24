@@ -41,7 +41,7 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 | 4.0.0 | `Group,Date,Amount,Description` | `Mon, Jan 01, 2024 13:45:00` | Where needed | No |
 | 5.0.0 | `Group,Date,Amount,Description,ID` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 6.0.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
-| 7.0.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 7.0.0, 7.1.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 
@@ -50,7 +50,7 @@ Files exported by older versions stay importable in later versions. `OldExportsT
 - Versions 2 and 3 wrote month names in the language of the phone. English names are always understood, other languages only if the phone is set to that language during the import.
 - Commas in group names and titles are understood in files of versions 2 and 3 too, although they are not quoted.
 - Amounts with more than two decimals are rounded to two.
-- Empty titles, amounts of zero and negative amounts are imported, although the app does not accept them as input. A blank group name becomes "Ungrouped".
+- Empty titles and amounts of zero are imported, although the app does not accept them as input. Negative amounts are imported as they are. A blank group name becomes "Ungrouped".
 - The columns after `Description` are found by their names in the header. They may be missing, and unknown ones are ignored.
 - A file that has neither one of the headers above nor any row that can be read is refused.
 - A note longer than 2,000 characters is cut off there. The rest of the row is imported as usual.

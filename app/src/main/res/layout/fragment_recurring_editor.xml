@@ -55,10 +55,34 @@
           android:id="@+id/expense"
           layout="@layout/view_expense_fields" />
 
+      <com.google.android.material.chip.ChipGroup
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          app:chipSpacingHorizontal="8dp"
+          app:chipSpacingVertical="0dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/category"
+            style="@style/Widget.ManageExpenses.Button.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:icon="@drawable/ic_not_set"
+            tools:text="Food" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/type"
+            style="@style/Widget.ManageExpenses.Button.Chip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:icon="@drawable/ic_not_set"
+            tools:text="Need" />
+      </com.google.android.material.chip.ChipGroup>
+
       <LinearLayout
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_marginTop="16dp"
+          android:layout_marginTop="8dp"
           android:baselineAligned="false"
           android:orientation="horizontal">
 

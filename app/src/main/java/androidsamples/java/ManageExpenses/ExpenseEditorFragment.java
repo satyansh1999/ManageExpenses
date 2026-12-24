@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDateTime;
@@ -65,9 +66,10 @@ public class ExpenseEditorFragment extends EditorSheet {
         mFields = new ExpenseFields(this, view, mViewModel.labels());
         mFields.suggestTitles(mViewModel.suggestions, mViewModel::canType);
         mNotePhotoFields =
-            new NotePhotoFields(this, mBinding.extras, mViewModel, mPhotoSources, this::showReady);
+            new NotePhotoFields(this, mBinding.extras, mBinding.bottom, mViewModel, mPhotoSources,
+                this::showReady);
         setUpDateAndGroup();
-        if (savedInstanceState == null && opensKeyboard()) mBinding.title.requestFocus();
+        if (savedInstanceState == null && opensKeyboard()) mBinding.expense.title.requestFocus();
 
         mBinding.bottom.buttons.cancel.setOnClickListener(v -> dismiss());
         mBinding.bottom.buttons.save.setOnClickListener(v -> save());
@@ -99,8 +101,8 @@ public class ExpenseEditorFragment extends EditorSheet {
     private void fill(Expense expense) {
         String amount = Money.format(expense.amountMinor);
         mViewModel.suggestions.expectTitle(expense.title);
-        mBinding.title.setText(expense.title);
-        mBinding.amount.setText(amount);
+        mBinding.expense.title.setText(expense.title);
+        mBinding.expense.amount.setText(amount);
         mBinding.extras.note.setText(expense.note);
         mViewModel.onFieldsFilled(expense, amount);
         mFields.labels.show();
@@ -119,6 +121,9 @@ public class ExpenseEditorFragment extends EditorSheet {
         boolean isNew = mViewModel.isNew();
         mBinding.heading.setText(mViewModel.isCopy() ? R.string.duplicate_expense
             : isNew ? R.string.new_expense : R.string.edit_expense);
+        boolean isPlain = isNew && !mViewModel.isCopy();
+        mBinding.headingRow.setVisibility(isPlain ? View.GONE : View.VISIBLE);
+        ViewCompat.setAccessibilityPaneTitle(mBinding.getRoot(), mBinding.heading.getText());
         mBinding.copyHint.setVisibility(mViewModel.isCopy() ? View.VISIBLE : View.GONE);
         if (mViewModel.photos().originalHasPhotos()) {
             String hint = getString(R.string.copy_hint) + " " + getString(R.string.copy_without_photos);
@@ -131,8 +136,8 @@ public class ExpenseEditorFragment extends EditorSheet {
 
         boolean canType = mViewModel.canType();
         mFields.setEnabled(canType);
-        mBinding.group.setEnabled(canType);
-        mBinding.date.setEnabled(canType);
+        mBinding.chips.group.setEnabled(canType);
+        mBinding.chips.date.setEnabled(canType);
         mNotePhotoFields.show();
         boolean canSave = mViewModel.canSave();
         mBinding.bottom.buttons.save.setEnabled(canSave);
@@ -149,21 +154,21 @@ public class ExpenseEditorFragment extends EditorSheet {
             mViewModel.setDate(date);
             showDate();
         });
-        mBinding.date.setOnClickListener(v -> {
+        mBinding.chips.date.setOnClickListener(v -> {
             LocalDateTime date = mViewModel.getDateTime();
             if (date != null) datePicker.show(date.toLocalDate());
         });
         PickerSheet.onPicked(this, GROUP_PICKER, picked -> {
             if (picked.id() != null) mViewModel.setGroup(picked.id());
         });
-        mBinding.group.setOnClickListener(v -> PickerSheet.groups(GROUP_PICKER)
+        mBinding.chips.group.setOnClickListener(v -> PickerSheet.groups(GROUP_PICKER)
             .selected(mViewModel.getGroupId()).show(this));
         mViewModel.group.observe(getViewLifecycleOwner(), group -> {
             if (group == null) {
                 close(ExpenseEditorViewModel.Outcome.GONE);
                 return;
             }
-            mBinding.group.setText(getString(R.string.group_field, group.name));
+            ExpenseFields.showGroup(mBinding.chips.group, group.name);
             mViewModel.onGroupLoaded(group, LocalDateTime.now());
             showReady();
         });
@@ -171,10 +176,7 @@ public class ExpenseEditorFragment extends EditorSheet {
 
     private void showDate() {
         LocalDateTime date = mViewModel.getDateTime();
-        if (date == null) return;
-        String text = Ui.formatDate(requireContext(), date);
-        mBinding.date.setText(text);
-        mBinding.date.setContentDescription(getString(R.string.expense_date, text));
+        if (date != null) ExpenseFields.showDate(mBinding.chips.date, date);
     }
 
     // Save and delete

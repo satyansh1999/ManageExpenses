@@ -86,13 +86,13 @@ public class ScreensTest {
     public void doubleTapOnAddAndDate_opensOneOfEach() {
         openTrip();
         onView(withId(R.id.add)).perform(tap(2));
-        waitFor(withText(R.string.new_expense));
+        waitFor(withId(R.id.title_layout));
         onView(withId(R.id.date)).perform(tap(2));
         waitFor(withId(PICKER_CANCEL));
         onView(withId(PICKER_CANCEL)).perform(tap(1));
         waitUntilDatePickerClosed();
         onView(withId(R.id.cancel)).perform(tap(1));
-        waitUntilGone(withText(R.string.new_expense));
+        waitUntilGone(withId(R.id.title_layout));
         onView(withId(R.id.sort)).check(matches(isDisplayed()));
     }
 
@@ -115,7 +115,7 @@ public class ScreensTest {
         onView(withId(R.id.title)).perform(replaceText("Taxi"));
         onView(withId(R.id.amount)).perform(replaceText("12.5"));
         onView(withId(R.id.save)).perform(tap(2));
-        waitUntilGone(withText(R.string.new_expense));
+        waitUntilGone(withId(R.id.title_layout));
         waitFor(withText("Taxi"));
         // Later than the list shows the first one, a second one would be there too.
         SystemClock.sleep(500);
@@ -238,7 +238,7 @@ public class ScreensTest {
         onView(withId(R.id.amount)).perform(replaceText("0"));
         onView(withId(R.id.save)).perform(tap(1));
         waitFor(withText(R.string.title_missing));
-        waitFor(withText(R.string.amount_not_positive));
+        waitFor(withText(R.string.amount_zero));
         assertTrue(await(mRepository.getExpenses(mTrip), list -> true).isEmpty());
     }
 
@@ -276,7 +276,7 @@ public class ScreensTest {
 
     private void openNewExpense() {
         onView(withId(R.id.add)).perform(tap(1));
-        waitFor(withText(R.string.new_expense));
+        waitFor(withId(R.id.title_layout));
     }
 
     private void openExpense(String title) {
