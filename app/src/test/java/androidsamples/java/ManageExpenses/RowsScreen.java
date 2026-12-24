@@ -181,7 +181,11 @@ final class RowsScreen {
 
     /** @param height in dp, 0 to close it */
     void showKeyboard(int height) {
-        ExpenseRowsFragment screen = fragment();
+        showKeyboard(fragment(), height);
+    }
+
+    /** The same in another sheet. */
+    static void showKeyboard(@NonNull EditorSheet screen, int height) {
         float dp = screen.getResources().getDisplayMetrics().density;
         // As in RowsSheet.
         WindowInsetsCompat bars = new WindowInsetsCompat.Builder()

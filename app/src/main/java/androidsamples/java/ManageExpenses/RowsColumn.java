@@ -50,6 +50,7 @@ final class RowsColumn {
     private final Map<UUID, ItemClosedRowBinding> mClosed = new HashMap<>();
     private List<Category> mCategories = new ArrayList<>();
     private List<SpendType> mTypes = new ArrayList<>();
+    private Tags mTags = Tags.NONE;
     private boolean mEnabled = true;
 
     /** @param openRow a child of the column, for the row that is open */
@@ -65,6 +66,10 @@ final class RowsColumn {
 
     void setTypes(@NonNull List<SpendType> types) {
         mTypes = types;
+    }
+
+    void setTags(@NonNull Tags tags) {
+        mTags = tags;
     }
 
     /** Whether rows can be opened and removed, from the next {@link #show} on. */
@@ -184,7 +189,16 @@ final class RowsColumn {
             spoken.add(context.getString(R.string.has_note));
         }
 
-        List<String> missing = empty ? new ArrayList<>() : describeMissing(context, check);
+        List<String> tags = new ArrayList<>();
+        if (!empty) for (EditedTags.Named tag : row.tags.named(mTags)) tags.add(tag.name);
+        view.closedTags.setVisibility(tags.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!tags.isEmpty()) {
+            spoken.add(context.getString(R.string.tags_names,
+                TextUtils.join(context.getString(R.string.list_separator), tags)));
+        }
+
+        List<String> missing = empty ? new ArrayList<>()
+            : describeMissing(context, check, draft.tagProblem(row));
         view.missingLine.setVisibility(missing.isEmpty() ? View.GONE : View.VISIBLE);
         view.missing.setText(TextUtils.join(" · ", missing));
         int colour = MaterialColors.getColor(view.missing, row.isMarked()
@@ -272,7 +286,8 @@ final class RowsColumn {
             ? R.string.rows_outside_month : R.string.rows_outside_dates, group.name);
     }
 
-    private static List<String> describeMissing(Context context, ExpenseCheck check) {
+    private static List<String> describeMissing(Context context, ExpenseCheck check,
+                                                @Nullable EditedTags.Problem tags) {
         List<String> missing = new ArrayList<>();
         if (check.title == ExpenseCheck.Title.MISSING) {
             missing.add(context.getString(R.string.rows_title_missing));
@@ -296,6 +311,10 @@ final class RowsColumn {
                     Ui.formatAmount(context, Money.MAX_MINOR)));
                 break;
             default:
+        }
+        if (tags != null) {
+            missing.add(context.getString(tags == EditedTags.Problem.TOO_LONG
+                ? R.string.rows_tag_too_long : R.string.rows_too_many_tags));
         }
         return missing;
     }

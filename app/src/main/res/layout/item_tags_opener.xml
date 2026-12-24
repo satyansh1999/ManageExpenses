@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The chip that opens the field for tags. TagField puts it after the other chips of an expense. It is
+     not in view_expense_chips.xml, because the sheet of the home screen, which opens without the PIN,
+     must have nothing about tags. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:parentTag="com.google.android.material.chip.ChipGroup">
+
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/tags"
+      style="@style/Widget.ManageExpenses.Button.Chip"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="@string/tags"
+      app:icon="@drawable/ic_tag" />
+</merge>

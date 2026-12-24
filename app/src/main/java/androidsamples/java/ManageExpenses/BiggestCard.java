@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
@@ -43,6 +44,9 @@ final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
 
     private CardInsightsBiggestBinding mCard;
     private final List<ItemExpenseBinding> mRows = new ArrayList<>();
+    private Tags mTags = Tags.NONE;
+    /** Null until it is loaded. */
+    @Nullable private Biggest mBiggest;
 
     BiggestCard(@NonNull InsightsFragment screen) {
         super(screen);
@@ -88,11 +92,16 @@ final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
             boolean without = mCard.withoutRecurring.isChecked();
             model().change(choice -> choice.biggestWithoutRecurring = without);
         });
+        ExpenseRepository.getInstance().getTags().observe(mScreen.getViewLifecycleOwner(), tags -> {
+            mTags = tags;
+            if (mBiggest != null) show(mBiggest);
+        });
         return mCard.getRoot();
     }
 
     @Override
     void show(@NonNull Biggest biggest) {
+        mBiggest = biggest;
         Context context = context();
         mCard.range.setText(Ui.formatDateRange(
             context, biggest.time.days.from, biggest.time.days.until));
@@ -107,7 +116,8 @@ final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
         }
         for (int i = 0; i < mRows.size(); i++) {
             ExpenseItem item = biggest.expenses.get(i);
-            ExpenseAdapter.showContent(mRows.get(i), item, ExpenseAdapter.Lines.WITH_FULL_DATE, "");
+            ExpenseAdapter.showContent(
+                mRows.get(i), item, ExpenseAdapter.Lines.WITH_FULL_DATE, "", mTags);
             mCard.expenses.getChildAt(i).setOnClickListener(v -> Ui.navigate(mScreen,
                 NavGraphDirections.editExpense(item.expense.groupId).setExpenseId(item.expense.id)));
         }

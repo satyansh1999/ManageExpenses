@@ -11,6 +11,7 @@ import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModel;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -30,6 +31,9 @@ public class RecurringEditorViewModel extends ViewModel {
     private static final String GROUP = "group";
     private static final String LABELS = "labels";
     private static final String CURRENCY = "currency";
+    private static final String TAGS = "tags";
+    /** Missing also in the state of version 12, which had no tags. */
+    private static final String TAGS_LOADED = "tags_loaded";
     /** The date of the expense that the rule is made from. */
     private static final String FIRST_EXPENSE = "first_expense";
 
@@ -38,8 +42,11 @@ public class RecurringEditorViewModel extends ViewModel {
     @Nullable private final UUID mExpenseId;
     private final LabelChoice mLabels;
     private final CurrencyChoice mCurrency;
+    private final EditedTags mTags;
     private final MutableLiveData<RecurringRule> mLoaded = new MutableLiveData<>();
 
+    /** Whether the tags of the rule, or of the expense that it is made from, are known. */
+    final LiveData<Boolean> tagsLoaded;
     /** The chosen group. Null for the month groups, and if it is in the trash. */
     final LiveData<ExpenseGroup> group;
     /** True while a change is being made, and once it has been: ignore further taps. */
@@ -68,8 +75,15 @@ public class RecurringEditorViewModel extends ViewModel {
         state.setSavedStateProvider(CURRENCY, () -> mCurrency.toBundle());
         group = Transformations.switchMap(state.<String>getLiveData(GROUP), id ->
             id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
-        if (isReady()) return;
+        mTags = new EditedTags(state.get(TAGS));
+        state.setSavedStateProvider(TAGS, () -> mTags.toBundle());
+        tagsLoaded = state.getLiveData(TAGS_LOADED, false);
+        if (isReady()) {
+            if (!hasTags()) loadTags();
+            return;
+        }
         if (args.getRuleId() != null) {
+            loadTags();
             mRepository.loadRule(args.getRuleId(), mLoaded::setValue);
         } else if (mExpenseId != null) {
             loadFromExpense(mExpenseId);
@@ -77,6 +91,7 @@ public class RecurringEditorViewModel extends ViewModel {
             state.set(UNIT, RecurringRule.Unit.MONTH.name());
             state.set(START, LocalDate.now().toString());
             state.set(READY, true);
+            loadTags();
         }
     }
 
@@ -85,14 +100,42 @@ public class RecurringEditorViewModel extends ViewModel {
         mRepository.loadRuleOf(expenseId, rule -> {
             if (rule != null) {
                 mState.set(STORED_ID, rule.id.toString());
-                mLoaded.setValue(rule);
+                loadTags();
+                // Only then, so that the tags are there first.
+                mRepository.loadRule(rule.id, mLoaded::setValue);
                 return;
             }
+            loadTags();
             mRepository.loadNewRuleFrom(expenseId, made -> {
                 if (made != null) mState.set(FIRST_EXPENSE, made.startDate.toString());
                 mLoaded.setValue(made);
             });
         });
+    }
+
+    /** Those of the rule. A new one starts with the saved tags of its expense. */
+    private void loadTags() {
+        ExpenseRepository.Callback<List<UUID>> loaded = ids -> {
+            mTags.start(ids);
+            mState.set(TAGS_LOADED, true);
+        };
+        if (!isNew()) mRepository.loadTagIdsOfRule(UUID.fromString(mState.get(STORED_ID)), loaded);
+        else if (mExpenseId != null) mRepository.loadTagIds(mExpenseId, loaded);
+        else mState.set(TAGS_LOADED, true);
+    }
+
+    private boolean hasTags() {
+        return Boolean.TRUE.equals(mState.get(TAGS_LOADED));
+    }
+
+    /** Whether tags may be added or removed. */
+    boolean canChangeTags() {
+        return isReady() && hasTags();
+    }
+
+    @NonNull
+    EditedTags tags() {
+        return mTags;
     }
 
     boolean isNew() {
@@ -184,11 +227,12 @@ public class RecurringEditorViewModel extends ViewModel {
     /** What the user has chosen; for {@link EditorSheet#content}. */
     @NonNull
     String choices() {
-        return getUnit() + " " + getStart() + " " + getEnd() + " " + getGroupId();
+        return getUnit() + " " + getStart() + " " + getEnd() + " " + getGroupId() + " "
+            + mTags.content();
     }
 
     boolean canSave() {
-        return isReady() && !Boolean.TRUE.equals(busy.getValue());
+        return isReady() && !Boolean.TRUE.equals(busy.getValue()) && (hasTags() || !isNew());
     }
 
     /** @param pastConfirmed whether the user has agreed to adding several expenses at once */
@@ -225,9 +269,13 @@ public class RecurringEditorViewModel extends ViewModel {
                 busy.setValue(false);
             }
         };
-        if (!isNew()) mRepository.updateRule(rule, callback);
-        else if (mExpenseId != null) mRepository.addRuleFrom(mExpenseId, rule, callback);
-        else mRepository.addRule(rule, callback);
+        if (!hasTags()) mRepository.updateRule(rule, callback); // keeps them, whatever they are
+        else if (!isNew()) mRepository.updateRule(rule, mTags.inputs(), callback);
+        else if (mExpenseId != null) {
+            mRepository.addRuleFrom(mExpenseId, rule, mTags.inputs(), callback);
+        } else {
+            mRepository.addRule(rule, mTags.inputs(), callback);
+        }
     }
 
     private int countPast(RecurringRule rule) {

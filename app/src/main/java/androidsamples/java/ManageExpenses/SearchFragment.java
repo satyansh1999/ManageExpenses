@@ -58,6 +58,7 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mAdapter = new ExpenseAdapter(true, item -> Ui.navigate(this, NavGraphDirections
             .editExpense(item.expense.groupId).setExpenseId(item.expense.id)));
+        mAdapter.observeTags(getViewLifecycleOwner());
         mBinding.list.setAdapter(mAdapter);
         ExpenseSelection.attach(this, mAdapter);
 

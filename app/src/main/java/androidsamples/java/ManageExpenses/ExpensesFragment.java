@@ -72,6 +72,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mAdapter = new ExpenseAdapter(false, item -> Ui.navigate(this,
             NavGraphDirections.editExpense(mArgs.getGroupId()).setExpenseId(item.expense.id)));
+        mAdapter.observeTags(getViewLifecycleOwner());
         mBinding.list.setAdapter(mAdapter);
         mSelection = ExpenseSelection.attach(this, mAdapter);
         mSelection.setOnModeChanged(active ->

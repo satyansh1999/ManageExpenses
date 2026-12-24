@@ -594,13 +594,26 @@ public class ExpenseRepository {
      */
     public void addExpenseToMonth(@NonNull Expense expense, @NonNull List<UUID> photoIds,
                                   @NonNull Callback<ExpenseGroup> callback) {
+        addExpenseToMonth(expense, photoIds, null, callback);
+    }
+
+    /**
+     * The same with tags, for the editor in the app.
+     *
+     * @param tags as for {@link #addExpense(Expense, List, List, Callback)}; null adds none, and
+     *     leaves those that the expense has
+     */
+    public void addExpenseToMonth(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                                  @Nullable List<TagInput> tags,
+                                  @NonNull Callback<ExpenseGroup> callback) {
         List<UUID> photos = new ArrayList<>(photoIds);
+        List<TagInput> chosen = tags == null ? null : new ArrayList<>(tags);
         changeWithPhotos(callback, photos, () -> {
             YearMonth month = YearMonth.from(expense.date);
             Expense known = mDao.findExpense(expense.id); // double tap
             ExpenseGroup group = known != null && YearMonth.from(known.date).equals(month)
                 ? mDao.findGroup(known.groupId) : mRecurring.monthGroup(month, now());
-            saveNew(expense, group.id, photos, null);
+            saveNew(expense, group.id, photos, chosen);
             return group;
         });
     }

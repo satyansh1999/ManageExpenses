@@ -75,8 +75,8 @@ final class RowsDraft {
         @NonNull final LabelChoice labels;
         @NonNull final CurrencyChoice currency;
         @NonNull final EditedPhotos photos;
-        /** Those that it is saved with; see {@link #setTags}. */
-        @NonNull private List<TagInput> mTags = Collections.emptyList();
+        /** Those that it is saved with, and what is in the field for them. */
+        @NonNull final EditedTags tags;
         /** What the app has put in as the tags, as {@link #mStartTitle} for the title. */
         @NonNull private List<TagInput> mStartTags = Collections.emptyList();
         /** Null only in the first row, until the group is known. */
@@ -96,6 +96,7 @@ final class RowsDraft {
             this.currency = currency;
             photos = new EditedPhotos(store);
             photos.start(Collections.emptyList());
+            tags = new EditedTags();
         }
 
         /** For the first part of an expense that is split. */
@@ -104,6 +105,7 @@ final class RowsDraft {
             this.labels = labels;
             this.photos = photos;
             currency = new CurrencyChoice(null); // the bill has the one that counts
+            tags = new EditedTags();
         }
 
         private Row(PhotoStore store, Bundle saved) {
@@ -122,7 +124,7 @@ final class RowsDraft {
             mWantsReceipt = saved.getBoolean(WANTS_RECEIPT);
             mStartTitle = saved.getString(START_TITLE, "");
             mIsOriginal = saved.getBoolean(IS_ORIGINAL);
-            mTags = TagInput.fromStrings(saved.getStringArrayList(TAGS));
+            tags = new EditedTags(saved.getBundle(TAGS));
             mStartTags = TagInput.fromStrings(saved.getStringArrayList(START_TAGS));
         }
 
@@ -142,7 +144,7 @@ final class RowsDraft {
             bundle.putBoolean(WANTS_RECEIPT, mWantsReceipt);
             bundle.putString(START_TITLE, mStartTitle);
             bundle.putBoolean(IS_ORIGINAL, mIsOriginal);
-            bundle.putStringArrayList(TAGS, TagInput.toStrings(mTags));
+            bundle.putBundle(TAGS, tags.toBundle());
             bundle.putStringArrayList(START_TAGS, TagInput.toStrings(mStartTags));
             return bundle;
         }
@@ -170,16 +172,22 @@ final class RowsDraft {
         /** In the order in which they were chosen. */
         @NonNull
         List<TagInput> tags() {
-            return Collections.unmodifiableList(mTags);
+            return tags.inputs();
         }
 
         void setTags(@NonNull List<TagInput> tags) {
-            mTags = new ArrayList<>(tags);
+            this.tags.set(tags);
         }
 
         /** Whether they are the ones that a new part starts with, in whatever order. */
         private boolean hasStartTags() {
-            return new HashSet<>(mTags).equals(new HashSet<>(mStartTags));
+            return hasTags(mStartTags);
+        }
+
+        /** Whether it has exactly these, and nothing is typed that would become another one. */
+        private boolean hasTags(List<TagInput> expected) {
+            return TagNames.clean(tags.text()).isEmpty()
+                && new HashSet<>(tags()).equals(new HashSet<>(expected));
         }
 
         /** Whether the title is the one that a new part starts with. */
@@ -215,6 +223,8 @@ final class RowsDraft {
     private final MutableLiveData<Integer> mPhotoChanges = new MutableLiveData<>(0);
     /** Null until the database has answered. */
     @Nullable private Rates mRates;
+    /** Null until the database has answered. */
+    @Nullable private Tags mTags;
 
     /** The row that was removed last, as long as it can come back. */
     @Nullable private Row mRemoved;
@@ -299,7 +309,10 @@ final class RowsDraft {
 
     /** Opens a row, and closes the one that was open. Never fails, whatever is in that one. */
     void open(@Nullable Row row) {
-        if (mOpen != null && mOpen != row) unmarkIfRight(mOpen);
+        if (mOpen != null && mOpen != row) {
+            finishTags(mOpen); // so that the closed row shows what it will be saved with
+            unmarkIfRight(mOpen);
+        }
         mOpen = row;
     }
 
@@ -326,6 +339,7 @@ final class RowsDraft {
      */
     void add() {
         if (!canAdd()) return;
+        if (mOpen != null) finishTags(mOpen); // a new part may take them over
         Row last = mRows.get(mRows.size() - 1);
         if (last.isEmpty()) {
             fillWithRest(last);
@@ -337,8 +351,8 @@ final class RowsDraft {
             row.mStartTitle = mRows.get(0).title.trim();
             row.title = row.mStartTitle;
             // It is the same bill.
-            row.mStartTags = new ArrayList<>(mRows.get(0).mTags);
-            row.mTags = row.mStartTags;
+            row.mStartTags = mRows.get(0).tags();
+            row.setTags(row.mStartTags);
             fillWithRest(row);
         } else {
             row.rate = isForeign(last) ? last.rate.trim() : "";
@@ -549,8 +563,7 @@ final class RowsDraft {
             || !Objects.equals(row.labels.category(), expense.categoryId)
             || !Objects.equals(row.labels.type(), expense.typeId)
             || !expense.date.equals(row.mDate) || !row.photos.changes().isEmpty()
-            || !new HashSet<>(row.mTags).equals(
-                new HashSet<>(TagInput.existing(original.tagIds)));
+            || !row.hasTags(TagInput.existing(original.tagIds));
     }
 
     // Empty, incomplete, right
@@ -564,6 +577,30 @@ final class RowsDraft {
     @Nullable
     Rates rates() {
         return mRates;
+    }
+
+    void setTags(@NonNull Tags tags) {
+        mTags = tags;
+    }
+
+    /** Whether the database has answered. */
+    boolean knowsTags() {
+        return mTags != null;
+    }
+
+    private Tags allTags() {
+        return mTags == null ? Tags.NONE : mTags;
+    }
+
+    /** Text that is still in the field for tags becomes tags, if it can. */
+    private void finishTags(Row row) {
+        if (mTags != null) row.tags.finish(mTags);
+    }
+
+    /** Why the text in the field for tags cannot become a tag; null if it can, or there is none. */
+    @Nullable
+    EditedTags.Problem tagProblem(@NonNull Row row) {
+        return row.tags.problem(allTags());
     }
 
     /** That of the bill, if the row is a part of one. */
@@ -592,6 +629,10 @@ final class RowsDraft {
         return ExpenseCheck.of(row.title, row.amount, isForeign(row) ? row.rate : null);
     }
 
+    private boolean isRight(Row row) {
+        return check(row).isRight() && tagProblem(row) == null;
+    }
+
     /** The title of an old expense, which may stay as it is, however short or long; else null. */
     @Nullable
     String allowedTitle(@NonNull Row row) {
@@ -615,7 +656,8 @@ final class RowsDraft {
     List<Row> markIncomplete() {
         List<Row> incomplete = new ArrayList<>();
         for (Row row : mRows) {
-            row.mMarked = !row.isEmpty() && !check(row).isRight();
+            finishTags(row);
+            row.mMarked = !row.isEmpty() && !isRight(row);
             if (row.mMarked) incomplete.add(row);
         }
         return incomplete;
@@ -624,12 +666,12 @@ final class RowsDraft {
     /** How many of those that were marked are still not right. */
     int countIncomplete() {
         int count = 0;
-        for (Row row : mRows) if (row.mMarked && !row.isEmpty() && !check(row).isRight()) count++;
+        for (Row row : mRows) if (row.mMarked && !row.isEmpty() && !isRight(row)) count++;
         return count;
     }
 
     private void unmarkIfRight(Row row) {
-        if (row.isEmpty() || check(row).isRight()) row.mMarked = false;
+        if (row.isEmpty() || isRight(row)) row.mMarked = false;
     }
 
     /** Whether something would be lost if the screen closed. */
@@ -790,7 +832,7 @@ final class RowsDraft {
                 .withCurrency(currency.currency(rates),
                     isFixed ? null : currency.rateForRow(rates, rate), isFixed ? null : rates.main);
             rows.add(new RowsRequest.Row(expense, row.photos.idsToSave(), hasReceipt(row),
-                !isFixed && isForeign(row) && currency.isRateByHand(rate), row.mTags));
+                !isFixed && isForeign(row) && currency.isRateByHand(rate), row.tags()));
         }
         // A new expense in one piece is one like any other.
         return new RowsRequest(groupId, rows, mReceipt.isActive() ? mReceipt.id() : null,

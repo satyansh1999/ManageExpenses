@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adds tags to several expenses, or takes them off; see TagsSheet. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- Shrinks and scrolls when the keyboard leaves too little room, so that the buttons stay. -->
+  <androidx.core.widget.NestedScrollView
+      android:id="@+id/fields"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingTop="16dp">
+
+      <TextView
+          style="@style/SheetHeading"
+          android:paddingHorizontal="24dp"
+          android:text="@string/tags" />
+
+      <TextView
+          android:id="@+id/hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="0dp"
+          android:layout_marginBottom="8dp"
+          android:paddingHorizontal="24dp"
+          tools:text="For 40 selected expenses" />
+
+      <include
+          android:id="@+id/tag_field"
+          layout="@layout/view_tags"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginHorizontal="24dp" />
+
+      <!-- One item_tag_choice.xml for each tag. -->
+      <LinearLayout
+          android:id="@+id/tags"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:orientation="vertical" />
+
+      <TextView
+          android:id="@+id/none"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:paddingHorizontal="24dp"
+          android:visibility="gone"
+          tools:text="None of these expenses has a tag."
+          tools:visibility="visible" />
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+
+  <include
+      android:id="@+id/buttons"
+      layout="@layout/editor_buttons" />
+
+</LinearLayout>

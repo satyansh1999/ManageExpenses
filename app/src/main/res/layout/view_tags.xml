@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The tags of an expense, the field for more, and suggestions; see TagField. Empty for an expense
+     without tags. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- Before the button, one item_tag.xml for each tag. -->
+  <com.google.android.material.chip.ChipGroup
+      android:id="@+id/tags_chosen"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:visibility="gone"
+      app:chipSpacingHorizontal="8dp"
+      app:chipSpacingVertical="0dp"
+      tools:visibility="visible">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/tags_add"
+        style="@style/Widget.ManageExpenses.Button.Chip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/tags_field"
+        android:text="@string/tags_add"
+        app:icon="@drawable/ic_add" />
+  </com.google.android.material.chip.ChipGroup>
+
+  <!-- EditedTags keeps the text. -->
+  <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/tags_layout"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:hint="@string/tags_field"
+      android:visibility="gone"
+      app:errorIconDrawable="@null"
+      app:helperText="@string/tags_field_help"
+      tools:visibility="visible">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/tags_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:inputType="textCapSentences"
+        android:saveEnabled="false" />
+  </com.google.android.material.textfield.TextInputLayout>
+
+  <!-- One line, and never a popup: that would show in screenshots. -->
+  <HorizontalScrollView
+      android:id="@+id/tags_scroll"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:requiresFadingEdge="horizontal"
+      android:scrollbars="none"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/tags_suggestions"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:chipSpacingHorizontal="8dp"
+        app:singleLine="true" />
+  </HorizontalScrollView>
+
+</LinearLayout>

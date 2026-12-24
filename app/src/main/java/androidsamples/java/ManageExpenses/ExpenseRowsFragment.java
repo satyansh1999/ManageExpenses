@@ -82,6 +82,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     private PhotoSources mReceiptSources;
     private ExpenseFields mFields;
     private NotePhotoFields mNotePhotoFields;
+    private TagField mTagField;
     private RowsColumn mColumn;
     private ReceiptCard mReceipt;
     private DatePicker mDatePicker;
@@ -242,6 +243,11 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mColumn.setTypes(types);
             showReady();
         });
+        ExpenseRepository.getInstance().getTags().observe(getViewLifecycleOwner(), tags -> {
+            mDraft.setTags(tags);
+            mColumn.setTags(tags);
+            showReady();
+        });
         mViewModel.saving.observe(getViewLifecycleOwner(), this::onSaving);
         mViewModel.saved.observe(getViewLifecycleOwner(), saved -> {
             if (saved) dismiss();
@@ -262,6 +268,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     private void showReady() {
         boolean canType = mViewModel.canType();
         mFields.setEnabled(canType);
+        mTagField.setEnabled(canType);
         mNotePhotoFields.show();
         mRow.chips.date.setEnabled(canType && isDateKnown());
         mRow.number.setEnabled(canType);
@@ -518,6 +525,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mDraft.open().note = text;
             showCount();
         });
+        mTagField = new TagField(this, mRow.tagField, mRow.chips.getRoot(), new EditedTags(),
+            mFields::title, this::showCount);
         mDatePicker = new DatePicker(this, DATE_PICKER, date -> {
             RowsDraft.Row open = mDraft.open();
             if (open != null) open.setDay(date);
@@ -540,11 +549,13 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         if (row == null) {
             mFields.show(LabelChoice.forOne(null, null), new CurrencyChoice(null), "", "", "");
             mNotePhotoFields.show(new NoRow(), "");
+            mTagField.show(new EditedTags());
         } else {
             // Read first: every text that is put in a field goes to the row again.
             String note = row.note;
             mFields.show(row.labels, mDraft.currencyOf(row), row.title, row.amount, row.rate);
             mNotePhotoFields.show(new RowContent(row), note);
+            mTagField.show(row.tags);
             int number = mDraft.numberOf(row);
             boolean isPart = mDraft.isSplit;
             mRow.number.setText(
@@ -965,6 +976,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     // Saving and messages
 
     private void save() {
+        mTagField.finish(); // the draft does it for the closed rows
         RowsDraft.Row incomplete = mViewModel.save(Undo.of(this));
         if (incomplete == null) {
             if (!mViewModel.isSaving() && !mDraft.isBillRight()) askForBill();
@@ -973,6 +985,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         mDraft.open(incomplete);
         showOpenRow();
         // Puts the cursor in the first field that is wrong.
+        mTagField.finish();
         mFields.check(mDraft.allowedTitle(incomplete), null);
         if (mDraft.isSplit
             && mDraft.check(incomplete).rate == ExpenseCheck.Rate.WORTH_TOO_LARGE) {

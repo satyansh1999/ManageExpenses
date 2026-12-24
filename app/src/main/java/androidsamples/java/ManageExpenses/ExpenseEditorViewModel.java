@@ -48,6 +48,9 @@ public class ExpenseEditorViewModel extends ViewModel {
     private static final String LABELS = "labels";
     private static final String CURRENCY = "currency";
     private static final String PHOTOS = "photos";
+    private static final String TAGS = "tags";
+    /** Missing also in the state of version 12, which had no tags. */
+    private static final String TAGS_LOADED = "tags_loaded";
     /** Whether the user has opened the field for the note. */
     private static final String NOTE_OPEN = "note_open";
     /** Whether the amount has had the focus, and with it the cursor. */
@@ -66,6 +69,7 @@ public class ExpenseEditorViewModel extends ViewModel {
     private final LabelChoice mLabels;
     private final CurrencyChoice mCurrency;
     private final EditedPhotos mPhotos;
+    private final EditedTags mTags;
     /** True only while a change is on its way to the database. */
     private boolean mChanging;
     private boolean mClosed;
@@ -82,6 +86,8 @@ public class ExpenseEditorViewModel extends ViewModel {
     final LiveData<List<ExpenseItem>> parts;
     /** Whether the group that the user had chosen has been deleted and given way to the month. */
     final MutableLiveData<Boolean> groupGone = new MutableLiveData<>(false);
+    /** Whether the tags of the expense, or of the original of a copy, are known. */
+    final LiveData<Boolean> tagsLoaded;
     /** True while a change is being saved, and once it has been: ignore further taps. */
     final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
     /** Set once there is no more to do here, else null. */
@@ -113,6 +119,10 @@ public class ExpenseEditorViewModel extends ViewModel {
         mPhotos = photos == null ? new EditedPhotos(store) : new EditedPhotos(store, photos);
         state.setSavedStateProvider(PHOTOS, () -> mPhotos.toBundle());
         if (!mPhotos.isLoaded()) loadPhotos(args);
+        mTags = new EditedTags(state.get(TAGS));
+        state.setSavedStateProvider(TAGS, () -> mTags.toBundle());
+        tagsLoaded = state.getLiveData(TAGS_LOADED, false);
+        if (!hasTags()) loadTags(args); // before the expense, so that they are there first
         group = Transformations.switchMap(state.<String>getLiveData(GROUP), id ->
             id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
         parts = Transformations.switchMap(state.<String>getLiveData(SPLIT_LINK, null), link ->
@@ -132,6 +142,18 @@ public class ExpenseEditorViewModel extends ViewModel {
             // The user may have tapped "Duplicate" meanwhile.
             if (isNew()) mPhotos.startCopy(ids);
             else mPhotos.start(ids);
+        });
+    }
+
+    private void loadTags(ExpenseEditorFragmentArgs args) {
+        UUID id = args.getCopyOf() != null ? args.getCopyOf() : args.getExpenseId();
+        if (id == null) {
+            mState.set(TAGS_LOADED, true);
+            return;
+        }
+        mRepository.loadTagIds(id, ids -> {
+            mTags.start(ids);
+            mState.set(TAGS_LOADED, true);
         });
     }
 
@@ -174,7 +196,7 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** Whether there is everything it takes to save, apart from what the user types. */
     boolean canSave() {
         return canType() && getDateTime() != null && !isSaving() && !mPhotos.isAdding()
-            && isGroupSettled();
+            && isGroupSettled() && (hasTags() || !isNew());
     }
 
     /** Not while a group that was just chosen is loaded: it may move the date. */
@@ -191,6 +213,15 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** Whether photos may be added or removed. */
     boolean canChangePhotos() {
         return canType() && mPhotos.isLoaded() && !isSaving();
+    }
+
+    private boolean hasTags() {
+        return Boolean.TRUE.equals(mState.get(TAGS_LOADED));
+    }
+
+    /** Whether tags may be added or removed. Without the photos they could not be saved. */
+    boolean canChangeTags() {
+        return canType() && hasTags() && mPhotos.isLoaded();
     }
 
     /** The expense to put in the fields, or null if it no longer exists. */
@@ -255,6 +286,11 @@ public class ExpenseEditorViewModel extends ViewModel {
     @NonNull
     EditedPhotos photos() {
         return mPhotos;
+    }
+
+    @NonNull
+    EditedTags tags() {
+        return mTags;
     }
 
     boolean isNoteOpen() {
@@ -352,13 +388,13 @@ public class ExpenseEditorViewModel extends ViewModel {
         // The date of a new expense follows its group until the user chooses one.
         boolean ownDate = !isNew() || Boolean.TRUE.equals(mState.get(DATE_BY_HAND));
         return Arrays.asList(String.valueOf(getGroupId()),
-            ownDate ? String.valueOf(getDateTime()) : "", mPhotos.changes());
+            ownDate ? String.valueOf(getDateTime()) : "", mPhotos.changes(), mTags.content());
     }
 
     /** Turns the editor of an expense into one for a copy of it, with everything typed so far. */
     void duplicate(@NonNull LocalDateTime now) {
         ExpenseGroup current = group.getValue();
-        if (isNew() || !canSave() || current == null) return;
+        if (isNew() || !canSave() || !hasTags() || current == null) return;
         mState.remove(STORED_ID);
         mState.set(IS_COPY, true);
         mState.set(SPLIT_LINK, null);
@@ -383,7 +419,7 @@ public class ExpenseEditorViewModel extends ViewModel {
         Expense expense = mCurrency.applyTo(new Expense(id, groupId == null ? id : groupId, title,
             getDateTime(), amountMinor, mLabels.category(), mLabels.type()).withNote(note));
         if (groupId == null) {
-            mRepository.addExpenseToMonth(expense, mPhotos.idsToSave(), closing(month -> {
+            mRepository.addExpenseToMonth(expense, mPhotos.idsToSave(), mTags.inputs(), closing(month -> {
                 mSavedTo = month;
                 return then;
             }));
@@ -396,8 +432,11 @@ public class ExpenseEditorViewModel extends ViewModel {
             onGroupGone();
             return null;
         });
-        if (isNew()) mRepository.addExpense(expense, mPhotos.idsToSave(), callback);
-        else if (mPhotos.isLoaded()) {
+        if (isNew()) {
+            mRepository.addExpense(expense, mPhotos.idsToSave(), mTags.inputs(), callback);
+        } else if (canChangeTags()) {
+            mRepository.updateExpense(expense, mPhotos.idsToSave(), mTags.inputs(), callback);
+        } else if (mPhotos.isLoaded()) { // keeps the tags, whatever they are
             mRepository.updateExpense(expense, mPhotos.idsToSave(), callback);
         } else mRepository.updateExpense(expense, callback); // keeps the photos, whatever they are
     }
@@ -485,7 +524,7 @@ public class ExpenseEditorViewModel extends ViewModel {
         }
         SplitStart start = new SplitStart(UUID.fromString(mState.get(NEW_ID)), title, amount, rate,
             isNoteOpen() ? note : null, Objects.requireNonNull(getDateTime()), mLabels, mCurrency,
-            mPhotos.handOver());
+            mPhotos.handOver(), mTags.inputs());
         return NavGraphDirections.openRows(groupId).setStart(start.toBundle());
     }
 

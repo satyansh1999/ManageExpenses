@@ -356,6 +356,97 @@ public class RowsStateTest {
         assertEquals(2, RowsScreen.photosOf(RowsScreen.stored(food).get(1).id).size());
     }
 
+    // Tags
+
+    /** TAG-9, 12, 22: each row has its own, and text that is not a tag yet is not lost either. */
+    @Test
+    public void tags_andUnfinishedText_surviveInEveryRow() {
+        mScreen.type("Milk", "1");
+        mScreen.tap(R.id.tags);
+        View rows = mScreen.fragment().requireView();
+        TagSheet.type(rows, "Goa,Wo");
+        mScreen.add("Bus", "2");
+        assertTrue(TagSheet.chosen(rows).isEmpty());
+        assertEquals("", mScreen.text(R.id.tags_text));
+        assertTrue(mScreen.isShown(R.id.tags));
+        assertEquals(View.VISIBLE, mScreen.closed(1).findViewById(R.id.closed_tags).getVisibility());
+        String spoken = mScreen.closed(1).getContentDescription().toString();
+        assertTrue(spoken, spoken.contains(
+            mScreen.activity.getString(R.string.tags_names, "Goa, Wo")));
+        mScreen.tap(R.id.tags);
+        TagSheet.type(rows, "Fun,go");
+
+        mScreen.recreate();
+        assertUnfinishedTags();
+        mScreen.restart();
+        assertUnfinishedTags();
+        assertEquals("[]", names(mDatabase.tagDao().all()));
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        List<Expense> stored = RowsScreen.stored(mTrip);
+        assertEquals("Bus", stored.get(0).title);
+        assertEquals("[Fun, go]", tagsOf(stored.get(0)));
+        assertEquals("[Goa, Wo]", tagsOf(stored.get(1)));
+    }
+
+    private void assertUnfinishedTags() {
+        Screens.waitUntil(() -> TagSheet.chosen(mScreen.fragment().requireView())
+            .equals(List.of("Fun")));
+        assertEquals("go", mScreen.text(R.id.tags_text));
+        assertTrue(mScreen.isShown(R.id.tags_text));
+        mScreen.openRow(1);
+        assertEquals(List.of("Goa", "Wo"), TagSheet.chosen(mScreen.fragment().requireView()));
+        mScreen.openRow(2);
+        // It became a tag when its row was closed.
+        assertEquals(List.of("Fun", "go"), TagSheet.chosen(mScreen.fragment().requireView()));
+        TagSheet.tap(mScreen.fragment().requireView(), R.id.tags_chosen, "go");
+        TagSheet.type(mScreen.fragment().requireView(), "go");
+    }
+
+    /** TAG-22: not empty, so it is not left out silently. */
+    @Test
+    public void aRowWithNothingButTags_isIncomplete() {
+        mScreen.type("Milk", "1");
+        mScreen.add("", "");
+        assertEquals("Save", mScreen.<TextView>view(R.id.save).getText().toString().substring(0, 4));
+        mScreen.tap(R.id.tags);
+        TagSheet.type(mScreen.fragment().requireView(), "G");
+        assertEquals("Save 2", mScreen.<TextView>view(R.id.save).getText().toString());
+        mScreen.tap(R.id.save);
+        assertFalse(mScreen.isClosed());
+        assertEquals(0, RowsScreen.stored(mTrip).size());
+    }
+
+    @Test
+    public void aTagThatIsTooLong_opensItsRow() {
+        mScreen.type("Milk", "1");
+        mScreen.tap(R.id.tags);
+        String name = "a name that is longer than thirty characters";
+        TagSheet.type(mScreen.fragment().requireView(), name);
+        mScreen.add("Bus", "2");
+        assertEquals(mScreen.activity.getString(R.string.rows_tag_too_long),
+            mScreen.closedText(1, R.id.missing));
+        mScreen.tap(R.id.save);
+        assertFalse(mScreen.isClosed());
+        assertEquals("Milk", mScreen.text(R.id.title));
+        assertEquals(name, mScreen.text(R.id.tags_text));
+        assertTrue(mScreen.view(R.id.tags_text).hasFocus());
+        assertTrue(((TextInputLayout) mScreen.view(R.id.tags_layout)).getError() != null);
+        assertEquals(0, RowsScreen.stored(mTrip).size());
+        mScreen.type(R.id.tags_text, "short");
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        assertEquals("[short]", tagsOf(RowsScreen.stored(mTrip).get(1)));
+    }
+
+    private String tagsOf(Expense expense) {
+        return Tags.of(mDatabase.tagDao().all()).names(mDatabase.tagDao().of(expense.id)).toString();
+    }
+
+    private static String names(List<Tag> tags) {
+        return Tags.of(tags).all().toString();
+    }
+
     // The app lock
 
     /** ROW-34 */

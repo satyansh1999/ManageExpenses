@@ -23,6 +23,10 @@
   <string name="tags_added">%1$s added</string>
   <string name="tags_removed">%1$s removed</string>
 
+  <!-- What is missing in a closed row while several expenses are added, as rows_title_too_long -->
+  <string name="rows_tag_too_long">Tag too long</string>
+  <string name="rows_too_many_tags">Too many tags</string>
+
   <!-- In lists: all names, for the screen reader and for a row to fix, and how many more there are -->
   <string name="tags_names">Tags: %1$s</string>
   <string name="tags_more">+%1$d</string>
@@ -58,6 +62,8 @@
     <item quantity="one" tools:ignore="ImpliedQuantity">New for this expense</item>
     <item quantity="other">New for all %1$d</item>
   </plurals>
+  <!-- For the screen reader, of the box of a tag that only some have -->
+  <string name="tags_partially_checked">partially checked</string>
   <string name="tags_will_be_added">Will be added to %1$d</string>
   <string name="tags_will_be_removed">Will be removed from %1$d</string>
   <plurals name="tags_none_has_any">

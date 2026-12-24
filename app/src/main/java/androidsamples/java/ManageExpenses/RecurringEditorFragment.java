@@ -39,6 +39,7 @@ public class RecurringEditorFragment extends EditorSheet {
     private RecurringEditorViewModel mViewModel;
     private FragmentRecurringEditorBinding mBinding;
     private ExpenseFields mFields;
+    private TagField mTagField;
 
     /**
      * Opens the editor for a new rule whose first expense is an existing one, or for the rule that the
@@ -97,6 +98,12 @@ public class RecurringEditorFragment extends EditorSheet {
         keepFocusVisible(mBinding.fields);
         prepareForErrors(mBinding.everyLayout);
         mFields = new ExpenseFields(this, view, mViewModel.labels(), mViewModel.currency());
+        mTagField = new TagField(this, mBinding.tagField, mBinding.chips, mViewModel.tags(),
+            mFields::title, () -> {});
+        mViewModel.tagsLoaded.observe(getViewLifecycleOwner(), loaded -> {
+            mTagField.show();
+            showReady();
+        });
         NoteLimit.setUp(mBinding.noteLayout, mBinding.note);
         if (savedInstanceState == null) {
             mBinding.every.setText("1");
@@ -191,6 +198,7 @@ public class RecurringEditorFragment extends EditorSheet {
         mBinding.delete.setVisibility(isNew ? View.GONE : View.VISIBLE);
 
         mFields.setEnabled(ready);
+        mTagField.setEnabled(mViewModel.canChangeTags());
         mBinding.every.setEnabled(ready);
         mBinding.unit.setEnabled(ready);
         mBinding.start.setEnabled(ready);
@@ -325,8 +333,9 @@ public class RecurringEditorFragment extends EditorSheet {
             showError(mBinding.everyLayout,
                 getString(R.string.every_invalid, RecurringRule.MAX_EVERY));
         }
+        boolean tagsAreRight = mTagField.finish();
         Long amount = mFields.check(null, null);
-        if (datesError != null || every < 1 || amount == null) return;
+        if (datesError != null || every < 1 || amount == null || !tagsAreRight) return;
         mViewModel.save(mFields.title(), amount, every, textOf(mBinding.note), pastConfirmed);
     }
 
