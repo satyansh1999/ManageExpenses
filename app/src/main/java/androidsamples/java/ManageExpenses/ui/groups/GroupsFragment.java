@@ -29,8 +29,10 @@ import androidsamples.java.ManageExpenses.data.model.PeriodTotal;
 import androidsamples.java.ManageExpenses.databinding.FragmentGroupsBinding;
 import androidsamples.java.ManageExpenses.ui.backup.FileImport;
 import androidsamples.java.ManageExpenses.ui.backup.TransferViewModel;
+import androidsamples.java.ManageExpenses.ui.common.AddTick;
 import androidsamples.java.ManageExpenses.ui.common.ConfirmDialog;
 import androidsamples.java.ManageExpenses.ui.common.ExternalPicker;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
 import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
@@ -68,6 +70,8 @@ public class GroupsFragment extends Fragment implements MenuProvider {
         RowAnimator.moveRowsOf(mBinding.list);
         mBinding.add.setOnClickListener(
             v -> Ui.navigate(this, NavGraphDirections.editExpense(null)));
+        AddTick tick = new AddTick(mBinding.add);
+        JustSaved.onSaved(this, expenses -> tick.show(expenses.size()));
         requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         setUpEmpty();
         setUpMenu();

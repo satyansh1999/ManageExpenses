@@ -43,10 +43,12 @@ import androidsamples.java.ManageExpenses.logic.search.SearchResult;
 import androidsamples.java.ManageExpenses.logic.search.SortOrder;
 import androidsamples.java.ManageExpenses.logic.text.Texts;
 import androidsamples.java.ManageExpenses.ui.common.ChoiceDialog;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.RollingAmount;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseAdapter;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseSelection;
+import androidsamples.java.ManageExpenses.ui.expenses.NewRows;
 import androidsamples.java.ManageExpenses.ui.expenses.RowSwipe;
 import androidsamples.java.ManageExpenses.ui.expenses.SharesBar;
 import androidsamples.java.ManageExpenses.ui.expenses.SharesSheet;
@@ -97,6 +99,7 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
         ExpenseSelection.attach(this, mAdapter)
             .setOnModeChanged(active -> mSavedSection.setEnabled(!active));
         RowSwipe.attach(this, mBinding.list, mAdapter);
+        JustSaved.onSaved(this, new NewRows(mBinding.list, mAdapter)::show);
         mTotal = new RollingAmount(mBinding.results.resultTotal);
 
         if (isSearch()) setUpText();
