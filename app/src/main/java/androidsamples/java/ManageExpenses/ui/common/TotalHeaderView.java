@@ -21,7 +21,10 @@ import androidsamples.java.ManageExpenses.databinding.ViewTotalHeaderBinding;
 /** The total at the top of a screen, with a label above it and room for a remark below it. */
 public class TotalHeaderView extends LinearLayout {
     private final ViewTotalHeaderBinding mBinding;
+    private final RollingAmount mAmount;
     private final float mLargestTextSize;
+    /** What the total is of, if a screen can show more than one. */
+    @Nullable private Object mSubject;
     private boolean mOpens;
 
     public TotalHeaderView(@NonNull Context context, @Nullable AttributeSet attrs) {
@@ -32,6 +35,7 @@ public class TotalHeaderView extends LinearLayout {
         setPadding(side, getPaddingTop() > 0 ? getPaddingTop() : dp(8),
             side, getPaddingBottom() > 0 ? getPaddingBottom() : dp(20));
         mBinding = ViewTotalHeaderBinding.inflate(LayoutInflater.from(context), this);
+        mAmount = new RollingAmount(mBinding.total);
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.TotalHeaderView);
         int appearance = a.getResourceId(R.styleable.TotalHeaderView_amountAppearance, 0);
         if (appearance != 0) TextViewCompat.setTextAppearance(mBinding.total, appearance);
@@ -90,9 +94,22 @@ public class TotalHeaderView extends LinearLayout {
             view, AccessibilityActionCompat.ACTION_CLICK, description, null);
     }
 
-    /** @param minor in hundredths */
+    /**
+     * What the total is of, for example this month. The amount does not roll to that of something
+     * else. Only for a screen that can show more than one; compared with {@code equals}.
+     */
+    public void setSubject(@NonNull Object subject) {
+        if (!subject.equals(mSubject)) mAmount.becomesOther();
+        mSubject = subject;
+    }
+
+    /**
+     * Digits that change roll; see {@link RollingAmount}.
+     *
+     * @param minor in hundredths
+     */
     public void setAmount(long minor) {
-        mBinding.total.setText(Ui.formatAmount(getContext(), minor));
+        mAmount.show(minor);
         // The text view would not ask for it, as its height stays the same; onMeasure must run.
         mBinding.total.requestLayout();
         describe();

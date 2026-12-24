@@ -246,12 +246,14 @@ public class MonthSectionsScreenTest {
     }
 
     @Test
-    public void yearAgo_theButtonOpensAll_withoutAMonth() {
+    public void yearAgo_theButtonIsThere_whileAMonthIsSelected() {
         show(MonthSections.yearAgoExample(), InsightsSection.YEAR_AGO);
-        open();
-        assertEquals("Jan 1 – Apr 10, 2026: ₹105,000.00", option(0));
-        Taps.choose(Screens.screen(mActivity), 1);
-        assertOpened("2025-01-01", "2025-04-10");
+        View button = mCard.findViewById(R.id.see_expenses);
+        assertFalse(button.isShown());
+        tapChart(0.8f);
+        assertTrue(button.isShown());
+        tapChart(0.8f);
+        assertFalse("the lines open all months", button.isShown());
     }
 
     @Test
@@ -352,9 +354,9 @@ public class MonthSectionsScreenTest {
         rows.getChildAt(1).performClick();
         assertEquals("Flexible · March 2026", text(R.id.time));
         assertEquals("₹13,000.00", text(R.id.amount));
-        assertEquals("the list cannot leave out the others", "See all expenses", text(R.id.open));
+        assertEquals("the list cannot leave out the others", "See all expenses", text(R.id.see_expenses));
         assertEquals("See all expenses: March 2026", plain(
-            mCard.findViewById(R.id.open).getContentDescription()));
+            mCard.findViewById(R.id.see_expenses).getContentDescription()));
         open();
         assertOpened("2026-03-01", "2026-03-31");
     }
@@ -508,7 +510,7 @@ public class MonthSectionsScreenTest {
     }
 
     private void open() {
-        mCard.findViewById(R.id.open).performClick();
+        mCard.findViewById(R.id.see_expenses).performClick();
     }
 
     private void touch(int action, float x) {

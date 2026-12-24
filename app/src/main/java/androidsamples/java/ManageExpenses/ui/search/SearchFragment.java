@@ -43,11 +43,16 @@ import androidsamples.java.ManageExpenses.logic.search.SearchResult;
 import androidsamples.java.ManageExpenses.logic.search.SortOrder;
 import androidsamples.java.ManageExpenses.logic.text.Texts;
 import androidsamples.java.ManageExpenses.ui.common.ChoiceDialog;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
+import androidsamples.java.ManageExpenses.ui.common.RollingAmount;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseAdapter;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseSelection;
+import androidsamples.java.ManageExpenses.ui.expenses.NewRows;
+import androidsamples.java.ManageExpenses.ui.expenses.RowSwipe;
 import androidsamples.java.ManageExpenses.ui.expenses.SharesBar;
 import androidsamples.java.ManageExpenses.ui.expenses.SharesSheet;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 
 /**
  * Finds expenses in all groups. Shows the saved searches and the latest expenses as long as nothing is
@@ -66,6 +71,7 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
     private SavedSearchSection mSavedSection;
     private FilterBar mFilterBar;
     private SharesBar mSharesBar;
+    private RollingAmount mTotal;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -89,8 +95,12 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
         mSavedSection =
             new SavedSearchSection(requireContext(), this::open, this::openSavedSearches);
         mBinding.list.setAdapter(mAdapter);
+        RowAnimator.moveRowsOf(mBinding.list);
         ExpenseSelection.attach(this, mAdapter)
             .setOnModeChanged(active -> mSavedSection.setEnabled(!active));
+        RowSwipe.attach(this, mBinding.list, mAdapter);
+        JustSaved.onSaved(this, new NewRows(mBinding.list, mAdapter)::show);
+        mTotal = new RollingAmount(mBinding.results.resultTotal);
 
         if (isSearch()) setUpText();
         else mBinding.textLayout.setVisibility(View.GONE);
@@ -363,7 +373,7 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
                         : R.string.filter_nothing_hint));
             mBinding.results.resultCount.setText(Ui.describeCount(requireContext(),
                 R.plurals.expense_count, items.size(), result.converted));
-            mBinding.results.resultTotal.setText(Ui.formatAmount(requireContext(), result.totalMinor));
+            mTotal.show(result.totalMinor);
             mSharesBar.show(items);
         }
         mAdapter.setSearchedText(result.filter.text());

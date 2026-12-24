@@ -178,6 +178,12 @@ public class InsightsViewModel extends AndroidViewModel {
         mState.set(LEFT_LAYOUT, null);
     }
 
+    /** What the calendar shows, or will as soon as it has the numbers. Null for the current month. */
+    @Nullable
+    public YearMonth getCalendarMonth() {
+        return mCalendarMonth.getValue();
+    }
+
     /** @param month null for the current one */
     public void setCalendarMonth(@Nullable YearMonth month) {
         mState.set(CALENDAR_MONTH, month == null ? null : month.toString());

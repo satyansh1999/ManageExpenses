@@ -42,6 +42,9 @@ import java.util.function.IntFunction;
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.logic.insights.CategoryWeekdays;
 import androidsamples.java.ManageExpenses.logic.money.Currencies;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
+import androidsamples.java.ManageExpenses.ui.motion.MovingRows;
+import androidsamples.java.ManageExpenses.ui.motion.Tween;
 
 /**
  * A grid of categories and the seven days of the week: the larger the amount of a cell, the darker it
@@ -68,6 +71,18 @@ public class WeekdayGridView extends ViewGroup {
     /** What an amount needs around it, so that the ring does not touch it. */
     private static final float AMOUNT_MARGIN = 11;
     private static final float MIN_CONTRAST = 4.5f;
+    /** How much cells that are not chosen lose of their colour. */
+    private static final float FADED = 0.6f;
+
+    private static final class RowViews {
+        final TextView name;
+        final Cells cells;
+
+        RowViews(TextView name, Cells cells) {
+            this.name = name;
+            this.cells = cells;
+        }
+    }
 
     private final float mDp = getResources().getDisplayMetrics().density;
     private final int mTouchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
@@ -75,8 +90,16 @@ public class WeekdayGridView extends ViewGroup {
     private final Paint mRing = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mDay = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mAmount = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final List<TextView> mNames = new ArrayList<>();
-    private final List<Cells> mCells = new ArrayList<>();
+    private final int mStrong = MaterialColors.getColor(this, attr.colorOnSurface);
+    private final int mCard = MaterialColors.getColor(this, attr.colorSurfaceContainer);
+    private final int mEmpty = MaterialColors.getColor(this, attr.colorSurfaceContainerHighest);
+    private final int mMain =
+        MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary);
+    /** Each stays with its category. */
+    private final MovingRows<RowViews> mViews =
+        new MovingRows<>(this, row -> new View[] {row.name, row.cells});
+    /** From top to bottom. */
+    private List<RowViews> mShown = Collections.emptyList();
 
     private List<CategoryWeekdays.Row> mRows = Collections.emptyList();
     private DayOfWeek mFirstDay = DayOfWeek.MONDAY;
@@ -120,25 +143,27 @@ public class WeekdayGridView extends ViewGroup {
         mFirstDay = firstDay;
         mDescribe = describe;
         mChosen = chosen;
-        while (mNames.size() < rows.size()) addRow();
-        while (mNames.size() > rows.size()) {
-            removeView(mNames.remove(mNames.size() - 1));
-            removeView(mCells.remove(mCells.size() - 1));
-        }
+        List<Object> keys = new ArrayList<>();
+        for (CategoryWeekdays.Row row : rows) keys.add(row.isAllOthers() ? "others" : row.categories);
+        mShown = mViews.show(keys, joins -> addRow());
         for (int i = 0; i < rows.size(); i++) {
-            mNames.get(i).setText(names.get(i));
-            mCells.get(i).update();
+            mShown.get(i).name.setText(names.get(i));
+            mShown.get(i).cells.update(i);
         }
         requestLayout(); // names and amounts can need another width
     }
 
-    private void addRow() {
-        int row = mNames.size();
+    /** The cells get their colour one after the other, from the first corner to the last. */
+    public void darken() {
+        for (RowViews row : mShown) row.cells.darken();
+    }
+
+    private RowViews addRow() {
         TextView name = (TextView) LayoutInflater.from(getContext()).inflate(
             R.layout.item_insights_category_weekdays_name, this, false);
         name.setMaxLines(mBeside ? MAX_LINES_BESIDE : Integer.MAX_VALUE);
         name.setOnClickListener(v -> {
-            if (mOnOpen != null) mOnOpen.accept(row);
+            if (mOnOpen != null) mOnOpen.accept(indexOfChild(name) / 2);
         });
         ViewCompat.setAccessibilityDelegate(name, new AccessibilityDelegateCompat() {
             @Override
@@ -150,14 +175,13 @@ public class WeekdayGridView extends ViewGroup {
         });
         ViewCompat.replaceAccessibilityAction(name, AccessibilityActionCompat.ACTION_CLICK,
             getContext().getString(R.string.show_expenses), null);
-        Cells cells = new Cells(getContext(), row);
-        mNames.add(name);
-        mCells.add(cells);
+        Cells cells = new Cells(getContext());
         addView(name);
         addView(cells);
+        return new RowViews(name, cells);
     }
 
-    /** @param action receives the cell that the user has chosen */
+    /** @param action receives the cell that the user has chosen; 0 if none is any more */
     public void setOnChosen(@NonNull IntConsumer action) {
         mOnChosen = action;
     }
@@ -170,7 +194,7 @@ public class WeekdayGridView extends ViewGroup {
     private void choose(int cell) {
         if (cell == mChosen) return;
         mChosen = cell;
-        for (Cells cells : mCells) cells.invalidate();
+        for (RowViews row : mShown) row.cells.fade();
         if (mOnChosen != null) mOnChosen.accept(cell);
     }
 
@@ -195,19 +219,19 @@ public class WeekdayGridView extends ViewGroup {
         fitAmounts((beside ? room - nameWidth : room) / (float) COLUMNS);
         if (beside != mBeside) {
             mBeside = beside;
-            for (TextView name : mNames) {
-                name.setMaxLines(beside ? MAX_LINES_BESIDE : Integer.MAX_VALUE);
+            for (RowViews row : mShown) {
+                row.name.setMaxLines(beside ? MAX_LINES_BESIDE : Integer.MAX_VALUE);
             }
         }
         float height = getPaddingTop() + header() + getPaddingBottom();
         int unlimited = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
-        for (int i = 0; i < mNames.size(); i++) {
-            TextView name = mNames.get(i);
+        for (RowViews views : mShown) {
+            TextView name = views.name;
             name.measure(exactly(beside ? nameWidth : room), unlimited);
             int row = beside ? Math.max(cellHeight(), name.getMeasuredHeight()) : cellHeight();
             if (beside) name.measure(exactly(nameWidth), exactly(row));
             else height += name.getMeasuredHeight();
-            mCells.get(i).measure(exactly(beside ? room - nameWidth : room), exactly(row));
+            views.cells.measure(exactly(beside ? room - nameWidth : room), exactly(row));
             height += row;
         }
         setMeasuredDimension(width, resolveSize(Math.round(height), heightMeasureSpec));
@@ -216,7 +240,8 @@ public class WeekdayGridView extends ViewGroup {
     /** The width that the names need so that no word is divided. */
     private int longestWord() {
         float longest = 0;
-        for (TextView name : mNames) {
+        for (RowViews row : mShown) {
+            TextView name = row.name;
             for (String word : name.getText().toString().split("\\s+")) {
                 longest = Math.max(longest, name.getPaint().measureText(word)
                     + name.getPaddingLeft() + name.getPaddingRight());
@@ -243,8 +268,8 @@ public class WeekdayGridView extends ViewGroup {
 
     private float widestAmount() {
         float widest = 0;
-        for (Cells cells : mCells) {
-            for (String amount : cells.mAmounts) {
+        for (RowViews row : mShown) {
+            for (String amount : row.cells.mAmounts) {
                 widest = Math.max(widest, mAmount.measureText(amount));
             }
         }
@@ -262,9 +287,9 @@ public class WeekdayGridView extends ViewGroup {
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         int y = getPaddingTop() + Math.round(header());
-        for (int i = 0; i < mNames.size(); i++) {
-            View name = mNames.get(i);
-            View cells = mCells.get(i);
+        for (RowViews row : mShown) {
+            View name = row.name;
+            View cells = row.cells;
             place(name, true, y);
             if (!mBeside) y += name.getMeasuredHeight();
             place(cells, false, y);
@@ -286,8 +311,8 @@ public class WeekdayGridView extends ViewGroup {
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
         super.onDraw(canvas);
-        if (mCells.isEmpty()) return;
-        View cells = mCells.get(0);
+        if (mShown.isEmpty()) return;
+        View cells = mShown.get(0).cells;
         float width = cells.getWidth() / (float) COLUMNS;
         Locale locale = Currencies.locale(getContext());
         // Short names can be too long for a large font; then one letter has to do.
@@ -306,7 +331,11 @@ public class WeekdayGridView extends ViewGroup {
     /** The colour of the amount and of the ring on a shade: that for texts if it can be read there. */
     @ColorInt
     public static int textOn(@NonNull View view, @ColorInt int background) {
-        int text = MaterialColors.getColor(view, attr.colorOnSurface);
+        return textOn(MaterialColors.getColor(view, attr.colorOnSurface), background);
+    }
+
+    @ColorInt
+    private static int textOn(@ColorInt int text, @ColorInt int background) {
         return ColorUtils.calculateContrast(text, background) >= MIN_CONTRAST
             ? text : MonthChartView.textOn(background);
     }
@@ -314,16 +343,25 @@ public class WeekdayGridView extends ViewGroup {
     /** The seven cells of a row. */
     @SuppressLint("ViewConstructor") // only made here
     private final class Cells extends View {
-        private final int mRow;
+        /** Changes when the row moves. */
+        private int mRow;
+        /** One for each day from Monday on, like the numbers below. */
         private final String[] mAmounts = new String[COLUMNS];
         private final Nodes mNodes = new Nodes(this);
+        /** How much of the main colour each cell has, from 0 to 1. */
+        private final Tween mStrengths = new Tween(this);
+        /** How far each cell has stepped back behind the chosen one. */
+        private final Tween mFades = new Tween(this);
+        /** From 0 to 1 while the cells get their colour one after the other. */
+        private final Tween mWave = new Tween(this);
+        private final Rect mCell = new Rect();
         private float mDownX;
         private float mDownY;
         private boolean mDragging;
 
-        Cells(Context context, int row) {
+        Cells(Context context) {
             super(context);
-            mRow = row;
+            mWave.set(1);
             setFocusable(true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 setDefaultFocusHighlightEnabled(false); // the ring says where the focus is
@@ -332,14 +370,34 @@ public class WeekdayGridView extends ViewGroup {
         }
 
         /** After the rows have changed. */
-        void update() {
+        void update(int row) {
+            mRow = row;
+            double[] strengths = new double[COLUMNS];
             for (DayOfWeek day : DayOfWeek.values()) {
-                long amount = mRows.get(mRow).average(day);
+                long amount = mRows.get(row).average(day);
                 mAmounts[day.ordinal()] =
                     amount == 0 ? "" : ChartView.shortAmount(getContext(), amount, 2);
+                strengths[day.ordinal()] = HeatmapView.strengthOf(mRows.get(row).level(day));
             }
+            mStrengths.to(strengths);
+            fade();
             mNodes.invalidateRoot();
             invalidate();
+        }
+
+        /** After another cell was chosen. */
+        void fade() {
+            double[] fades = new double[COLUMNS];
+            if (mChosen != 0) {
+                for (int i = 0; i < COLUMNS; i++) fades[i] = 1 + mRow * COLUMNS + i == mChosen ? 0 : 1;
+            }
+            mFades.to(fades);
+            invalidate(); // the ring
+        }
+
+        void darken() {
+            mWave.set(0);
+            mWave.to(1);
         }
 
         /** @param column from the start of the week */
@@ -352,10 +410,15 @@ public class WeekdayGridView extends ViewGroup {
         }
 
         private Rect bounds(int column) {
+            Rect cell = new Rect();
+            place(column, cell);
+            return cell;
+        }
+
+        private void place(int column, Rect cell) {
             float width = getWidth() / (float) COLUMNS;
             int place = mirrored(column);
-            return new Rect(Math.round(place * width), 0, Math.round((place + 1) * width),
-                getHeight());
+            cell.set(Math.round(place * width), 0, Math.round((place + 1) * width), getHeight());
         }
 
         private int columnAt(float x) {
@@ -368,20 +431,29 @@ public class WeekdayGridView extends ViewGroup {
             super.onDraw(canvas);
             float gap = 1.5f * mDp;
             float corner = 6 * mDp;
+            float wave = (float) mWave.now()[0];
+            float steps = mShown.size() + COLUMNS - 2;
             for (int column = 0; column < COLUMNS; column++) {
-                Rect cell = bounds(column);
-                int colour = HeatmapView.colourOf(this, mRows.get(mRow).level(day(column)));
+                Rect cell = mCell;
+                place(column, cell);
+                int day = day(column).ordinal();
+                // Those further down and to the end get their colour later.
+                float part = Math.max(0, Math.min(1, 2 * wave - (mRow + column) / steps));
+                int colour = HeatmapView.blend(
+                    mEmpty, mMain, (float) mStrengths.now()[day] * part);
+                float fade = (float) mFades.now()[day];
+                if (fade > 0) colour = HeatmapView.blend(colour, mCard, FADED * fade);
                 mFill.setColor(colour);
                 canvas.drawRoundRect(cell.left + gap, cell.top + gap, cell.right - gap,
                     cell.bottom - gap, corner, corner, mFill);
-                int text = textOn(this, colour);
+                int text = textOn(mStrong, colour);
                 if (cell(column) == mChosen) {
                     float inset = gap + 1.5f * mDp;
                     mRing.setColor(text); // seen on every shade
                     canvas.drawRoundRect(cell.left + inset, cell.top + inset, cell.right - inset,
                         cell.bottom - inset, corner - mDp, corner - mDp, mRing);
                 }
-                String amount = mAmounts[day(column).ordinal()];
+                String amount = mAmounts[day];
                 if (mAmount.measureText(amount) >= cell.width() - AMOUNT_MARGIN * mDp) continue;
                 mAmount.setColor(text);
                 canvas.drawText(amount, cell.exactCenterX(),
@@ -405,12 +477,16 @@ public class WeekdayGridView extends ViewGroup {
                         mDragging = true;
                         getParent().requestDisallowInterceptTouchEvent(true);
                     }
-                    if (mDragging) choose(cell(columnAt(event.getX())));
+                    if (!mDragging) return true;
+                    int below = cell(columnAt(event.getX()));
+                    if (below != mChosen) Haptics.smallStep(this);
+                    choose(below);
                     return true;
                 case MotionEvent.ACTION_UP:
                     if (!mDragging) {
                         performClick();
-                        choose(cell(columnAt(event.getX())));
+                        int tapped = cell(columnAt(event.getX()));
+                        choose(tapped == mChosen ? 0 : tapped); // a second tap takes it back
                     }
                     return true;
                 default:

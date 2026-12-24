@@ -374,7 +374,7 @@ public class QaInsightsTabTest {
             MonthChartView chart = section == InsightsSection.YEAR_AGO ? null // its lines open too
                 : card(section).findViewById(R.id.chart);
             if (chart != null) chart.choose(1);
-            View tapped = chart != null ? in(section, R.id.open) : firstThatOpens(card(section));
+            View tapped = chart != null ? in(section, R.id.see_expenses) : firstThatOpens(card(section));
             if (tapped == null) continue; // No-spend days and Days of the week open nothing
             View tab = mActivity.findViewById(R.id.charts);
             tab.scrollTo(0, card(section).getTop() + 7);
@@ -463,7 +463,9 @@ public class QaInsightsTabTest {
             tab.scrollTo(0, card(InsightsSection.SHARES).getTop());
             Screens.settle();
             int place = tab.getScrollY();
-            in(InsightsSection.YEAR_AGO, R.id.open).performClick(); // its choices have amounts
+            MonthChartView chart = in(InsightsSection.YEAR_AGO, R.id.chart);
+            if (chart.selected() == 0) chart.performClick(); // the last month
+            in(InsightsSection.YEAR_AGO, R.id.see_expenses).performClick(); // its choices have amounts
             android.app.Dialog question =
                 Taps.dialogOf(Screens.screen(mActivity)).requireDialog();
             assertTrue(LockTests.isSecure(question.getWindow()));

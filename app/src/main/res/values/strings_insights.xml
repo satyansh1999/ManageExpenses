@@ -17,14 +17,11 @@
   <string name="insights_categories">Categories by month</string>
   <string name="insights_types">Types by month</string>
   <string name="insights_months_hint">Move your finger across a chart to read a month, or tap a month to keep it. A tap on a name below a chart follows it through the months.</string>
-  <string name="see_expenses">See expenses</string>
   <!-- When only a part of them is in the chart, but the list cannot leave out the others -->
   <string name="insights_see_all_expenses">See all expenses</string>
   <!-- The name of a category or type, and the time -->
   <string name="insights_part_in_time">%1$s · %2$s</string>
   <!-- What a tap does, read aloud after "double tap to" -->
-  <string name="insights_show_all_months">show all months</string>
-  <string name="insights_choose_last_month">choose the last month</string>
   <string name="insights_follow">follow it through the months</string>
   <string name="insights_follow_no_more">show all of them again</string>
   <plurals name="insights_total">
@@ -102,4 +99,12 @@
   <string name="insights_none_above_zero">No expense above zero in this time.</string>
   <!-- When a section leaves out recurring expenses, but the expenses that it opens cannot -->
   <string name="insights_list_has_recurring">The list behind a name also has recurring expenses.</string>
+
+  <!-- Below a chart in which something is chosen -->
+  <string name="see_expenses">See expenses</string>
+  <!-- For screen readers: what is chosen, such as a date or a group -->
+  <string name="see_expenses_of">See expenses: %1$s</string>
+  <!-- What a tap on a part of a chart does. Screen readers say "double-tap to" before it -->
+  <string name="chart_select">select</string>
+  <string name="chart_unselect">clear the selection</string>
 </resources>

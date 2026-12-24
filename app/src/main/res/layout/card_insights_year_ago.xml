@@ -70,15 +70,17 @@
           android:layout_marginHorizontal="16dp"
           android:contentDescription="@string/insights_year_ago_chart" />
 
-      <!-- Of the selected month, or of all. Asks which of the two years. -->
+      <!-- Once a month is selected. Asks which of the two years. -->
       <Button
-          android:id="@+id/open"
+          android:id="@+id/see_expenses"
           style="@style/Widget.Material3.Button.TextButton"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
-          android:layout_marginHorizontal="4dp"
+          android:layout_marginStart="4dp"
           android:minHeight="48dp"
-          android:text="@string/see_expenses" />
+          android:text="@string/see_expenses"
+          android:visibility="gone"
+          tools:visibility="visible" />
 
       <TextView
           android:id="@+id/unfinished"

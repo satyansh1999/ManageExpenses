@@ -154,7 +154,7 @@ public class ChartsInMotionTest {
             ? HapticFeedbackConstants.SEGMENT_TICK : HapticFeedbackConstants.CLOCK_TICK,
             shadowOf(chart()).lastHapticFeedbackPerformed());
         assertEquals("the button is about the selected one", "See expenses: December 2024",
-            view(R.id.open).getContentDescription().toString());
+            view(R.id.see_expenses).getContentDescription().toString());
         touch(MotionEvent.ACTION_MOVE, 0.7f);
         assertEquals("January 2025", text(R.id.time));
         touch(MotionEvent.ACTION_CANCEL, 0.7f);
@@ -188,7 +188,7 @@ public class ChartsInMotionTest {
         assertEquals("January 2025", text(R.id.time));
         chart().performClick(); // what the enter key does
         assertEquals("Total of 4 months", text(R.id.time));
-        assertTrue(view(R.id.open).isFocusable());
+        assertTrue(view(R.id.see_expenses).isFocusable());
     }
 
     @Test
@@ -206,7 +206,7 @@ public class ChartsInMotionTest {
         Screens.pass(1_000);
         assertTrue(picture().sameAs(expected));
         tap(0.35f);
-        view(R.id.open).performClick();
+        view(R.id.see_expenses).performClick();
         Screens.pass(1_000);
         assertTrue(Screens.screen(mActivity) instanceof FoundExpensesFragment);
         mActivity.getOnBackPressedDispatcher().onBackPressed();

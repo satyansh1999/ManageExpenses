@@ -14,17 +14,21 @@ import java.util.List;
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
 import androidsamples.java.ManageExpenses.logic.insights.ChartShape;
 import androidsamples.java.ManageExpenses.logic.insights.Comparison;
+import androidsamples.java.ManageExpenses.logic.insights.MonthChoice;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
 
 /**
  * What was spent until each day of the month: one line per group, see {@link Comparison#cumulative}.
- * The places are the days. A tap chooses a day as well.
+ * The places are the days. What is chosen follows the rules of {@link MonthChoice}.
  */
 public class DayChartView extends ChartView {
     /** Lines at least this long end near the right edge and have their numbers beside it. */
     private static final int SHORTEST_MONTH = 28;
 
     private List<long[]> mLines = Collections.emptyList();
-    private List<String> mKeys = Collections.emptyList();
+    private List<?> mKeys = Collections.emptyList();
+    /** The day that stays when the finger goes up; 0 for none. */
+    private int mSelected;
 
     // Worked out in layOut
     /** Centre of the number of each line. */
@@ -41,7 +45,7 @@ public class DayChartView extends ChartView {
      * @param keys one per line, for what it is about. When the lines change, one with the same key
      *     moves, and the others go or are drawn anew
      */
-    public void setLines(@NonNull List<long[]> lines, int days, @NonNull List<String> keys) {
+    public void setLines(@NonNull List<long[]> lines, int days, @NonNull List<?> keys) {
         if (lines.size() != mLines.size()) requestLayout(); // the height depends on their number
         mLines = lines;
         mKeys = keys;
@@ -71,7 +75,7 @@ public class DayChartView extends ChartView {
         for (int i = 0; i < days.length; i++) days[i] = i + 1;
         List<ChartShape.Part> parts = new ArrayList<>();
         for (int i = 0; i < mLines.size(); i++) {
-            if (mLines.get(i).length > 0) parts.add(new ChartShape.Part(mKeys.get(i), true, i));
+            if (mLines.get(i).length > 0) parts.add(new ChartShape.Part(mKeys.get(i).toString(), true, i));
         }
         ChartShape shape =
             newShape(false, days, parts, (mRight - mLeft) / Math.max(1, mPlaces - 1));
@@ -177,9 +181,35 @@ public class DayChartView extends ChartView {
     }
 
     @Override
-    void onTapped(float x, float y) {
-        choose(placeAt(x));
-        performClick();
+    public void setPlace(int place) {
+        super.setPlace(place);
+        mSelected = mPlace;
+    }
+
+    @Override
+    public int selected() {
+        return mSelected;
+    }
+
+    @Override
+    void onTapped(int place) {
+        choose(place == mSelected ? 0 : place);
+    }
+
+    @Override
+    void read(int place) {
+        if (place == mPlace) return;
+        mPlace = place;
+        invalidate();
+        Haptics.smallStep(this);
+        tellChosen();
+    }
+
+    @Override
+    void onReleased() {
+        mPlace = mSelected;
+        invalidate();
+        tellChosen();
     }
 
     /** Without a chosen day the chart shows the whole month, which is its last day. */

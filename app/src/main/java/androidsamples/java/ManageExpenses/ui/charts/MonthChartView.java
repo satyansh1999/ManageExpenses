@@ -14,8 +14,6 @@ import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 
 import com.google.android.material.R.attr;
 import com.google.android.material.color.MaterialColors;
@@ -28,7 +26,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
 import androidsamples.java.ManageExpenses.logic.insights.ChartShape;
 import androidsamples.java.ManageExpenses.logic.insights.MonthChoice;
@@ -108,8 +105,6 @@ public class MonthChartView extends ChartView {
     /** By month, then by part in the order of the shape: with and without the sign. */
     private String[][] mShares = {};
 
-    /** Where a finger was the reason for {@link #performClick}; 0 if it was not. */
-    private int mTapped;
 
     public MonthChartView(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
@@ -554,9 +549,9 @@ public class MonthChartView extends ChartView {
         return mChoice.selectedMonth();
     }
 
-    /** Its index, or -1 for all. */
-    public int selectedIndex() {
-        return mChoice.selected() - 1;
+    @Override
+    public int selected() {
+        return mChoice.selected();
     }
 
     /** The key of the part that is followed. */
@@ -635,29 +630,8 @@ public class MonthChartView extends ChartView {
     }
 
     @Override
-    void onTapped(float x, float y) {
-        if (mMonths.isEmpty()) return;
-        mTapped = placeAt(x);
-        performClick();
-        mTapped = 0;
-    }
-
-    /**
-     * Also for TalkBack and the enter key, which have no place: goes back to all months, or starts
-     * with the last one.
-     */
-    @Override
-    public boolean performClick() {
-        super.performClick();
-        mChoice.tap(mTapped > 0 ? mTapped : mChoice.selected() > 0 ? mChoice.selected() : mPlaces);
+    void onTapped(int place) {
+        mChoice.tap(place);
         chosen();
-        return true;
-    }
-
-    @Override
-    void describeClick(@NonNull AccessibilityNodeInfoCompat info) {
-        info.addAction(new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK,
-            getResources().getString(mChoice.selected() > 0
-                ? R.string.insights_show_all_months : R.string.insights_choose_last_month)));
     }
 }

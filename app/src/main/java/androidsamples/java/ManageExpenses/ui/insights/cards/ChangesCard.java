@@ -16,12 +16,14 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.data.model.Category;
 import androidsamples.java.ManageExpenses.databinding.CardInsightsChangesBinding;
 import androidsamples.java.ManageExpenses.logic.insights.CategoryChanges;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsData;
+import androidsamples.java.ManageExpenses.logic.insights.InsightsSection;
 import androidsamples.java.ManageExpenses.logic.insights.SpendingHistory;
 import androidsamples.java.ManageExpenses.logic.money.Currencies;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
@@ -30,8 +32,8 @@ import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
 /** Categories that went up or down most in the last full month. */
 final class ChangesCard extends InsightsCard<CategoryChanges> {
     private CardInsightsChangesBinding mCard;
-    private final List<InsightsLine> mUp = new ArrayList<>();
-    private final List<InsightsLine> mDown = new ArrayList<>();
+    private InsightsLine.Lines mUp;
+    private InsightsLine.Lines mDown;
 
     ChangesCard(@NonNull InsightsFragment screen) {
         super(screen);
@@ -52,6 +54,8 @@ final class ChangesCard extends InsightsCard<CategoryChanges> {
     @Override
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         mCard = CardInsightsChangesBinding.inflate(inflater, parent, false);
+        mUp = new InsightsLine.Lines(mCard.up, InsightsSection.CHANGES.key + "_up");
+        mDown = new InsightsLine.Lines(mCard.down, InsightsSection.CHANGES.key + "_down");
         return mCard.getRoot();
     }
 
@@ -70,16 +74,18 @@ final class ChangesCard extends InsightsCard<CategoryChanges> {
             : R.string.insights_changes_none);
         mCard.wentUp.setVisibility(changes.up.isEmpty() ? View.GONE : View.VISIBLE);
         mCard.wentDown.setVisibility(changes.down.isEmpty() ? View.GONE : View.VISIBLE);
-        showLines(changes, changes.up, mCard.up, mUp,
+        showLines(changes, changes.up, mUp,
             MaterialColors.getColor(mCard.getRoot(), androidx.appcompat.R.attr.colorPrimary));
-        showLines(changes, changes.down, mCard.down, mDown,
+        showLines(changes, changes.down, mDown,
             MaterialColors.getColor(mCard.getRoot(), attr.colorTertiary));
     }
 
     private void showLines(CategoryChanges changes, List<CategoryChanges.Line> wanted,
-                           ViewGroup parent, List<InsightsLine> lines, int colour) {
+                           InsightsLine.Lines all, int colour) {
         Context context = context();
-        InsightsLine.setCount(parent, lines, wanted.size());
+        List<UUID> keys = new ArrayList<>();
+        for (CategoryChanges.Line change : wanted) keys.add(change.category.filterId());
+        List<InsightsLine> lines = all.show(keys);
         for (int i = 0; i < wanted.size(); i++) {
             CategoryChanges.Line change = wanted.get(i);
             InsightsLine line = lines.get(i);

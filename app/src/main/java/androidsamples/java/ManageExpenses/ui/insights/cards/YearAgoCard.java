@@ -30,6 +30,7 @@ import androidsamples.java.ManageExpenses.logic.insights.InsightsTime;
 import androidsamples.java.ManageExpenses.logic.insights.SpendingHistory;
 import androidsamples.java.ManageExpenses.logic.insights.YearAgo;
 import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
+import androidsamples.java.ManageExpenses.ui.charts.SeeExpenses;
 import androidsamples.java.ManageExpenses.ui.common.ChoiceDialog;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
@@ -69,7 +70,6 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         mLines.get(1).showSwatch(beforeColour());
         mCard.chart.restore(model().getMonth(InsightsSection.YEAR_AGO), null);
         mCard.chart.setOnChosen(place -> showNumbers());
-        mCard.open.setOnClickListener(v -> askWhatToOpen(mCard.chart.selectedIndex()));
         Entrance.onFirstSight(mCard.chart, InsightsSection.YEAR_AGO.key, mCard.chart::grow);
         ChoiceDialog.onChosen(mScreen, OPEN, this::openAnswer);
         return mCard.getRoot();
@@ -149,9 +149,10 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         }
         ViewCompat.setStateDescription(mCard.chart,
             TextUtils.join(context.getString(R.string.list_separator), spoken));
-        mCard.open.setContentDescription(context.getString(R.string.compare_group_bar,
-            context.getString(R.string.see_expenses),
-            nameOf(mYearAgo.ownDays(mCard.chart.selectedIndex()))));
+        int selected = mCard.chart.selected() - 1; // the lines open those of all months
+        if (selected < 0) SeeExpenses.hide(mCard.seeExpenses);
+        else SeeExpenses.show(mCard.seeExpenses, nameOf(mYearAgo.ownDays(selected)), false,
+            () -> askWhatToOpen(selected));
     }
 
     private long ownAmount(int month) {

@@ -36,7 +36,6 @@ import java.util.function.IntConsumer;
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
 import androidsamples.java.ManageExpenses.logic.insights.ChartShape;
-import androidsamples.java.ManageExpenses.ui.motion.Haptics;
 import androidsamples.java.ManageExpenses.ui.motion.Motion;
 import androidsamples.java.ManageExpenses.ui.motion.Tween;
 
@@ -89,8 +88,10 @@ public abstract class ChartView extends View {
 
     /** How many places there are. They count from 1. */
     int mPlaces = 1;
-    /** 0 if none is chosen. */
+    /** What the texts are about: the place below the finger, else the chosen one, or 0 for all. */
     public int mPlace;
+    /** Where a tap is that is being carried out; 0 without one. */
+    private int mTapped;
     @Nullable private IntConsumer mOnChosen;
 
     /** What the chart looks like, or will when it has stopped. Null without a size or numbers. */
@@ -139,18 +140,17 @@ public abstract class ChartView extends View {
 
     abstract int placeAt(float x);
 
-    /** The finger went up where it had come down. */
-    abstract void onTapped(float x, float y);
+    /** The place that is chosen, also while a finger reads another one. 0 for none. */
+    public abstract int selected();
 
-    /** The finger moves across, and is at this place now. */
-    void read(int place) {
-        if (place == mPlace) return;
-        choose(place);
-        Haptics.smallStep(this);
-    }
+    /** Chooses a place, or none if this one is chosen already. */
+    abstract void onTapped(int place);
+
+    /** The finger moves across, and is at this place now. That chooses nothing. */
+    abstract void read(int place);
 
     /** The finger went up after it had moved across, or left the chart. */
-    void onReleased() {}
+    abstract void onReleased();
 
     @Override
     protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
@@ -440,7 +440,7 @@ public abstract class ChartView extends View {
                 return true;
             case MotionEvent.ACTION_UP:
                 if (mDragging) onReleased();
-                else onTapped(event.getX(), event.getY());
+                else if (mShape != null) tap(placeAt(event.getX()));
                 return true;
             case MotionEvent.ACTION_CANCEL:
                 if (mDragging) onReleased();
@@ -450,9 +450,18 @@ public abstract class ChartView extends View {
         }
     }
 
+    private void tap(int place) {
+        mTapped = place;
+        performClick();
+        mTapped = 0;
+    }
+
+    /** The enter key and TalkBack have no place: they go back to all, or start with the last one. */
     @Override
     public boolean performClick() {
-        return super.performClick();
+        super.performClick();
+        onTapped(mTapped > 0 ? mTapped : selected() > 0 ? selected() : mPlaces);
+        return true;
     }
 
     @Override
@@ -467,9 +476,6 @@ public abstract class ChartView extends View {
         return true;
     }
 
-    /** Says what a click does that has no place, from the keyboard or TalkBack. */
-    void describeClick(@NonNull AccessibilityNodeInfoCompat info) {}
-
     /** The place before the chosen one, or where to start if none is. */
     int previous() {
         return mPlace == 0 ? mPlaces : mPlace - 1;
@@ -482,7 +488,9 @@ public abstract class ChartView extends View {
                                                       @NonNull AccessibilityNodeInfoCompat info) {
             super.onInitializeAccessibilityNodeInfo(host, info);
             info.setClassName(SeekBar.class.getName());
-            describeClick(info);
+            info.addAction(new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK,
+                getResources().getString(
+                    selected() > 0 ? R.string.chart_unselect : R.string.chart_select)));
             int place = mPlace == 0 ? mPlaces : mPlace;
             info.setRangeInfo(RangeInfoCompat.obtain(
                 RangeInfoCompat.RANGE_TYPE_INT, 1, mPlaces, place));

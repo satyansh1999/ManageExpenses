@@ -44,11 +44,14 @@ import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
 import androidsamples.java.ManageExpenses.logic.search.SearchResult;
 import androidsamples.java.ManageExpenses.logic.search.SortOrder;
 import androidsamples.java.ManageExpenses.logic.time.Months;
+import androidsamples.java.ManageExpenses.ui.common.AddTick;
 import androidsamples.java.ManageExpenses.ui.common.ConfirmDialog;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
 import androidsamples.java.ManageExpenses.ui.groups.GroupMenuSheet;
 import androidsamples.java.ManageExpenses.ui.groups.GroupsFragment;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 import androidsamples.java.ManageExpenses.ui.search.FilterBar;
 
 /** The expenses of one group and their total. */
@@ -90,12 +93,20 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
             NavGraphDirections.editExpense(mArgs.getGroupId()).setExpenseId(item.expense.id)));
         mAdapter.observeTags(getViewLifecycleOwner());
         mBinding.list.setAdapter(mAdapter);
+        RowAnimator.moveRowsOf(mBinding.list);
         mSelection = ExpenseSelection.attach(this, mAdapter);
+        RowSwipe.attach(this, mBinding.list, mAdapter);
         mSelection.setOnModeChanged(active ->
             mBinding.add.setVisibility(active ? View.GONE : View.VISIBLE));
         mHeader.withoutCategory.setOnClickListener(v -> mSelection.select(withoutCategory()));
         mBinding.add.setOnClickListener(v -> Ui.navigate(this,
             NavGraphDirections.editExpense(mArgs.getGroupId())));
+        NewRows newRows = new NewRows(mBinding.list, mAdapter);
+        AddTick tick = new AddTick(mBinding.add);
+        JustSaved.onSaved(this, expenses -> {
+            newRows.show(expenses);
+            tick.show(expenses.size());
+        });
 
         mFilterBar = new FilterBar(
             this, mBinding.filters, false, mViewModel::getFilter, this::setFilter);

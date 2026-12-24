@@ -13,8 +13,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.viewbinding.ViewBinding;
 
 import com.google.android.material.R.attr;
 import com.google.android.material.color.MaterialColors;
@@ -23,8 +23,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.data.model.ExpenseGroup;
@@ -36,19 +34,28 @@ import androidsamples.java.ManageExpenses.databinding.ItemCompareShareBinding;
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
 import androidsamples.java.ManageExpenses.logic.insights.CompareChoice;
 import androidsamples.java.ManageExpenses.logic.insights.Comparison;
+import androidsamples.java.ManageExpenses.ui.charts.SeeExpenses;
 import androidsamples.java.ManageExpenses.ui.common.CategoryLook;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.MovingRows;
 
 /** The cards of one view of a comparison. Every amount is there as text, not only as a bar. */
 public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> {
     interface Listener {
         /**
-         * The user tapped a bar.
+         * The user wants to see expenses.
          *
          * @param category as {@link Comparison.Part#filterId}, or null for all
-         * @param groups the group of the bar, or all that are compared
+         * @param groups the group whose bar is chosen, or all that are compared
          */
-        void onBarTapped(@Nullable UUID category, @NonNull List<UUID> groups);
+        void onOpen(@Nullable UUID category, @NonNull List<UUID> groups);
+
+        /** @return the group whose bar is chosen in the card of a category; null for none */
+        @Nullable
+        UUID getChosenGroup(@Nullable UUID category);
+
+        /** @param group null if none is chosen any more */
+        void onGroupChosen(@Nullable UUID category, @Nullable UUID group);
 
         /** @param day 0 for the whole month */
         void onDayChosen(int day);
@@ -59,8 +66,15 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
     private static final int SHARES = 1;
     private static final int DAYS = 2;
 
+    /** Something in the same card has changed. The card keeps its views, so that its bars move. */
+    private static final Object CHANGED = new Object();
+    /** Only the chosen bar, which the card shows already. The cards below may have to move. */
+    private static final Object CHOSEN = new Object();
+
     private final Listener mListener;
     @Nullable private Comparison mComparison;
+    /** What each card is about: a category, a group, or its kind if there is only one. */
+    private List<Object> mCards = Collections.emptyList();
     private CompareChoice.View mView = CompareChoice.View.TOTALS;
     private boolean mHasExpenses;
     private int mDay;
@@ -74,8 +88,9 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
     }
 
     /** @param day of the view by day; 0 for the whole month */
-    @SuppressLint("NotifyDataSetChanged") // a change of one expense changes the scale of all bars
+    @SuppressLint("NotifyDataSetChanged") // for another view, which has nothing to do with the last
     void show(@NonNull Comparison comparison, @NonNull CompareChoice.View view, int day) {
+        boolean isSameView = mComparison != null && mView == view;
         mComparison = comparison;
         mView = view;
         mDay = day;
@@ -88,18 +103,66 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             amounts.add(comparison.totals);
         }
         mRange = ChartMath.Range.of(amounts);
-        notifyDataSetChanged();
+        List<Object> before = mCards;
+        mCards = cards(comparison);
+        if (isSameView) DiffUtil.calculateDiff(new Changes(before, mCards)).dispatchUpdatesTo(this);
+        else notifyDataSetChanged();
+    }
+
+    private List<Object> cards(Comparison comparison) {
+        List<Object> cards = new ArrayList<>();
+        if (!mHasExpenses) {
+            cards.add(false);
+        } else if (mView == CompareChoice.View.CATEGORIES) {
+            for (Comparison.Part part : comparison.categories) cards.add(part.filterId());
+        } else if (mView == CompareChoice.View.TYPES) {
+            for (ExpenseGroup group : comparison.groups) cards.add(group.id);
+        } else {
+            cards.add(true);
+        }
+        return cards;
+    }
+
+    /** Every card can have changed, because one expense can change the scale of all bars. */
+    private static final class Changes extends DiffUtil.Callback {
+        private final List<Object> mBefore;
+        private final List<Object> mAfter;
+
+        Changes(List<Object> before, List<Object> after) {
+            mBefore = before;
+            mAfter = after;
+        }
+
+        @Override
+        public int getOldListSize() {
+            return mBefore.size();
+        }
+
+        @Override
+        public int getNewListSize() {
+            return mAfter.size();
+        }
+
+        @Override
+        public boolean areItemsTheSame(int before, int after) {
+            return mBefore.get(before).equals(mAfter.get(after));
+        }
+
+        @Override
+        public boolean areContentsTheSame(int before, int after) {
+            return false;
+        }
+
+        @NonNull
+        @Override
+        public Object getChangePayload(int before, int after) {
+            return CHANGED;
+        }
     }
 
     @Override
     public int getItemCount() {
-        if (mComparison == null) return 0;
-        if (!mHasExpenses) return 1;
-        switch (mView) {
-            case CATEGORIES: return mComparison.categories.size();
-            case TYPES: return mComparison.groups.size();
-            default: return 1;
-        }
+        return mCards.size();
     }
 
     @Override
@@ -114,165 +177,33 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
     public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         LayoutInflater inflater = LayoutInflater.from(parent.getContext());
         if (viewType != DAYS) {
-            return new Holder(ItemCompareCardBinding.inflate(inflater, parent, false));
+            ItemCompareCardBinding card = ItemCompareCardBinding.inflate(inflater, parent, false);
+            return viewType == BARS ? new BarsHolder(card) : new SharesHolder(card);
         }
         ItemCompareDaysBinding card = ItemCompareDaysBinding.inflate(inflater, parent, false);
-        card.chart.setOnChosen(day -> chooseDay(card, day));
-        card.reset.setOnClickListener(v -> chooseDay(card, 0));
-        return new Holder(card);
+        card.chart.setOnChosen(day -> showDay(card));
+        card.reset.setOnClickListener(v -> card.chart.choose(0));
+        return new DaysHolder(card);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull Holder holder, int position,
+                                 @NonNull List<Object> payloads) {
+        boolean isShown = !payloads.isEmpty();
+        for (Object payload : payloads) isShown &= payload == CHOSEN;
+        if (!isShown) holder.show(position);
     }
 
     @Override
     public void onBindViewHolder(@NonNull Holder holder, int position) {
-        Comparison comparison = mComparison;
-        if (comparison == null) return;
-        if (holder.binding instanceof ItemCompareDaysBinding) {
-            showDays(holder, (ItemCompareDaysBinding) holder.binding, comparison);
-            return;
-        }
-        ItemCompareCardBinding card = (ItemCompareCardBinding) holder.binding;
-        card.heading.setVisibility(View.GONE);
-        card.bar.setVisibility(View.GONE);
-        card.note.setVisibility(View.GONE);
-        ViewCompat.setScreenReaderFocusable(card.getRoot(), false);
-        ViewCompat.setAccessibilityHeading(card.getRoot(), false);
-        ViewCompat.setAccessibilityHeading(card.heading, true);
-        if (!mHasExpenses) {
-            holder.rows(card.rows, 0, inflater -> card);
-            card.note.setText(R.string.compare_no_expenses);
-            card.note.setVisibility(View.VISIBLE);
-        } else if (mView == CompareChoice.View.CATEGORIES) {
-            showCategory(holder, card, comparison, comparison.categories.get(position));
-        } else if (mView == CompareChoice.View.TYPES) {
-            showTypes(holder, card, comparison, position);
-        } else {
-            showTotals(holder, card, comparison);
-        }
+        holder.show(position);
     }
 
-    private void showTotals(Holder holder, ItemCompareCardBinding card, Comparison comparison) {
-        Context context = card.getRoot().getContext();
-        int colour = MaterialColors.getColor(
-            card.getRoot(), androidx.appcompat.R.attr.colorPrimary);
-        List<ItemCompareBarBinding> rows = barRows(holder, card, comparison);
-        for (int i = 0; i < rows.size(); i++) {
-            ExpenseGroup group = comparison.groups.get(i);
-            String amount = Ui.formatAmount(context, comparison.totals[i]);
-            showBar(rows.get(i), group, comparison.totals[i], colour,
-                context.getString(R.string.compare_group_bar, group.name, amount));
-            makeTappable(rows.get(i).getRoot(), comparison.counts[i] > 0, null,
-                Collections.singletonList(group.id));
+    /** Lets the bars of the cards on the screen grow from zero. */
+    void grow(@NonNull RecyclerView list) {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            ((Holder) list.getChildViewHolder(list.getChildAt(i))).grow();
         }
-    }
-
-    private void showCategory(Holder holder, ItemCompareCardBinding card, Comparison comparison,
-                              Comparison.Part category) {
-        Context context = card.getRoot().getContext();
-        String name = nameOf(context, category);
-        String total = Ui.formatAmount(context, category.total);
-        showHeading(card, name, total);
-        card.heading.setContentDescription(
-            context.getString(R.string.compare_category_all, name, total));
-        card.icon.setVisibility(View.VISIBLE);
-        if (category.id == null) {
-            card.icon.showNotSet();
-        } else {
-            card.icon.show(CategoryLook.Icon.of(category.icon),
-                CategoryLook.Colour.of(category.colour));
-        }
-        List<UUID> all = new ArrayList<>();
-        for (ExpenseGroup group : comparison.groups) all.add(group.id);
-        makeTappable(card.heading, true, category.filterId(), all);
-
-        List<ItemCompareBarBinding> rows = barRows(holder, card, comparison);
-        for (int i = 0; i < rows.size(); i++) {
-            ExpenseGroup group = comparison.groups.get(i);
-            long amount = category.amounts[i];
-            showBar(rows.get(i), group, amount, colourOf(card.getRoot(), category),
-                context.getString(R.string.compare_category_bar, name, group.name,
-                    Ui.formatAmount(context, amount)));
-            // Zero nearly always means that there is nothing to show.
-            makeTappable(rows.get(i).getRoot(), amount != 0, category.filterId(),
-                Collections.singletonList(group.id));
-        }
-    }
-
-    private static List<ItemCompareBarBinding> barRows(Holder holder, ItemCompareCardBinding card,
-                                                       Comparison comparison) {
-        return holder.rows(card.rows, comparison.groups.size(), inflater ->
-            ItemCompareBarBinding.inflate(inflater, card.rows, true));
-    }
-
-    private void showBar(ItemCompareBarBinding row, ExpenseGroup group, long amount,
-                         @ColorInt int colour, String description) {
-        row.name.setText(group.name);
-        row.amount.setText(Ui.formatAmount(row.getRoot().getContext(), amount));
-        row.bar.showAmount(amount, mRange, colour);
-        row.getRoot().setContentDescription(description);
-    }
-
-    private void makeTappable(View view, boolean tappable, @Nullable UUID category,
-                              List<UUID> groups) {
-        view.setOnClickListener(
-            tappable ? v -> mListener.onBarTapped(category, groups) : null);
-        view.setClickable(tappable);
-        view.setFocusable(tappable);
-        ViewCompat.setScreenReaderFocusable(view, true);
-        if (tappable) {
-            ViewCompat.replaceAccessibilityAction(view, AccessibilityActionCompat.ACTION_CLICK,
-                view.getContext().getString(R.string.show_expenses), null);
-        } else {
-            ViewCompat.removeAccessibilityAction(
-                view, AccessibilityActionCompat.ACTION_CLICK.getId());
-        }
-    }
-
-    private void showTypes(Holder holder, ItemCompareCardBinding card, Comparison comparison,
-                           int index) {
-        Context context = card.getRoot().getContext();
-        // Read aloud as one thing: "Jan 2026, 1,250.00, Need 52%, 650.00" and so on.
-        ViewCompat.setScreenReaderFocusable(card.getRoot(), true);
-        ViewCompat.setAccessibilityHeading(card.getRoot(), true);
-        ViewCompat.setAccessibilityHeading(card.heading, false);
-        showHeading(card, comparison.groups.get(index).name,
-            Ui.formatAmount(context, comparison.totals[index]));
-        card.heading.setContentDescription(null);
-        card.icon.setVisibility(View.GONE);
-        card.heading.setOnClickListener(null);
-        card.heading.setClickable(false);
-        card.heading.setFocusable(false);
-        ViewCompat.setScreenReaderFocusable(card.heading, false);
-        ViewCompat.removeAccessibilityAction(
-            card.heading, AccessibilityActionCompat.ACTION_CLICK.getId());
-
-        List<Comparison.Part> types = comparison.types;
-        List<ItemCompareShareBinding> rows = holder.rows(card.rows, types.size(), inflater ->
-            ItemCompareShareBinding.inflate(inflater, card.rows, true));
-        long[] amounts = new long[types.size()];
-        int[] colours = new int[types.size()];
-        boolean belowZero = false;
-        for (int i = 0; i < types.size(); i++) {
-            Comparison.Part type = types.get(i);
-            amounts[i] = type.amounts[index];
-            colours[i] = colourOf(card.getRoot(), type);
-            belowZero |= amounts[i] < 0;
-            ItemCompareShareBinding row = rows.get(i);
-            row.swatch.setBackgroundTintList(ColorStateList.valueOf(colours[i]));
-            String name = nameOf(context, type);
-            row.name.setText(amounts[i] < 0 ? name
-                : context.getString(R.string.compare_share, name, type.percents[index]));
-            row.amount.setText(Ui.formatAmount(context, amounts[i]));
-        }
-        card.bar.showPieces(amounts, colours);
-        card.bar.setVisibility(View.VISIBLE);
-        card.note.setText(R.string.compare_below_zero);
-        card.note.setVisibility(belowZero ? View.VISIBLE : View.GONE);
-    }
-
-    private static void showHeading(ItemCompareCardBinding card, String title, String amount) {
-        card.heading.setVisibility(View.VISIBLE);
-        card.title.setText(title);
-        card.amount.setText(amount);
     }
 
     /** As a text for the user, also for "Not set". */
@@ -287,42 +218,241 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             : CategoryLook.Colour.of(part.colour).in(view.getContext());
     }
 
-    // By day
+    /** A card with its rows, each of which stays with its group or type. */
+    abstract static class Holder extends RecyclerView.ViewHolder {
+        Holder(@NonNull View card) {
+            super(card);
+        }
 
-    private void chooseDay(ItemCompareDaysBinding card, int day) {
-        if (mComparison == null) return;
-        mDay = day;
-        mListener.onDayChosen(day);
-        card.chart.setPlace(day);
-        showAmountsOfDay(card, mComparison);
+        abstract void show(int position);
+
+        void grow() {}
     }
 
-    private void showDays(Holder holder, ItemCompareDaysBinding card, Comparison comparison) {
-        int days = 0;
-        for (ExpenseGroup group : comparison.groups) {
-            if (group.month != null) days = Math.max(days, group.month.lengthOfMonth());
+    // Bars
+
+    /** All totals, or one category: a bar for each group. */
+    private final class BarsHolder extends Holder {
+        private final ItemCompareCardBinding mCard;
+        private final MovingRows<ItemCompareBarBinding> mRows;
+        private List<ExpenseGroup> mGroups = Collections.emptyList();
+        private List<ItemCompareBarBinding> mBars = Collections.emptyList();
+        /** Null for all. */
+        @Nullable private UUID mCategory;
+
+        BarsHolder(ItemCompareCardBinding card) {
+            super(card.getRoot());
+            mCard = card;
+            mRows = new MovingRows<>(card.rows, row -> new View[] {row.getRoot()});
+            card.bar.setVisibility(View.GONE);
+            ViewCompat.setAccessibilityHeading(card.heading, true);
         }
-        mDay = Math.min(mDay, days);
-        card.chart.setLines(comparison.cumulative, days, comparison.groups.stream()
-            .map(group -> group.id.toString()).collect(Collectors.toList()));
-        card.chart.setPlace(mDay);
-        List<ItemCompareLineBinding> rows =
-            holder.rows(card.rows, comparison.groups.size(), inflater ->
-                ItemCompareLineBinding.inflate(inflater, card.rows, true));
-        for (int i = 0; i < rows.size(); i++) {
-            ItemCompareLineBinding row = rows.get(i);
-            row.key.setIndex(i);
-            row.name.setText(comparison.groups.get(i).name);
-            ViewCompat.setScreenReaderFocusable(row.getRoot(), true);
+
+        @Override
+        void show(int position) {
+            Comparison comparison = mComparison;
+            if (comparison == null) return;
+            boolean isCategory = mHasExpenses && mView == CompareChoice.View.CATEGORIES;
+            mCard.heading.setVisibility(isCategory ? View.VISIBLE : View.GONE);
+            mCard.note.setVisibility(mHasExpenses ? View.GONE : View.VISIBLE);
+            mCard.note.setText(R.string.compare_no_expenses);
+            mGroups = mHasExpenses ? comparison.groups : Collections.emptyList();
+            mBars = mRows.show(idsOf(mGroups), joins -> {
+                ItemCompareBarBinding row = ItemCompareBarBinding.inflate(
+                    LayoutInflater.from(mCard.rows.getContext()), mCard.rows, true);
+                if (joins) row.bar.grow();
+                return row;
+            });
+            if (isCategory) showCategory(comparison, comparison.categories.get(position));
+            else showTotals(comparison);
+            showChosen(false);
         }
-        showAmountsOfDay(card, comparison);
+
+        private void showTotals(Comparison comparison) {
+            Context context = mCard.getRoot().getContext();
+            mCategory = null;
+            int colour = MaterialColors.getColor(
+                mCard.getRoot(), androidx.appcompat.R.attr.colorPrimary);
+            for (int i = 0; i < mBars.size(); i++) {
+                String amount = Ui.formatAmount(context, comparison.totals[i]);
+                showBar(i, comparison.totals[i], colour, context.getString(
+                    R.string.compare_group_bar, mGroups.get(i).name, amount),
+                    comparison.counts[i] > 0);
+            }
+        }
+
+        private void showCategory(Comparison comparison, Comparison.Part category) {
+            Context context = mCard.getRoot().getContext();
+            mCategory = category.filterId();
+            String name = nameOf(context, category);
+            String total = Ui.formatAmount(context, category.total);
+            mCard.title.setText(name);
+            mCard.amount.setText(total);
+            mCard.heading.setContentDescription(
+                context.getString(R.string.compare_category_all, name, total));
+            if (category.id == null) {
+                mCard.icon.showNotSet();
+            } else {
+                mCard.icon.show(CategoryLook.Icon.of(category.icon),
+                    CategoryLook.Colour.of(category.colour));
+            }
+            ViewCompat.setScreenReaderFocusable(mCard.heading, true);
+            mCard.heading.setOnClickListener(v ->
+                mListener.onOpen(category.filterId(), idsOf(comparison.groups)));
+            ViewCompat.replaceAccessibilityAction(mCard.heading,
+                AccessibilityActionCompat.ACTION_CLICK,
+                context.getString(R.string.show_expenses), null);
+            for (int i = 0; i < mBars.size(); i++) {
+                long amount = category.amounts[i];
+                showBar(i, amount, colourOf(mCard.getRoot(), category),
+                    context.getString(R.string.compare_category_bar, name, mGroups.get(i).name,
+                        Ui.formatAmount(context, amount)),
+                    amount != 0); // zero nearly always means that there is nothing to show
+            }
+        }
+
+        private void showBar(int index, long amount, @ColorInt int colour, String description,
+                             boolean hasExpenses) {
+            ItemCompareBarBinding row = mBars.get(index);
+            UUID group = mGroups.get(index).id;
+            row.name.setText(mGroups.get(index).name);
+            row.amount.setText(Ui.formatAmount(row.getRoot().getContext(), amount));
+            row.bar.showAmount(amount, mRange, colour);
+            View view = row.getRoot();
+            view.setContentDescription(description);
+            view.setOnClickListener(hasExpenses ? v -> choose(group) : null);
+            view.setClickable(hasExpenses);
+            view.setFocusable(hasExpenses);
+            ViewCompat.setScreenReaderFocusable(view, true);
+        }
+
+        /** A second tap on the same bar takes the choice back. */
+        private void choose(UUID group) {
+            mListener.onGroupChosen(mCategory,
+                group.equals(mListener.getChosenGroup(mCategory)) ? null : group);
+            showChosen(true);
+            int position = getBindingAdapterPosition();
+            if (position != RecyclerView.NO_POSITION) notifyItemChanged(position, CHOSEN);
+        }
+
+        /**
+         * The other bars step back, and a button opens the expenses of the chosen one.
+         *
+         * @param isTapped whether the user has just chosen it, and so wants to see the button
+         */
+        private void showChosen(boolean isTapped) {
+            Context context = mCard.getRoot().getContext();
+            UUID wanted = mListener.getChosenGroup(mCategory);
+            ExpenseGroup chosen = null;
+            for (int i = 0; i < mBars.size(); i++) {
+                // One that has no expenses any more cannot be chosen.
+                if (mGroups.get(i).id.equals(wanted) && mBars.get(i).getRoot().isClickable()) {
+                    chosen = mGroups.get(i);
+                }
+            }
+            for (int i = 0; i < mBars.size(); i++) {
+                View row = mBars.get(i).getRoot();
+                boolean isChosen = mGroups.get(i) == chosen;
+                row.setSelected(isChosen);
+                mBars.get(i).bar.setFaded(chosen != null && !isChosen);
+                if (row.isClickable()) {
+                    ViewCompat.replaceAccessibilityAction(row, AccessibilityActionCompat.ACTION_CLICK,
+                        context.getString(isChosen ? R.string.chart_unselect
+                            : R.string.chart_select), null);
+                } else {
+                    ViewCompat.removeAccessibilityAction(
+                        row, AccessibilityActionCompat.ACTION_CLICK.getId());
+                }
+            }
+            if (chosen == null) {
+                SeeExpenses.hide(mCard.seeExpenses);
+                return;
+            }
+            UUID category = mCategory;
+            List<UUID> group = Collections.singletonList(chosen.id);
+            SeeExpenses.show(mCard.seeExpenses, category == null ? chosen.name
+                    : mCard.title.getText() + context.getString(R.string.list_separator) + chosen.name,
+                isTapped, () -> mListener.onOpen(category, group));
+        }
+
+        @Override
+        void grow() {
+            for (ItemCompareBarBinding row : mBars) row.bar.grow();
+        }
+    }
+
+    // Types
+
+    /** The types of one group. */
+    private final class SharesHolder extends Holder {
+        private final ItemCompareCardBinding mCard;
+        private final MovingRows<ItemCompareShareBinding> mRows;
+
+        SharesHolder(ItemCompareCardBinding card) {
+            super(card.getRoot());
+            mCard = card;
+            mRows = new MovingRows<>(card.rows, row -> new View[] {row.getRoot()});
+            // Read aloud as one thing: "Jan 2026, 1,250.00, Need 52%, 650.00" and so on.
+            ViewCompat.setScreenReaderFocusable(card.getRoot(), true);
+            ViewCompat.setAccessibilityHeading(card.getRoot(), true);
+            card.heading.setBackground(null); // a tap does nothing
+            card.icon.setVisibility(View.GONE);
+            card.note.setText(R.string.compare_below_zero);
+        }
+
+        @Override
+        void show(int position) {
+            Comparison comparison = mComparison;
+            if (comparison == null) return;
+            Context context = mCard.getRoot().getContext();
+            mCard.title.setText(comparison.groups.get(position).name);
+            mCard.amount.setText(Ui.formatAmount(context, comparison.totals[position]));
+            List<Comparison.Part> types = comparison.types;
+            List<UUID> keys = new ArrayList<>();
+            for (Comparison.Part type : types) keys.add(type.filterId());
+            List<ItemCompareShareBinding> rows = mRows.show(keys, joins ->
+                ItemCompareShareBinding.inflate(LayoutInflater.from(context), mCard.rows, true));
+            long[] amounts = new long[types.size()];
+            int[] colours = new int[types.size()];
+            boolean belowZero = false;
+            for (int i = 0; i < types.size(); i++) {
+                Comparison.Part type = types.get(i);
+                amounts[i] = type.amounts[position];
+                colours[i] = colourOf(mCard.getRoot(), type);
+                belowZero |= amounts[i] < 0;
+                ItemCompareShareBinding row = rows.get(i);
+                row.swatch.setBackgroundTintList(ColorStateList.valueOf(colours[i]));
+                String name = nameOf(context, type);
+                row.name.setText(amounts[i] < 0 ? name : context.getString(
+                    R.string.compare_share, name, type.percents[position]));
+                row.amount.setText(Ui.formatAmount(context, amounts[i]));
+            }
+            mCard.bar.showPieces(amounts, colours, keys);
+            mCard.note.setVisibility(belowZero ? View.VISIBLE : View.GONE);
+        }
+
+        @Override
+        void grow() {
+            mCard.bar.grow();
+        }
+    }
+
+    // By day
+
+    /** Another day is chosen, or read by a finger that moves across. */
+    private void showDay(ItemCompareDaysBinding card) {
+        if (mComparison == null) return;
+        mDay = card.chart.selected();
+        mListener.onDayChosen(mDay);
+        showAmountsOfDay(card, mComparison);
     }
 
     /** The legend has the amounts, and TalkBack reads them when the user moves to another day. */
     private void showAmountsOfDay(ItemCompareDaysBinding card, Comparison comparison) {
         Context context = card.getRoot().getContext();
-        String title = mDay == 0 ? context.getString(R.string.compare_days_whole)
-            : context.getString(R.string.compare_days_until, mDay);
+        int shown = card.chart.mPlace;
+        String title = shown == 0 ? context.getString(R.string.compare_days_whole)
+            : context.getString(R.string.compare_days_until, shown);
         card.title.setText(title);
         // Invisible, so that nothing moves below the finger.
         card.reset.setVisibility(mDay == 0 ? View.INVISIBLE : View.VISIBLE);
@@ -333,11 +463,11 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             long[] line = comparison.cumulative.get(i);
             ItemCompareLineBinding row = ItemCompareLineBinding.bind(card.rows.getChildAt(i));
             // Beyond its end a line has its last amount: more has not been spent so far.
-            int day = mDay == 0 ? line.length : Math.min(mDay, line.length);
+            int day = shown == 0 ? line.length : Math.min(shown, line.length);
             String amount = Ui.formatAmount(context, day == 0 ? 0 : line[day - 1]);
             row.amount.setText(amount);
             boolean unfinished = group.month != null && line.length < group.month.lengthOfMonth()
-                && (mDay == 0 || mDay > line.length);
+                && (shown == 0 || shown > line.length);
             row.detail.setVisibility(unfinished ? View.VISIBLE : View.GONE);
             row.detail.setText(line.length == 0 ? context.getString(R.string.compare_days_none)
                 : context.getString(R.string.compare_days_so_far, line.length));
@@ -347,25 +477,48 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             TextUtils.join(context.getString(R.string.list_separator), spoken));
     }
 
-    public static class Holder extends RecyclerView.ViewHolder {
-        final ViewBinding binding;
-        private final List<ViewBinding> mRows = new ArrayList<>();
+    /** The chart by day. */
+    private final class DaysHolder extends Holder {
+        private final ItemCompareDaysBinding mCard;
+        private final MovingRows<ItemCompareLineBinding> mRows;
 
-        Holder(@NonNull ViewBinding binding) {
-            super(binding.getRoot());
-            this.binding = binding;
+        DaysHolder(ItemCompareDaysBinding card) {
+            super(card.getRoot());
+            mCard = card;
+            mRows = new MovingRows<>(card.rows, row -> new View[] {row.getRoot()});
         }
 
-        /** The rows of the card, as many as wanted. Those from the last use are kept. */
-        @SuppressWarnings("unchecked") // the type of the view decides which rows a card has
-        <T extends ViewBinding> List<T> rows(@NonNull ViewGroup parent, int count,
-                                             @NonNull Function<LayoutInflater, T> create) {
-            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-            while (mRows.size() < count) mRows.add(create.apply(inflater));
-            while (mRows.size() > count) {
-                parent.removeView(mRows.remove(mRows.size() - 1).getRoot());
+        @Override
+        void show(int position) {
+            Comparison comparison = mComparison;
+            if (comparison == null) return;
+            int days = 0;
+            for (ExpenseGroup group : comparison.groups) {
+                if (group.month != null) days = Math.max(days, group.month.lengthOfMonth());
             }
-            return (List<T>) mRows;
+            mDay = Math.min(mDay, days);
+            mCard.chart.setLines(comparison.cumulative, days, idsOf(comparison.groups));
+            mCard.chart.setPlace(mDay);
+            List<ItemCompareLineBinding> rows = mRows.show(idsOf(comparison.groups), joins ->
+                ItemCompareLineBinding.inflate(
+                    LayoutInflater.from(mCard.rows.getContext()), mCard.rows, true));
+            for (int i = 0; i < rows.size(); i++) {
+                rows.get(i).key.setIndex(i);
+                rows.get(i).name.setText(comparison.groups.get(i).name);
+                ViewCompat.setScreenReaderFocusable(rows.get(i).getRoot(), true);
+            }
+            showAmountsOfDay(mCard, comparison);
         }
+
+        @Override
+        void grow() {
+            mCard.chart.grow();
+        }
+    }
+
+    private static List<UUID> idsOf(List<ExpenseGroup> groups) {
+        List<UUID> ids = new ArrayList<>();
+        for (ExpenseGroup group : groups) ids.add(group.id);
+        return ids;
     }
 }

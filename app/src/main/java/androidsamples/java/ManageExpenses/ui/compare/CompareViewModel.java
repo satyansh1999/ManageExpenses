@@ -10,6 +10,7 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.SavedStateHandle;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import androidsamples.java.ManageExpenses.logic.insights.Comparison;
 
 public class CompareViewModel extends AndroidViewModel {
     private static final String DAY = "day";
+    private static final String CHOSEN_GROUPS = "chosen_groups";
 
     private final SavedStateHandle mState;
     private final LiveData<List<ExpenseGroup>> mGroups;
@@ -106,5 +108,25 @@ public class CompareViewModel extends AndroidViewModel {
 
     void setDay(@Nullable Integer day) {
         mState.set(DAY, day);
+    }
+
+    /**
+     * The group whose bar the user has chosen in a card. It may have gone since.
+     *
+     * @param category of the card; null for that with the totals
+     */
+    @Nullable
+    UUID getChosenGroup(@Nullable UUID category) {
+        HashMap<UUID, UUID> chosen = mState.get(CHOSEN_GROUPS);
+        return chosen == null ? null : chosen.get(category);
+    }
+
+    /** @param group null for none */
+    void setChosenGroup(@Nullable UUID category, @Nullable UUID group) {
+        HashMap<UUID, UUID> before = mState.get(CHOSEN_GROUPS);
+        HashMap<UUID, UUID> chosen = before == null ? new HashMap<>() : new HashMap<>(before);
+        if (group == null) chosen.remove(category);
+        else chosen.put(category, group);
+        mState.set(CHOSEN_GROUPS, chosen);
     }
 }

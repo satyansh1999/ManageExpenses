@@ -185,7 +185,7 @@ public class InsightsAcrossTest {
 
     private void openWithButton(InsightsSection section) {
         assertOpens(section, text(section, R.id.amount),
-            () -> card(section).findViewById(R.id.open).performClick());
+            () -> card(section).findViewById(R.id.see_expenses).performClick());
     }
 
     /** What the list behind this line has to add up to. */
@@ -207,7 +207,10 @@ public class InsightsAcrossTest {
         AccessibilityNodeInfo day = days().createAccessibilityNodeInfo(1);
         String spoken = day.getContentDescription().toString();
         assertOpens(calendar, spoken.substring(spoken.lastIndexOf(": ") + 2),
-            () -> days().performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null));
+            () -> {
+                days().performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
+                card(calendar).findViewById(R.id.see_expenses).performClick();
+            });
         return calendar;
     }
 

@@ -136,8 +136,8 @@ public class InsightsScreenTest {
         assertEquals("December 2024: ₹200.00, Need · 75%: ₹150.00, Want · 25%: ₹50.00, "
             + "Not set · 0%: ₹0.00", state(chart));
         assertEquals("See expenses: December 2024",
-            view(R.id.types, R.id.open).getContentDescription().toString());
-        view(R.id.types, R.id.open).performClick();
+            view(R.id.types, R.id.see_expenses).getContentDescription().toString());
+        view(R.id.types, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)));
         back();
         assertTrue("the month is still chosen",
@@ -157,16 +157,15 @@ public class InsightsScreenTest {
             new InsightsChoice.Days(LocalDate.of(2024, 11, 15), LocalDate.of(2025, 2, 10)));
         tap(view(R.id.months, R.id.chart), 0.99f, 0.5f);
         assertTrue("a tap only selects", Screens.screen(mActivity) instanceof InsightsFragment);
-        view(R.id.months, R.id.open).performClick();
+        view(R.id.months, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2025, 2, 1), LocalDate.of(2025, 2, 10)));
         back();
         tap(view(R.id.months, R.id.chart), 0.01f, 0.5f);
-        view(R.id.months, R.id.open).performClick();
+        view(R.id.months, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 11, 15), LocalDate.of(2024, 11, 30)));
         back();
         tap(view(R.id.months, R.id.chart), 0.01f, 0.5f); // takes it back
-        view(R.id.months, R.id.open).performClick();
-        assertFilter(dates(LocalDate.of(2024, 11, 15), LocalDate.of(2025, 2, 10)));
+        assertFalse(view(R.id.months, R.id.see_expenses).isShown());
     }
 
     @Test
@@ -179,7 +178,7 @@ public class InsightsScreenTest {
         assertEquals("Want · December 2024", text(R.id.types, R.id.time));
         assertEquals("₹50.00", text(R.id.types, R.id.amount));
         assertTrue(state(view(R.id.types, R.id.chart)).startsWith("Want · December 2024: ₹50.00, "));
-        view(R.id.types, R.id.open).performClick();
+        view(R.id.types, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31))
             .withTypes(Collections.singleton(BuiltInLabels.WANT)));
         back();
@@ -188,7 +187,7 @@ public class InsightsScreenTest {
         assertEquals("only the month", "December 2024", text(R.id.types, R.id.time));
         tap(view(R.id.types, R.id.chart), 0.45f, 0.5f);
         ((ViewGroup) view(R.id.types, R.id.rows)).getChildAt(2).performClick();
-        view(R.id.types, R.id.open).performClick();
+        view(R.id.types, R.id.see_expenses).performClick();
         assertFilter(dates(WINTER.from, WINTER.until)
             .withTypes(Collections.singleton(SearchFilter.NOT_SET)));
     }
@@ -257,7 +256,7 @@ public class InsightsScreenTest {
         assertEquals("Dashed line: average of 4 full months, ₹80.00",
             text(R.id.categories, R.id.average));
         tap(view(R.id.categories, R.id.chart), 0.45f, 0.5f);
-        view(R.id.categories, R.id.open).performClick();
+        view(R.id.categories, R.id.see_expenses).performClick();
         assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)).withCategories(
             new HashSet<>(Arrays.asList(FOOD, TRAVEL, SearchFilter.NOT_SET))));
     }
@@ -383,7 +382,7 @@ public class InsightsScreenTest {
     }
 
     @Test
-    public void calendar_movesByMonth_andATapOnADayOpensIt() {
+    public void calendar_movesByMonth_andShowsTheDayThatIsTapped() {
         mGroup = Screens.addGroup("Now");
         LocalDate first = YearMonth.now().minusMonths(1).atDay(1);
         add(first, 12_345, null, null);
@@ -404,10 +403,31 @@ public class InsightsScreenTest {
             day.getContentDescription().toString());
         assertEquals("android.widget.Button", day.getClassName().toString());
         assertTrue(day.isClickable());
+        nodes.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null);
+        assertEquals("₹0.00", text(R.id.calendar, R.id.total));
         nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
+        String date = Ui.formatDate(mActivity, first.atTime(12, 0));
+        assertEquals(date, text(R.id.calendar, R.id.month));
+        assertEquals("₹123.45", text(R.id.calendar, R.id.total));
+        assertTrue(nodes.createAccessibilityNodeInfo(1).isSelected());
+        View button = view(R.id.calendar, R.id.see_expenses);
+        assertEquals("See expenses: " + date, button.getContentDescription().toString());
+        Taps.twice(button);
         assertFilter(dates(first, first));
         back();
-        waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.from(first)));
+        waitForText(R.id.calendar, R.id.month, date);
+        // A screen reader can also open them from the day itself.
+        nodes = view(R.id.calendar, R.id.days).getAccessibilityNodeProvider();
+        nodes.performAction(3, R.id.see_expenses, null);
+        assertFilter(dates(first.plusDays(2), first.plusDays(2)));
+        back();
+        waitForText(R.id.calendar, R.id.month, date);
+        nodes = view(R.id.calendar, R.id.days).getAccessibilityNodeProvider();
+        nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
+        assertEquals("a second tap takes it back", Ui.formatMonth(YearMonth.from(first)),
+            text(R.id.calendar, R.id.month));
+        assertFalse(view(R.id.calendar, R.id.see_expenses).isShown());
+        nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
         view(R.id.calendar, R.id.next).performClick();
         waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.now()));
         assertFalse("nothing in the future", view(R.id.calendar, R.id.next).isEnabled());
