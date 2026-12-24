@@ -155,7 +155,8 @@ public class SaveRowsTest {
     @Test
     public void savingTwice_addsNothing() {
         UUID receipt = data.photo("receipt");
-        RowsRequest request = data.plain(receipt, withReceipt(expense(data.food, "a", 1), data.photo("a")),
+        RowsRequest request = data.plain(receipt,
+            withReceipt(expense(data.food, "a", 1), data.photo("a")),
             withReceipt(expense(data.food, "b", 2)), typedRate(dollars(data.food, "c", 3, "85")));
         // A double tap: the second call comes before the first has answered.
         List<RowsResult> results = new ArrayList<>();

@@ -12,6 +12,7 @@ import static androidsamples.java.ManageExpenses.RowsData.typedRate;
 import static androidsamples.java.ManageExpenses.RowsData.withReceipt;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -20,6 +21,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -94,14 +96,14 @@ public class UndoRowsTest {
         TrashItem forGood = Await.value(data.repository.getTrash()).stream()
             .filter(i -> i.id.equals(d.id)).findFirst().get();
         Await.<Boolean>result(done -> data.repository.deleteForGood(forGood, done));
-        java.time.LocalDateTime deleted = data.now;
+        LocalDateTime deleted = data.now;
         data.now = data.now.plusSeconds(5);
         assertTrue(data.undo(undo));
         assertTrue(data.dao.allExpenses().isEmpty());
         assertEquals("edited", data.dao.findExpenseOrTrash(a.id).note);
         assertEquals(data.trip, data.dao.findExpenseOrTrash(b.id).groupId);
         assertEquals(deleted, data.dao.findExpenseOrTrash(c.id).trashedAt);
-        assertEquals(null, data.dao.findExpenseOrTrash(d.id));
+        assertNull(data.dao.findExpenseOrTrash(d.id));
         // Twice is as once.
         Map<String, List<String>> before = data.everything();
         data.now = data.now.plusSeconds(1);
