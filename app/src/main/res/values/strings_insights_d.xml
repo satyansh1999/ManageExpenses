@@ -1,4 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the sections Categories by weekday and No-spend days. -->
 <resources>
+  <!-- Categories by weekday -->
+  <string name="insights_grid_hint">Tap a square to read its amount.</string>
+  <!-- A category and a day of the week: "Groceries, Saturday" -->
+  <string name="insights_grid_cell">%1$s, %2$s</string>
+  <!-- The last row, for at least two categories. Not "Other", which is the name of a category. -->
+  <string name="insights_grid_others">All others (%1$d)</string>
+  <string name="insights_grid_scale">Each category has its own scale.</string>
+  <string name="insights_grid_none_above_zero">No category is above zero in this time.</string>
+
+  <!-- No-spend days -->
+  <string name="insights_no_spend_free">Days without spending</string>
+  <!-- "24 of 31" -->
+  <string name="insights_no_spend_count">%1$d of %2$d</string>
+  <string name="insights_no_spend_run">Longest run</string>
+  <plurals name="insights_no_spend_days">
+    <item quantity="one">%1$d day</item>
+    <item quantity="other">%1$d days</item>
+  </plurals>
+  <!-- Read aloud: "Longest run: 10 days, Mar 21 – 30, 2026" -->
+  <string name="insights_no_spend_run_spoken">%1$s: %2$s, %3$s</string>
+  <!-- After the dates of a run that has lasted until yesterday -->
+  <string name="insights_no_spend_going_on">%1$s, still going on</string>
+  <string name="insights_no_spend_none">You spent something every day.</string>
+  <string name="insights_no_spend_short">Choose a longer time.</string>
 </resources>
