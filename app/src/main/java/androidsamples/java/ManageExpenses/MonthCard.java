@@ -16,7 +16,6 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import com.google.android.material.R.attr;
 import com.google.android.material.color.MaterialColors;
 
-import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -256,12 +255,13 @@ final class MonthCard {
         String time;
         if (month < 0) {
             time = InsightsCard.describeTotal(mContext, mTime);
-        } else {
-            YearMonth shown = mTime.months.get(month);
-            time = Ui.formatMonth(shown);
+        } else if (mTime.isWhole(month)) {
+            time = Ui.formatMonth(mTime.months.get(month));
             if (month == mTime.currentMonth()) {
                 time = mContext.getString(R.string.insights_so_far, time);
             }
+        } else {
+            time = Ui.formatDateRange(mContext, mTime.firstDay(month), mTime.lastDay(month));
         }
         String amount = Ui.formatAmount(mContext, month < 0 ? mSum.total : mSum.amounts[month]);
         mCard.time.setText(time);

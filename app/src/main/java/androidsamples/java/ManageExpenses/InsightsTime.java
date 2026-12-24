@@ -65,6 +65,13 @@ final class InsightsTime {
             && days.until.equals(YearMonth.from(days.until).atEndOfMonth());
     }
 
+    /** Whether a month is there from its first day to its last one, or to today. */
+    boolean isWhole(int month) {
+        LocalDate last = months.get(month).atEndOfMonth();
+        if (month == currentMonth()) last = today;
+        return firstDay(month).getDayOfMonth() == 1 && !days.until.isBefore(last);
+    }
+
     /** The index of the current month in {@link #months}, or -1. */
     int currentMonth() {
         return months.indexOf(YearMonth.from(today));

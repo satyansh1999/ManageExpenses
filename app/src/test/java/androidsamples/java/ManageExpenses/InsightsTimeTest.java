@@ -64,6 +64,17 @@ public class InsightsTimeTest {
     }
 
     @Test
+    public void isWhole_onlyWithAllDaysOfAMonth_orUntilToday() {
+        InsightsTime cut = dates("2025-11-15", "2026-02-10");
+        assertFalse(cut.isWhole(0) || cut.isWhole(3));
+        assertTrue(cut.isWhole(1) && cut.isWhole(2));
+        assertTrue(InsightsTime.of(new InsightsChoice(), TODAY).isWhole(5));
+        assertTrue(dates("2026-03-01", "2026-04-10").isWhole(1));
+        assertFalse("ends before today", dates("2026-03-01", "2026-04-09").isWhole(1));
+        assertFalse(dates("2026-04-02", "2026-04-10").isWhole(0));
+    }
+
+    @Test
     public void moreThan36Months_areCutToTheLatest() {
         InsightsTime time = dates("2020-05-05", "2026-02-10");
         assertTrue(time.isShortened);
