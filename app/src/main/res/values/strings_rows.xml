@@ -73,8 +73,6 @@
     <item quantity="other">%1$d already have %2$d photos.</item>
   </plurals>
   <string name="receipt_no_room">No room for the receipt.</string>
-  <!-- For the screen reader -->
-  <string name="receipt_photo_position">Photo %1$d of %2$d, receipt for all</string>
 
   <!-- Splitting -->
   <string name="split">Split</string>

@@ -49,7 +49,6 @@
         android:orientation="vertical">
 
       <TextView
-          android:id="@+id/receipt_title"
           style="@style/RowTitle"
           android:text="@string/receipt_for_all" />
 
