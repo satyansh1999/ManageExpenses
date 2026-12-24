@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A saved search in the list of all. A tap opens it; the three dots open the line of buttons. -->
+<androidsamples.java.ManageExpenses.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.RowCard">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="56dp"
+        android:orientation="horizontal"
+        android:paddingEnd="4dp"
+        tools:ignore="RtlSymmetry">
+
+      <ImageView
+          android:id="@+id/handle"
+          android:layout_width="48dp"
+          android:layout_height="match_parent"
+          android:importantForAccessibility="no"
+          android:minHeight="56dp"
+          android:scaleType="center"
+          app:srcCompat="@drawable/ic_drag_handle" />
+
+      <include
+          android:id="@+id/search"
+          layout="@layout/view_saved_search"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_marginVertical="8dp"
+          android:layout_marginStart="4dp"
+          android:layout_marginEnd="8dp"
+          android:layout_weight="1" />
+
+      <Button
+          android:id="@+id/more"
+          style="@style/Widget.Material3.Button.IconButton"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:contentDescription="@string/more"
+          app:icon="@drawable/ic_more" />
+    </LinearLayout>
+
+    <!-- A group of chips puts what does not fit into another line. -->
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="40dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="4dp"
+        android:visibility="gone"
+        app:chipSpacing="0dp"
+        tools:visibility="visible">
+
+      <Button
+          android:id="@+id/move_up"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="48dp"
+          android:text="@string/photo_move_up" />
+
+      <Button
+          android:id="@+id/move_down"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="48dp"
+          android:text="@string/photo_move_down" />
+
+      <Button
+          android:id="@+id/rename"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="48dp"
+          android:text="@string/saved_search_rename" />
+
+      <Button
+          android:id="@+id/delete"
+          style="@style/Widget.Material3.Button.TextButton"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:minHeight="48dp"
+          android:text="@string/saved_search_delete"
+          android:textColor="?attr/colorError"
+          app:rippleColor="?attr/colorError" />
+    </com.google.android.material.chip.ChipGroup>
+  </LinearLayout>
+</androidsamples.java.ManageExpenses.RowButton>

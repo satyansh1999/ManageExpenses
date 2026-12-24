@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
 
 import com.google.android.material.chip.Chip;
 
@@ -14,7 +15,6 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -35,6 +35,7 @@ final class FilterBar {
     private static final String DATE = "filter_date";
     private static final String CATEGORY = "filter_category";
     private static final String TYPE = "filter_type";
+    private static final String TAG = "filter_tag";
     private static final String GROUP = "filter_group";
     private static final String CURRENCY = "filter_currency";
 
@@ -45,15 +46,9 @@ final class FilterBar {
     private final Consumer<SearchFilter> mOnChanged;
     private final DatePicker mFrom;
     private final DateRangePicker mBetween;
+    private final LiveData<FilterTexts> mTexts;
 
     private boolean mTellsPeriodsApart;
-
-    // Null until the database has answered.
-    @Nullable private List<ExpenseGroup> mGroups;
-    @Nullable private List<Category> mCategories;
-    @Nullable private List<SpendType> mTypes;
-    @Nullable private Rates mRates;
-    @Nullable private LocalDate mToday;
 
     /**
      * @param withGroups false on the screen of a single group
@@ -77,13 +72,16 @@ final class FilterBar {
             picked -> onChanged.accept(filter.get().withCategories(idsOf(picked))));
         PickerSheet.onPicked(screen, TYPE,
             picked -> onChanged.accept(filter.get().withTypes(idsOf(picked))));
+        PickerSheet.onPicked(screen, TAG,
+            picked -> onChanged.accept(filter.get().withTags(idsOf(picked), picked.all)));
         PickerSheet.onPicked(screen, GROUP,
             picked -> onChanged.accept(filter.get().withGroups(picked.ids)));
         PickerSheet.onPicked(screen, CURRENCY,
             picked -> onChanged.accept(filter.get().withCurrencies(picked.codes)));
         binding.filterClear.setOnClickListener(
             v -> onChanged.accept(SearchFilter.ALL.withText(filter.get().text())));
-        observeNames();
+        mTexts = FilterTexts.observe(context());
+        mTexts.observe(screen.getViewLifecycleOwner(), texts -> show());
     }
 
     /**
@@ -92,30 +90,6 @@ final class FilterBar {
      */
     void tellPeriodsApart() {
         mTellsPeriodsApart = true;
-    }
-
-    private void observeNames() {
-        ExpenseRepository repository = ExpenseRepository.getInstance();
-        repository.getGroups().observe(mScreen.getViewLifecycleOwner(), groups -> {
-            mGroups = groups;
-            show();
-        });
-        repository.getCategories().observe(mScreen.getViewLifecycleOwner(), categories -> {
-            mCategories = categories;
-            show();
-        });
-        repository.getTypes().observe(mScreen.getViewLifecycleOwner(), types -> {
-            mTypes = types;
-            show();
-        });
-        repository.getRates().observe(mScreen.getViewLifecycleOwner(), rates -> {
-            mRates = rates;
-            show();
-        });
-        repository.today().observe(mScreen.getViewLifecycleOwner(), today -> {
-            mToday = today;
-            show();
-        });
     }
 
     private Context context() {
@@ -130,14 +104,17 @@ final class FilterBar {
 
     // What the chips say
 
+    /** The words for this and other filters, once the database has answered. */
+    @NonNull
+    LiveData<FilterTexts> texts() {
+        return mTexts;
+    }
+
     /** Shows the filter as it is now. */
     void show() {
-        // Without the names the chips would say for a moment that everything has been deleted.
-        if (mGroups == null || mCategories == null || mTypes == null || mRates == null
-            || mToday == null) return;
+        FilterTexts texts = mTexts.getValue();
+        if (texts == null) return; // until the database has answered
         SearchFilter filter = mFilter.get();
-        FilterTexts texts = new FilterTexts(
-            context(), mGroups, mCategories, mTypes, new SearchFacts(mToday, mRates));
         int set = 0;
         set += show(mBinding.filterDate, R.string.filter_dates,
             mTellsPeriodsApart ? texts.dates(filter) : texts.datesByName(filter),
@@ -146,6 +123,12 @@ final class FilterBar {
             this::openCategories, f -> f.withCategories(Collections.emptySet()));
         set += show(mBinding.filterType, R.string.type, texts.types(filter),
             this::openTypes, f -> f.withTypes(Collections.emptySet()));
+        if (!texts.facts.tags.isEmpty() || !filter.tagIds().isEmpty()) {
+            set += show(mBinding.filterTag, R.string.filter_tag, texts.tags(filter),
+                this::openTags, f -> f.withTags(Collections.emptySet(), false));
+        } else {
+            mBinding.filterTag.setVisibility(View.GONE);
+        }
         set += show(mBinding.filterAmount, R.string.expense_amount, texts.amounts(filter),
             this::openAmounts, f -> f.withAmounts(null, null, null));
         if (mWithGroups) {
@@ -153,7 +136,7 @@ final class FilterBar {
                 this::openGroups, f -> f.withGroups(Collections.emptySet()));
         }
         // Pointless for those who have only one.
-        if (mRates.codes().size() > 1 || !filter.currencies().isEmpty()) {
+        if (texts.facts.rates.codes().size() > 1 || !filter.currencies().isEmpty()) {
             set += show(mBinding.filterCurrency, R.string.currency, texts.currencies(filter),
                 this::openCurrencies, f -> f.withCurrencies(Collections.emptySet()));
         } else {
@@ -190,7 +173,8 @@ final class FilterBar {
     // The choices
 
     private LocalDate today() {
-        return mToday == null ? LocalDate.now() : mToday;
+        FilterTexts texts = mTexts.getValue();
+        return texts == null ? LocalDate.now() : texts.facts.today;
     }
 
     private void openDates() {
@@ -235,15 +219,18 @@ final class FilterBar {
     /** In the currency of the app. The fields are empty if nobody knows what the amounts are in it. */
     private void openAmounts() {
         SearchFilter filter = mFilter.get();
-        AmountRangeSheet.show(mScreen, filter.minAmount(mRates), filter.maxAmount(mRates));
+        Rates rates = Objects.requireNonNull(mTexts.getValue()).facts.rates; // the chip is there
+        AmountRangeSheet.show(mScreen, filter.minAmount(rates), filter.maxAmount(rates));
     }
 
     private void onAmountsChosen(@Nullable Long min, @Nullable Long max) {
         SearchFilter filter = mFilter.get();
         // Converted amounts that nobody has changed stay as they were typed, in the other currency.
-        boolean unchanged = mRates != null && filter.amountCurrency() != null
-            && !filter.lacksRate(mRates) && Objects.equals(min, filter.minAmount(mRates))
-            && Objects.equals(max, filter.maxAmount(mRates));
+        FilterTexts texts = mTexts.getValue();
+        Rates rates = texts == null ? null : texts.facts.rates;
+        boolean unchanged = rates != null && filter.amountCurrency() != null
+            && !filter.lacksRate(rates) && Objects.equals(min, filter.minAmount(rates))
+            && Objects.equals(max, filter.maxAmount(rates));
         mOnChanged.accept(
             unchanged ? filter : filter.withAmounts(min, max, AppCurrency.get(context())));
     }
@@ -260,6 +247,11 @@ final class FilterBar {
         Set<UUID> ids = new HashSet<>(chosen);
         if (ids.remove(SearchFilter.NOT_SET)) request.selectedNotSet();
         request.withNotSet().several().selected(ids).show(mScreen);
+    }
+
+    private void openTags() {
+        SearchFilter filter = mFilter.get();
+        select(PickerSheet.tags(TAG).anyOrAll(filter.needsAllTags()), filter.tagIds());
     }
 
     private void openGroups() {

@@ -9,6 +9,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
@@ -82,7 +83,10 @@ public final class SearchFilter implements Serializable {
         return Collections.emptySet();
     }
 
-    /** Text that the title or the note must contain, ignoring case, accents and spaces around it. */
+    /**
+     * Text that the title, the note or the name of a tag must contain, ignoring case, accents and
+     * spaces around it, and for tags also number signs at its start.
+     */
     @NonNull
     public SearchFilter withText(@NonNull String text) {
         return new SearchFilter(text, mFromDay, mToDay, mPeriod, mMinAmount, mMaxAmount,
@@ -282,12 +286,15 @@ public final class SearchFilter implements Serializable {
         return withText(mText.trim()).equals(ALL);
     }
 
-    /** Whether it lets an expense through today, in an app that knows only rupees. */
+    /**
+     * Whether it lets an expense through today, in an app that knows only rupees and no tags. A filter
+     * with tags lets nothing through here, because an expense does not know its own.
+     */
     public boolean matches(@NonNull Expense expense) {
         return new Matcher(this, new SearchFacts(LocalDate.now(), Rates.NEW_APP)).matches(expense);
     }
 
-    /** Prepares the text, the days and the amounts only once for a whole list. */
+    /** Prepares the text, the tags, the days and the amounts only once for a whole list. */
     static final class Matcher {
         private final SearchFilter mFilter;
         private final String mKey;
@@ -296,6 +303,8 @@ public final class SearchFilter implements Serializable {
         private final long mMin;
         private final long mMax;
         private final boolean mFindsNothing;
+        /** The tags that the text finds. */
+        private final Set<UUID> mFoundTags;
 
         Matcher(@NonNull SearchFilter filter, @NonNull SearchFacts facts) {
             mFilter = filter;
@@ -308,11 +317,30 @@ public final class SearchFilter implements Serializable {
             Long max = filter.maxAmount(facts.rates);
             mMin = min == null ? Long.MIN_VALUE : min;
             mMax = max == null ? Long.MAX_VALUE : max;
-            // An expense does not know its tags. Better nothing than expenses without the chosen ones.
-            mFindsNothing = filter.lacksRate(facts.rates) || !filter.mTagIds.isEmpty();
+            mFindsNothing = filter.lacksRate(facts.rates);
+            mFoundTags = tagsWith(filter.mText, facts.tags);
         }
 
-        boolean matches(@NonNull Expense expense) {
+        private static Set<UUID> tagsWith(String text, Tags tags) {
+            Set<UUID> found = new HashSet<>();
+            String key = Texts.searchKey(TagNames.clean(text));
+            if (key.isEmpty()) return found;
+            for (Tag tag : tags.all()) if (Texts.searchKey(tag.name).contains(key)) found.add(tag.id);
+            return found;
+        }
+
+        boolean matches(@NonNull ExpenseItem item) {
+            return matchesWithoutText(item.expense) && hasChosenTags(item)
+                && (hasText(item.expense) || hasFoundTag(item));
+        }
+
+        private boolean matches(Expense expense) {
+            // Better nothing than expenses without the chosen tags.
+            return mFilter.mTagIds.isEmpty() && matchesWithoutText(expense) && hasText(expense);
+        }
+
+        /** Everything but the text and the tags. */
+        private boolean matchesWithoutText(Expense expense) {
             if (mFindsNothing) return false;
             SearchFilter f = mFilter;
             long day = expense.date.toLocalDate().toEpochDay();
@@ -321,9 +349,25 @@ public final class SearchFilter implements Serializable {
                 && (f.mGroupIds.isEmpty() || f.mGroupIds.contains(expense.groupId))
                 && isChosen(f.mCategoryIds, expense.categoryId)
                 && isChosen(f.mTypeIds, expense.typeId)
-                && (f.mCurrencies.isEmpty() || f.mCurrencies.contains(expense.currency))
-                && (mKey.isEmpty() || Texts.searchKey(expense.title).contains(mKey)
-                    || (expense.note != null && Texts.searchKey(expense.note).contains(mKey)));
+                && (f.mCurrencies.isEmpty() || f.mCurrencies.contains(expense.currency));
+        }
+
+        private boolean hasText(Expense expense) {
+            return mKey.isEmpty() || Texts.searchKey(expense.title).contains(mKey)
+                || (expense.note != null && Texts.searchKey(expense.note).contains(mKey));
+        }
+
+        private boolean hasFoundTag(ExpenseItem item) {
+            return !mFoundTags.isEmpty() && !Collections.disjoint(mFoundTags, item.tagIds());
+        }
+
+        /** A deleted tag is on no expense, so it finds nothing. */
+        private boolean hasChosenTags(ExpenseItem item) {
+            Set<UUID> chosen = mFilter.mTagIds;
+            if (chosen.isEmpty()) return true;
+            List<UUID> tags = item.tagIds();
+            if (mFilter.mAllTags) return tags.containsAll(chosen); // never with "No tag" among them
+            return tags.isEmpty() ? chosen.contains(NOT_SET) : !Collections.disjoint(chosen, tags);
         }
 
         private static boolean isChosen(Set<UUID> chosen, @Nullable UUID id) {

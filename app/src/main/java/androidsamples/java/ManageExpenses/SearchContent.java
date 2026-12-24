@@ -71,6 +71,12 @@ final class SearchContent {
         this.isDamaged = isDamaged;
     }
 
+    /** What a search on the screen would be if it were saved. */
+    @NonNull
+    static SearchContent of(@NonNull SearchFilter filter, @NonNull SortOrder order) {
+        return new SearchContent(filter, order, false);
+    }
+
     // Writing
 
     /** The same search always gives the same text. */

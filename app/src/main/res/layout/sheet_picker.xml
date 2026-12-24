@@ -65,6 +65,36 @@
       app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
       tools:listitem="@layout/item_picker" />
 
+  <!-- Only for tags, once two are chosen. On a low screen this is at the start of the buttons. -->
+  <com.google.android.material.chip.ChipGroup
+      android:id="@+id/any_or_all"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingHorizontal="24dp"
+      android:paddingTop="8dp"
+      android:visibility="gone"
+      app:chipSpacingVertical="0dp"
+      app:selectionRequired="true"
+      app:singleSelection="true"
+      tools:visibility="visible">
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/any"
+        style="@style/Widget.ManageExpenses.Chip.Choice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:saveEnabled="false"
+        android:text="@string/filter_any_of_them" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/all"
+        style="@style/Widget.ManageExpenses.Chip.Choice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:saveEnabled="false"
+        android:text="@string/filter_all_of_them" />
+  </com.google.android.material.chip.ChipGroup>
+
   <LinearLayout
       android:id="@+id/picker_buttons"
       android:layout_width="match_parent"

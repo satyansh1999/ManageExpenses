@@ -1374,24 +1374,25 @@ public class ExpenseRepository {
     public void addSavedSearch(@NonNull String name, @NonNull SearchFilter filter,
                                @NonNull SortOrder order, boolean replaces,
                                @NonNull Callback<SavedSearchResult> callback) {
-        notWritten(callback);
+        change(callback, () ->
+            new SearchStore(mDatabase).add(name, filter, order, replaces));
     }
 
     /** Makes a saved search look for something else. */
     public void updateSavedSearch(@NonNull UUID id, @NonNull SearchFilter filter,
                                   @NonNull SortOrder order,
                                   @NonNull Callback<SavedSearchResult> callback) {
-        notWritten(callback);
+        change(callback, () -> new SearchStore(mDatabase).update(id, filter, order));
     }
 
     public void renameSavedSearch(@NonNull UUID id, @NonNull String name,
                                   @NonNull Callback<SavedSearchResult> callback) {
-        notWritten(callback);
+        change(callback, () -> new SearchStore(mDatabase).rename(id, name));
     }
 
     /** @param callback receives false if it was gone already */
     public void deleteSavedSearch(@NonNull UUID id, @NonNull Callback<Boolean> callback) {
-        notWritten(callback);
+        change(callback, () -> new SearchStore(mDatabase).delete(id));
     }
 
     /**
@@ -1400,7 +1401,10 @@ public class ExpenseRepository {
      * @param callback receives true
      */
     public void orderSavedSearches(@NonNull List<UUID> ids, @NonNull Callback<Boolean> callback) {
-        notWritten(callback);
+        change(callback, () -> {
+            new SearchStore(mDatabase).order(ids);
+            return true;
+        });
     }
 
     // Recurring expenses

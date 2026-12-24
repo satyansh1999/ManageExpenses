@@ -59,7 +59,7 @@ public final class SearchResult {
         long total = 0;
         int converted = 0;
         for (ExpenseItem item : all) {
-            if (!matcher.matches(item.expense)) continue;
+            if (!matcher.matches(item)) continue;
             items.add(item);
             total += item.expense.mainMinor;
             if (!item.expense.currency.equals(mainCurrency)) converted++;

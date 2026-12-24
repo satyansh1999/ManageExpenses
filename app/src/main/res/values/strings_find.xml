@@ -46,7 +46,7 @@
   <string name="compare_days_none">No expenses yet</string>
 
   <!-- Search -->
-  <string name="search_hint">Title or note</string>
+  <string name="search_hint">Title, note or tag</string>
   <string name="search_nothing">Nothing found</string>
   <string name="search_nothing_hint">Try another word, or remove a filter.</string>
   <!-- Title of the screen with the expenses behind a bar, a day or a total -->
