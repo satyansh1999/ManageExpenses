@@ -228,6 +228,9 @@ public class RowsScreenTest {
         mScreen.pressKey(R.id.amount);
         assertEquals("not yet", 1, rows().size());
         assertTrue(mScreen.view(R.id.rate).hasFocus());
+        EditText rate = mScreen.view(R.id.rate);
+        assertEquals("typing replaces the rate", 0, rate.getSelectionStart());
+        assertEquals(rate.length(), rate.getSelectionEnd());
         mScreen.type(R.id.rate, "85");
         mScreen.pressKey(R.id.rate);
         assertEquals(2, rows().size());

@@ -731,6 +731,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             if (action != EditorInfo.IME_ACTION_NEXT) return false;
             if (mRow.expense.rateLayout.getVisibility() == View.VISIBLE) {
                 showKeyboard(mRow.expense.rate);
+                mRow.expense.rate.selectAll(); // or a new rate would be typed in front of the old one
             } else {
                 addRow();
             }
