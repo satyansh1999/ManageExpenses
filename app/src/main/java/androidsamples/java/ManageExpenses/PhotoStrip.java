@@ -64,6 +64,7 @@ final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
     private List<EditedPhotos.Item> mItems = new ArrayList<>();
     private boolean mEnabled = true;
     private boolean mKeepsSaved;
+    @StringRes private int mOpenAction = R.string.photo_open;
 
     PhotoStrip(@NonNull EditedPhotos photos, @NonNull OnOpen onOpen) {
         mPhotos = photos;
@@ -97,6 +98,11 @@ final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
         if (keepsSaved == mKeepsSaved) return;
         mKeepsSaved = keepsSaved;
         notifyItemRangeChanged(0, mItems.size(), this);
+    }
+
+    /** What a tap on a photo does, for the screen reader, if it does not show it large. */
+    void setOpenAction(@StringRes int name) {
+        mOpenAction = name;
     }
 
     /** How many there are, including removed ones, without the receipt. */
@@ -169,7 +175,7 @@ final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
         view.photo.setOnClickListener(item.isAdding() ? null : v -> open(item));
         view.photo.setClickable(!item.isAdding());
         ViewCompat.replaceAccessibilityAction(view.photo, AccessibilityActionCompat.ACTION_CLICK,
-            context.getString(R.string.photo_open), null);
+            context.getString(mOpenAction), null);
         boolean missing = false;
         if (item.isAdding()) {
             view.photo.setImageDrawable(null);

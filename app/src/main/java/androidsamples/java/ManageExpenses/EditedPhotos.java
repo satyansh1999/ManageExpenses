@@ -190,6 +190,12 @@ final class EditedPhotos {
         return false;
     }
 
+    /** Whether there is one that the expense had before. */
+    boolean hasSaved() {
+        for (Item item : list()) if (!item.isNew) return true;
+        return false;
+    }
+
     boolean hasRemoved() {
         for (Item item : list()) if (item.isRemoved) return true;
         return false;
@@ -364,6 +370,16 @@ final class EditedPhotos {
     /** Deletes the new photos, unless an expense or another screen has them by now. */
     void discardNew() {
         if (!mHandedOver) mStore.discard(newIds());
+    }
+
+    /** Moves a new photo from there to the end of this list. Does nothing if it is not one of those. */
+    void takeOver(@NonNull UUID id, @NonNull EditedPhotos from) {
+        Item item = from.find(id);
+        if (item == null || !item.isNew || item.isAdding() || find(id) != null) return;
+        from.replace(id, null);
+        List<Item> items = new ArrayList<>(list());
+        items.add(new Item(id, true, false, null));
+        mItems.setValue(items);
     }
 
     /**

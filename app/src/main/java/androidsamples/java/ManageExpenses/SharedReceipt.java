@@ -101,6 +101,14 @@ final class SharedReceipt {
         arrive(photo);
     }
 
+    /**
+     * Keeps the receipt if it is a new photo of a row that is gone. Otherwise its file would go with
+     * the row, although others still have it.
+     */
+    void takeOverFrom(@NonNull EditedPhotos photosOfRow) {
+        if (mId != null) mPhotos.takeOver(mId, photosOfRow);
+    }
+
     private void arrive(UUID id) {
         boolean replaces = isActive();
         UUID before = mId;
