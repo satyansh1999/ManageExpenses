@@ -23,10 +23,11 @@ public class ConfirmDialog extends DialogFragment {
 
     /**
      * @param key names the question; pass the same one to {@link #onConfirmed}
+     * @param message null if the title says it all
      * @param action label of the button that confirms
      */
     static void ask(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
-                    @NonNull String message, @NonNull String action) {
+                    @Nullable String message, @NonNull String action) {
         show(screen, key, title, message, action, R.string.cancel, false);
     }
 

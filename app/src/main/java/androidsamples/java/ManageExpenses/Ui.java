@@ -36,6 +36,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /** Small things that several screens need. */
 final class Ui {
@@ -48,6 +49,19 @@ final class Ui {
     static void navigate(@NonNull Fragment from, @NonNull NavDirections action) {
         NavController navController = NavHostFragment.findNavController(from);
         if (isInFront(from, navController)) navController.navigate(action);
+    }
+
+    /** As above, but in place of {@code from}, which closes: Back then leads to what is below it. */
+    static void navigateInstead(@NonNull Fragment from, @NonNull NavDirections action) {
+        if (!isInFront(from)) return;
+        NavController navController = NavHostFragment.findNavController(from);
+        int current = Objects.requireNonNull(navController.getCurrentDestination()).getId();
+        navController.navigate(action, new NavOptions.Builder().setPopUpTo(current, true).build());
+    }
+
+    /** Whether {@link #navigate} would open anything. */
+    static boolean isInFront(@NonNull Fragment from) {
+        return isInFront(from, NavHostFragment.findNavController(from));
     }
 
     /**
