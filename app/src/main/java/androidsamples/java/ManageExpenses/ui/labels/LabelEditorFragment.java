@@ -46,6 +46,12 @@ public class LabelEditorFragment extends EditorSheet {
         return mViewModel.isNew();
     }
 
+    @Nullable
+    @Override
+    protected View opener() {
+        return mViewModel.isNew() ? addButton() : null;
+    }
+
     @Override
     protected boolean guardsChanges() {
         return true;
