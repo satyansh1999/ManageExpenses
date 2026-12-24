@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 14.0.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 14.1.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -206,6 +206,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | Class | Purpose |
 |---|---|
 | `HideOnScrollBehavior` | Moves the + button away while a list is scrolled down, but not with a screen reader |
+| `ShrinkOnScroll` | Makes a floating button with a text as small as its icon meanwhile |
 | `ExternalPicker` | Opens a file or folder picker without locking the app, once per double tap |
 | `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
 | `PickerSheet`, `DatePicker` | Choosing categories, types, tags, groups, currencies or a date |
@@ -233,7 +234,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `RollingTextView` | A text whose digits roll. Its text is the final one from the start |
 | `Entrance` | What happens only once after the start of the app, such as a chart that grows |
 | `RowAnimator`, `MovingRows` | Rows that move to their new places, in a `RecyclerView` and in a short list without one |
-| `CardToScreen` | A card that grows into its screen and back. The transition of Material cannot be driven by the back gesture |
+| `CardToScreen` | A card that grows into its screen and back, while the texts of both fade one after the other. It begins when the new screen has been made, so that no part of it is skipped. The transition of Material cannot be driven by the back gesture |
 | `Haptics` | Every vibration, by its meaning |
 
 ### `ui/groups`
@@ -292,8 +293,8 @@ A class in the tables below is in the folder of its heading, unless another one 
 
 | Class | Purpose |
 |---|---|
-| `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with. Knows which saved search is open, and works out whether it is changed |
-| `SavedSearchSection`, `SavedSearchText` | The first saved searches on the start of the tab; one of them in words |
+| `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with. Knows which saved search is open, and works out whether it is changed. The screen sets its title itself, because that is the name of the open one; its destination has no label |
+| `SavedSearchesSheet`, `SavedSearchText` | The saved searches in a sheet, to open one; one of them in words |
 | `SavedSearchesFragment`, `SavedSearchAdapter` | The list of all saved searches, ordered like the sections in Customise |
 | `SaveSearchSheet` | Asks for the name of a saved search |
 | `FoundExpensesFragment` | The search without its text field, for the expenses behind a bar, a day or a total. It is the destination `found_expenses` in the graphs of Groups, Insights and Compare, so Back returns to where it was opened |
@@ -395,7 +396,7 @@ GroupsFragment --tap--> ExpensesFragment InsightsFragment    CompareFragment    
 GroupEditorFragment (sheet)
 
 InsightsFragment --Customise--> CustomiseInsightsFragment
-SearchFragment   --bookmark---> SavedSearchesFragment --a tap opens it--> SearchFragment
+SearchFragment   --bookmarks--> SavedSearchesSheet --Edit--> SavedSearchesFragment --a tap opens it--> SearchFragment
 InsightsFragment --one of Biggest expenses--> ExpenseEditorFragment (sheet)
 
 From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
@@ -489,7 +490,7 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 A movement shows what has changed, and never makes anyone wait for it.
 
 - The state is right at once: texts, descriptions, what is enabled and what a tap does. Only the drawing takes its time. Every movement can be interrupted, and a quick second tap must work.
-- `Motion.GLIDE` is for amounts, charts and what leaves, `SPRING` for rows, buttons and sheets. Amounts and charts never go too far and back.
+- `Motion.GLIDE` is for charts and what leaves, `FOLLOW` for digits and what a back gesture drives, `SPRING` for rows, buttons and sheets. Amounts and charts never go too far and back.
 - Nothing moves that has not changed, on coming back to a screen or after a rotation.
 - With animations turned off, everything is the same and there at once. Ask `Motion.isOn` or use the classes in `ui/motion`, which do.
 - Whatever a swipe does also has a key and an action for a screen reader.

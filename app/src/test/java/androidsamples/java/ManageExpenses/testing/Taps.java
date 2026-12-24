@@ -31,6 +31,7 @@ import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.ui.common.ChoiceDialog;
 import androidsamples.java.ManageExpenses.ui.common.PickerSheet;
 import androidsamples.java.ManageExpenses.ui.search.FilterBar;
+import androidsamples.java.ManageExpenses.ui.search.SavedSearchesFragment;
 
 /** Finds and taps things on the screens that {@link Screens} opens. */
 public final class Taps {
@@ -113,6 +114,29 @@ public final class Taps {
             .performIdentifierAction(R.id.more, 0);
         dialogOf(Screens.screen(activity)).requireView().findViewById(action).performClick();
         Screens.settle();
+    }
+
+    /** Opens the sheet with the saved searches from the top bar of the tab Search. */
+    @NonNull
+    public static View openSavedSearches(@NonNull MainActivity activity) {
+        androidx.appcompat.widget.Toolbar bar = activity.findViewById(R.id.toolbar);
+        Screens.waitUntil(() -> bar.getMenu().findItem(R.id.open_saved) != null);
+        bar.getMenu().performIdentifierAction(R.id.open_saved, 0);
+        return dialogOf(Screens.screen(activity)).requireView();
+    }
+
+    /** The same, and then opens the one with this name. */
+    public static void openSavedSearch(@NonNull MainActivity activity, @NonNull String name) {
+        rowIn(openSavedSearches(activity), R.id.searches, name).performClick();
+        Screens.waitUntil(() -> !hasDialog(Screens.screen(activity)));
+    }
+
+    /** The same, and then opens the screen that orders, renames and deletes them. */
+    public static void editSavedSearches(@NonNull MainActivity activity) {
+        View edit = openSavedSearches(activity).findViewById(R.id.edit);
+        Screens.waitUntil(edit::isShown);
+        edit.performClick();
+        Screens.waitUntil(() -> Screens.screen(activity) instanceof SavedSearchesFragment);
     }
 
     /** The row of a list with this text, once it is there. */

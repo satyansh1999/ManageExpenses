@@ -3,15 +3,13 @@
      labels_delete_title, import_rows_show, photo_move_up, photo_move_down, and the names of the
      periods and sort orders. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
-  <!-- The list on the start of the tab Search, the screen with all, and the button to open it -->
+  <!-- The action in the top bar of the tab Search, the sheet that it opens, and the screen behind "Edit" -->
   <string name="saved_searches">Saved searches</string>
-  <string name="saved_searches_all">All saved searches (%1$d)</string>
-  <string name="saved_searches_edit">Edit saved searches</string>
+  <string name="saved_searches_edit">Edit</string>
   <string name="saved_searches_none">No saved searches</string>
   <string name="saved_searches_none_hint">Search for something, then tap “Save search”.</string>
 
-  <!-- The line above the results. The name of the open one if it is changed: "Goa trip · Changed" -->
-  <string name="saved_search_changed">%1$s · Changed</string>
+  <!-- The floating button. The second one is for a saved search that is open and changed. -->
   <string name="saved_search_save">Save search</string>
   <string name="saved_search_save_changes">Save…</string>
   <!-- For the screen reader -->
@@ -43,7 +41,7 @@
   <string name="saved_search_delete">Delete</string>
   <string name="saved_search_delete_message">No expense is deleted. This cannot be undone.</string>
 
-  <!-- For the screen reader: a row on the start of Search, what a tap does, a row of the list with its
+  <!-- For the screen reader: a row of the sheet, what a tap does, a row of the list with its
        place, and after a move -->
   <string name="saved_search_row">%1$s, saved search, %2$s</string>
   <string name="saved_search_open">open</string>

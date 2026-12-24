@@ -48,18 +48,15 @@ import androidsamples.java.ManageExpenses.ui.motion.Tween;
  * A month as a calendar: the more was spent on a day, the darker it is. Each day also has its amount
  * in short, where there is room. For TalkBack and the keyboard every day is a button.
  *
- * <p>A tap chooses a day. A finger that stays on a day and then moves looks at one after the other,
+ * <p>A tap opens the expenses of a day. A finger that stays on a day and then moves looks at one after the other,
  * and one that moves to the side at once pulls in the month beside. That needs no key and no action
  * of its own, because the screen also has buttons for it.
  */
 public class HeatmapView extends View {
     /** What the user does with the calendar. Days are counted from 1. */
     public interface Listener {
-        /** @param day 0 if none is chosen any more */
-        void onChosen(int day);
-
         /**
-         * The finger is on another day, but has not chosen it.
+         * The finger is on another day, but has not tapped it.
          *
          * @param day 0 when it lets go
          */
@@ -88,7 +85,7 @@ public class HeatmapView extends View {
     private static final float DIGITS = 0.72f;
     private static final float GAP = 0.5f;
     private static final int FUTURE_ALPHA = 110;
-    /** How much days that are not chosen lose of their colour. */
+    /** How much the days lose of their colour that are not the one below the finger. */
     private static final float FADED = 0.6f;
     /** From here on letting go goes to the month beside, as a part of the width. */
     private static final float ENOUGH = 1 / 3f;
@@ -163,8 +160,6 @@ public class HeatmapView extends View {
     private DayOfWeek mFirstDay = DayOfWeek.MONDAY;
     @Nullable private IntFunction<String> mDescribe;
     @Nullable private Listener mListener;
-    /** 0 for none. */
-    private int mChosen;
     /** The day below a finger that looks at one after the other, or 0. */
     private int mLookedAt;
     /** The names of the days of the week, as long as there is room. Null until it is known. */
@@ -176,7 +171,7 @@ public class HeatmapView extends View {
     private final Tween mAt = new Tween(this);
     /** How much of the main colour each day of the month has, from 0 to 1. */
     private final Tween mStrengths = new Tween(this);
-    /** How far each day has stepped back behind the chosen one. */
+    /** How far each day has stepped back behind the one below the finger. */
     private final Tween mFades = new Tween(this);
     /** From 0 to 1 while the days get their colour one after the other. */
     private final Tween mWave = new Tween(this);
@@ -216,13 +211,11 @@ public class HeatmapView extends View {
      *
      * @param before the month before, for a finger that pulls it in; null if there is none
      * @param after the same for the month after
-     * @param chosen a day, or 0
      * @param describe says a day and its amount, for TalkBack
      */
     public void show(@NonNull Insights.CalendarMonth month, @Nullable Insights.CalendarMonth before,
                      @Nullable Insights.CalendarMonth after, @NonNull LocalDate today,
-                     @NonNull DayOfWeek firstDay, int chosen,
-                     @NonNull IntFunction<String> describe) {
+                     @NonNull DayOfWeek firstDay, @NonNull IntFunction<String> describe) {
         Page last = mMonth;
         Page page = new Page(getContext(), month, firstDay);
         boolean isOther = last == null || last.number != page.number;
@@ -230,7 +223,6 @@ public class HeatmapView extends View {
         mToday = today;
         mFirstDay = firstDay;
         mDescribe = describe;
-        mChosen = chosen;
         mNames = null;
         mPages.removeIf(old -> Math.abs(old.number - page.number) > 2);
         keep(page);
@@ -422,7 +414,7 @@ public class HeatmapView extends View {
         canvas.drawRoundRect(cell.left + gap, cell.top + gap, cell.right - gap, cell.bottom - gap,
             corner, corner, mFill);
         int text = textOn(colour);
-        if (isShown && day == marked()) {
+        if (isShown && day == mLookedAt) {
             mRing.setColor(mStrong);
             canvas.drawRoundRect(cell.left + gap, cell.top + gap, cell.right - gap,
                 cell.bottom - gap, corner, corner, mRing);
@@ -464,29 +456,15 @@ public class HeatmapView extends View {
             ? mStrong : MonthChartView.textOn(background);
     }
 
-    // Choosing
-
-    /** The day that is chosen or looked at, or 0. */
-    private int marked() {
-        return mLookedAt != 0 ? mLookedAt : mChosen;
-    }
+    // Looking at a day
 
     private double[] fades() {
         double[] fades = new double[MAX_DAYS];
-        if (marked() != 0) {
+        if (mLookedAt != 0) {
             Arrays.fill(fades, 1);
-            fades[marked() - 1] = 0;
+            fades[mLookedAt - 1] = 0;
         }
         return fades;
-    }
-
-    /** A second time takes the choice back. */
-    private void choose(int day) {
-        mChosen = day == mChosen ? 0 : day;
-        mFades.to(fades());
-        invalidate();
-        mDays.invalidateRoot();
-        if (mListener != null) mListener.onChosen(mChosen);
     }
 
     private void lookAt(int day) {
@@ -596,7 +574,7 @@ public class HeatmapView extends View {
             endTouch();
             if (day != 0 && day == dayAt(mDownX, mDownY)) {
                 performClick();
-                choose(day);
+                if (mListener != null) mListener.onOpen(day);
             }
         }
         endTouch();
@@ -687,28 +665,20 @@ public class HeatmapView extends View {
             node.setContentDescription(exists ? mDescribe.apply(day) : "");
             node.setClassName(Button.class.getName());
             node.setClickable(true);
-            node.setSelected(exists && day == mChosen);
             Rect cell = new Rect(0, 0, 1, 1);
             if (exists) placeCell(mMonth, day, cell);
             node.setBoundsInParent(cell);
             node.addAction(new AccessibilityActionCompat(AccessibilityNodeInfoCompat.ACTION_CLICK,
-                getContext().getString(
-                    day == mChosen ? R.string.chart_unselect : R.string.chart_select)));
-            node.addAction(new AccessibilityActionCompat(
-                R.id.see_expenses, getContext().getString(R.string.see_expenses)));
+                getContext().getString(R.string.see_expenses)));
         }
 
         @Override
         protected boolean onPerformActionForVirtualView(int day, int action,
                                                         @Nullable Bundle arguments) {
             if (mMonth == null || day < 1 || day > mMonth.days()) return false;
-            if (action == R.id.see_expenses) {
-                if (mListener != null) mListener.onOpen(day);
-                return true;
-            }
             if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false;
             sendEventForVirtualView(day, AccessibilityEvent.TYPE_VIEW_CLICKED);
-            choose(day);
+            if (mListener != null) mListener.onOpen(day);
             return true;
         }
 

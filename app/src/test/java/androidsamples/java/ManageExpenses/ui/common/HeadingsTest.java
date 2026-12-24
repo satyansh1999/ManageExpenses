@@ -39,6 +39,7 @@ public class HeadingsTest {
             R.layout.sheet_colour_theme, R.layout.sheet_group_menu, R.layout.sheet_labels,
             R.layout.sheet_parts, R.layout.sheet_photo_choice, R.layout.sheet_picker,
             R.layout.sheet_pin, R.layout.sheet_rate, R.layout.sheet_save_search,
+            R.layout.sheet_saved_searches,
             R.layout.sheet_security_question, R.layout.sheet_tags,
             R.layout.fragment_expense_editor, R.layout.fragment_expense_rows,
             R.layout.fragment_group_editor,

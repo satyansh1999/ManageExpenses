@@ -17,6 +17,7 @@ import android.widget.TextView;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -27,6 +28,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.UUID;
 
@@ -35,12 +37,14 @@ import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.data.model.Expense;
 import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsLayout;
+import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
 import androidsamples.java.ManageExpenses.testing.Await;
 import androidsamples.java.ManageExpenses.testing.Finger;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.search.SearchViewModel;
 
-/** What a finger does on the calendar: pull in another month, look at days, choose one. */
+/** What a finger does on the calendar: pull in another month, look at days, open one. */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // compares what is drawn
 public class CalendarTouchTest {
@@ -262,11 +266,8 @@ public class CalendarTouchTest {
         Screens.waitUntil(() -> this.<TextView>view(R.id.month).getText().toString()
             .equals(Ui.formatMonth(NOW.minusMonths(2))));
         Screens.pass(48);
-        tap(2); // where the day will be, although it is still on its way
-        assertShowsDay(2, 2, "₹30.00");
         view(R.id.next).performClick();
-        assertShows(1); // the day was in the other month
-        assertFalse(view(R.id.see_expenses).isShown());
+        assertShows(1);
     }
 
     @Test
@@ -284,9 +285,6 @@ public class CalendarTouchTest {
 
     @Test
     public void aFingerThatStays_looksAtOneDayAfterTheOther() {
-        tap(1);
-        assertShowsDay(0, 1, "₹1.00");
-        assertFalse("a tap needs none", hasVibrated());
         touch(MotionEvent.ACTION_DOWN, cell(2).centerX(), cell(2).centerY());
         Screens.pass(ViewConfiguration.getLongPressTimeout() + 50);
         assertShowsDay(0, 2, "₹10.00");
@@ -294,8 +292,21 @@ public class CalendarTouchTest {
         touch(MotionEvent.ACTION_MOVE, cell(9).centerX(), cell(9).centerY());
         assertShowsDay(0, 9, "₹0.00");
         touch(MotionEvent.ACTION_UP, cell(9).centerX(), cell(9).centerY());
-        assertShowsDay(0, 1, "₹1.00"); // the one that is chosen
-        tap(1);
-        assertShows(0);
+        assertShows(0); // and it has opened nothing
+        assertEquals(R.id.insights, current());
+    }
+
+    @Test
+    public void aTap_opensTheDay_andBackLeadsToTheMonth() {
+        tap(2);
+        assertFalse("a tap needs none", hasVibrated());
+        Screens.waitUntil(() -> current() != R.id.insights);
+        LocalDate day = NOW.atDay(2);
+        assertEquals(SearchFilter.ALL.withDates(day, day),
+            new ViewModelProvider(Screens.screen(mActivity)).get(SearchViewModel.class).getFilter());
+    }
+
+    private int current() {
+        return Screens.navigation(mActivity).getCurrentDestination().getId();
     }
 }

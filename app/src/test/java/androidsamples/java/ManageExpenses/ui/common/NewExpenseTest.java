@@ -80,13 +80,14 @@ public class NewExpenseTest {
         assertTrue("makes room", row("Expense 4").getTranslationY() < 0);
         assertTrue(AddTick.isShownOn(add()));
         assertEquals(mActivity.getString(R.string.new_expense), add().getContentDescription());
-        Screens.pass(80);
-        Screens.pass(500);
-        assertFalse(total().isRolling());
+        Screens.pass(580);
         assertEquals(1, row.getAlpha(), 0);
         assertEquals(0, row("Expense 4").getTranslationY(), 0);
+        assertTrue("the digits take their time", total().isRolling());
+        Screens.pass(200);
+        assertFalse(total().isRolling());
         assertTrue(AddTick.isShownOn(add()));
-        Screens.pass(700);
+        Screens.pass(500);
         assertFalse(AddTick.isShownOn(add()));
     }
 

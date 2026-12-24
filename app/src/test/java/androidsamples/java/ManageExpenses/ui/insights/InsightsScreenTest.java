@@ -382,7 +382,7 @@ public class InsightsScreenTest {
     }
 
     @Test
-    public void calendar_movesByMonth_andShowsTheDayThatIsTapped() {
+    public void calendar_movesByMonth_andOpensTheDayThatIsTapped() {
         mGroup = Screens.addGroup("Now");
         LocalDate first = YearMonth.now().minusMonths(1).atDay(1);
         add(first, 12_345, null, null);
@@ -403,31 +403,12 @@ public class InsightsScreenTest {
             day.getContentDescription().toString());
         assertEquals("android.widget.Button", day.getClassName().toString());
         assertTrue(day.isClickable());
-        nodes.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null);
-        assertEquals("₹0.00", text(R.id.calendar, R.id.total));
         nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
-        String date = Ui.formatDate(mActivity, first.atTime(12, 0));
-        assertEquals(date, text(R.id.calendar, R.id.month));
-        assertEquals("₹123.45", text(R.id.calendar, R.id.total));
-        assertTrue(nodes.createAccessibilityNodeInfo(1).isSelected());
-        View button = view(R.id.calendar, R.id.see_expenses);
-        assertEquals("See expenses: " + date, button.getContentDescription().toString());
-        Taps.twice(button);
+        nodes.performAction(2, AccessibilityNodeInfo.ACTION_CLICK, null); // too late
         assertFilter(dates(first, first));
         back();
-        waitForText(R.id.calendar, R.id.month, date);
-        // A screen reader can also open them from the day itself.
-        nodes = view(R.id.calendar, R.id.days).getAccessibilityNodeProvider();
-        nodes.performAction(3, R.id.see_expenses, null);
-        assertFilter(dates(first.plusDays(2), first.plusDays(2)));
-        back();
-        waitForText(R.id.calendar, R.id.month, date);
-        nodes = view(R.id.calendar, R.id.days).getAccessibilityNodeProvider();
-        nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
-        assertEquals("a second tap takes it back", Ui.formatMonth(YearMonth.from(first)),
-            text(R.id.calendar, R.id.month));
-        assertFalse(view(R.id.calendar, R.id.see_expenses).isShown());
-        nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
+        waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.from(first)));
+        assertEquals("₹123.45", text(R.id.calendar, R.id.total));
         view(R.id.calendar, R.id.next).performClick();
         waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.now()));
         assertFalse("nothing in the future", view(R.id.calendar, R.id.next).isEnabled());

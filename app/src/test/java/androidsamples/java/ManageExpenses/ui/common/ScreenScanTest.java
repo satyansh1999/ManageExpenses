@@ -7,7 +7,6 @@ import android.net.Uri;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
 import androidx.appcompat.view.menu.MenuItemImpl;
@@ -280,7 +279,6 @@ public class ScreenScanTest {
         scan("insights");
         for (InsightsSection section : InsightsSection.values()) {
             if (section == InsightsSection.CATEGORY_WEEKDAYS) tapSquare();
-            if (section == InsightsSection.CALENDAR) chooseDay();
             scanSection(section, "insights, " + section.key);
         }
         card(InsightsSection.TYPES).findViewById(R.id.second_way).performClick();
@@ -319,15 +317,6 @@ public class ScreenScanTest {
         }
         Screens.settle();
         assertTrue(card.findViewById(R.id.amount).isShown());
-    }
-
-    /** The first of the month, which then has a button for its expenses. */
-    private void chooseDay() {
-        View card = card(InsightsSection.CALENDAR);
-        card.findViewById(R.id.days).getAccessibilityNodeProvider()
-            .performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
-        Screens.settle();
-        assertTrue(card.findViewById(R.id.see_expenses).isShown());
     }
 
     private void customise() {

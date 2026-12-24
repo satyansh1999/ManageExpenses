@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -133,77 +134,99 @@ public class SavedSearchesScreenTest {
         return ALL.withTags(ids, all);
     }
 
-    // The start of the tab
+    // The tab and the sheet
 
     @Test
-    public void withoutAny_theStartIsAsItWas() {
+    public void withoutAny_theSheetSaysHowToSaveOne() {
         openTab();
         waitForTitles("Lunch", "Hotel", "Flight");
         assertTrue(view(R.id.latest).isShown());
-        assertNull(find("Saved searches"));
-        assertFalse(view(R.id.saved_line).isShown());
+        assertNull("nothing to save", saveButton());
+        View sheet = Taps.openSavedSearches(mActivity);
+        Screens.waitUntil(() -> sheet.findViewById(R.id.none).isShown());
+        assertFalse(sheet.findViewById(R.id.edit).isShown());
+        Taps.dialogOf(screen()).dismiss();
         type("lunch");
         waitForTitles("Lunch");
-        assertEquals("Save search", saveButton());
-        assertFalse(view(R.id.open_saved).isShown());
+        waitForTitle("Search", "Save search");
         type(" ");
         waitForTitles("Lunch", "Hotel", "Flight");
-        assertFalse("nothing to save", view(R.id.saved_line).isShown());
+        waitForTitle("Search", null);
         // An order alone cannot be saved either.
         assertTrue(viewModel().getFilter().isEmpty());
     }
 
     @Test
-    public void theFirstFour_areAboveTheLatest() {
+    public void theSheet_hasThemAll_andMarksTheOpenOne() {
         store("Trip", tags(false, mGoa, mWork).withText("lunch").withPeriod(Period.THIS_MONTH)
             .withAmounts(100_000L, null, "INR"), SortOrder.LARGEST_FIRST);
+        store("Lunches", ALL.withText("lunch"));
         openTab();
-        waitForRow("Trip");
-        assertEquals(List.of("Saved searches", "Trip", "Edit saved searches", "Latest expenses",
-            "Lunch", "Hotel", "Flight"), startRows());
-        assertFalse("its heading is in the list now", view(R.id.latest).isShown());
-        assertEquals("“lunch” · This month · Any of Goa, Work · At least ₹1,000.00 · Largest first",
-            finds("Trip"));
-        assertEquals("Trip, saved search, " + finds("Trip"), description(row("Trip")));
-        AccessibilityNodeInfo info = row("Trip").createAccessibilityNodeInfo();
-        assertTrue(actions(info).contains("open"));
-        for (String heading : new String[] {"Saved searches", "Latest expenses"}) {
-            assertTrue(ViewCompat.isAccessibilityHeading(Objects.requireNonNull(find(heading))));
-        }
-        for (int i = 2; i <= 12; i++) store("Search " + i, ALL.withText("" + i));
-        Screens.waitUntil(() -> find("All saved searches (12)") != null);
-        assertEquals(List.of("Saved searches", "Trip", "Search 2", "Search 3", "Search 4",
-            "All saved searches (12)", "Latest expenses"), startRows().subList(0, 7));
-    }
-
-    @Test
-    public void withoutExpenses_theSectionStays() {
-        Await.<UndoToken>result(callback -> mRepository.deleteGroup(mHome, callback));
-        store("Trip", tags(false, mGoa));
-        openTab();
-        waitForRow("Trip");
-        assertEquals(List.of("Saved searches", "Trip", "Edit saved searches"), startRows());
-        assertFalse(view(R.id.empty).isShown());
-        row("Trip").performClick();
-        Screens.waitUntil(() -> view(R.id.empty).isShown());
-        assertNotNull(find("Nothing found"));
-    }
-
-    @Test
-    public void whileExpensesAreSelected_theRowsAreOff() {
-        store("Trip", tags(false, mGoa));
-        openTab();
-        waitForRow("Trip");
-        row("Lunch").performLongClick();
-        Screens.settle();
-        assertFalse(row("Trip").isEnabled());
-        assertFalse(find("Edit saved searches").isEnabled());
+        waitForTitles("Lunch", "Hotel", "Flight");
+        assertTrue("only the latest are on the start", view(R.id.latest).isShown());
+        View trip = inSavedSheet("Trip");
+        String finds = "“lunch” · This month · Any of Goa, Work · At least ₹1,000.00 · Largest first";
+        assertEquals(finds, text(trip.findViewById(R.id.finds)));
+        assertEquals("Trip, saved search, " + finds, description(trip));
+        assertTrue(actions(trip.createAccessibilityNodeInfo()).contains("open"));
+        assertFalse(trip.isSelected());
         mActivity = Screens.recreate();
-        waitForRow("Trip");
-        assertFalse(row("Trip").isEnabled());
+        rowOfSheet("Lunches").performClick();
+        waitForTitles("Lunch");
+        waitForTitle("Lunches", null);
+        assertFalse(Taps.hasDialog(screen()));
+        assertTrue(inSavedSheet("Lunches").isSelected());
+        assertFalse(rowOfSheet("Trip").isSelected());
+    }
+
+    @Test
+    public void whileExpensesAreSelected_theButtonIsAway() {
+        openTab();
+        type("lunch");
+        waitForTitle("Search", "Save search");
+        row("Lunch").performLongClick();
+        waitForTitle("Search", null);
+        mActivity = Screens.recreate();
+        waitForRow("Lunch");
+        waitForTitle("Search", null);
         row("Lunch").performClick();
-        Screens.settle();
-        assertTrue(row("Trip").isEnabled());
+        waitForTitle("Search", "Save search");
+    }
+
+    /** So that it covers less of the amounts. */
+    @Test
+    public void theButton_isSmall_whileTheListScrollsDown() {
+        for (int i = 1; i <= 30; i++) add(mHome, "Bus " + i, i, LocalDate.of(2025, 4, i));
+        openTab();
+        type("bus");
+        waitForTitle("Search", "Save search");
+        Screens.waitUntil(() -> row("Bus 30") != null);
+        ExtendedFloatingActionButton button = view(R.id.save_search);
+        assertTrue(button.isExtended());
+        list().scrollBy(0, 400);
+        assertFalse(button.isExtended());
+        list().scrollBy(0, -100);
+        assertTrue(button.isExtended());
+        list().scrollBy(0, 9_999);
+        settleAnimations();
+        View last = list().getChildAt(list().getChildCount() - 1);
+        int[] place = new int[2];
+        last.getLocationOnScreen(place);
+        int end = place[1] + last.getHeight();
+        button.getLocationOnScreen(place);
+        assertTrue("the last row is clear of it", end <= place[1]);
+    }
+
+    @Test
+    public void onItsSide_theButtonMakesWayForTheKeyboard() {
+        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
+        openTab();
+        type("lunch");
+        waitForTitle("Search", "Save search");
+        Screens.showBars(mActivity, 200);
+        waitForTitle("Search", null);
+        Screens.showBars(mActivity, 0);
+        waitForTitle("Search", "Save search");
     }
 
     // Saving
@@ -232,13 +255,13 @@ public class SavedSearchesScreenTest {
         heardSoFar();
         press(R.id.save);
         Screens.waitUntil(() -> !Taps.hasDialog(screen()));
-        waitForLine("My lunch", null);
+        waitForTitle("My lunch", null);
         assertTrue(heardSoFar().contains("Saved as My lunch"));
         SearchContent stored = SearchContent.read(all().get(0).content);
         assertEquals("lunch", stored.filter.text());
         assertEquals("what is on the screen stays", " lunch ", text(view(R.id.text)));
         type("lunch");
-        waitForLine("My lunch", null);
+        waitForTitle("My lunch", null);
     }
 
     @Test
@@ -256,7 +279,7 @@ public class SavedSearchesScreenTest {
         assertEquals("nothing yet", goa, all().get(0));
         mActivity = Screens.recreate();
         Taps.confirm(Taps.dialogOf(screen()));
-        waitForLine("GOA", null);
+        waitForTitle("GOA", null);
         assertEquals(2, all().size());
         assertEquals("in its place", goa.id, all().get(0).id);
         assertEquals("GOA", all().get(0).name);
@@ -285,9 +308,9 @@ public class SavedSearchesScreenTest {
         openFromList("Search 1");
         // Updating still works.
         type("y");
-        waitForLine("Search 1 · Changed", "Save…");
+        waitForTitle("Search 1", "Save…");
         update();
-        waitForLine("Search 1", null);
+        waitForTitle("Search 1", null);
         assertEquals(ALL.withText("y"), SearchContent.read(all().get(0).content).filter);
     }
 
@@ -298,24 +321,22 @@ public class SavedSearchesScreenTest {
         store("Trip", tags(false, mGoa).withText("t"), SortOrder.OLDEST_FIRST);
         store("Lunches", ALL.withText("lunch"));
         openTab();
-        waitForRow("Trip");
         view(R.id.text).requestFocus();
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Flight", "Hotel");
         assertEquals("t", text(view(R.id.text)));
         assertFalse(view(R.id.text).isFocused());
         assertEquals(SortOrder.OLDEST_FIRST, viewModel().getOrder());
         assertNotNull(find("₹13,000.00"));
-        waitForLine("Trip", null);
-        assertNull("the section has gone", find("Edit saved searches"));
+        waitForTitle("Trip", null);
 
         // Another one, from the list of all, without a question about the change.
         type("fl");
-        waitForLine("Trip · Changed", "Save…");
+        waitForTitle("Trip", "Save…");
         openList();
         openFromList("Lunches");
         waitForTitles("Lunch");
-        waitForLine("Lunches", null);
+        waitForTitle("Lunches", null);
         assertEquals(SortOrder.NEWEST_FIRST, viewModel().getOrder());
         assertFalse(view(R.id.text).isFocused());
         openList();
@@ -328,26 +349,25 @@ public class SavedSearchesScreenTest {
     public void changed_untilAllIsPutBack() {
         store("Trip", tags(false, mGoa));
         openTab();
-        waitForRow("Trip");
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Hotel", "Flight");
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         type("flight");
-        waitForLine("Trip · Changed", "Save…");
+        waitForTitle("Trip", "Save…");
         type("  ");
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         sort(SortOrder.OLDEST_FIRST);
         waitForTitles("Flight", "Hotel");
-        waitForLine("Trip · Changed", "Save…");
+        waitForTitle("Trip", "Save…");
         sort(SortOrder.NEWEST_FIRST);
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         // The same days, but not the same meaning.
         apply(tags(false, mGoa).withPeriod(Period.THIS_YEAR));
-        waitForLine("Trip · Changed", "Save…");
+        waitForTitle("Trip", "Save…");
         // Opening it again gives the stored state.
         openList();
         openFromList("Trip");
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         assertEquals(tags(false, mGoa), viewModel().getFilter());
         assertEquals("nothing was stored", tags(false, mGoa),
             SearchContent.read(all().get(0).content).filter);
@@ -357,22 +377,21 @@ public class SavedSearchesScreenTest {
     public void saveChanges_updates_orMakesANewOne() {
         store("Trip", tags(false, mGoa));
         openTab();
-        waitForRow("Trip");
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         type("fl");
-        waitForLine("Trip · Changed", "Save…");
+        waitForTitle("Trip", "Save…");
         update();
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         assertEquals("“Trip” updated", Taps.message(mActivity));
         assertEquals(tags(false, mGoa).withText("fl"), SearchContent.read(all().get(0).content).filter);
         type("ho");
-        waitForLine("Trip · Changed", "Save…");
+        waitForTitle("Trip", "Save…");
         saveClick();
         assertEquals("Save as a new one", Taps.options(screen()).getAdapter().getItem(1));
         Taps.choose(screen(), 1);
         this.<EditText>inSheet(R.id.name).setText("Hotels");
         press(R.id.save);
-        waitForLine("Hotels", null);
+        waitForTitle("Hotels", null);
         assertEquals("the old one stays", tags(false, mGoa).withText("fl"),
             SearchContent.read(all().get(0).content).filter);
         assertEquals("Hotels", all().get(1).name);
@@ -382,21 +401,19 @@ public class SavedSearchesScreenTest {
     public void itIsNotOpenAnyMore_whenNothingIsSearched_orWhenItIsDeleted() {
         SavedSearch trip = store("Trip", tags(false, mGoa).withText("fl"));
         openTab();
-        waitForRow("Trip");
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Flight");
         mDatabase.savedSearchDao().delete(trip.id);
-        Screens.waitUntil(() -> "Save search".equals(saveButton()));
+        waitForTitle("Search", "Save search");
         waitForTitles("Flight");
-        assertFalse(view(R.id.open_saved).isShown());
 
         SavedSearch other = store("Lunches", ALL.withText("lunch"));
-        openAgain(other);
-        waitForLine("Lunches", null);
+        Taps.openSavedSearch(mActivity, other.name);
+        waitForTitle("Lunches", null);
         type("");
-        waitForRow("Lunches");
+        waitForTitle("Search", null);
         type("lunch");
-        waitForLine("Saved searches", "Save search");
+        waitForTitle("Search", "Save search");
     }
 
     /** As a visit to the list of all, where it is deleted. */
@@ -404,8 +421,7 @@ public class SavedSearchesScreenTest {
     public void deletedInTheList_itsResultsStay() {
         store("Trip", tags(false, mGoa));
         openTab();
-        waitForRow("Trip");
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Hotel", "Flight");
         openList();
         unfold("Trip").findViewById(R.id.delete).performClick();
@@ -416,35 +432,33 @@ public class SavedSearchesScreenTest {
         assertNotNull(find("No saved searches"));
         back();
         waitForTitles("Hotel", "Flight");
-        assertEquals("Save search", saveButton());
-        assertFalse(view(R.id.open_saved).isShown());
+        waitForTitle("Search", "Save search");
     }
 
     @Test
     public void theOpenOne_survivesRotation_otherTabs_andTheEndOfTheProcess() {
         store("Trip", tags(false, mGoa), SortOrder.OLDEST_FIRST);
         openTab();
-        waitForRow("Trip");
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Flight", "Hotel");
         mActivity = Screens.recreate();
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         type("fl");
         mActivity = Screens.restart();
         waitForTitles("Flight");
-        waitForLine("Trip · Changed", "Save…");
+        waitForTitle("Trip", "Save…");
         type("");
         Ui.openTab(screen(), R.id.nav_groups, null);
         Screens.settle();
         Ui.openTab(screen(), R.id.nav_search, null);
         waitForTitles("Flight", "Hotel");
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         // Also below the list of all.
         openList();
         mActivity = Screens.restart();
         waitForRow("Trip");
         openFromList("Trip");
-        waitForLine("Trip", null);
+        waitForTitle("Trip", null);
         waitForTitles("Flight", "Hotel");
     }
 
@@ -459,10 +473,10 @@ public class SavedSearchesScreenTest {
         store("Last", goa.withPeriod(Period.LAST_MONTH));
         store("Fixed", goa.withDates(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)));
         openTab();
-        waitForRow("Fixed");
-        assertEquals("This month · Goa", finds("This"));
-        assertEquals("Dec 1 – 31, 2026 · Goa", finds("Fixed").replace('\u2009', ' '));
-        row("This").performClick();
+        assertEquals("This month · Goa", text(inSavedSheet("This").findViewById(R.id.finds)));
+        assertEquals("Dec 1 – 31, 2026 · Goa",
+            text(rowOfSheet("Fixed").findViewById(R.id.finds)).replace('\u2009', ' '));
+        rowOfSheet("This").performClick();
         waitForTitles("Train");
         String[][] december = {{"This", "Train"}, {"Last", null}, {"Fixed", "Train"}};
         assertFound(december);
@@ -472,7 +486,7 @@ public class SavedSearchesScreenTest {
         mNow = LocalDateTime.of(2027, 1, 2, 9, 0);
         app().sendBroadcast(new Intent(Intent.ACTION_DATE_CHANGED));
         Screens.waitUntil(() -> view(R.id.empty).isShown());
-        waitForLine("This", null);
+        waitForTitle("This", null);
         assertFound(new String[][] {{"This", null}, {"Last", "Train"}, {"Fixed", "Train"}});
     }
 
@@ -480,7 +494,7 @@ public class SavedSearchesScreenTest {
         for (String[] one : expected) {
             openList();
             openFromList(one[0]);
-            waitForLine(one[0], null);
+            waitForTitle(one[0], null);
             if (one[1] == null) Screens.waitUntil(() -> view(R.id.empty).isShown());
             else waitForTitles(one[1]);
             if (!one[0].equals("Fixed")) {
@@ -494,17 +508,16 @@ public class SavedSearchesScreenTest {
     public void amounts_areConverted_andThatIsNoChange() {
         store("Large", ALL.withAmounts(100_000L, null, "INR"));
         openTab();
-        waitForRow("Large");
-        row("Large").performClick();
+        Taps.openSavedSearch(mActivity, "Large");
         waitForTitles("Hotel", "Flight");
         assertEquals("At least ₹1,000.00", text(view(R.id.filter_amount)));
         changeCurrency("USD", "80");
         Screens.waitUntil(() -> text(view(R.id.filter_amount)).contains("12.50"));
-        waitForLine("Large", null);
+        waitForTitle("Large", null);
         waitForTitles("Hotel", "Flight");
         changeCurrency("INR", null);
         Screens.waitUntil(() -> text(view(R.id.filter_amount)).equals("At least ₹1,000.00"));
-        waitForLine("Large", null);
+        waitForTitle("Large", null);
         assertEquals(ALL.withAmounts(100_000L, null, "INR"),
             SearchContent.read(all().get(0).content).filter);
     }
@@ -521,7 +534,7 @@ public class SavedSearchesScreenTest {
         store("All", tags(true, mGoa, mWork));
         mDatabase.tagDao().update(new Tag(mWork.id, "Office"));
         openTab();
-        waitForRow("All");
+        openList();
         Screens.waitUntil(() -> finds("Any").equals("Any of Goa, Office"));
         assertFalse(row("Any").findViewById(R.id.warning).isShown());
         mDatabase.tagDao().delete(mGoa.id);
@@ -529,9 +542,10 @@ public class SavedSearchesScreenTest {
         assertEquals("Deleted tag", finds("One"));
         assertEquals("All of Office, Deleted tag", finds("All"));
         assertTrue(row("One").findViewById(R.id.warning).isShown());
+        back();
         assertEquals("One, saved search, Something it looks for was deleted. Deleted tag",
-            description(row("One")));
-        row("Any").performClick();
+            description(inSavedSheet("One")));
+        rowOfSheet("Any").performClick();
         waitForTitles("Flight");
         openList();
         assertEquals("Any, 1 of 3, Something it looks for was deleted. Any of Office, Deleted tag",
@@ -539,7 +553,7 @@ public class SavedSearchesScreenTest {
         openFromList("One");
         Screens.waitUntil(() -> view(R.id.empty).isShown());
         assertEquals("Deleted tag", text(view(R.id.filter_tag)));
-        waitForLine("One", null);
+        waitForTitle("One", null);
         openList();
         openFromList("All");
         Screens.waitUntil(() -> view(R.id.empty).isShown());
@@ -551,13 +565,12 @@ public class SavedSearchesScreenTest {
         add(trip, "Bus", 90, LocalDate.of(2025, 5, 5));
         SavedSearch saved = store("Buses", ALL.withGroups(List.of(trip)));
         openTab();
-        waitForRow("Buses");
-        row("Buses").performClick();
+        Taps.openSavedSearch(mActivity, "Buses");
         waitForTitles("Bus");
         Await.<UndoToken>result(callback -> mRepository.deleteGroup(trip, callback));
         Screens.waitUntil(() -> view(R.id.empty).isShown());
         assertEquals("Deleted group", text(view(R.id.filter_group)));
-        waitForLine("Buses", null);
+        waitForTitle("Buses", null);
         openList();
         assertTrue(row("Buses").findViewById(R.id.warning).isShown());
         List<TrashItem> trash = Await.value(mRepository.getTrash(), items -> !items.isEmpty());
@@ -566,7 +579,7 @@ public class SavedSearchesScreenTest {
         assertFalse(row("Buses").findViewById(R.id.warning).isShown());
         openFromList("Buses");
         waitForTitles("Bus");
-        waitForLine("Buses", null);
+        waitForTitle("Buses", null);
         assertEquals(List.of(saved), all());
     }
 
@@ -576,7 +589,7 @@ public class SavedSearchesScreenTest {
     public void moving_withTheButtons_andTheNewPlaceIsSaid() {
         for (String name : new String[] {"a", "b", "c"}) store(name, ALL.withText(name));
         openTab();
-        openListFromStart();
+        openList();
         assertEquals("Saved searches",
             mActivity.<Toolbar>findViewById(R.id.toolbar).getTitle().toString());
         assertEquals("b, 2 of 3, “b”", description(row("b")));
@@ -610,7 +623,7 @@ public class SavedSearchesScreenTest {
     public void screenReader_hasTheButtonsAsActions() {
         for (String name : new String[] {"a", "b"}) store(name, ALL.withText(name));
         openTab();
-        openListFromStart();
+        openList();
         assertEquals(List.of("open", "Move down", "Rename", "Delete"), actions(row("a")));
         assertEquals(List.of("open", "Move up", "Rename", "Delete"), actions(row("b")));
         assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO,
@@ -631,7 +644,7 @@ public class SavedSearchesScreenTest {
     public void dragging_storesTheOrder_andACancelledOneDoesNot() {
         for (String name : new String[] {"a", "b", "c"}) store(name, ALL.withText(name));
         openTab();
-        openListFromStart();
+        openList();
         dragDown("a", 2);
         assertEquals("not before the finger goes up", List.of("a", "b", "c"), names());
         touch(MotionEvent.ACTION_UP);
@@ -652,8 +665,10 @@ public class SavedSearchesScreenTest {
         waitForOrder("c", "b", "a", "d");
         Screens.waitUntil(() -> shownNames().equals(List.of("c", "b", "a", "d")));
         back();
-        waitForRow("d");
-        assertEquals(List.of("Saved searches", "c", "b", "a", "d"), startRows().subList(0, 5));
+        inSavedSheet("d");
+        RecyclerView searches = inSheet(R.id.searches);
+        assertEquals("c", titleOf(searches.getChildAt(0)));
+        assertEquals("d", titleOf(searches.getChildAt(3)));
     }
 
     @Test
@@ -661,7 +676,7 @@ public class SavedSearchesScreenTest {
         store("Goa", tags(false, mGoa));
         store("Work", tags(false, mWork));
         openTab();
-        openListFromStart();
+        openList();
         unfold("Work").findViewById(R.id.rename).performClick();
         assertEquals("Rename saved search", text(inSheet(R.id.heading)));
         assertEquals("Work", text(inSheet(R.id.name)));
@@ -681,7 +696,7 @@ public class SavedSearchesScreenTest {
     public void deleting_asksFirst() {
         store("Goa", tags(false, mGoa));
         openTab();
-        openListFromStart();
+        openList();
         unfold("Goa").findViewById(R.id.delete).performClick();
         View question = Objects.requireNonNull(
             Taps.dialogOf(screen()).requireDialog().getWindow()).getDecorView();
@@ -699,7 +714,7 @@ public class SavedSearchesScreenTest {
     public void doubleTap_opensOnlyOnce() {
         store("Goa", tags(false, mGoa));
         openTab();
-        openListFromStart();
+        openList();
         Taps.twice(row("Goa"));
         waitForTitles("Hotel", "Flight");
         assertTrue(screen() instanceof SearchFragment);
@@ -749,8 +764,7 @@ public class SavedSearchesScreenTest {
         ScreenScan scan = new ScreenScan();
         scan.setTheme(name.contains("large") ? "font 2" : name);
         // Two lines of each are what the design allows.
-        // The same for the line above the results, of which "Save…" is never cut.
-        scan.ignoreCutOff(name.equals("landscape_large_font") ? "Goa trip" : "", LONG, "“dinner” · This year · Any of Goa, Work, Deleted tag · "
+        scan.ignoreCutOff(LONG, "“dinner” · This year · Any of Goa, Work, Deleted tag · "
             + "At least ₹1,000.00 · Largest first");
         openTab();
         apply(ALL.withText("t").withPeriod(Period.THIS_MONTH));
@@ -765,29 +779,19 @@ public class SavedSearchesScreenTest {
             .withAmounts(100_000L, null, "INR"), SortOrder.LARGEST_FIRST);
         store("Lunches", ALL.withText("lunch"));
         apply(ALL);
-        waitForRow("Goa trip");
-        picture(scan, name + "_start_3");
-        for (int i = 4; i <= 12; i++) store("Search " + i, ALL.withText("" + i));
-        Screens.waitUntil(() -> !textsOf(R.id.list).contains("Edit saved searches"));
-        picture(scan, name + "_start_12");
-        row("Goa trip").performClick();
-        waitForLine("Goa trip", null);
+        inSavedSheet("Goa trip");
+        picture(scan, name + "_saved");
+        rowOfSheet("Goa trip").performClick();
+        waitForTitle("Goa trip", null);
         Screens.waitUntil(() -> row("Hotel") != null);
         picture(scan, name + "_open");
         type("ho");
-        waitForLine("Goa trip · Changed", "Save…");
+        waitForTitle("Goa trip", "Save…");
         Screens.waitUntil(() -> find("1 expense") != null);
         picture(scan, name + "_changed");
-        openList();
-        waitForRow("Goa trip");
-        list().scrollToPosition(1);
-        openFromList(LONG);
+        Taps.openSavedSearch(mActivity, LONG);
         type("ho");
-        waitForLine(LONG + " · Changed", "Save…");
-        String shown = text(view(R.id.open_saved));
-        // On its side and with large letters there is only room for the name.
-        assertTrue(shown, shown.endsWith("… · Changed")
-            || name.equals("landscape_large_font") && shown.equals(LONG));
+        waitForTitle(LONG, "Save…");
         picture(scan, name + "_changed_long");
         openList();
         waitForRow("Goa trip");
@@ -890,24 +894,18 @@ public class SavedSearchesScreenTest {
         Screens.waitUntil(() -> view(R.id.filter_group).isShown());
     }
 
-    private void openAgain(SavedSearch search) {
-        Screens.waitUntil(() -> view(R.id.open_saved).isShown());
-        openList();
-        openFromList(search.name);
-    }
-
     private void openList() {
-        Screens.waitUntil(() -> view(R.id.open_saved).isShown());
-        view(R.id.open_saved).performClick();
-        Screens.waitUntil(() -> screen() instanceof SavedSearchesFragment);
+        Taps.editSavedSearches(mActivity);
         Screens.waitUntil(() -> !shownNames().isEmpty());
     }
 
-    private void openListFromStart() {
-        Screens.waitUntil(() -> find("Edit saved searches") != null);
-        find("Edit saved searches").performClick();
-        Screens.waitUntil(() -> screen() instanceof SavedSearchesFragment);
-        Screens.waitUntil(() -> !shownNames().isEmpty());
+    /** Opens the sheet with the saved searches. */
+    private View inSavedSheet(String name) {
+        return Taps.rowIn(Taps.openSavedSearches(mActivity), R.id.searches, name);
+    }
+
+    private View rowOfSheet(String name) {
+        return Taps.rowIn(Taps.dialogOf(screen()).requireView(), R.id.searches, name);
     }
 
     private void openFromList(String name) {
@@ -1016,15 +1014,11 @@ public class SavedSearchesScreenTest {
     }
 
     /** What the line says; no text for a button that is not there. */
-    private void waitForLine(String name, String button) {
-        Screens.waitUntil(() -> view(R.id.open_saved) != null && view(R.id.open_saved).isShown()
-            && lineName().equals(name) && Objects.equals(saveButton(), button));
-    }
-
-    /** All of it, also if there is no room to show it. */
-    private String lineName() {
-        View line = view(R.id.open_saved);
-        return line.getContentDescription() == null ? text(line) : description(line);
+    /** @param button what the floating button says; null if it is not there */
+    private void waitForTitle(String title, String button) {
+        Screens.waitUntil(() -> screen() instanceof SearchFragment
+            && mActivity.<Toolbar>findViewById(R.id.toolbar).getTitle().toString().equals(title)
+            && Objects.equals(saveButton(), button));
     }
 
     private String saveButton() {
@@ -1059,17 +1053,6 @@ public class SavedSearchesScreenTest {
         View text = row.findViewById(R.id.title);
         if (text == null) text = row.findViewById(R.id.name);
         return text(text == null ? row : text);
-    }
-
-    private List<String> textsOf(int id) {
-        RecyclerView list = view(id);
-        List<String> texts = new ArrayList<>();
-        for (int i = 0; i < list.getChildCount(); i++) texts.add(titleOf(list.getChildAt(i)));
-        return texts;
-    }
-
-    private List<String> startRows() {
-        return textsOf(R.id.list);
     }
 
     private List<String> shownNames() {

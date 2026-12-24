@@ -27,8 +27,8 @@ import androidx.core.view.ViewCompat;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.shape.MaterialShapeDrawable;
+import com.google.android.material.shape.Shapeable;
 
 import java.util.Objects;
 
@@ -157,8 +157,8 @@ final class SheetGrowth {
     }
 
     private static float cornerOf(View view) {
-        if (view instanceof FloatingActionButton) {
-            return Objects.requireNonNull(((FloatingActionButton) view).getShapeAppearanceModel())
+        if (view instanceof Shapeable) { // a floating button, with a text or without
+            return Objects.requireNonNull(((Shapeable) view).getShapeAppearanceModel())
                 .getTopLeftCornerSize()
                 .getCornerSize(new RectF(0, 0, view.getWidth(), view.getHeight()));
         }

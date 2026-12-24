@@ -2,6 +2,25 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 14.1.0 (version code 17) - 2026-12-25
+
+Improvements to 14.0.0. The database, the backups and the CSV files have not changed.
+
+Saved searches:
+
+- **Changed:** "Save search" is a floating button at the bottom right, there as soon as you search. While you scroll down, it shrinks to its icon.
+- **Changed:** the bookmarks at the top of the tab Search open a sheet with all saved searches, also during a search. A tap opens one, and "Edit" leads to the list that orders, renames and deletes them. They are no longer above the latest expenses, and the line below the filters is gone, so that more expenses fit on the screen.
+- The name of the saved search that is open is the title of the screen. If you have changed something, the button is there again and says "Save…".
+
+Movement:
+
+- Totals roll more slowly, one digit after another, so that you can see them roll. While a finger moves across a chart, they still follow it at once.
+- A group opens and closes more smoothly: the card starts and ends gently, while the texts and the list around it fade.
+
+Charts:
+
+- **Changed:** a tap on a day of the calendar opens its expenses at once, as before 14.0.0. To read the days, hold for a moment and move your finger.
+
 ## 14.0.0 (version code 16) - 2026-12-25
 
 This version is about how the app feels. What it stores is the same as in 13.1.0: the database, the backups and the CSV files have not changed.

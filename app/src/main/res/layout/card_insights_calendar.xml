@@ -72,18 +72,6 @@
         android:layout_height="wrap_content"
         android:contentDescription="@string/insights_calendar_chart" />
 
-    <!-- Once a day is chosen. -->
-    <Button
-        android:id="@+id/see_expenses"
-        style="@style/Widget.Material3.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="-12dp"
-        android:minHeight="48dp"
-        android:text="@string/see_expenses"
-        android:visibility="gone"
-        tools:visibility="visible" />
-
     <!-- What the shades mean. TalkBack reads the amounts instead. -->
     <LinearLayout
         android:layout_width="match_parent"

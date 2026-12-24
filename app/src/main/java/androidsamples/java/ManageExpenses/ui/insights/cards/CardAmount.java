@@ -21,6 +21,7 @@ final class CardAmount {
     void show(long amount, boolean isFollowing) {
         String text = Ui.formatAmount(mView.getContext(), amount);
         if (isFollowing && mView.isRolling()) mView.setText(text);
+        else if (isFollowing) mView.rollQuickly(text, amount > mAmount);
         else mView.roll(text, amount > mAmount);
         mAmount = amount;
     }
