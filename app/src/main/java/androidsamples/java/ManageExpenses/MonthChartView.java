@@ -27,9 +27,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Amounts by month: as bars, as bars that are divided into parts, as pairs of bars, or as one line per
- * part. The places are the months. A tap opens the expenses of a month; the month that the finger moves across is
- * chosen until it goes up.
+ * Amounts by month: as bars, as bars that are divided into parts, as pairs of bars, or as one line
+ * per part. The places are the months. A tap opens the expenses of a month; the month that the finger
+ * moves across is chosen until it goes up.
  */
 public class MonthChartView extends ChartView {
     enum Kind {
@@ -261,7 +261,8 @@ public class MonthChartView extends ChartView {
     private void drawPiece(Canvas canvas, float left, float right, float from, float to,
                            boolean round, Paint paint) {
         float inset = paint == mStroke ? paint.getStrokeWidth() / 2 : 0;
-        float corner = round ? Math.min(4 * mDp, Math.min((right - left) / 2, Math.abs(to - from))) : 0;
+        float corner = round
+            ? Math.min(4 * mDp, Math.min((right - left) / 2, Math.abs(to - from))) : 0;
         float up = to < from ? corner : 0;
         float down = to < from ? 0 : corner;
         mPath.reset();

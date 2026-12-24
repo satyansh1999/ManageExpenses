@@ -237,7 +237,8 @@ public class MonthSectionsScreenTest {
         previousMonth();
         previousMonth();
         previousMonth();
-        assertEquals("December 2024: ₹500.00, December 2023: ₹700.00, ₹200.00 less, −29%", state());
+        assertEquals("December 2024: ₹500.00, December 2023: ₹700.00, ₹200.00 less, −29%",
+            state());
         chart().performClick();
         mActivity = Screens.recreate();
         waitForCard(InsightsSection.YEAR_AGO);
