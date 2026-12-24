@@ -49,10 +49,15 @@ public class ExpenseItem {
     @ColumnInfo(name = "is_recurring")
     public final boolean isRecurring;
 
+    /** Part of a split of which at least one other part is outside the trash. */
+    @ColumnInfo(name = "is_split")
+    public final boolean isSplit;
+
     public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
                        @Nullable String categoryName, @Nullable String categoryIcon,
                        @Nullable String categoryColour, @Nullable String typeName,
-                       @Nullable String typeColour, int photoCount, boolean isRecurring) {
+                       @Nullable String typeColour, int photoCount, boolean isRecurring,
+                       boolean isSplit) {
         this.expense = expense;
         this.groupName = groupName;
         this.categoryName = categoryName;
@@ -62,9 +67,20 @@ public class ExpenseItem {
         this.typeColour = typeColour;
         this.photoCount = photoCount;
         this.isRecurring = isRecurring;
+        this.isSplit = isSplit;
     }
 
-    /** Without photos and not repeated. */
+    /** No part of a split. */
+    @Ignore
+    public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
+                       @Nullable String categoryName, @Nullable String categoryIcon,
+                       @Nullable String categoryColour, @Nullable String typeName,
+                       @Nullable String typeColour, int photoCount, boolean isRecurring) {
+        this(expense, groupName, categoryName, categoryIcon, categoryColour, typeName, typeColour,
+            photoCount, isRecurring, false);
+    }
+
+    /** Without photos, not repeated and no part of a split. */
     @Ignore
     public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
                        @Nullable String categoryName, @Nullable String categoryIcon,
@@ -89,7 +105,8 @@ public class ExpenseItem {
             && Objects.equals(categoryColour, other.categoryColour)
             && Objects.equals(typeName, other.typeName)
             && Objects.equals(typeColour, other.typeColour)
-            && photoCount == other.photoCount && isRecurring == other.isRecurring;
+            && photoCount == other.photoCount && isRecurring == other.isRecurring
+            && isSplit == other.isSplit;
     }
 
     @Override

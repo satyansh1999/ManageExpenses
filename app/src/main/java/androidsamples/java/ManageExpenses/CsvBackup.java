@@ -31,8 +31,9 @@ import java.util.UUID;
 /**
  * Reads and writes the CSV files used for export and import. Has no Android dependencies.
  *
- * <p>Six layouts exist:
+ * <p>Seven layouts exist:
  * <ul>
+ *   <li>v12: as v8, with the column {@code Split} at the end; see {@link SplitLink}.
  *   <li>v8: as v7, with the columns {@code Currency,Rate,Rate currency} at the end. Files without
  *       them are in rupees.
  *   <li>v7: as v6, with the column {@code Note} at the end.
@@ -47,7 +48,7 @@ import java.util.UUID;
  */
 public final class CsvBackup {
     private static final String[] HEADER = {"Group", "Date", "Amount", "Description", "ID",
-        "Category", "Type", "Kind", "From", "To", "Note", "Currency", "Rate", "Rate currency"};
+        "Category", "Type", "Kind", "From", "To", "Note", "Currency", "Rate", "Rate currency", "Split"};
     /** Columns that every file with a header has. */
     private static final int V4_COLUMNS = 4;
     private static final int TITLE = 3;
@@ -96,6 +97,8 @@ public final class CsvBackup {
         String currency = Rates.RUPEE;
         @Nullable String rate;
         @Nullable String rateCurrency;
+        /** Of an expense that is part of a split, as in {@link Expense}; else null. */
+        @Nullable UUID splitId;
         /** Of a group in a file from v6 on; null if the file does not say it. */
         @Nullable ExpenseGroup.Kind kind;
         /** Month of a month group. */
@@ -146,7 +149,7 @@ public final class CsvBackup {
                 group.id.toString(), "", "", group.isMonth() ? KIND_MONTH : KIND_CUSTOM,
                 dayOrEmpty(group.month != null ? group.month.atDay(1) : group.startDate),
                 dayOrEmpty(group.month != null ? group.month.atEndOfMonth() : group.endDate), "",
-                "", "", "");
+                "", "", "", "");
         }
         for (Expense expense : expenses) {
             boolean own = expense.rate != null || expense.currency.equals(rates.main);
@@ -156,7 +159,8 @@ public final class CsvBackup {
                 labels.get(expense.categoryId), labels.get(expense.typeId), "", "", "",
                 expense.note == null ? "" : expense.note, expense.currency,
                 rate == null ? "" : rate,
-                rate == null ? "" : own ? expense.rateCurrency : rates.main);
+                rate == null ? "" : own ? expense.rateCurrency : rates.main,
+                expense.splitId == null ? "" : SplitLink.write(expense.splitId));
         }
     }
 
@@ -233,7 +237,7 @@ public final class CsvBackup {
     }
 
     /**
-     * Reads a file in any of the six layouts.
+     * Reads a file in any of the seven layouts.
      *
      * @throws UnknownFormatException if nothing in it looks like an export. A file with a header is
      *     never refused: if all its rows are bad, they are only counted as unreadable.
@@ -495,6 +499,7 @@ public final class CsvBackup {
                 row.category = extra(fields, titleEnd, "Category").trim();
                 row.type = extra(fields, titleEnd, "Type").trim();
                 row.note = emptyToNull(extra(fields, titleEnd, "Note"));
+                row.splitId = SplitLink.parse(extra(fields, titleEnd, "Split"));
             } else if (!kind.isEmpty()) {
                 readGroupDetails(row, kind, parseDay(extra(fields, titleEnd, "From")),
                     parseDay(extra(fields, titleEnd, "To")));

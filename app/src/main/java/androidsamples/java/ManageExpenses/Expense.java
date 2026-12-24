@@ -24,7 +24,8 @@ import java.util.UUID;
             onDelete = ForeignKey.SET_NULL),
         @ForeignKey(entity = SpendType.class, parentColumns = "id", childColumns = "type_id",
             onDelete = ForeignKey.SET_NULL)},
-    indices = {@Index("group_id"), @Index("date"), @Index("category_id"), @Index("type_id")})
+    indices = {@Index("group_id"), @Index("date"), @Index("category_id"), @Index("type_id"),
+        @Index("split_id")})
 public class Expense {
     /** Longer notes are cut, wherever they come from. */
     public static final int MAX_NOTE_LENGTH = 2000;
@@ -108,14 +109,24 @@ public class Expense {
     public final long mainMinor;
 
     /**
-     * For Room. Elsewhere use one of the shorter constructors, {@link #withNote} and {@link
-     * #withCurrency}.
+     * The same random value in all parts of an expense that was split, or null. No reference to
+     * another expense, so any part can go. What the database has always wins when an expense is
+     * saved, so an editor does not have to know it; see {@link ExpenseRepository#updateExpense(Expense,
+     * ExpenseRepository.Callback)}.
+     */
+    @Nullable
+    @ColumnInfo(name = "split_id")
+    public final UUID splitId;
+
+    /**
+     * For Room. Elsewhere use one of the shorter constructors, {@link #withNote}, {@link
+     * #withCurrency} and {@link #withSplit}.
      */
     public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
                    @NonNull LocalDateTime date, long amountMinor, @Nullable UUID categoryId,
                    @Nullable UUID typeId, @Nullable LocalDateTime trashedAt,
                    @Nullable String note, @NonNull String currency, @Nullable String rate,
-                   @Nullable String rateCurrency, long mainMinor) {
+                   @Nullable String rateCurrency, long mainMinor, @Nullable UUID splitId) {
         this.id = id;
         this.groupId = groupId;
         this.title = title;
@@ -129,6 +140,21 @@ public class Expense {
         this.rate = rate;
         this.rateCurrency = rateCurrency;
         this.mainMinor = mainMinor;
+        this.splitId = splitId;
+    }
+
+    /**
+     * An expense that is no part of a split, as are those of all shorter constructors. Whoever
+     * rebuilds a stored expense with this one drops its link.
+     */
+    @Ignore
+    public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
+                   @NonNull LocalDateTime date, long amountMinor, @Nullable UUID categoryId,
+                   @Nullable UUID typeId, @Nullable LocalDateTime trashedAt,
+                   @Nullable String note, @NonNull String currency, @Nullable String rate,
+                   @Nullable String rateCurrency, long mainMinor) {
+        this(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note, currency,
+            rate, rateCurrency, mainMinor, null);
     }
 
     /** An expense in rupees, as are those of all shorter constructors. */
@@ -162,7 +188,7 @@ public class Expense {
         this(id, groupId, title, date, amountMinor, null, null, null);
     }
 
-    /** The same content as another expense, on another date. For "Duplicate". */
+    /** The same content on another date, and no part of a split. For "Duplicate". */
     @NonNull
     public Expense copy(@NonNull UUID newId, @NonNull LocalDateTime newDate) {
         return new Expense(newId, groupId, title, newDate, amountMinor, categoryId, typeId, null,
@@ -172,7 +198,7 @@ public class Expense {
     @NonNull
     Expense withLabels(@Nullable UUID newCategoryId, @Nullable UUID newTypeId) {
         return new Expense(id, groupId, title, date, amountMinor, newCategoryId, newTypeId, trashedAt,
-            note, currency, rate, rateCurrency, mainMinor);
+            note, currency, rate, rateCurrency, mainMinor, splitId);
     }
 
     /**
@@ -190,7 +216,8 @@ public class Expense {
     private Expense worth(String newCurrency, @Nullable String newRate,
                           @Nullable String newRateCurrency, long newMainMinor) {
         return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note,
-            newCurrency, newRate, newRate == null ? null : newRateCurrency, newMainMinor);
+            newCurrency, newRate, newRate == null ? null : newRateCurrency, newMainMinor,
+            splitId);
     }
 
     /**
@@ -227,7 +254,7 @@ public class Expense {
     @NonNull
     public Expense withNote(@Nullable String newNote) {
         return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
-            newNote, currency, rate, rateCurrency, mainMinor);
+            newNote, currency, rate, rateCurrency, mainMinor, splitId);
     }
 
     public boolean hasNote() {
@@ -238,7 +265,14 @@ public class Expense {
     @NonNull
     Expense restoredTo(@NonNull UUID newGroupId) {
         return new Expense(id, newGroupId, title, date, amountMinor, categoryId, typeId, null, note,
-            currency, rate, rateCurrency, mainMinor);
+            currency, rate, rateCurrency, mainMinor, splitId);
+    }
+
+    /** The same expense with this {@link #splitId}. */
+    @NonNull
+    Expense withSplit(@Nullable UUID newSplitId) {
+        return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note,
+            currency, rate, rateCurrency, mainMinor, newSplitId);
     }
 
     @Override
@@ -250,13 +284,14 @@ public class Expense {
             && Objects.equals(categoryId, other.categoryId) && Objects.equals(typeId, other.typeId)
             && Objects.equals(trashedAt, other.trashedAt) && Objects.equals(note, other.note)
             && currency.equals(other.currency) && Objects.equals(rate, other.rate)
-            && Objects.equals(rateCurrency, other.rateCurrency) && mainMinor == other.mainMinor;
+            && Objects.equals(rateCurrency, other.rateCurrency) && mainMinor == other.mainMinor
+            && Objects.equals(splitId, other.splitId);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
-            note, currency, rate, mainMinor);
+            note, currency, rate, mainMinor, splitId);
     }
 
     /** Without the content, so that no user data can end up in a log. */

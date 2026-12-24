@@ -34,9 +34,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -581,7 +583,8 @@ public class ExpenseRepository {
         throws Rates.MissingException {
         Expense stored = mDao.findExpenseOrTrash(expense.id);
         Expense saved = settle(withExistingLabels(withCleanNote(
-            expense.restoredTo(groupId), stored == null ? null : stored.note)), stored);
+            withStoredSplit(expense, stored).restoredTo(groupId),
+            stored == null ? null : stored.note)), stored);
         if (stored == null) mDao.insertExpenses(Collections.singletonList(saved));
         else mDao.updateExpense(saved);
         if (photos != null) savePhotos(expense.id, photos);
@@ -590,7 +593,8 @@ public class ExpenseRepository {
 
     /**
      * Changes an expense. With another {@link Expense#groupId} this moves it to that group. The
-     * photos stay, and so does the note if {@link Expense#note} is null; "" takes it away.
+     * photos stay, and so does the note if {@link Expense#note} is null; "" takes it away. It stays
+     * part of its split, whatever {@link Expense#splitId} is.
      *
      * @param callback receives false if the expense or the group has been deleted
      */
@@ -615,16 +619,100 @@ public class ExpenseRepository {
         throws Rates.MissingException {
         Expense stored = mDao.findExpense(expense.id);
         if (stored == null || mDao.findGroup(expense.groupId) == null) return false;
-        mDao.updateExpense(settle(withExistingLabels(
-            withCleanNote(expense.restoredTo(expense.groupId), stored.note)), stored));
+        mDao.updateExpense(settle(withExistingLabels(withCleanNote(
+            withStoredSplit(expense, stored).restoredTo(expense.groupId), stored.note)), stored));
         if (photos != null) savePhotos(expense.id, photos);
         return true;
+    }
+
+    /**
+     * Editors build an expense from their fields and know nothing of the split that it is part of.
+     *
+     * @param stored what the database has under this id, or null
+     */
+    private static Expense withStoredSplit(Expense expense, @Nullable Expense stored) {
+        return stored == null ? expense : expense.withSplit(stored.splitId);
     }
 
     /** @param noteIfNull what a note of null means */
     private static Expense withCleanNote(Expense e, @Nullable String noteIfNull) {
         return e.withNote(
             e.note == null ? noteIfNull : e.note.trim().isEmpty() ? null : e.note);
+    }
+
+    // Several expenses at once, and splitting
+
+    /**
+     * Saves all rows, completely or not at all, or nothing if they are there already.
+     *
+     * @param callback receives how it went; {@code onError} if it cannot be written
+     */
+    public void saveRows(@NonNull RowsRequest request, @NonNull Callback<RowsResult> callback) {
+        mExecutor.execute(() -> run(callback, () -> {
+            throw new UnsupportedOperationException("Not written yet");
+        }));
+    }
+
+    /**
+     * Finds out whether {@link #saveRows} has already saved these rows, for a screen that was closed
+     * by Android before it heard of it.
+     *
+     * @param callback receives what {@link #saveRows} said or would have said, or null if the rows
+     *     are not saved
+     */
+    public void findSavedRows(@NonNull RowsRequest request,
+                              @NonNull Callback<RowsResult> callback) {
+        mExecutor.execute(() -> run(callback, () -> {
+            throw new UnsupportedOperationException("Not written yet");
+        }));
+    }
+
+    /**
+     * Takes back what {@link #saveRows} has done: what it added goes to the trash, and an expense
+     * that was split is as before.
+     *
+     * @param callback receives false if that expense was changed since; then nothing is changed
+     */
+    public void undoRows(@NonNull RowsUndo undo, @NonNull Callback<Boolean> callback) {
+        mExecutor.execute(() -> run(callback, () -> {
+            throw new UnsupportedOperationException("Not written yet");
+        }));
+    }
+
+    /**
+     * Loads an expense with its photos once, to be split; the result is null if it does not exist or
+     * is in the trash.
+     */
+    public void loadStored(@NonNull UUID id, @NonNull Callback<StoredExpense> callback) {
+        change(callback, () -> {
+            Expense expense = mDao.findExpense(id);
+            return expense == null ? null : new StoredExpense(expense, photoIdsOf(id));
+        });
+    }
+
+    /** All parts of a split that are not in the trash, in whatever group, newest first. */
+    @NonNull
+    public LiveData<List<ExpenseItem>> getParts(@NonNull UUID splitId) {
+        return mDao.observeParts(splitId);
+    }
+
+    /**
+     * Counts the parts of several splits, without those in the trash.
+     *
+     * @param callback receives the number for each split that has any
+     */
+    public void countParts(@NonNull Collection<UUID> splitIds,
+                           @NonNull Callback<Map<UUID, Integer>> callback) {
+        List<UUID> requested = new ArrayList<>(new LinkedHashSet<>(splitIds));
+        mExecutor.execute(() -> run(callback, () -> {
+            Map<UUID, Integer> counts = new HashMap<>();
+            for (List<UUID> part : inParts(requested)) {
+                for (PartCount count : mDao.countParts(part)) {
+                    counts.put(count.splitId, count.partCount);
+                }
+            }
+            return counts;
+        }));
     }
 
     // Photos
@@ -643,11 +731,13 @@ public class ExpenseRepository {
 
     /** Loads the ids of the photos of an expense once, for an editor to start with. */
     public void loadPhotoIds(@NonNull UUID expenseId, @NonNull Callback<List<UUID>> callback) {
-        mExecutor.execute(() -> run(callback, () -> {
-            List<UUID> ids = new ArrayList<>();
-            for (ExpensePhoto photo : mDatabase.photoDao().of(expenseId)) ids.add(photo.id);
-            return ids;
-        }));
+        mExecutor.execute(() -> run(callback, () -> photoIdsOf(expenseId)));
+    }
+
+    private List<UUID> photoIdsOf(UUID expenseId) {
+        List<UUID> ids = new ArrayList<>();
+        for (ExpensePhoto photo : mDatabase.photoDao().of(expenseId)) ids.add(photo.id);
+        return ids;
     }
 
     private void savePhotos(UUID expenseId, List<UUID> ids) {
@@ -1544,6 +1634,7 @@ public class ExpenseRepository {
                 saved.categoryId, saved.typeId, null,
                 saved.note != null ? saved.note : stored.note)
                 .withCurrency(currency, stored.rate, stored.rateCurrency)
+                .withSplit(saved.splitId) // of one from the trash; the row itself has none
                 .settled(mCurrencies.rates(), null));
             mDao.markImportRowFixed(stored.id, id);
             mDao.deleteSettledImportRows();

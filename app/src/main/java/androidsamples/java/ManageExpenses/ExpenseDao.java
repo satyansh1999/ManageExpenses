@@ -26,7 +26,11 @@ public interface ExpenseDao {
         + "c.icon AS category_icon, c.colour AS category_colour, t.name AS type_name, "
         + "t.colour AS type_colour, "
         + "(SELECT COUNT(*) FROM expense_photos p WHERE p.expense_id = e.id) AS photo_count, "
-        + "EXISTS (SELECT 1 FROM recurring_occurrences o WHERE o.expense_id = e.id) AS is_recurring "
+        + "EXISTS (SELECT 1 FROM recurring_occurrences o WHERE o.expense_id = e.id) AS is_recurring, "
+        // Whether another part of the same split is outside the trash. No link, no rows to look at.
+        + "EXISTS (SELECT 1 FROM expenses o JOIN expense_groups og ON og.id = o.group_id "
+        + "WHERE o.split_id = e.split_id AND o.id != e.id AND o.trashed_at IS NULL "
+        + "AND og.trashed_at IS NULL) AS is_split "
         + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
         + "LEFT JOIN categories c ON c.id = e.category_id "
         + "LEFT JOIN spend_types t ON t.id = e.type_id "
@@ -130,6 +134,10 @@ public interface ExpenseDao {
     @Query(ACTIVE_ITEMS + NEWEST_FIRST)
     LiveData<List<ExpenseItem>> observeAllItems();
 
+    /** The active parts of a split, in whatever group, newest first. */
+    @Query(ACTIVE_ITEMS + "AND e.split_id = :splitId " + NEWEST_FIRST)
+    LiveData<List<ExpenseItem>> observeParts(UUID splitId);
+
     /** What the charts need of all active expenses, in any order. */
     @Query("SELECT e.date AS date, e.main_minor AS main_minor, e.category_id AS category_id, "
         + "e.type_id AS type_id, "
@@ -216,6 +224,17 @@ public interface ExpenseDao {
     @Query("SELECT e.id FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.id IN (:ids)")
     List<UUID> activeAmong(List<UUID> ids);
+
+    /** How many active parts each of the splits has. Leaves out those that have none. */
+    @Query("SELECT e.split_id AS split_id, COUNT(*) AS part_count "
+        + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.split_id IN (:splitIds) "
+        + "GROUP BY e.split_id")
+    List<PartCount> countParts(List<UUID> splitIds);
+
+    /** Those of the ids that are expenses, also in the trash. */
+    @Query("SELECT id FROM expenses WHERE id IN (:ids)")
+    List<UUID> existing(List<UUID> ids);
 
     // Trash
 
