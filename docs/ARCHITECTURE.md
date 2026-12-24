@@ -41,7 +41,7 @@ The data layer:
 | `TripOffer` | The custom group whose days include the date of a new expense |
 | `InsightsData` | Everything that a section of the tab Insights can ask for. Nothing is read or worked out until a shown section observes it |
 | `SpendingHistory`, `Spending`, `InsightsTime` | What the sections work with: the date, amount, category and type of all expenses, and the time that the chips at the top choose |
-| `Insights` | The numbers of the five sections that are shown at first |
+| `Insights` | The numbers of the five sections that are shown at first. They share one calculation, which works out only the parts that are shown, but always reads the categories and types |
 | `MonthEstimate`, `YearAgo`, `FixedSpending` | Those of Month-end estimate, Year against year, and Fixed or flexible |
 | `CategoryShares`, `CategoryChanges`, `CurrencyTotals`, `CurrencySum` | Those of Category shares, What changed, and Currencies. Biggest expenses is a query |
 | `CategoryWeekdays`, `NoSpendDays` | Those of Categories by weekday, and No-spend days |
@@ -508,6 +508,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `MonthEstimateTest`, `YearAgoTest`, `FixedSpendingTest`, `CategorySharesTest`, `CategoryChangesTest`, `CurrencyTotalsTest`, `CategoryWeekdaysTest`, `NoSpendDaysTest` | The numbers of the other nine sections, without Android |
 | `MonthSectionsScreenTest`, `ListSectionsScreenTest`, `DaySectionsScreenTest`, and the same with `Pictures` | These sections on the screen, with Robolectric. `MonthSections` has examples |
 | `InsightsAcrossTest`, `InsightsSpeedTest` | What holds for all 14 sections: their time, what a tap opens, the way back, the app lock; and that 20,000 expenses take less than a second |
+| `QaExamplesTest`, `QaRandomNumbersTest`, `QaLiveNumbersTest` | The nine later sections once more: the examples of their specification; random expenses against `QaSlowNumbers`, a second and simple calculation; and numbers that change while the tab is open |
+| `QaInsightsTabTest`, `QaHiddenSectionsTest`, `QaSpeedTest` | The tab with random expenses, what is read for each single section, and 20,000 expenses |
 | `CustomiseInsightsTest`, `CustomisePicturesTest` | The screen Customise, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |

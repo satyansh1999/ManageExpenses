@@ -26,6 +26,11 @@ Changed:
 - The note about the dates of expenses is at the end of the tab Insights.
 - In Insights, the choice of the time is only there if a section that is shown follows it.
 
+Fixed:
+
+- In Insights, the total of a time that does not have whole months says its dates, such as "Dec 10 – 20, 2026". Before, it said "Total of 1 month".
+- In Types by month, the share after a long name is no longer cut off with a very large font.
+
 Project:
 
 - The database and the export files are the same as in 10.0.0.
