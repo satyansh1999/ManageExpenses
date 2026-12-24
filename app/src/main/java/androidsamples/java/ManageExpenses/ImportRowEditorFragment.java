@@ -126,6 +126,10 @@ public class ImportRowEditorFragment extends EditorSheet {
             mBinding.amountLayout.setHelperText(
                 getString(R.string.import_row_in_file, row.amountText));
         }
+        if (row.currency != null && !row.currency.equals(AppCurrency.get(requireContext()))) {
+            mBinding.amountLayout.setPrefixText(
+                Currencies.symbol(requireContext(), row.currency) + " ");
+        }
         if (!mViewModel.isReady()) {
             mBinding.title.setText(ImportRowEditorViewModel.titleOf(row));
             if (amount != null) mBinding.amount.setText(Money.format(amount));

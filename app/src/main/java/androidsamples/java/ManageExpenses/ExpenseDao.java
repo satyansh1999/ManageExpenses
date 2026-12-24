@@ -32,9 +32,11 @@ public interface ExpenseDao {
         + "LEFT JOIN spend_types t ON t.id = e.type_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL ";
 
-    String SUMMARIES = "SELECT g.*, COALESCE(SUM(e.amount_minor), 0) AS total_minor, "
+    String SUMMARIES = "SELECT g.*, COALESCE(SUM(e.main_minor), 0) AS total_minor, "
         + "COUNT(e.id) AS expense_count, "
-        + "COALESCE(SUM(e.id IS NOT NULL AND e.category_id IS NULL), 0) AS without_category "
+        + "COALESCE(SUM(e.id IS NOT NULL AND e.category_id IS NULL), 0) AS without_category, "
+        + "COALESCE(SUM(e.id IS NOT NULL AND e.currency != "
+        + "(SELECT code FROM currencies WHERE is_main)), 0) AS converted "
         + "FROM expense_groups g LEFT JOIN expenses e ON e.group_id = g.id AND e.trashed_at IS NULL "
         + "WHERE g.trashed_at IS NULL ";
 
@@ -53,15 +55,27 @@ public interface ExpenseDao {
     @Query(SUMMARIES + "AND g.id = :id GROUP BY g.id")
     LiveData<GroupSummary> observeGroupSummary(UUID id);
 
-    @Query("SELECT COALESCE(SUM(e.amount_minor), 0) FROM expenses e "
+    @Query("SELECT COALESCE(SUM(e.main_minor), 0) FROM expenses e "
         + "JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL")
     LiveData<Long> observeTotal();
 
-    @Query("SELECT COALESCE(SUM(e.amount_minor), 0) FROM expenses e "
+    @Query("SELECT COALESCE(SUM(e.main_minor), 0) FROM expenses e "
         + "JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND g.month = :month")
     long totalOfMonth(YearMonth month);
+
+    /**
+     * The total of the expenses of a time, whatever group they are in.
+     *
+     * @param from the first moment, or null
+     * @param before the moment after the last one, or null
+     */
+    @Query("SELECT COALESCE(SUM(e.main_minor), 0) FROM expenses e "
+        + "JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL "
+        + "AND (:from IS NULL OR e.date >= :from) AND (:before IS NULL OR e.date < :before)")
+    LiveData<Long> observeTotalBetween(@Nullable LocalDateTime from, @Nullable LocalDateTime before);
 
     /** Emits null when the group does not exist or has been deleted. */
     @Query("SELECT * FROM expense_groups WHERE id = :id AND trashed_at IS NULL")
@@ -121,6 +135,10 @@ public interface ExpenseDao {
     @Query("SELECT * FROM expenses")
     List<Expense> allExpensesAndTrash();
 
+    /** With those in the trash. */
+    @Query("SELECT COUNT(*) FROM expenses")
+    int countExpenses();
+
     /** @return null if there is none or it is in the trash */
     @Nullable
     @Query(ACTIVE_EXPENSES + "AND e.id = :id")
@@ -157,15 +175,16 @@ public interface ExpenseDao {
 
     @Query("SELECT g.id AS id, 1 AS is_group, g.name AS name, NULL AS group_name, "
         + "0 AS group_in_trash, g.trashed_at AS trashed_at, "
-        + "(SELECT COALESCE(SUM(amount_minor), 0) FROM expenses "
+        + "(SELECT COALESCE(SUM(main_minor), 0) FROM expenses "
         + "WHERE group_id = g.id AND trashed_at IS NULL) AS amount_minor, "
         + "(SELECT COUNT(*) FROM expenses WHERE group_id = g.id AND trashed_at IS NULL) "
         + "AS expense_count, "
-        + "(SELECT COUNT(*) FROM expenses WHERE group_id = g.id) AS all_expense_count "
+        + "(SELECT COUNT(*) FROM expenses WHERE group_id = g.id) AS all_expense_count, "
+        + "NULL AS currency "
         + "FROM expense_groups g WHERE g.trashed_at IS NOT NULL "
         + "UNION ALL "
         + "SELECT e.id, 0, e.title, g.name, g.trashed_at IS NOT NULL, e.trashed_at, e.amount_minor, "
-        + "0, 0 FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "0, 0, e.currency FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NOT NULL "
         + "ORDER BY trashed_at DESC, is_group DESC, name, id")
     LiveData<List<TrashItem>> observeTrash();

@@ -10,6 +10,7 @@ import android.widget.TextView;
 
 import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.PluralsRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
@@ -27,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.snackbar.Snackbar;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -176,11 +178,27 @@ final class Ui {
         content.post(activity instanceof ShowsWhileLocked ? show : () -> AppLock.whenUnlocked(show));
     }
 
-    /** An amount to read, with the separators of the phone's language; see {@link Money#display}. */
+    /** An amount in the currency of the app, to read; see {@link Money#display}. */
     @NonNull
     static String formatAmount(@NonNull Context context, long amountMinor) {
-        return Money.display(amountMinor,
-            context.getResources().getConfiguration().getLocales().get(0));
+        return formatAmount(context, amountMinor, AppCurrency.get(context));
+    }
+
+    /** For example "12 expenses", or "12 expenses, 2 converted" if some are in another currency. */
+    @NonNull
+    static String describeCount(@NonNull Context context, @PluralsRes int plural, int count,
+                                int converted) {
+        String text = context.getResources().getQuantityString(plural, count, count);
+        return converted == 0 ? text : context.getString(R.string.count_and_converted, text,
+            context.getResources().getQuantityString(
+                R.plurals.converted_count, converted, converted));
+    }
+
+    /** An amount in any currency. */
+    @NonNull
+    static String formatAmount(@NonNull Context context, long amountMinor,
+                               @NonNull String currency) {
+        return Money.display(amountMinor, Currencies.locale(context), currency);
     }
 
     /** For example "Mon, Jan 1, 2024", in the phone's language. */
@@ -198,6 +216,12 @@ final class Ui {
         long millis = date.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
         return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
             | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_ABBREV_ALL);
+    }
+
+    @NonNull
+    static String formatShortDate(@NonNull Context context, @NonNull LocalDate date) {
+        // Noon: midnight does not exist on some days in some countries.
+        return formatShortDate(context, date.atTime(12, 0));
     }
 
     /** For example "Jan 1, 2024, 13:45", in the phone's language. */

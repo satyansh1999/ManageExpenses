@@ -106,13 +106,18 @@ public class RecurringRule {
     @ColumnInfo(name = "created_at")
     public final LocalDateTime createdAt;
 
+    /** Of {@link #amountMinor}. Each expense gets the latest rate of the day when it is added. */
+    @NonNull
+    @ColumnInfo(name = "currency", defaultValue = Rates.RUPEE)
+    public final String currency;
+
     /** For Room. Elsewhere use {@link #create} and {@link #edited}. */
     public RecurringRule(@NonNull UUID id, @NonNull String title, long amountMinor,
                          @Nullable UUID categoryId, @Nullable UUID typeId, @Nullable String note,
                          @Nullable UUID groupId, @NonNull Unit unit, int every,
                          @NonNull LocalDate startDate, @Nullable LocalDate endDate,
                          @NonNull LocalDate activeFrom, boolean paused,
-                         @NonNull LocalDateTime createdAt) {
+                         @NonNull LocalDateTime createdAt, @NonNull String currency) {
         this.id = id;
         this.title = title;
         this.amountMinor = amountMinor;
@@ -127,10 +132,11 @@ public class RecurringRule {
         this.activeFrom = activeFrom;
         this.paused = paused;
         this.createdAt = createdAt;
+        this.currency = currency;
     }
 
     /**
-     * A new rule, for {@link ExpenseRepository#addRule}.
+     * A new rule in rupees, for {@link ExpenseRepository#addRule}. See {@link #withCurrency}.
      *
      * @param note may be null or empty
      * @param groupId a group, or null for the month group of each date
@@ -144,7 +150,15 @@ public class RecurringRule {
                                        @Nullable LocalDate endDate) {
         // The repository sets the real time.
         return new RecurringRule(UUID.randomUUID(), title, amountMinor, categoryId, typeId, note,
-            groupId, unit, every, startDate, endDate, startDate, false, startDate.atStartOfDay());
+            groupId, unit, every, startDate, endDate, startDate, false, startDate.atStartOfDay(),
+            Rates.RUPEE);
+    }
+
+    /** The same rule with its amount in a currency. */
+    @NonNull
+    public RecurringRule withCurrency(@NonNull String newCurrency) {
+        return new RecurringRule(id, title, amountMinor, categoryId, typeId, note, groupId, unit,
+            every, startDate, endDate, activeFrom, paused, createdAt, newCurrency);
     }
 
     /** This rule with other content, for {@link ExpenseRepository#updateRule}. */
@@ -155,7 +169,8 @@ public class RecurringRule {
                                 @NonNull Unit newUnit, int newEvery, @NonNull LocalDate newStartDate,
                                 @Nullable LocalDate newEndDate) {
         return new RecurringRule(id, newTitle, newAmountMinor, newCategoryId, newTypeId, newNote,
-            newGroupId, newUnit, newEvery, newStartDate, newEndDate, activeFrom, paused, createdAt);
+            newGroupId, newUnit, newEvery, newStartDate, newEndDate, activeFrom, paused, createdAt,
+            currency);
     }
 
     /** What the repository decides, whatever the screen passes. */
@@ -163,7 +178,7 @@ public class RecurringRule {
     RecurringRule with(@NonNull LocalDate newActiveFrom, boolean newPaused,
                        @NonNull LocalDateTime newCreatedAt) {
         return new RecurringRule(id, title, amountMinor, categoryId, typeId, note, groupId, unit,
-            every, startDate, endDate, newActiveFrom, newPaused, newCreatedAt);
+            every, startDate, endDate, newActiveFrom, newPaused, newCreatedAt, currency);
     }
 
     /** The days on which this rule adds an expense, from {@link #activeFrom} up to a day. */
@@ -207,7 +222,8 @@ public class RecurringRule {
             && Objects.equals(note, other.note) && Objects.equals(groupId, other.groupId)
             && unit == other.unit && every == other.every && startDate.equals(other.startDate)
             && Objects.equals(endDate, other.endDate) && activeFrom.equals(other.activeFrom)
-            && paused == other.paused && createdAt.equals(other.createdAt);
+            && paused == other.paused && createdAt.equals(other.createdAt)
+            && currency.equals(other.currency);
     }
 
     @Override

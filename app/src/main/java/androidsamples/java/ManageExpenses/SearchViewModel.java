@@ -6,7 +6,6 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 
-import java.util.List;
 import java.util.Objects;
 
 public class SearchViewModel extends ViewModel {
@@ -16,19 +15,12 @@ public class SearchViewModel extends ViewModel {
     private final MutableLiveData<SearchFilter> mFilter;
 
     final LiveData<SearchResult> result;
-    final LiveData<List<ExpenseGroup>> groups;
-    final LiveData<List<Category>> categories;
-    final LiveData<List<SpendType>> types;
 
     /** @param state survives rotation and process death; also holds the fragment's arguments */
     public SearchViewModel(@NonNull SavedStateHandle state) {
         mFilter = state.getLiveData(FILTER);
         if (mFilter.getValue() == null) mFilter.setValue(SearchFilter.ALL);
-        ExpenseRepository repository = ExpenseRepository.getInstance();
-        result = repository.search(mFilter);
-        groups = repository.getGroups();
-        categories = repository.getCategories();
-        types = repository.getTypes();
+        result = ExpenseRepository.getInstance().search(mFilter);
     }
 
     @NonNull

@@ -2,6 +2,30 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 8.0.0 (version code 9) - 2026-12-24
+
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
+
+New:
+
+- Every expense can have its own currency. The sign in the amount field opens the list; rupees are the default. You type what the currency is worth once, and the app suggests it the next time. Each expense keeps its own rate, and lists show what it is worth below its amount.
+- A currency of the app, in the settings under "Money". All totals and comparisons are shown in it. It can be changed at any time; the amounts stay as they were entered.
+- A total on the first screen for this month, last month, this year, since a date or of all time. Tap it to change it, or hide it.
+- The years on the first screen, and the custom groups, can be opened and closed. The latest year is open at first, and the app remembers what you choose.
+- Pressing a group for a moment opens a menu to edit, compare or delete it. The pencil on each group is gone.
+- The filters are a row of chips below the search field, each with its own choices, in place of the filter sheet. Every group has the same chips.
+
+Changed:
+
+- Amounts are shown with the sign of their currency.
+- Exported CSV files have three new columns: `Currency`, `Rate` and `Rate currency`.
+- The filter by date offers this month, last month and this year. "Until a date" alone is replaced by "Between two dates…".
+
+Project:
+
+- Database version 7, with a migration from version 6. All existing amounts are in rupees.
+- An encrypted backup that contains other currencies has format 2, which version 7 refuses to restore. With rupees only it can still be restored there.
+
 ## 7.1.0 (version code 8) - 2026-12-24
 
 New:

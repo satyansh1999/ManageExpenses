@@ -76,7 +76,7 @@ public class RecurringScreenTest {
         openList(1);
         assertEquals("Every month", rowText(0, R.id.interval));
         assertEquals("Next: " + format(mToday.plusDays(3)), rowText(0, R.id.state));
-        assertEquals("1,200.00", rowText(0, R.id.amount));
+        assertEquals("₹1,200.00", rowText(0, R.id.amount));
         View pause = inRow(0, R.id.pause);
         assertEquals("Pause Rent", pause.getContentDescription());
         Taps.twice(pause);

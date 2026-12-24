@@ -10,6 +10,8 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 
 import androidsamples.java.ManageExpenses.databinding.ViewTotalHeaderBinding;
 
@@ -34,6 +36,23 @@ public class TotalHeaderView extends LinearLayout {
 
     void setLabel(@Nullable CharSequence label) {
         mBinding.totalLabel.setText(label);
+    }
+
+    /**
+     * Lets the user change with a tap what the total is of.
+     *
+     * @param description what the tap does, for reading it aloud
+     */
+    void setOnChange(@NonNull CharSequence description, @NonNull Runnable action) {
+        mBinding.totalLabel.setCompoundDrawablesRelativeWithIntrinsicBounds(
+            0, 0, R.drawable.ic_drop_down, 0);
+        TypedValue ripple = new TypedValue();
+        getContext().getTheme().resolveAttribute(
+            android.R.attr.selectableItemBackground, ripple, true);
+        setBackgroundResource(ripple.resourceId);
+        setOnClickListener(v -> action.run());
+        ViewCompat.replaceAccessibilityAction(
+            this, AccessibilityActionCompat.ACTION_CLICK, description, null);
     }
 
     /** @param minor in hundredths */

@@ -26,20 +26,20 @@ import java.util.Collections;
  */
 public class OldExportsTest {
     @Test
-    public void v4() throws IOException {
+    public void v4() throws Exception {
         // One row has the date "someday"; it is the only one that may be left out.
         // The rest of the 39 expenses: 12,347,529.72 less its 5.00.
         check("export-v4.csv", 38, 12_347_524_72L);
     }
 
     @Test
-    public void v3() throws IOException {
+    public void v3() throws Exception {
         // As above, and without the expense that has no group name (3.00).
         check("export-v3.csv", 37, 12_347_521_72L);
     }
 
     @Test
-    public void v5() throws IOException {
+    public void v5() throws Exception {
         CsvBackup.Contents contents = read("export-v5.csv");
         assertEquals(0, contents.unreadable);
         ImportPlan plan = ImportPlan.create(
@@ -71,12 +71,12 @@ public class OldExportsTest {
     }
 
     @Test
-    public void v6() throws IOException {
+    public void v6() throws Exception {
         CsvBackup.Contents contents = read("export-v6.csv");
         assertEquals(0, contents.unreadable);
         ImportPlan.AppData empty = new ImportPlan.AppData(Collections.emptyList(),
             Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
-            Collections.emptyList());
+            Collections.emptyList(), Rates.NEW_APP);
         ImportPlan plan = ImportPlan.create(contents, empty);
         assertEquals(36, plan.newExpenses.size());
         long sum = 0;
@@ -114,7 +114,35 @@ public class OldExportsTest {
         assertEquals(36, again.alreadyPresent);
     }
 
-    private static void check(String file, int expenses, long total) throws IOException {
+    @Test
+    public void v7() throws Exception {
+        CsvBackup.Contents contents = read("export-v7.csv");
+        assertEquals(0, contents.unreadable);
+        ImportPlan plan = ImportPlan.create(contents, new ImportPlan.AppData(Collections.emptyList(),
+            Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
+            Collections.emptyList(), Rates.NEW_APP));
+        assertEquals(7, plan.newGroups.size());
+        assertEquals(36, plan.newExpenses.size());
+        long sum = 0;
+        for (Expense expense : plan.newExpenses) {
+            sum += expense.amountMinor;
+            assertEquals("00007777-0000-4000-8000", expense.id.toString().substring(0, 23));
+            assertEquals("INR", expense.currency);
+            assertEquals(expense.amountMinor, expense.mainMinor);
+        }
+        assertEquals(27_670_119_889_408L, sum);
+        assertEquals(29, plan.newExpenses.stream().filter(e -> e.note != null).count());
+        assertEquals(7, plan.newExpenses.stream()
+            .filter(e -> "two\nlines, \"quoted\"".equals(e.note)).count());
+        assertEquals("negative ones, new in 7.1", 8,
+            plan.newExpenses.stream().filter(e -> e.amountMinor < 0).count());
+
+        ImportPlan again = ImportPlan.create(contents.rows, plan.newGroups, plan.newExpenses);
+        assertEquals(0, again.newExpenses.size());
+        assertEquals(36, again.alreadyPresent);
+    }
+
+    private static void check(String file, int expenses, long total) throws Exception {
         CsvBackup.Contents contents = read(file);
         assertEquals(1, contents.unreadable);
 
@@ -133,7 +161,7 @@ public class OldExportsTest {
         assertEquals(expenses, again.alreadyPresent);
     }
 
-    private static CsvBackup.Contents read(String file) throws IOException {
+    private static CsvBackup.Contents read(String file) throws Exception {
         try (Reader in = new InputStreamReader(
             OldExportsTest.class.getResourceAsStream("/" + file), StandardCharsets.UTF_8)) {
             return CsvBackup.read(in);

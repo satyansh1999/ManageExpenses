@@ -30,7 +30,6 @@ import org.robolectric.annotation.GraphicsMode;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +38,8 @@ import java.util.UUID;
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class SearchScreenTest {
     private static final Category FOOD = BuiltInLabels.CATEGORIES.get(0);
+    private static final List<String> NO_FILTER =
+        List.of("Date", "Category", "Type", "Amount", "Group");
 
     @Rule public final Screens screens = new Screens();
 
@@ -67,7 +68,7 @@ public class SearchScreenTest {
         assertNull(Taps.find(root(), "Lunch box"));
         type("LUNCH");
         waitForTitles("Lunch box", "Café lunch");
-        assertTrue(shows("224.00"));
+        assertTrue(shows("₹224.00"));
         assertTrue(shows("2 expenses"));
         assertTrue(((TextView) row("Café lunch").findViewById(R.id.date)).getText().toString()
             .startsWith("Goa trip"));
@@ -122,7 +123,7 @@ public class SearchScreenTest {
     public void nothingFound_saysSo() {
         type("zzz");
         Screens.waitUntil(() -> shows("Nothing found"));
-        assertFalse(mActivity.findViewById(R.id.total_header).isShown());
+        assertFalse(mActivity.findViewById(R.id.result_line).isShown());
     }
 
     @Test
@@ -136,87 +137,104 @@ public class SearchScreenTest {
     }
 
     @Test
-    public void filterSheet_setsEverything_andChipsTakeItAway() {
+    public void chips_openTheirChoices_andTheCrossTakesThemAway() {
         type("e");
-        Taps.twice(mActivity.findViewById(R.id.filter));
+        assertEquals(NO_FILTER, chips());
+        Taps.twice(filterChip("Category"));
         assertEquals(1, screen().getChildFragmentManager().getFragments().size());
-        chip(R.id.categories, "Not set").performClick();
-        chip(R.id.types, "Need").performClick();
+        Taps.pick(screen(), "Not set");
+        mActivity = Screens.recreate(); // what is chosen survives
+        done();
+        filterChip("Type").performCloseIconClick(); // the arrow is part of the chip
+        Taps.pick(screen(), "Need");
+        done();
+        filterChip("Amount").performClick();
         set(R.id.min, "100");
-        mActivity = Screens.recreate(); // everything entered survives
-        assertTrue(chip(R.id.categories, "Not set").isChecked());
-        assertTrue(chip(R.id.types, "Need").isChecked());
-        assertEquals("100", field(R.id.min).getText().toString());
         set(R.id.max, "20000");
-        sheet().requireView().findViewById(R.id.groups).performClick();
-        View picker = Taps.dialogOf(sheet()).requireView();
-        Taps.rowIn(picker, R.id.choices, "Home").performClick();
-        picker.findViewById(R.id.done).performClick();
-        Screens.settle();
-        assertEquals("Home", text(R.id.groups));
         Taps.twice(sheet().requireView().findViewById(R.id.save));
         assertFalse(Taps.hasDialog(screen()));
+        filterChip("Group").performClick();
+        Taps.pick(screen(), "Home");
+        done();
 
         assertEquals(SearchFilter.ALL.withText("e").withAmounts(10_000L, 2_000_000L)
             .withGroups(List.of(mHome)).withTypes(List.of(BuiltInLabels.NEED))
             .withCategories(List.of(SearchFilter.NOT_SET)), filter());
         waitForTitles("Rent");
-        assertEquals(List.of("100.00 – 20,000.00", "Home", "Category: Not set", "Need", "Remove all"),
-            chips());
-        assertEquals("Remove filter: Need", filterChip("Need").getContentDescription().toString());
+        assertEquals(List.of("Date", "No category", "Need", "₹100.00 – ₹20,000.00", "Home",
+            "Clear all"), chips());
+        assertEquals("Type: Need", filterChip("Need").getContentDescription().toString());
+        assertTrue(filterChip("Need").isSelected());
+        assertFalse(filterChip("Date").isSelected());
 
-        Taps.twice(filterChip("Category: Not set"));
-        assertEquals(List.of("100.00 – 20,000.00", "Home", "Need", "Remove all"), chips());
-        filterChip("Need").performCloseIconClick();
-        filterChip("100.00 – 20,000.00").performClick();
-        assertEquals("one filter needs no second cross", List.of("Home"), chips());
+        filterChip("Need").performClick();
+        assertTrue("shows what is chosen", Taps.rowIn(sheet().requireView(), R.id.choices, "Need")
+            .<android.widget.CheckBox>findViewById(R.id.check).isChecked());
+        sheet().dismiss();
+        for (String chip : List.of("No category", "Need", "₹100.00 – ₹20,000.00")) {
+            filterChip(chip).performCloseIconClick();
+        }
+        assertEquals("one filter needs no button for all",
+            List.of("Date", "Category", "Type", "Amount", "Home"), chips());
         waitForTitles("Rent"); // "e" is not in "Lunch box"
-        filterChip("Home").performClick();
+        filterChip("Home").performCloseIconClick();
         assertEquals(SearchFilter.ALL.withText("e"), filter());
     }
 
     @Test
-    public void removeAll_keepsTheText() {
+    public void clearAll_keepsTheText() {
         open(SearchFilter.ALL.withText("lunch").withGroups(List.of(mTrip))
             .withCategories(List.of(FOOD.id)));
         waitForTitles("Café lunch");
-        filterChip("Remove all").performClick();
+        filterChip("Clear all").performClick();
         waitForTitles("Lunch box", "Café lunch");
         assertEquals("lunch", text(root(), R.id.text));
-        assertEquals(Collections.emptyList(), chips());
+        assertEquals(NO_FILTER, chips());
     }
 
     @Test
-    public void dates_arePickedAndRemoved_andTheWrongWayRoundIsAnError() {
-        mActivity.findViewById(R.id.filter).performClick();
-        Screens.settle();
-        assertEquals("From: any date", text(R.id.from));
-        Taps.twice(sheet().requireView().findViewById(R.id.from));
-        assertEquals(1, sheet().getChildFragmentManager().getFragments().size());
-        mActivity = Screens.recreate(); // the calendar must still know who asked
-        Taps.confirmDate(sheet());
+    public void dates_comeFromTheMenuAndTheCalendar() {
         LocalDate today = LocalDate.now();
-        String date = ActiveFilters.formatDate(mActivity, today);
-        assertEquals("From: " + date, text(R.id.from));
-        save();
-        assertEquals(List.of("From " + date), chips());
+        LocalDate first = today.withDayOfMonth(1);
+        chooseDate("This month");
+        assertEquals(SearchFilter.ALL.withDates(first, first.plusMonths(1).minusDays(1)), filter());
+        assertEquals("This month", chips().get(0));
+        chooseDate("Last month");
+        assertEquals(SearchFilter.ALL.withDates(first.minusMonths(1), first.minusDays(1)), filter());
+        chooseDate("This year");
+        assertEquals("This year", chips().get(0));
 
-        open(SearchFilter.ALL.withDates(today.plusDays(2), today.minusDays(2)));
-        mActivity.findViewById(R.id.filter).performClick();
-        Screens.settle();
-        assertTrue(sheet().requireView().findViewById(R.id.dates_error).isShown());
-        save();
-        assertTrue("stays open", Taps.hasDialog(screen()));
-        sheet().requireView().findViewById(R.id.remove_from).performClick();
-        save();
-        assertFalse(Taps.hasDialog(screen()));
-        assertEquals(SearchFilter.ALL.withDates(null, today.minusDays(2)), filter());
+        chooseDate("From a date…");
+        mActivity = Screens.recreate(); // the calendar must still know who asked
+        Taps.confirmDate(screen());
+        LocalDate picked = filter().fromDate();
+        assertNull(filter().toDate());
+        assertEquals("From " + Ui.formatShortDate(mActivity, picked), chips().get(0));
+        chooseDate("Any date");
+        assertEquals(SearchFilter.ALL, filter());
+
+        open(SearchFilter.ALL.withDates(today.minusDays(40), today.minusDays(38)));
+        chooseDate("Between two dates…");
+        Taps.confirmDate(screen());
+        assertEquals(SearchFilter.ALL.withDates(today.minusDays(40), today.minusDays(38)), filter());
+        filterChip(chips().get(0)).performCloseIconClick();
+        assertEquals(SearchFilter.ALL, filter());
+    }
+
+    private void chooseDate(String choice) {
+        filterChip(chips().get(0)).performClick();
+        android.widget.ListView options = Taps.options(screen());
+        for (int i = 0; i < options.getCount(); i++) {
+            if (!options.getItemAtPosition(i).equals(choice)) continue;
+            Taps.choose(screen(), i);
+            return;
+        }
+        throw new AssertionError(choice);
     }
 
     @Test
     public void wrongAmounts_areErrors() {
-        mActivity.findViewById(R.id.filter).performClick();
-        Screens.settle();
+        filterChip("Amount").performClick();
         set(R.id.min, "abc");
         set(R.id.max, "5");
         save();
@@ -224,30 +242,17 @@ public class SearchScreenTest {
             .getError().length() > 0);
         set(R.id.min, "100");
         save();
-        assertEquals("Enter at least 100.00", String.valueOf(((TextInputLayout)
+        assertEquals("Enter at least ₹100.00", String.valueOf(((TextInputLayout)
             sheet().requireView().findViewById(R.id.max_layout)).getError()));
         set(R.id.max, "");
         save();
         assertEquals(SearchFilter.ALL.withAmounts(10_000L, null), filter());
-    }
-
-    @Test
-    public void clearAll_andCancel() {
-        SearchFilter before = SearchFilter.ALL.withTypes(List.of(BuiltInLabels.WANT))
-            .withAmounts(1L, 2_000_000L).withGroups(List.of(mTrip));
-        open(before);
-        for (int button : new int[] {R.id.cancel, R.id.save}) {
-            mActivity.findViewById(R.id.filter).performClick();
-            Screens.settle();
-            assertTrue(chip(R.id.types, "Want").isChecked());
-            sheet().requireView().findViewById(R.id.clear).performClick();
-            assertFalse(chip(R.id.types, "Want").isChecked());
-            assertEquals("", field(R.id.max).getText().toString());
-            assertEquals("All groups", text(R.id.groups));
-            sheet().requireView().findViewById(button).performClick();
-            Screens.settle();
-            assertEquals(button == R.id.cancel ? before : SearchFilter.ALL, filter());
-        }
+        assertEquals("At least ₹100.00", chips().get(3));
+        filterChip("At least ₹100.00").performClick();
+        assertEquals("100.00", field(R.id.min).getText().toString());
+        set(R.id.min, "7");
+        sheet().requireView().findViewById(R.id.cancel).performClick();
+        assertEquals(SearchFilter.ALL.withAmounts(10_000L, null), filter());
     }
 
     @Test
@@ -257,7 +262,7 @@ public class SearchScreenTest {
         waitForTitles("Rent");
         mActivity = Screens.recreate();
         waitForTitles("Rent");
-        assertEquals(List.of("Home"), chips());
+        assertEquals(List.of("Date", "Category", "Type", "Amount", "Home"), chips());
         Ui.openTab(screen(), R.id.nav_groups, null);
         Screens.settle();
         Ui.openTab(screen(), R.id.nav_search, null);
@@ -272,8 +277,8 @@ public class SearchScreenTest {
         assertTrue(shows("Nothing found"));
         Await.<UndoToken>result(done -> mRepository.deleteGroup(mTrip, done));
         Screens.waitUntil(() -> chips().contains("Deleted group"));
-        filterChip("Deleted group").performClick();
-        filterChip("Deleted category").performClick();
+        filterChip("Deleted group").performCloseIconClick();
+        filterChip("Deleted category").performCloseIconClick();
         assertEquals(SearchFilter.ALL, filter());
     }
 
@@ -282,8 +287,8 @@ public class SearchScreenTest {
         List<UUID> four = new ArrayList<>();
         for (Category category : BuiltInLabels.CATEGORIES.subList(0, 4)) four.add(category.id);
         open(SearchFilter.ALL.withCategories(four));
-        Screens.waitUntil(() -> chips().equals(List.of("4 categories")));
-        filterChip("4 categories").performClick();
+        Screens.waitUntil(() -> chips().contains("4 categories"));
+        filterChip("4 categories").performCloseIconClick();
         assertEquals(SearchFilter.ALL, filter());
     }
 
@@ -327,7 +332,7 @@ public class SearchScreenTest {
         Taps.pick(labels, "Travel");
         labels.requireView().findViewById(R.id.save).performClick();
         waitForTitles("Rent");
-        assertTrue(shows("15,000.00"));
+        assertTrue(shows("₹15,000.00"));
     }
 
     @Test
@@ -361,7 +366,7 @@ public class SearchScreenTest {
         Screens.waitUntil(() -> shows("Nothing found"));
         Taps.messageButton(mActivity).performClick();
         waitForTitles("Lunch box", "Café lunch");
-        assertTrue(shows("224.00"));
+        assertTrue(shows("₹224.00"));
     }
 
     @Test
@@ -438,13 +443,14 @@ public class SearchScreenTest {
         Screens.settle();
     }
 
-    // Chips of the active filters
+    // The chips
 
     private List<String> chips() {
         Screens.settle();
         List<String> texts = new ArrayList<>();
-        ViewGroup chips = root().findViewById(R.id.filters);
+        ViewGroup chips = (ViewGroup) ((ViewGroup) root().findViewById(R.id.filters)).getChildAt(0);
         for (int i = 0; i < chips.getChildCount(); i++) {
+            if (chips.getChildAt(i).getVisibility() != View.VISIBLE) continue;
             texts.add(((Chip) chips.getChildAt(i)).getText().toString());
         }
         return texts;
@@ -455,16 +461,15 @@ public class SearchScreenTest {
         return (Chip) Taps.find(root().findViewById(R.id.filters), text);
     }
 
-    // The sheet
+    // The sheets
 
     private DialogFragment sheet() {
         return Taps.dialogOf(screen());
     }
 
-    private Chip chip(int group, String text) {
-        View chips = sheet().requireView().findViewById(group);
-        Screens.waitUntil(() -> Taps.find(chips, text) != null);
-        return (Chip) Taps.find(chips, text);
+    private void done() {
+        sheet().requireView().findViewById(R.id.done).performClick();
+        Screens.settle();
     }
 
     private TextView field(int id) {
@@ -473,10 +478,6 @@ public class SearchScreenTest {
 
     private void set(int id, String text) {
         field(id).setText(text);
-    }
-
-    private String text(int id) {
-        return text(sheet().requireView(), id);
     }
 
     private static String text(View root, int id) {

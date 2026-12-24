@@ -15,7 +15,7 @@ public class DocumentsTest {
     @Test
     public void amountsFollowTheLanguage_notOnlyDates() {
         RuntimeEnvironment.setQualifiers("de-rDE");
-        assertEquals("1.250,00",
+        assertEquals("1.250,00\u00A0₹",
             Ui.formatAmount(ApplicationProvider.getApplicationContext(), 125_000));
     }
 

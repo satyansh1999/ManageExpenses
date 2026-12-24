@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import android.icu.text.NumberFormat;
+import android.icu.util.Currency;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -53,15 +54,23 @@ public final class Money {
     }
 
     /**
-     * Formats hundredths for the user to read, with the separators of the language and two decimals:
-     * 100001408548 becomes "1,00,00,14,085.48" in India. {@link #parse} does not read this back.
+     * Formats hundredths for the user to read, with the sign of the currency and the separators of
+     * the language: 100001408548 rupees become "\u20B91,00,00,14,085.48" in India. {@link #parse} does
+     * not read this back.
+     *
+     * @param currency a code such as "INR"
      */
     @NonNull
-    public static String display(long minor, @NonNull Locale locale) {
+    public static String display(long minor, @NonNull Locale locale, @NonNull String currency) {
         // The one of ICU: java.text does not know groups of two digits on every Android version.
-        NumberFormat format = NumberFormat.getNumberInstance(locale);
-        format.setMinimumFractionDigits(2);
-        format.setMaximumFractionDigits(2);
+        NumberFormat format = NumberFormat.getCurrencyInstance(locale);
+        Currency unit = Currency.getInstance(currency);
+        format.setCurrency(unit);
+        // Two decimals, also for those that have three. None for a currency without small change,
+        // such as the yen, unless a conversion or a sum has left some.
+        int decimals = unit.getDefaultFractionDigits() == 0 && minor % 100 == 0 ? 0 : 2;
+        format.setMinimumFractionDigits(decimals);
+        format.setMaximumFractionDigits(decimals);
         return format.format(BigDecimal.valueOf(minor, 2));
     }
 

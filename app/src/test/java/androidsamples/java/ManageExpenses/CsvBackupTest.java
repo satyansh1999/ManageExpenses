@@ -29,6 +29,9 @@ public class CsvBackupTest {
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
     private static final String V4 = "Group,Date,Amount,Description\n";
     private static final List<ExpenseGroup> NO_GROUPS = Collections.emptyList();
+    private static final String V8 =
+        "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,"
+            + "Currency,Rate,Rate currency\n";
     private static final String V7 =
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note\n";
     private static final String V6 =
@@ -49,7 +52,7 @@ public class CsvBackupTest {
     }
 
     /** Reads a file that must hold exactly one row, an expense in "Food" on January 1. */
-    private static void assertOnlyExpense(String text, long amount, String title) throws IOException {
+    private static void assertOnlyExpense(String text, long amount, String title) throws Exception {
         CsvBackup.Contents contents = read(text);
         assertEquals(text, 1, contents.rows.size());
         assertEquals(text, 0, contents.unreadable);
@@ -59,36 +62,36 @@ public class CsvBackupTest {
     // Writing
 
     @Test
-    public void write_format() throws IOException {
+    public void write_format() throws Exception {
         ExpenseGroup group = new ExpenseGroup(new UUID(0, 1), "Food, etc", DAY.plusHours(9));
         Expense expense = new Expense(new UUID(0, 2), group.id, "a \"b\"\\", DAY.plusSeconds(5), -1250);
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense), NO_CATEGORIES, NO_TYPES);
-        assertEquals(V7
+        CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense), NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
+        assertEquals(V8
             + "\"Food, etc\",\"Mon, Jan 01, 2024 09:00:00\",0.00,_,00000000-0000-0000-0000-000000000001"
-            + ",,,Custom,,,\n"
+            + ",,,Custom,,,,,,\n"
             + "\"Food, etc\",\"Mon, Jan 01, 2024 00:00:05\",-12.50,\"a \"\"b\"\"\\\","
-            + "00000000-0000-0000-0000-000000000002,,,,,,\n", out.toString());
+            + "00000000-0000-0000-0000-000000000002,,,,,,,INR,,\n", out.toString());
     }
 
     @Test
-    public void write_kindsAndLabels() throws IOException {
+    public void write_kindsAndLabels() throws Exception {
         List<ExpenseGroup> groups = Arrays.asList(
             ExpenseGroup.month(new UUID(0, 1), "Feb 24", DAY, YearMonth.of(2024, 2)),
             ExpenseGroup.custom(new UUID(0, 2), "Goa", DAY, LocalDate.of(2024, 2, 3), null));
         List<Expense> expenses = Collections.singletonList(new Expense(new UUID(0, 3), new UUID(0, 2),
             "Bus", DAY, 100, BuiltInLabels.CATEGORIES.get(2).id, BuiltInLabels.SAVINGS));
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, groups, expenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES);
+        CsvBackup.write(out, groups, expenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES, Rates.NEW_APP);
         String date = "\"Mon, Jan 01, 2024 00:00:00\"";
-        assertEquals(V7
-            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,\n"
-            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,\n"
-            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,\n",
+        assertEquals(V8
+            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,,,,\n"
+            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,,,,\n"
+            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,,INR,,\n",
             out.toString());
         ImportPlan plan = ImportPlan.create(read(out.toString()), new ImportPlan.AppData(NO_GROUPS,
             Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
-            Collections.emptyList()));
+            Collections.emptyList(), Rates.NEW_APP));
         assertEquals(groups, plan.newGroups);
         assertEquals(expenses, plan.newExpenses);
         assertTrue(plan.newCategories.isEmpty() && plan.newTypes.isEmpty());
@@ -97,7 +100,7 @@ public class CsvBackupTest {
     // Notes, since v7
 
     @Test
-    public void notes_roundTrip() throws IOException {
+    public void notes_roundTrip() throws Exception {
         ExpenseGroup group = new ExpenseGroup(new UUID(0, 1), "Food", DAY);
         String[] notes = {null, "for Sam", " a, \"b\"\r\nc\n\nd ", "_", ",,,", "\uD83C\uDF55\\"};
         List<Expense> expenses = new ArrayList<>();
@@ -106,7 +109,7 @@ public class CsvBackupTest {
                 null, note));
         }
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, Collections.singletonList(group), expenses, NO_CATEGORIES, NO_TYPES);
+        CsvBackup.write(out, Collections.singletonList(group), expenses, NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
         CsvBackup.Contents contents = read(out.toString());
         assertEquals(0, contents.unreadable);
         ImportPlan plan = ImportPlan.create(contents.rows, NO_GROUPS, Collections.emptyList());
@@ -114,7 +117,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void notes_ofUnreadableRowsAreKept_andLongOnesCut() throws IOException {
+    public void notes_ofUnreadableRowsAreKept_andLongOnesCut() throws Exception {
         String row = "Food,someday,1.00,Tea," + UUID.randomUUID() + ",,,,,,\"see, below\"\n";
         assertEquals("see, below", read(V7 + row).unreadableRows.get(0).note);
         assertNull(read(V7 + row.replace("\"see, below\"", "")).unreadableRows.get(0).note);
@@ -132,7 +135,7 @@ public class CsvBackupTest {
     // v6 files
 
     @Test
-    public void readV6_acceptsWhatEditorsDo() throws IOException {
+    public void readV6_acceptsWhatEditorsDo() throws Exception {
         String start = V6 + "Food,\"Mon, Jan 01, 2024\",1.00,";
         UUID id = UUID.randomUUID();
         assertLabels(start + "Tea," + id + ",Food,Need,,,", id, "Tea", "Food", "Need");
@@ -149,7 +152,7 @@ public class CsvBackupTest {
     }
 
     private static void assertLabels(String text, UUID id, String title, String category, String type)
-        throws IOException {
+        throws Exception {
         CsvBackup.Contents contents = read(text);
         assertEquals(text, 1, contents.rows.size());
         CsvBackup.Row row = contents.rows.get(0);
@@ -160,7 +163,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void readV6_groupsWithBadDetails() throws IOException {
+    public void readV6_groupsWithBadDetails() throws Exception {
         String row = ",\"Mon, Jan 01, 2024\",0.00,_,,,,";
         assertEquals(ExpenseGroup.Kind.MONTH, planGroup("Mar 26" + row + "Month,x,x").kind);
         assertEquals(YearMonth.of(2026, 3), planGroup("Mar 26" + row + "Month,x,x").month);
@@ -173,7 +176,7 @@ public class CsvBackupTest {
         assertNull("before the start", trip.endDate);
     }
 
-    private static ExpenseGroup planGroup(String row) throws IOException {
+    private static ExpenseGroup planGroup(String row) throws Exception {
         ImportPlan plan = ImportPlan.create(read(V6 + row).rows, NO_GROUPS, Collections.emptyList());
         assertEquals(1, plan.newGroups.size());
         assertEquals(0, plan.newExpenses.size());
@@ -191,7 +194,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void unreadableRowsAreDescribed() throws IOException {
+    public void unreadableRowsAreDescribed() throws Exception {
         UUID id = UUID.randomUUID();
         List<ImportRow> v6 = read((V6
             + "\"Food, etc\",yesterday,1.00,\"a, b\"," + id + ",Travel,Need,,,\n"
@@ -225,9 +228,9 @@ public class CsvBackupTest {
     // What the app exports comes back unchanged
 
     private static void assertRoundTrip(List<ExpenseGroup> groups, List<Expense> expenses)
-        throws IOException {
+        throws Exception {
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, groups, expenses, NO_CATEGORIES, NO_TYPES);
+        CsvBackup.write(out, groups, expenses, NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
         // With and without what a spreadsheet does to the file.
         for (String text : new String[] {out.toString(), "\uFEFF" + out}) {
             CsvBackup.Contents contents = read(text);
@@ -241,7 +244,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void roundTrip_difficultTexts() throws IOException {
+    public void roundTrip_difficultTexts() throws Exception {
         List<ExpenseGroup> groups = new ArrayList<>();
         List<Expense> expenses = new ArrayList<>();
         String[] texts = {"plain", "a,b", "\"", "\"\"", "\"quoted\"", "say \"hi\", ok", "\",\"", "back\\slash",
@@ -261,7 +264,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void roundTrip_amountsAndDates() throws IOException {
+    public void roundTrip_amountsAndDates() throws Exception {
         ExpenseGroup group = new ExpenseGroup(UUID.randomUUID(), "Food", LegacyMigration.UNKNOWN_DATE);
         ExpenseGroup empty = new ExpenseGroup(UUID.randomUUID(), "Empty", DAY);
         List<Expense> expenses = new ArrayList<>();
@@ -277,7 +280,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void roundTrip_randomTexts() throws IOException {
+    public void roundTrip_randomTexts() throws Exception {
         Random random = new Random(5);
         String alphabet = "ab,,\"\"\n\r\\ _0";
         for (int run = 0; run < 3000; run++) {
@@ -303,14 +306,14 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void roundTrip_emptyApp() throws IOException {
+    public void roundTrip_emptyApp() throws Exception {
         assertRoundTrip(Collections.emptyList(), Collections.emptyList());
     }
 
     // v4 files
 
     @Test
-    public void readV4() throws IOException {
+    public void readV4() throws Exception {
         CsvBackup.Contents contents = read(V4
             + "Food,\"Mon, Jan 01, 2024 08:00:00\",0.00,_\n"
             + "Food,\"Mon, Jan 01, 2024 13:45:00\",12.50,Lunch\n"
@@ -328,7 +331,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void readV4_acceptsWhatEditorsDo() throws IOException {
+    public void readV4_acceptsWhatEditorsDo() throws Exception {
         String row = "Food,\"Mon, Jan 01, 2024\",12.50,Lunch";
         assertOnlyExpense("\uFEFF" + V4 + row, 1250, "Lunch");
         assertOnlyExpense((V4 + row + "\n").replace("\n", "\r\n"), 1250, "Lunch");
@@ -343,13 +346,13 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void readV4_keepsLineBreaksInTitles() throws IOException {
+    public void readV4_keepsLineBreaksInTitles() throws Exception {
         assertOnlyExpense(V4 + "Food,\"Mon, Jan 01, 2024\",1.00,\"a\r\n\r\nb\"\r\n", 100, "a\r\n\r\nb");
     }
 
     /** v4 did not shorten a file that it replaced, so a cut-off piece of an old row can follow. */
     @Test
-    public void readV4_skipsLeftoversOfAnOlderFile() throws IOException {
+    public void readV4_skipsLeftoversOfAnOlderFile() throws Exception {
         String row = "Food,\"Mon, Jan 01, 2024\",12.50,Lunch\n";
         for (String leftover : new String[] {"unch\n", "\"\n", ", with \"\"friends\"\"\"\n",
             "\",12.50,\"a, b\"\n", " Jan 01, 2024\",12.50,Lunch\n", "\uFFFD\"", "\"never closed"}) {
@@ -363,7 +366,7 @@ public class CsvBackupTest {
     // v2 and v3 files
 
     @Test
-    public void readV3() throws IOException {
+    public void readV3() throws Exception {
         CsvBackup.Contents contents = read("Food,Mon, Jan 01, 2024,0.0,_\n"
             + "Food,Mon, Jan 01, 2024,12.5,Lunch, with commas\n"
             + "Trip, Goa,Tue, Jan 02, 2024,1.2E7,\n"
@@ -378,7 +381,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void readV3_difficultRows() throws IOException {
+    public void readV3_difficultRows() throws Exception {
         assertOnlyExpense("Food,Mon, Jan 01, 2024,12.5,\"unclosed", 1250, "\"unclosed");
         assertOnlyExpense("\uFEFFFood,Mon, Jan 01, 2024,12.5, spaces \r\n\r\n", 1250, " spaces ");
         // The first date counts; one in the title does not.
@@ -396,7 +399,7 @@ public class CsvBackupTest {
     // Bad rows
 
     @Test
-    public void unreadableRowsAreCounted() throws IOException {
+    public void unreadableRowsAreCounted() throws Exception {
         CsvBackup.Contents v4 = read(V4
             + "Food,yesterday,1.00,a\n"
             + "Food,\"Mon, Jan 32, 2024\",1.00,b\n"
@@ -421,7 +424,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void otherFilesAreRefused() throws IOException {
+    public void otherFilesAreRefused() throws Exception {
         for (String text : new String[] {"", "\n\n", "\uFEFF", "hello", "a,b,c,d\n1,2,3,4\n",
             "\u0000\u0001\"\uFFFD,\"\"\"\n\r\"", "Date,Group,Amount\n"}) {
             assertThrows(text, CsvBackup.UnknownFormatException.class, () -> read(text));
@@ -449,7 +452,7 @@ public class CsvBackupTest {
     // Names and ids
 
     @Test
-    public void blankGroupNamesBecomeUngrouped() throws IOException {
+    public void blankGroupNamesBecomeUngrouped() throws Exception {
         for (String text : new String[] {V4 + ",\"Mon, Jan 01, 2024\",1.00,x",
             V4 + "\"  \",\"Mon, Jan 01, 2024\",1.00,x", ",Mon, Jan 01, 2024,1.0,x"}) {
             assertEquals(LegacyMigration.UNNAMED_GROUP, read(text).rows.get(0).group);
@@ -457,7 +460,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void readV5_ids() throws IOException {
+    public void readV5_ids() throws Exception {
         String start = V5 + "Food,\"Mon, Jan 01, 2024\",1.00,";
         UUID id = UUID.randomUUID();
         assertEquals(id, read(start + "x," + id).rows.get(0).id);
@@ -472,18 +475,18 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void twoExportsInOneFile() throws IOException {
+    public void twoExportsInOneFile() throws Exception {
         ExpenseGroup group = new ExpenseGroup(UUID.randomUUID(), "Food", DAY);
         StringWriter out = new StringWriter();
-        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList(), NO_CATEGORIES, NO_TYPES);
+        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList(), NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
         group = new ExpenseGroup(UUID.randomUUID(), "Food", DAY.plusDays(1));
-        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList(), NO_CATEGORIES, NO_TYPES);
+        CsvBackup.write(out, Collections.singletonList(group), Collections.emptyList(), NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
         CsvBackup.Contents contents = read(out.toString());
         assertEquals(2, contents.rows.size());
         assertTrue(contents.rows.get(0).isGroup && contents.rows.get(1).isGroup);
     }
 
-    private static List<String> titles(byte[] file) throws IOException {
+    private static List<String> titles(byte[] file) throws Exception {
         List<String> titles = new ArrayList<>();
         for (CsvBackup.Row row : CsvBackup.read(() -> new ByteArrayInputStream(file)).rows) {
             titles.add(row.title);
@@ -492,7 +495,7 @@ public class CsvBackupTest {
     }
 
     @Test
-    public void findsOutTheEncoding() throws IOException {
+    public void findsOutTheEncoding() throws Exception {
         String text = "Group,Date,Amount,Description\n"
             + "Food,\"Sun, Mar 01, 2026 08:00:00\",1.00,Caf\u00E9 \u20AC\n";
         List<String> expected = Collections.singletonList("Caf\u00E9 \u20AC");
@@ -506,7 +509,7 @@ public class CsvBackupTest {
 
     /** The end of an older file, which v4 could leave there, began in the middle of a letter. */
     @Test
-    public void oneDamagedLetterDoesNotDamageTheOthers() throws IOException {
+    public void oneDamagedLetterDoesNotDamageTheOthers() throws Exception {
         ByteArrayOutputStream file = new ByteArrayOutputStream();
         file.write(("Group,Date,Amount,Description\n"
             + "Food,\"Sun, Mar 01, 2026 08:00:00\",1.00,\u091A\u093E\u092F\n").getBytes("UTF-8"));

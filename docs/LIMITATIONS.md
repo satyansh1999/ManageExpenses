@@ -1,16 +1,25 @@
 # Limitations
 
-Known limitations of version 7.1.0.
+Known limitations of version 8.0.0.
 
 ## Expenses
 
-- Amounts have no currency. If a group mixes currencies, its total is meaningless.
 - Amounts have two decimals. The largest amount you can enter is 999,999,999.99. A point or a comma can separate the decimals; separators between thousands are not accepted as input.
 - Larger amounts from older versions are kept, up to about 92 billion. An amount beyond that is set to this limit when the database is converted, and the original number is added to the title. In an imported file, such a row counts as unreadable.
 - An expense from an older version with no title, or with an amount that cannot be entered, is shown and counted. You can change everything else and leave these as they are; if you change the title or the amount, the new one has to be valid.
 - The time of an expense cannot be seen or edited.
 - An expense has at most 5 photos and a note of at most 2,000 characters. Photos are made smaller, so the original is worth keeping if every detail matters.
 - An expense in a month group can have a date outside that month. The comparison by day counts it on the first or last day of the month.
+
+## Currencies
+
+- The app never goes online, so it does not know any rate. You type them, and they are only as right as what you type.
+- A new rate applies to expenses that are added from then on. To change it for one that is there, open the expense.
+- Every amount has two decimals, also in currencies that have none, such as the yen, or three.
+- What an expense is worth is rounded to two decimals. The sum can therefore differ by a few hundredths from converting the sum.
+- After an update, all amounts are in rupees. If they were in something else, their currency has to be changed one by one.
+- Filters by amount compare what an expense is worth in the currency of the app.
+- "Exchange rates" lists every currency; one that has been used cannot be removed from the top of the list.
 
 ## Recurring expenses
 
@@ -20,6 +29,7 @@ Known limitations of version 7.1.0.
 - Deleting a recurring expense cannot be undone. The expenses that it has added stay.
 - After "Delete all", the recurring expenses stay paused. Restoring groups from the trash does not start them again; only "Undo" does, or you in the list.
 - "Repeat" does not copy photos.
+- One in another currency is added at the rate that is the latest at that time.
 
 ## Widget and adding from the home screen
 
@@ -69,10 +79,10 @@ Known limitations of version 7.1.0.
 
 ## Updating
 
-- There is no way back from version 7 to an older version. Older versions cannot read the converted database, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
-- Older versions cannot read encrypted backups, and files exported by version 7 do not import cleanly into versions 4 and 5; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
+- There is no way back from version 8 to an older version. Older versions cannot read the converted database, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
+- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Files exported by version 8 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
 - Version 1 cannot be updated. It has another application id and no export.
-- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 7 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
+- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 8 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
 
 ## Builds and devices
 

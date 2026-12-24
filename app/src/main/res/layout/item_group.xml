@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A group. A tap opens it, a long press its menu. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.ManageExpenses.RowCard"
     android:checkable="false">
 
-  <LinearLayout
-      style="@style/RowContent"
-      android:paddingStart="16dp"
-      android:paddingEnd="4dp">
+  <LinearLayout style="@style/RowContent">
 
     <androidsamples.java.ManageExpenses.AmountRow
         android:layout_width="0dp"
@@ -40,15 +38,6 @@
           style="@style/RowAmount"
           tools:text="1,250.00" />
     </androidsamples.java.ManageExpenses.AmountRow>
-
-    <ImageButton
-        android:id="@+id/edit"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:layout_marginStart="4dp"
-        android:background="?attr/actionBarItemBackground"
-        android:contentDescription="@string/edit_group"
-        android:src="@drawable/ic_edit" />
   </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

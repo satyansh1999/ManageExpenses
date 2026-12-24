@@ -26,14 +26,19 @@ public class DataOnScreenTest {
     @Test
     public void usesTheSeparatorsOfTheLanguage() {
         Locale india = new Locale("en", "IN");
-        assertEquals("1,00,00,14,085.48", Money.display(100_001_408_548L, india));
-        assertEquals("1,000,014,085.48", Money.display(100_001_408_548L, Locale.US));
-        assertEquals("1.000.014.085,48", Money.display(100_001_408_548L, Locale.GERMANY));
-        assertEquals("0.00", Money.display(0, india));
-        assertEquals("0.05", Money.display(5, india));
-        assertEquals("-1,234.50", Money.display(-123_450, india));
-        assertEquals("999.00", Money.display(99_900, india));
-        assertEquals("92,233,720,368,547,758.07", Money.display(Long.MAX_VALUE, Locale.US));
+        assertEquals("₹1,00,00,14,085.48", Money.display(100_001_408_548L, india, "INR"));
+        assertEquals("₹1,000,014,085.48", Money.display(100_001_408_548L, Locale.US, "INR"));
+        assertEquals("1.000.014.085,48\u00A0₹",
+            Money.display(100_001_408_548L, Locale.GERMANY, "INR"));
+        assertEquals("₹0.00", Money.display(0, india, "INR"));
+        assertEquals("₹0.05", Money.display(5, india, "INR"));
+        assertEquals("-₹1,234.50", Money.display(-123_450, india, "INR"));
+        assertEquals("₹999.00", Money.display(99_900, india, "INR"));
+        assertEquals("$92,233,720,368,547,758.07", Money.display(Long.MAX_VALUE, Locale.US, "USD"));
+        assertEquals("no small change", "¥1,200", Money.display(120_000, Locale.US, "JPY"));
+        assertEquals("but nothing is hidden", "¥12.50", Money.display(1_250, Locale.US, "JPY"));
+        assertEquals("two decimals, as everywhere", "KWD\u00A01.50",
+            Money.display(150, Locale.US, "KWD"));
     }
 
     /** A key that {@link CategoryLook} does not know would silently get the look of "Other". */

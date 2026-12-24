@@ -63,7 +63,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         keepFocusVisible(mBinding.fields);
-        mFields = new ExpenseFields(this, view, mViewModel.labels());
+        mFields = new ExpenseFields(this, view, mViewModel.labels(), mViewModel.currency());
         mFields.suggestTitles(mViewModel.suggestions, mViewModel::canType);
         mNotePhotoFields =
             new NotePhotoFields(this, mBinding.extras, mBinding.bottom, mViewModel, mPhotoSources,
@@ -75,6 +75,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.bottom.buttons.save.setOnClickListener(v -> save());
         mBinding.duplicate.setOnClickListener(v -> {
             mViewModel.duplicate(LocalDateTime.now());
+            mFields.currency.show();
             showReady();
         });
         mBinding.repeat.setOnClickListener(v -> {
@@ -106,6 +107,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.extras.note.setText(expense.note);
         mViewModel.onFieldsFilled(expense, amount);
         mFields.labels.show();
+        mFields.currency.show();
         showReady();
     }
 

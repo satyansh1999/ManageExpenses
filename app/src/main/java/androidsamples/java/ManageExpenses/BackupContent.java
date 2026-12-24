@@ -41,10 +41,11 @@ import java.util.zip.ZipOutputStream;
  *
  * <p>The names in the JSON do not follow the names of the tables, so that a new version of the
  * database can still read old backups. Unknown names are skipped. Raise {@link #FORMAT} only if an
- * older app would lose something important without noticing.
+ * older app would lose something important without noticing. Format 2 (v8) has currencies, which v7
+ * would take for rupees; a backup with rupees only is still written as format 1.
  */
 final class BackupContent {
-    static final int FORMAT = 1;
+    static final int FORMAT = 2;
     static final String DATA_FILE = "data.json";
     private static final String PHOTO_PREFIX = "photos/";
     private static final String PHOTO_SUFFIX = ".jpg";
@@ -58,6 +59,15 @@ final class BackupContent {
         final List<ExpensePhoto> photos = new ArrayList<>();
         final List<RecurringRule> rules = new ArrayList<>();
         final List<RecurringOccurrence> occurrences = new ArrayList<>();
+        @NonNull Rates rates = Rates.NEW_APP;
+
+        /** Whether an app from before v8 would understand every amount. */
+        private boolean hasOnlyRupees() {
+            if (!rates.main.equals(Rates.RUPEE)) return false;
+            for (Expense e : expenses) if (!e.currency.equals(Rates.RUPEE)) return false;
+            for (RecurringRule r : rules) if (!r.currency.equals(Rates.RUPEE)) return false;
+            return true;
+        }
     }
 
     /** Says where the photos of the app are. */
@@ -107,8 +117,18 @@ final class BackupContent {
         JsonWriter json = new JsonWriter(
             new BufferedWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8)));
         json.beginObject();
-        json.name("format").value(FORMAT);
+        json.name("format").value(data.hasOnlyRupees() ? 1 : FORMAT);
         put(json, "created", Converters.fromDateTime(now));
+
+        json.name("currencies").beginArray();
+        for (CurrencyRate c : data.rates.toRows()) {
+            json.beginObject();
+            put(json, "code", c.code);
+            put(json, "rate", c.rate);
+            json.name("main").value(c.isMain);
+            json.endObject();
+        }
+        json.endArray();
 
         json.name("types").beginArray();
         for (SpendType t : data.types) {
@@ -157,6 +177,10 @@ final class BackupContent {
             put(json, "title", e.title);
             put(json, "date", Converters.fromDateTime(e.date));
             json.name("amount").value(e.amountMinor);
+            put(json, "currency", e.currency);
+            put(json, "rate", e.rate);
+            put(json, "rateCurrency", e.rateCurrency);
+            json.name("worth").value(e.mainMinor);
             put(json, "category", e.categoryId);
             put(json, "type", e.typeId);
             put(json, "note", e.note);
@@ -181,6 +205,7 @@ final class BackupContent {
             put(json, "id", r.id);
             put(json, "title", r.title);
             json.name("amount").value(r.amountMinor);
+            put(json, "currency", r.currency);
             put(json, "category", r.categoryId);
             put(json, "type", r.typeId);
             put(json, "note", r.note);
@@ -277,6 +302,7 @@ final class BackupContent {
 
     private static Data parse(JsonReader json) throws IOException {
         Data data = new Data();
+        List<CurrencyRate> currencies = new ArrayList<>();
         int format = 0;
         json.beginObject();
         while (json.hasNext()) {
@@ -289,6 +315,11 @@ final class BackupContent {
                 continue;
             }
             switch (name) {
+                case "currencies":
+                    readRows(json, f -> currencies.add(new CurrencyRate(
+                        currency(f.text("code")), rate(f.text("rate")),
+                        Boolean.parseBoolean(f.text("main")))));
+                    break;
                 case "types":
                     readRows(json, f -> data.types.add(new SpendType(
                         f.id("id"), f.text("name"), f.text("colour"), f.number("position"))));
@@ -309,9 +340,12 @@ final class BackupContent {
                 case "expenses":
                     readRows(json, f -> data.expenses.add(new Expense(
                         f.id("id"), f.id("group"), f.text("title"),
-                        Converters.toDateTime(f.text("date")), f.amount(),
+                        Converters.toDateTime(f.text("date")), f.amount("amount"),
                         f.idOrNull("category"), f.idOrNull("type"),
-                        Converters.toDateTime(f.textOrNull("trashed")), f.textOrNull("note"))));
+                        Converters.toDateTime(f.textOrNull("trashed")), f.textOrNull("note"),
+                        f.currency(), f.rate(), f.rate() == null ? null
+                            : currency(f.text("rateCurrency")),
+                        f.amount(f.values.containsKey("worth") ? "worth" : "amount"))));
                     break;
                 case "photos":
                     readRows(json, f -> data.photos.add(new ExpensePhoto(
@@ -319,13 +353,13 @@ final class BackupContent {
                     break;
                 case "rules":
                     readRows(json, f -> data.rules.add(new RecurringRule(
-                        f.id("id"), f.text("title"), f.amount(),
+                        f.id("id"), f.text("title"), f.amount("amount"),
                         f.idOrNull("category"), f.idOrNull("type"), f.textOrNull("note"),
                         f.idOrNull("group"), RecurringRule.Unit.valueOf(f.text("unit")),
                         every(f.number("every")), start(f.text("start")),
                         Converters.toDay(f.textOrNull("end")), activeFrom(f.text("activeFrom")),
                         Boolean.parseBoolean(f.text("paused")),
-                        Converters.toDateTime(f.text("created")))));
+                        Converters.toDateTime(f.text("created")), f.currency())));
                     break;
                 case "occurrences":
                     readRows(json, f -> data.occurrences.add(new RecurringOccurrence(
@@ -337,7 +371,19 @@ final class BackupContent {
         }
         json.endObject();
         if (format < 1) throw damaged();
+        data.rates = Rates.of(currencies);
         return data;
+    }
+
+    private static String currency(String code) {
+        if (!Rates.isCode(code)) throw new IllegalArgumentException();
+        return code;
+    }
+
+    private static String rate(String text) {
+        String rate = Rates.parse(text);
+        if (rate == null) throw new IllegalArgumentException();
+        return rate;
     }
 
     /** With 0, a rule would add expenses without end. */
@@ -415,12 +461,24 @@ final class BackupContent {
         }
 
         /** With more than this, the database could not add up the expenses of a group. */
-        long amount() {
-            long amount = Long.parseLong(text("amount"));
+        long amount(String name) {
+            long amount = Long.parseLong(text(name));
             if (amount > Money.MAX_STORED_MINOR || amount < -Money.MAX_STORED_MINOR) {
                 throw new IllegalArgumentException();
             }
             return amount;
+        }
+
+        /** Backups from before v8 have only rupees. */
+        String currency() {
+            String code = values.get("currency");
+            return code == null ? Rates.RUPEE : BackupContent.currency(code);
+        }
+
+        @Nullable
+        String rate() {
+            String text = values.get("rate");
+            return text == null ? null : BackupContent.rate(text);
         }
 
         int number(String name) {

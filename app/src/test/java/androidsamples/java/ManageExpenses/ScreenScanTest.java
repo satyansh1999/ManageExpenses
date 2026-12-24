@@ -206,12 +206,8 @@ public class ScreenScanTest {
             SearchFilter.ALL.withText("e").withAmounts(1L, 5_000L));
         waitForRow("Expense 1");
         scan("search, results");
-        mActivity.findViewById(R.id.filter).performClick();
-        View sheet = Taps.dialogOf(screen()).requireView();
-        Screens.waitUntil(() -> Taps.find(sheet.findViewById(R.id.categories), "Food") != null);
-        Taps.find(sheet.findViewById(R.id.categories), "Food").performClick();
-        Taps.find(sheet.findViewById(R.id.types), "Need").performClick();
-        scan("filter");
+        mActivity.findViewById(R.id.filter_amount).performClick();
+        scan("filter by amount");
         ((DialogFragment) Taps.dialogOf(screen())).dismiss();
         Screens.settle();
 

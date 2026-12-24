@@ -104,6 +104,7 @@ public class ExpenseRepository {
     private final Context mContext;
     private final ExpenseDatabase mDatabase;
     private final ExpenseDao mDao;
+    private final CurrencyDao mCurrencies;
     private final Supplier<LocalDateTime> mClock;
     /** One thread, so that changes happen in the order in which the user makes them. */
     private final Executor mExecutor = Executors.newSingleThreadExecutor();
@@ -129,6 +130,7 @@ public class ExpenseRepository {
         mContext = context;
         mDatabase = database;
         mDao = database.expenseDao();
+        mCurrencies = database.currencyDao();
         mClock = clock;
         mPhotos = new PhotoStore(context, database.photoDao());
         mRecurring = new RecurringExpenses(database);
@@ -142,6 +144,7 @@ public class ExpenseRepository {
         sInstance = new ExpenseRepository(app,
             ExpenseDatabase.builder(app, ExpenseDatabase.FILE_NAME).build(), LocalDateTime::now);
         sInstance.mOnRulesChanged = () -> Upkeep.schedule(app);
+        sInstance.syncCurrency();
         sInstance.purgeTrash();
         sInstance.mPhotos.cleanUp();
         sInstance.mBackupExecutor.execute(sInstance.mBackupJob::deleteLeftovers);
@@ -178,6 +181,7 @@ public class ExpenseRepository {
 
     @StringRes
     public static int describeFailure(@NonNull Exception error) {
+        if (error instanceof Rates.MissingException) return R.string.rate_missing;
         return isStorageFull(error) ? R.string.save_failed_storage_full : R.string.save_failed;
     }
 
@@ -257,6 +261,108 @@ public class ExpenseRepository {
     public LiveData<Long> getOverallTotal() {
         return mDao.observeTotal();
     }
+
+    /**
+     * The total of all expenses of some days, whatever group they are in, in hundredths.
+     *
+     * @param from the first day, or null
+     * @param until the last day, or null
+     */
+    @NonNull
+    public LiveData<Long> getTotalBetween(@Nullable LocalDate from, @Nullable LocalDate until) {
+        return mDao.observeTotalBetween(from == null ? null : from.atStartOfDay(),
+            until == null ? null : until.plusDays(1).atStartOfDay());
+    }
+
+    // Currencies
+
+    /** The currency of the app, and the latest rate of every other one that is or was in use. */
+    @NonNull
+    public LiveData<Rates> getRates() {
+        return Transformations.map(mCurrencies.observeRows(), Rates::of);
+    }
+
+    /**
+     * Sets the latest rate of a currency, for expenses that are added from now on. Those that are
+     * there keep the rate they were entered with.
+     *
+     * @param rate what one unit is worth in the currency of the app, from {@link Rates#parse}
+     */
+    public void saveRate(@NonNull String currency, @NonNull String rate,
+                         @NonNull Callback<Boolean> callback) {
+        change(callback, () -> {
+            mCurrencies.save(mCurrencies.rates().with(currency, rate));
+            return true;
+        });
+    }
+
+    /**
+     * Shows all totals in another currency. The amounts stay as they were entered; only what they are
+     * worth is worked out again, also in the trash.
+     *
+     * @param rate what one unit of the new currency is worth in the present one, from {@link
+     *     Rates#parse}. Null only if {@link #isEmpty} said that there is nothing to convert
+     */
+    public void changeCurrency(@NonNull String currency, @Nullable String rate,
+                               @NonNull Callback<Boolean> callback) {
+        mExecutor.execute(() -> run(callback, () -> {
+            try {
+                inTransaction(() -> {
+                    Rates old = mCurrencies.rates();
+                    if (currency.equals(old.main)) return true;
+                    String known = rate != null ? rate : old.of(currency);
+                    if (known == null && !isEmptyNow()) throw new Rates.MissingException(currency);
+                    Rates rates = known != null ? old.withMain(currency, known)
+                        : Rates.of(Collections.singletonList(new CurrencyRate(currency, "1", true)));
+                    List<Expense> expenses = new ArrayList<>();
+                    for (Expense e : mDao.allExpensesAndTrash()) expenses.add(e.revalued(rates));
+                    mCurrencies.save(rates);
+                    mDao.updateExpenses(expenses);
+                    // Before the lists hear of the change, so that they show the right sign.
+                    AppCurrency.remember(mContext, currency);
+                    return true;
+                });
+            } catch (Exception e) {
+                AppCurrency.remember(mContext, mCurrencies.rates().main);
+                throw e;
+            }
+            return true;
+        }));
+    }
+
+    /** Whether the app has no amounts at all, not even in the trash. */
+    public void isEmpty(@NonNull Callback<Boolean> callback) {
+        mExecutor.execute(() -> run(callback, this::isEmptyNow));
+    }
+
+    private boolean isEmptyNow() {
+        return mDao.countExpenses() == 0 && mDatabase.recurringDao().allRules().isEmpty();
+    }
+
+    /** The copy can be out of date if the app was closed at a bad moment. */
+    private void syncCurrency() {
+        mExecutor.execute(() -> run(done -> {}, () -> {
+            AppCurrency.remember(mContext, mCurrencies.rates().main);
+            return true;
+        }));
+    }
+
+    /**
+     * Gives an expense its worth in the currency of the app. A rate that the user has just entered
+     * becomes the latest one of its currency. Must run in a transaction.
+     *
+     * @param stored what the database has under this id, or null
+     */
+    private Expense settle(Expense expense, @Nullable Expense stored) throws Rates.MissingException {
+        Rates rates = mCurrencies.rates();
+        Expense settled = expense.settled(rates, stored);
+        Rates after = expense.rate != null && rates.main.equals(expense.rateCurrency)
+            ? rates.with(expense.currency, expense.rate) : rates.knowing(settled);
+        if (after != rates) mCurrencies.save(after);
+        return settled;
+    }
+
+    // Changing groups
 
     /**
      * Adds the group of a month, named as {@link Months#format} does. {@link Months#nextFree} finds
@@ -401,8 +507,10 @@ public class ExpenseRepository {
         change(callback, () -> {
             Expense expense = mDao.findExpense(id);
             ExpenseGroup group = expense == null ? null : mDao.findGroup(expense.groupId);
+            // Without the old rate: today's expense gets today's rate.
             return group == null ? null
-                : expense.copy(UUID.randomUUID(), Months.dateForNewExpense(group, now()));
+                : expense.copy(UUID.randomUUID(), Months.dateForNewExpense(group, now()))
+                    .withCurrency(expense.currency, null, null).settled(mCurrencies.rates(), null);
         });
     }
 
@@ -464,10 +572,11 @@ public class ExpenseRepository {
      *
      * @param photos all that it has afterwards; null leaves those that it has
      */
-    private void saveNew(Expense expense, UUID groupId, @Nullable List<UUID> photos) {
+    private void saveNew(Expense expense, UUID groupId, @Nullable List<UUID> photos)
+        throws Rates.MissingException {
         Expense stored = mDao.findExpenseOrTrash(expense.id);
-        Expense saved = withExistingLabels(withCleanNote(
-            expense.restoredTo(groupId), stored == null ? null : stored.note));
+        Expense saved = settle(withExistingLabels(withCleanNote(
+            expense.restoredTo(groupId), stored == null ? null : stored.note)), stored);
         if (stored == null) mDao.insertExpenses(Collections.singletonList(saved));
         else mDao.updateExpense(saved);
         if (photos != null) savePhotos(expense.id, photos);
@@ -497,20 +606,20 @@ public class ExpenseRepository {
         changeWithPhotos(callback, photos, () -> update(expense, photos));
     }
 
-    private boolean update(Expense expense, @Nullable List<UUID> photos) {
+    private boolean update(Expense expense, @Nullable List<UUID> photos)
+        throws Rates.MissingException {
         Expense stored = mDao.findExpense(expense.id);
         if (stored == null || mDao.findGroup(expense.groupId) == null) return false;
-        mDao.updateExpense(withExistingLabels(
-            withCleanNote(expense.restoredTo(expense.groupId), stored.note)));
+        mDao.updateExpense(settle(withExistingLabels(
+            withCleanNote(expense.restoredTo(expense.groupId), stored.note)), stored));
         if (photos != null) savePhotos(expense.id, photos);
         return true;
     }
 
     /** @param noteIfNull what a note of null means */
     private static Expense withCleanNote(Expense e, @Nullable String noteIfNull) {
-        String note = e.note == null ? noteIfNull : e.note.trim().isEmpty() ? null : e.note;
-        return new Expense(e.id, e.groupId, e.title, e.date, e.amountMinor, e.categoryId, e.typeId,
-            e.trashedAt, note);
+        return e.withNote(
+            e.note == null ? noteIfNull : e.note.trim().isEmpty() ? null : e.note);
     }
 
     // Photos
@@ -987,7 +1096,8 @@ public class ExpenseRepository {
             ExpenseGroup group = expense == null ? null : mDao.findGroup(expense.groupId);
             return group == null ? null : RecurringRule.create(expense.title, expense.amountMinor,
                 expense.categoryId, expense.typeId, expense.note, group.isMonth() ? null : group.id,
-                RecurringRule.Unit.MONTH, 1, expense.date.toLocalDate(), null);
+                RecurringRule.Unit.MONTH, 1, expense.date.toLocalDate(), null)
+                .withCurrency(expense.currency);
         });
     }
 
@@ -1095,7 +1205,8 @@ public class ExpenseRepository {
         return new ComputedLiveData<>(mReadExecutor, () -> {
             SearchFilter chosen = filter.getValue();
             List<ExpenseItem> items = all.getValue();
-            return chosen == null || items == null ? null : () -> SearchResult.of(chosen, items);
+            return chosen == null || items == null ? null : () -> SearchResult.of(
+                chosen, items, AppCurrency.get(mContext));
         }, filter, all);
     }
 
@@ -1148,7 +1259,7 @@ public class ExpenseRepository {
      */
     void onTotalsChanged(@NonNull Runnable listener) {
         InvalidationTracker.Observer observer =
-            new InvalidationTracker.Observer("expenses", "expense_groups") {
+            new InvalidationTracker.Observer("expenses", "expense_groups", "currencies") {
                 @Override
                 public void onInvalidated(@NonNull Set<String> tables) {
                     mMainThread.removeCallbacks(listener);
@@ -1303,7 +1414,8 @@ public class ExpenseRepository {
 
     private byte[] csv(List<Expense> expenses) throws IOException {
         StringWriter csv = new StringWriter();
-        CsvBackup.write(csv, mDao.allGroups(), expenses, mDao.allCategories(), mDao.allTypes());
+        CsvBackup.write(csv, mDao.allGroups(), expenses, mDao.allCategories(), mDao.allTypes(),
+            mCurrencies.rates());
         return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
@@ -1322,10 +1434,11 @@ public class ExpenseRepository {
     }
 
     /** Must run in a transaction. */
-    private ImportPlan carryOut(CsvBackup.Contents contents) {
+    private ImportPlan carryOut(CsvBackup.Contents contents) throws Rates.MissingException {
         ImportPlan plan = ImportPlan.create(contents, new ImportPlan.AppData(
             mDao.allGroupsAndTrash(), mDao.allExpensesAndTrash(), mDao.allCategories(),
-            mDao.allTypes(), mDao.allImportRows()));
+            mDao.allTypes(), mDao.allImportRows(), mCurrencies.rates()));
+        mCurrencies.save(plan.rates);
         mDao.insertTypes(plan.newTypes);
         mDao.insertCategories(plan.newCategories);
         for (ExpenseGroup group : plan.restoredGroups) {
@@ -1363,10 +1476,11 @@ public class ExpenseRepository {
             // the user has decided to add it.
             UUID id = stored.expenseId != null ? stored.expenseId : UUID.randomUUID();
             String group = LegacyMigration.groupName(groupName.trim());
+            String currency = stored.currency == null ? Rates.RUPEE : stored.currency;
             Expense inApp = mDao.findExpense(id);
             if (inApp != null) {
                 if (inApp.title.equals(title) && inApp.date.equals(date)
-                    && inApp.amountMinor == amountMinor
+                    && inApp.amountMinor == amountMinor && inApp.currency.equals(currency)
                     && (stored.note == null || stored.note.equals(inApp.note))
                     && mDao.findGroup(inApp.groupId).name.equals(group)) {
                     mDao.markImportRowFixed(stored.id, id);
@@ -1379,6 +1493,9 @@ public class ExpenseRepository {
             if (stored.categoryName != null) corrected.category = stored.categoryName;
             if (stored.typeName != null) corrected.type = stored.typeName;
             corrected.note = stored.note;
+            corrected.currency = currency;
+            corrected.rate = stored.rate;
+            corrected.rateCurrency = stored.rateCurrency;
             CsvBackup.Contents contents = new CsvBackup.Contents();
             contents.rows.add(corrected);
             ImportPlan plan = carryOut(contents);
@@ -1387,7 +1504,9 @@ public class ExpenseRepository {
             Expense saved = mDao.findExpenseOrTrash(id);
             mDao.updateExpense(new Expense(id, plan.groupIdOf(group), title, date, amountMinor,
                 saved.categoryId, saved.typeId, null,
-                saved.note != null ? saved.note : stored.note));
+                saved.note != null ? saved.note : stored.note)
+                .withCurrency(currency, stored.rate, stored.rateCurrency)
+                .settled(mCurrencies.rates(), null));
             mDao.markImportRowFixed(stored.id, id);
             mDao.deleteSettledImportRows();
             return true;

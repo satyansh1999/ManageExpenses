@@ -25,6 +25,26 @@
       android:paddingHorizontal="24dp"
       tools:text="Choose 2 to 12. 3 chosen." />
 
+  <!-- Only for the currencies, of which there are many. -->
+  <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/search_layout"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginHorizontal="24dp"
+      android:layout_marginBottom="8dp"
+      android:hint="@string/currency_search"
+      android:visibility="gone"
+      app:endIconMode="clear_text"
+      app:startIconDrawable="@drawable/ic_search">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/search"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:imeOptions="actionSearch|flagNoExtractUi"
+        android:inputType="textNoSuggestions" />
+  </com.google.android.material.textfield.TextInputLayout>
+
   <TextView
       android:id="@+id/nothing"
       style="@style/RowDetail"

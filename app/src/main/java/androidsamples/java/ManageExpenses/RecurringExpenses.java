@@ -26,10 +26,12 @@ import java.util.UUID;
 final class RecurringExpenses {
     private final ExpenseDao mDao;
     private final RecurringDao mRules;
+    private final CurrencyDao mCurrencies;
 
     RecurringExpenses(@NonNull ExpenseDatabase database) {
         mDao = database.expenseDao();
         mRules = database.recurringDao();
+        mCurrencies = database.currencyDao();
     }
 
     /**
@@ -46,6 +48,9 @@ final class RecurringExpenses {
         if (rule.paused) return 0;
         List<LocalDate> due = rule.datesUntil(lastDay);
         if (due.isEmpty()) return 0;
+        Rates rates = mCurrencies.rates();
+        // Cannot happen, but one rule must not keep the others from being added.
+        if (rates.of(rule.currency) == null) return 0;
         Set<LocalDate> done = new HashSet<>(mRules.daysOf(rule.id));
         ExpenseGroup fixedGroup = rule.groupId == null ? null : mDao.findGroup(rule.groupId);
         Map<YearMonth, UUID> monthGroups = new HashMap<>();
@@ -65,12 +70,21 @@ final class RecurringExpenses {
                 groupId = monthGroups.get(month);
                 if (groupId == null) monthGroups.put(month, groupId = monthGroup(month, now).id);
             }
-            expenses.add(new Expense(occurrence.expenseId, groupId, rule.title, day.atStartOfDay(),
-                rule.amountMinor, rule.categoryId, rule.typeId, null, rule.note));
+            expenses.add(settled(new Expense(occurrence.expenseId, groupId, rule.title,
+                day.atStartOfDay(), rule.amountMinor, rule.categoryId, rule.typeId, null, rule.note)
+                .withCurrency(rule.currency, null, null), rates));
         }
         mRules.insertOccurrences(occurrences);
         mDao.insertExpenses(expenses);
         return expenses.size();
+    }
+
+    private static Expense settled(Expense expense, Rates rates) {
+        try {
+            return expense.settled(rates, null);
+        } catch (Rates.MissingException e) {
+            throw new IllegalStateException(e); // checked before
+        }
     }
 
     /** The group of a month, which is created if there is none outside the trash. */

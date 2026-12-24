@@ -549,7 +549,7 @@ public class BackupTest {
         }
         writeFile("other.txt", "{\"format\":1}");
         assertRestoreFails(Reason.DAMAGED, R.string.restore_damaged);
-        writeFile(BackupContent.DATA_FILE, "{\"format\":2,\"groups\":\"different\"}");
+        writeFile(BackupContent.DATA_FILE, "{\"format\":3,\"groups\":\"different\"}");
         assertRestoreFails(Reason.UNSUPPORTED_VERSION, R.string.restore_newer_version);
     }
 

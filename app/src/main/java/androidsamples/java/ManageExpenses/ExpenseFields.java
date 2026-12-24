@@ -37,6 +37,7 @@ final class ExpenseFields {
     private static final String OPERATORS = "+-*/\u00D7\u00F7\u2212";
 
     final LabelFields labels;
+    final CurrencyFields currency;
     private final EditorSheet mScreen;
     private final LabelChoice mLabelChoice;
     private final TextInputLayout mTitleLayout;
@@ -46,7 +47,8 @@ final class ExpenseFields {
     private final View mSuggestionsCard;
     private final ViewGroup mSuggestionRows;
 
-    ExpenseFields(@NonNull EditorSheet screen, @NonNull View root, @NonNull LabelChoice labelChoice) {
+    ExpenseFields(@NonNull EditorSheet screen, @NonNull View root, @NonNull LabelChoice labelChoice,
+                  @NonNull CurrencyChoice currencyChoice) {
         mScreen = screen;
         mLabelChoice = labelChoice;
         mTitleLayout = root.findViewById(R.id.title_layout);
@@ -59,6 +61,8 @@ final class ExpenseFields {
         EditorSheet.prepareForErrors(mAmountLayout);
         labels = new LabelFields(screen, root.findViewById(R.id.category),
             root.findViewById(R.id.type), true, labelChoice, () -> {});
+        currency = new CurrencyFields(screen, root, currencyChoice,
+            () -> Calculator.evaluate(amount()), () -> showResult(amount()));
         setUpAmount(root.findViewById(R.id.keys), root.findViewById(R.id.add_buttons));
         if (isTextLarge()) {
             stack(root.findViewById(R.id.title_and_amount));
@@ -118,6 +122,7 @@ final class ExpenseFields {
         mTitle.setEnabled(enabled);
         mAmount.setEnabled(enabled);
         labels.setEnabled(enabled);
+        currency.setEnabled(enabled);
     }
 
     // Amount
@@ -131,7 +136,10 @@ final class ExpenseFields {
             from == 0 && to > 0 && to == text.length() && end - start == 1
                 && OPERATORS.indexOf(typed.charAt(start)) >= 0
                 ? text.toString() + typed.charAt(start) : null});
-        onTextChanged(mAmount, this::showResult);
+        onTextChanged(mAmount, text -> {
+            showResult(text);
+            currency.showWorth();
+        });
         mAmount.setOnFocusChangeListener((v, focused) -> {
             keys.setVisibility(focused ? View.VISIBLE : View.GONE);
             if (shareRow) addButtons.setVisibility(focused ? View.GONE : View.VISIBLE);
@@ -149,7 +157,7 @@ final class ExpenseFields {
             mAmountLayout.setHelperText(null);
         } else if (result.status == Calculator.Status.OK) {
             mAmountLayout.setHelperText(context().getString(R.string.sum_result,
-                Ui.formatAmount(context(), result.amountMinor)));
+                Ui.formatAmount(context(), result.amountMinor, currency.currency())));
         } else {
             // Keeps the line, so that the fields below do not jump with every other key.
             mAmountLayout.setHelperText(" ");
@@ -196,7 +204,8 @@ final class ExpenseFields {
                     CategoryLook.Colour.of(category.colour));
             }
             row.suggestionTitle.setText(suggestion.title);
-            row.suggestionAmount.setText(Ui.formatAmount(context(), suggestion.amountMinor));
+            row.suggestionAmount.setText(
+                Ui.formatAmount(context(), suggestion.amountMinor, suggestion.currency));
             row.getRoot().setOnClickListener(v -> {
                 suggestions.expectTitle(suggestion.title);
                 use(suggestion);
@@ -209,6 +218,7 @@ final class ExpenseFields {
         mLabelChoice.fill(suggestion.categoryId, suggestion.typeId);
         labels.show();
         if (amount().isEmpty()) {
+            currency.choose(suggestion.currency);
             mAmount.setText(Money.format(suggestion.amountMinor));
             mAmount.selectAll(); // to be replaced by the first digit, or kept
         }
@@ -218,7 +228,8 @@ final class ExpenseFields {
     // Check
 
     /**
-     * Shows what is wrong with the title and the amount.
+     * Shows what is wrong with the title, the amount and the rate. If nothing is, the currency is
+     * settled as well.
      *
      * @param allowedTitle a title that is right in any case, or null
      * @param allowedAmount the amount that belongs to the text in the field whatever it is, or null
@@ -229,10 +240,12 @@ final class ExpenseFields {
         String titleError = findTitleError(allowedTitle);
         Calculator.Result result = Calculator.evaluate(amount());
         String amountError = allowedAmount != null ? null : findAmountError(result);
-        // The title comes last, so that it gets the focus if both are wrong.
+        boolean rateIsRight = currency.check(
+            allowedAmount != null ? allowedAmount : amountError == null ? result.amountMinor : null);
+        // The title comes last, so that it gets the focus if several are wrong.
         if (amountError != null) EditorSheet.showError(mAmountLayout, amountError);
         if (titleError != null) EditorSheet.showError(mTitleLayout, titleError);
-        if (amountError != null || titleError != null) return null;
+        if (amountError != null || titleError != null || !rateIsRight) return null;
         return allowedAmount != null ? allowedAmount : result.amountMinor;
     }
 
@@ -249,10 +262,10 @@ final class ExpenseFields {
     @Nullable
     private String findAmountError(Calculator.Result result) {
         return result.status == Calculator.Status.OK && result.amountMinor == 0
-            ? context().getString(R.string.amount_zero) : mScreen.describeError(result);
+            ? context().getString(R.string.amount_zero) : mScreen.describeError(result, currency.currency());
     }
 
-    private static void onTextChanged(EditText field, Consumer<String> action) {
+    static void onTextChanged(EditText field, Consumer<String> action) {
         field.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}

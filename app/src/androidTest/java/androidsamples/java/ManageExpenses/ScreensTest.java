@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import static androidx.test.espresso.Espresso.onView;
 import static androidx.test.espresso.action.ViewActions.click;
+import static androidx.test.espresso.action.ViewActions.longClick;
 import static androidx.test.espresso.action.ViewActions.replaceText;
 import static androidx.test.espresso.assertion.ViewAssertions.doesNotExist;
 import static androidx.test.espresso.assertion.ViewAssertions.matches;
@@ -79,7 +80,7 @@ public class ScreensTest {
         onView(rowWith("Trip")).perform(tap(2));
         waitFor(withId(R.id.sort));
         onView(withContentDescription("Navigate up")).perform(tap(1));
-        waitFor(withContentDescription("Edit Trip"));
+        waitFor(withId(R.id.group_total)); // only the home screen has it
     }
 
     @Test
@@ -122,7 +123,7 @@ public class ScreensTest {
         List<Expense> expenses = await(mRepository.getExpenses(mTrip), list -> !list.isEmpty());
         assertEquals(1, expenses.size());
         assertEquals(1250, expenses.get(0).amountMinor);
-        onView(withId(R.id.total)).check(matches(withText("12.50")));
+        onView(withId(R.id.total)).check(matches(withText("₹12.50")));
     }
 
     // Rotation
@@ -189,7 +190,7 @@ public class ScreensTest {
         addExpense("House", 1_234_567_890);
         openTrip();
         waitFor(withText("House"));
-        onView(withId(R.id.total)).check(matches(withText("12,345,678.90")));
+        onView(withId(R.id.total)).check(matches(withText("₹12,345,678.90")));
         openExpense("House");
         onView(withId(R.id.amount)).check(matches(withText("12345678.90")));
         onView(withId(R.id.title)).perform(replaceText("Flat"));
@@ -220,8 +221,10 @@ public class ScreensTest {
         onView(withId(R.id.save)).perform(tap(1));
         waitUntilGone(withText(R.string.new_group));
 
-        waitFor(withContentDescription("Edit Food"));
-        onView(withContentDescription("Edit Food")).perform(tap(1));
+        waitFor(rowWith("Food"));
+        onView(rowWith("Food")).perform(longClick());
+        waitFor(withText(R.string.group_menu_edit));
+        onView(withText(R.string.group_menu_edit)).perform(click());
         waitFor(withText(R.string.edit_group));
         waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.name)).perform(replaceText("Trip"));

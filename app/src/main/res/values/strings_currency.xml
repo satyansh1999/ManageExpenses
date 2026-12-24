@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts for currencies and rates. -->
+<resources>
+  <!-- The sign in the field for the amount, read aloud -->
+  <string name="currency_button">Currency: %1$s</string>
+  <string name="currency">Currency</string>
+  <string name="currency_search">Search currencies</string>
+  <string name="currency_none_found">No currency with this name.</string>
+  <!-- Code and sign, for example "USD · $" -->
+  <string name="currency_code_and_symbol">%1$s · %2$s</string>
+  <!-- The value of one unit: the two codes, for example "1 USD in INR" -->
+  <string name="rate_field">1 %1$s in %2$s</string>
+  <string name="rate_helper">The app remembers it for the next time.</string>
+  <string name="rate_needed">Enter the rate</string>
+  <string name="rate_invalid">Not a rate</string>
+  <!-- For example "1 USD = 84.5 INR" -->
+  <string name="rate_line">1 %1$s = %2$s %3$s</string>
+  <string name="rate_missing">There is no rate for one of the currencies. Enter it under Settings › Exchange rates.</string>
+  <string name="import_rate_missing">The file has amounts in %1$s, and the app does not know what that is worth. Enter the rate under Settings › Exchange rates, then try again. Nothing has been added.</string>
+
+  <string name="settings_money">Money</string>
+  <string name="settings_currency">Currency of the app</string>
+  <!-- Name and code -->
+  <string name="settings_currency_summary">%1$s (%2$s)</string>
+  <string name="settings_rates">Exchange rates</string>
+  <string name="settings_rates_hint">What other currencies are worth. You enter them; the app never goes online.</string>
+  <string name="rate_change_hint">Used for expenses you add from now on. Expenses in %1$s that are there keep their own rate.</string>
+  <string name="currency_change_hint">All totals will be shown in %1$s. The amounts stay as you entered them.</string>
+  <plurals name="converted_count">
+    <item quantity="one">%1$d converted</item>
+    <item quantity="other">%1$d converted</item>
+  </plurals>
+  <!-- Number of expenses, and how many of them are in another currency -->
+  <string name="count_and_converted">%1$s, %2$s</string>
+</resources>

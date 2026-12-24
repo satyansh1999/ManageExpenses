@@ -5,7 +5,6 @@
   <string name="from_date">From %1$s</string>
   <string name="until_date">Until %1$s</string>
   <string name="edit_group">Edit group</string>
-  <string name="edit_group_named">Edit %1$s</string>
 
   <!-- A new or changed group -->
   <string name="kind_month">Month</string>

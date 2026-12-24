@@ -62,17 +62,15 @@ public class GroupScreensTest {
         Screens.addExpense(mar, "Dinner", LocalDateTime.of(2026, 3, 2, 12, 0), 1_000);
         Screens.addExpense(trip, "Hotel", LocalDateTime.of(2026, 2, 11, 12, 0), 500_000);
         mActivity = Screens.open();
-        waitForRows(8);
-        assertNull("No total of everything", mActivity.findViewById(R.id.total_header));
-        assertEquals("2026|22.50", describe(0));
-        assertEquals("Mar 2026|2 expenses|22.50", describe(1));
-        assertEquals("Feb 2026|0 expenses|0.00", describe(2));
-        assertEquals("2025|0.00", describe(3));
-        assertEquals("Dec 2025|0 expenses|0.00", describe(4));
-        assertEquals("Custom|5,000.00", describe(5));
-        assertEquals("Flat|From Jan 1, 2026|0 expenses|0.00", describe(6));
-        assertEquals("Goa trip|Feb 10 – 14, 2026|1 expense|5,000.00",
-            describe(7).replace('\u2009', ' ').replace('\u202F', ' '));
+        waitForRows(7);
+        assertEquals("2026|₹22.50", describe(0));
+        assertEquals("Mar 2026|2 expenses|₹22.50", describe(1));
+        assertEquals("Feb 2026|0 expenses|₹0.00", describe(2));
+        assertEquals("2025 · 1 group|₹0.00", describe(3));
+        assertEquals("Custom|₹5,000.00", describe(4));
+        assertEquals("Flat|From Jan 1, 2026|0 expenses|₹0.00", describe(5));
+        assertEquals("Goa trip|Feb 10 – 14, 2026|1 expense|₹5,000.00",
+            describe(6).replace('\u2009', ' ').replace('\u202F', ' '));
         Screens.picture(mActivity, "groups_by_year");
     }
 
@@ -392,7 +390,8 @@ public class GroupScreensTest {
         Screens.settle();
         String name = group(id).name;
         Taps.rowIn(mActivity.getWindow().getDecorView(), R.id.list, name)
-            .findViewById(R.id.edit).performClick();
+            .performLongClick();
+        Taps.dialogOf(screen()).requireView().findViewById(R.id.edit_group).performClick();
         Screens.waitUntil(() -> view(R.id.save).isEnabled());
     }
 

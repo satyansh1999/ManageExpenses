@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Chips on a sheet. The usual background, the colour of the screen, would turn grey there: Material
-     tints it because the sheet is raised. -->
+<!-- A chip of the FilterBar is selected while it filters. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-  <item android:color="?attr/colorSecondaryContainer" android:state_checked="true" />
+  <item android:color="?attr/colorSecondaryContainer" android:state_selected="true" />
   <item android:color="@android:color/transparent" />
 </selector>

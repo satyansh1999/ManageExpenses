@@ -23,7 +23,8 @@ public final class SearchFilter implements Serializable {
 
     /** Matches everything. */
     public static final SearchFilter ALL =
-        new SearchFilter("", null, null, null, null, noIds(), noIds(), noIds());
+        new SearchFilter("", null, null, null, null, noIds(), noIds(), noIds(),
+            Collections.emptySet());
 
     /** Stands for "Not set" among the ids of categories and types. */
     public static final UUID NOT_SET = new UUID(0, 0);
@@ -37,11 +38,13 @@ public final class SearchFilter implements Serializable {
     private final HashSet<UUID> mGroupIds;
     private final HashSet<UUID> mCategoryIds;
     private final HashSet<UUID> mTypeIds;
+    /** Null only in a filter that an earlier version of the app has saved; see {@link #readResolve}. */
+    private final HashSet<String> mCurrencies;
 
     private SearchFilter(String text, @Nullable Long fromDay, @Nullable Long toDay,
                          @Nullable Long minAmount, @Nullable Long maxAmount,
                          Collection<UUID> groupIds, Collection<UUID> categoryIds,
-                         Collection<UUID> typeIds) {
+                         Collection<UUID> typeIds, Collection<String> currencies) {
         mText = text;
         mFromDay = fromDay;
         mToDay = toDay;
@@ -50,6 +53,7 @@ public final class SearchFilter implements Serializable {
         mGroupIds = new HashSet<>(groupIds);
         mCategoryIds = new HashSet<>(categoryIds);
         mTypeIds = new HashSet<>(typeIds);
+        mCurrencies = new HashSet<>(currencies);
     }
 
     private static Set<UUID> noIds() {
@@ -60,7 +64,7 @@ public final class SearchFilter implements Serializable {
     @NonNull
     public SearchFilter withText(@NonNull String text) {
         return new SearchFilter(text, mFromDay, mToDay, mMinAmount, mMaxAmount, mGroupIds,
-            mCategoryIds, mTypeIds);
+            mCategoryIds, mTypeIds, mCurrencies);
     }
 
     /** First and last day, both included; either may be null. */
@@ -68,34 +72,49 @@ public final class SearchFilter implements Serializable {
     public SearchFilter withDates(@Nullable LocalDate from, @Nullable LocalDate to) {
         return new SearchFilter(mText, from == null ? null : Long.valueOf(from.toEpochDay()),
             to == null ? null : Long.valueOf(to.toEpochDay()), mMinAmount, mMaxAmount, mGroupIds,
-            mCategoryIds, mTypeIds);
+            mCategoryIds, mTypeIds, mCurrencies);
     }
 
-    /** Smallest and largest amount in hundredths, both included; either may be null. */
+    /**
+     * Smallest and largest amount in hundredths, in the currency of the app, both included; either may
+     * be null.
+     */
     @NonNull
     public SearchFilter withAmounts(@Nullable Long min, @Nullable Long max) {
-        return new SearchFilter(mText, mFromDay, mToDay, min, max, mGroupIds, mCategoryIds, mTypeIds);
+        return new SearchFilter(mText, mFromDay, mToDay, min, max, mGroupIds, mCategoryIds, mTypeIds,
+            mCurrencies);
     }
 
     /** Any of these groups; empty for all. */
     @NonNull
     public SearchFilter withGroups(@NonNull Collection<UUID> ids) {
         return new SearchFilter(mText, mFromDay, mToDay, mMinAmount, mMaxAmount, ids, mCategoryIds,
-            mTypeIds);
+            mTypeIds, mCurrencies);
     }
 
     /** Any of these categories, among them possibly {@link #NOT_SET}; empty for all. */
     @NonNull
     public SearchFilter withCategories(@NonNull Collection<UUID> ids) {
         return new SearchFilter(mText, mFromDay, mToDay, mMinAmount, mMaxAmount, mGroupIds, ids,
-            mTypeIds);
+            mTypeIds, mCurrencies);
     }
 
     /** Any of these types, among them possibly {@link #NOT_SET}; empty for all. */
     @NonNull
     public SearchFilter withTypes(@NonNull Collection<UUID> ids) {
         return new SearchFilter(mText, mFromDay, mToDay, mMinAmount, mMaxAmount, mGroupIds,
-            mCategoryIds, ids);
+            mCategoryIds, ids, mCurrencies);
+    }
+
+    /** Codes of the currencies that the amount was entered in, such as "INR"; empty for all. */
+    @NonNull
+    public SearchFilter withCurrencies(@NonNull Collection<String> codes) {
+        return new SearchFilter(mText, mFromDay, mToDay, mMinAmount, mMaxAmount, mGroupIds,
+            mCategoryIds, mTypeIds, codes);
+    }
+
+    private Object readResolve() {
+        return mCurrencies != null ? this : withCurrencies(Collections.emptySet());
     }
 
     @NonNull
@@ -138,6 +157,11 @@ public final class SearchFilter implements Serializable {
         return Collections.unmodifiableSet(mTypeIds);
     }
 
+    @NonNull
+    public Set<String> currencies() {
+        return Collections.unmodifiableSet(mCurrencies);
+    }
+
     /** True if this matches everything, so that the screen can ask for a search first. */
     public boolean isEmpty() {
         return withText(mText.trim()).equals(ALL);
@@ -162,11 +186,12 @@ public final class SearchFilter implements Serializable {
             long day = expense.date.toLocalDate().toEpochDay();
             return (f.mFromDay == null || day >= f.mFromDay)
                 && (f.mToDay == null || day <= f.mToDay)
-                && (f.mMinAmount == null || expense.amountMinor >= f.mMinAmount)
-                && (f.mMaxAmount == null || expense.amountMinor <= f.mMaxAmount)
+                && (f.mMinAmount == null || expense.mainMinor >= f.mMinAmount)
+                && (f.mMaxAmount == null || expense.mainMinor <= f.mMaxAmount)
                 && (f.mGroupIds.isEmpty() || f.mGroupIds.contains(expense.groupId))
                 && isChosen(f.mCategoryIds, expense.categoryId)
                 && isChosen(f.mTypeIds, expense.typeId)
+                && (f.mCurrencies.isEmpty() || f.mCurrencies.contains(expense.currency))
                 && (mKey.isEmpty() || Texts.searchKey(expense.title).contains(mKey)
                     || (expense.note != null && Texts.searchKey(expense.note).contains(mKey)));
         }
@@ -183,12 +208,13 @@ public final class SearchFilter implements Serializable {
         return mText.equals(other.mText) && Objects.equals(mFromDay, other.mFromDay)
             && Objects.equals(mToDay, other.mToDay) && Objects.equals(mMinAmount, other.mMinAmount)
             && Objects.equals(mMaxAmount, other.mMaxAmount) && mGroupIds.equals(other.mGroupIds)
-            && mCategoryIds.equals(other.mCategoryIds) && mTypeIds.equals(other.mTypeIds);
+            && mCategoryIds.equals(other.mCategoryIds) && mTypeIds.equals(other.mTypeIds)
+            && mCurrencies.equals(other.mCurrencies);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(mText, mFromDay, mToDay, mMinAmount, mMaxAmount, mGroupIds, mCategoryIds,
-            mTypeIds);
+            mTypeIds, mCurrencies);
     }
 }

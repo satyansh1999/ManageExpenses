@@ -13,12 +13,14 @@ import java.util.UUID;
 public final class TitleSuggestion {
     @NonNull public final String title;
     public final long amountMinor;
+    @NonNull public final String currency;
     @Nullable public final UUID categoryId;
     @Nullable public final UUID typeId;
 
     private TitleSuggestion(Expense expense) {
         title = expense.title;
         amountMinor = expense.amountMinor;
+        currency = expense.currency;
         categoryId = expense.categoryId;
         typeId = expense.typeId;
     }

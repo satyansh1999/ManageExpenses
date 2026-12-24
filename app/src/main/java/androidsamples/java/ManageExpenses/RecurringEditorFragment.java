@@ -74,7 +74,7 @@ public class RecurringEditorFragment extends EditorSheet {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         keepFocusVisible(mBinding.fields);
         prepareForErrors(mBinding.everyLayout);
-        mFields = new ExpenseFields(this, view, mViewModel.labels());
+        mFields = new ExpenseFields(this, view, mViewModel.labels(), mViewModel.currency());
         NoteLimit.setUp(mBinding.noteLayout, mBinding.note);
         if (savedInstanceState == null) {
             mBinding.every.setText("1");
@@ -135,6 +135,7 @@ public class RecurringEditorFragment extends EditorSheet {
         mBinding.note.setText(rule.note);
         mViewModel.onFieldsFilled(rule);
         mFields.labels.show();
+        mFields.currency.show();
         showInterval();
         showReady();
     }
