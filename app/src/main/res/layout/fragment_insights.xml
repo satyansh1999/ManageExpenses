@@ -47,7 +47,7 @@
               android:layout_height="wrap_content"
               android:text="@string/insights_6_months"
               app:checkedIconVisible="false"
-              app:chipBackgroundColor="@color/sliding_chip_background"
+              app:chipBackgroundColor="@color/chip_background"
               app:chipEndPadding="7dp"
               app:chipStartPadding="5dp"
               app:chipSurfaceColor="@android:color/transparent" />
@@ -59,7 +59,7 @@
               android:layout_height="wrap_content"
               android:text="@string/insights_12_months"
               app:checkedIconVisible="false"
-              app:chipBackgroundColor="@color/sliding_chip_background"
+              app:chipBackgroundColor="@color/chip_background"
               app:chipEndPadding="7dp"
               app:chipStartPadding="5dp"
               app:chipSurfaceColor="@android:color/transparent" />
@@ -71,7 +71,7 @@
               android:layout_height="wrap_content"
               android:text="@string/period_this_year"
               app:checkedIconVisible="false"
-              app:chipBackgroundColor="@color/sliding_chip_background"
+              app:chipBackgroundColor="@color/chip_background"
               app:chipEndPadding="7dp"
               app:chipStartPadding="5dp"
               app:chipSurfaceColor="@android:color/transparent" />
@@ -84,7 +84,7 @@
               android:layout_height="wrap_content"
               android:text="@string/insights_choose_dates"
               app:checkedIconVisible="false"
-              app:chipBackgroundColor="@color/sliding_chip_background"
+              app:chipBackgroundColor="@color/chip_background"
               app:chipEndPadding="7dp"
               app:chipStartPadding="5dp"
               app:chipSurfaceColor="@android:color/transparent" />

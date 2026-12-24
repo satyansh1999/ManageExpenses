@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- A chip in a row where the colour of the checked one slides behind the others. -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-  <item android:color="?attr/colorSecondaryContainer" android:state_checked="true" />
-  <item android:color="@android:color/transparent" />
-</selector>
