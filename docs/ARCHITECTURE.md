@@ -35,7 +35,7 @@ The data layer:
 | `Calculator` | Works out what is typed into the amount field |
 | `SearchFilter`, `SearchResult`, `TitleSuggestion` | Search, and titles suggested while typing |
 | `Comparison` | Totals, shares and running totals of 2 to 12 groups |
-| `GroupShares` | The shares of the categories and types in one group |
+| `GroupShares` | The shares of the categories and types in one group, or in search results |
 | `PeriodTotal` | The total of the first screen, and how much of a month is in other groups |
 | `RecurringCost` | What the running recurring expenses cost in an average month |
 | `TripOffer` | The custom group whose days include the date of a new expense |
@@ -75,7 +75,7 @@ The screens:
 | `OpenSections` | Which years are open on the first screen |
 | `HomeTotal`, `HomeTotalChooser`, `Period` | Which total the first screen shows, and choosing it. `Period` is shared with the filters |
 | `GroupMenuSheet` | What a long press on a group offers, or ⋮ inside it |
-| `SharesSheet` | "By category" and "By type" of a group. A tap filters the group |
+| `SharesBar`, `SharesSheet` | Where the money went, in a group and in search results: the bar above the list, and "By category" and "By type" behind it. A tap there filters the list. A screen that has the bar is a `SharesSheet.Source` |
 | `SortOrder` | The order of the expenses in a group or in search results, and choosing it |
 | `FileImport` | Choosing a file and importing it, from the settings and from the empty first screen |
 | `HideOnScrollBehavior` | Moves the + button away while a list is scrolled down, but not with a screen reader |
@@ -139,7 +139,7 @@ The shared views are listed under [Design](#design).
 Tab Groups                               Tab Insights        Tab Compare        Tab Search
 GroupsFragment --tap--> ExpensesFragment InsightsFragment    CompareFragment    SearchFragment
       |                   | bar --> SharesSheet  \-- tap on a bar or day --/
-      |                   | arrows --> ExpensesFragment of another month
+      |                   | arrows --> ExpensesFragment of another month        bar --> SharesSheet
       | total --> FoundExpensesFragment            FoundExpensesFragment
       | folder, or long press or the group's menu --> GroupMenuSheet --Edit-->
       v

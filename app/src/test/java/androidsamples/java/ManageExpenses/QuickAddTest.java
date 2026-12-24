@@ -155,11 +155,14 @@ public class QuickAddTest {
         type(R.id.title, "Boat");
         type(R.id.amount, "2");
         view(R.id.trip).performClick();
-        // At once, while the group is still being read.
+        // At once, while the group is still being read. If it is there already, this saves.
         view(R.id.save).performClick();
-        Screens.waitUntil(() -> text(R.id.group).equals("Group: Goa trip"));
-        assertFalse(view(R.id.trip).isShown());
-        if (!mActivity.get().isFinishing()) view(R.id.save).performClick();
+        Screens.waitUntil(() -> mActivity.get().isFinishing()
+            || text(R.id.group).equals("Group: Goa trip"));
+        if (!mActivity.get().isFinishing()) {
+            assertFalse(view(R.id.trip).isShown());
+            view(R.id.save).performClick();
+        }
         waitForTheEnd();
         assertEquals("Boat", only(trip).title);
         assertEquals(1, groups().size());

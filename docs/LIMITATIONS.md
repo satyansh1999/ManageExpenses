@@ -51,7 +51,7 @@ Known limitations of version 10.0.0.
 
 - An older version could have two groups for the same month, such as "Mar 2026" and "March 2026". Both become month groups and stay separate. Moving all expenses to one of them joins them.
 - A comparison has at most 12 groups, and the view by day is only for months.
-- Categories and types whose amounts in a group are below zero in sum have no share in its bar.
+- Categories and types whose amounts in a group, or in search results, are below zero in sum have no share in the bar.
 - "Latest 3 months" means the latest months that have a group, without those still to come.
 - The search looks at titles and notes, not at the names of groups or categories; those are filters.
 

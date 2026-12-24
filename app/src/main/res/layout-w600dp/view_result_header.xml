@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is above the results of a search. Low, so that a phone on its side has room for them. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+  <!-- How many expenses match, and their total. -->
+  <androidsamples.java.ManageExpenses.AmountRow
+      android:id="@+id/result_line"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:accessibilityLiveRegion="polite"
+      android:focusable="true"
+      android:paddingStart="24dp"
+      android:paddingTop="4dp"
+      android:paddingEnd="32dp"
+      android:paddingBottom="8dp"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+    <TextView
+        android:id="@+id/result_count"
+        style="@style/RowDetail"
+        tools:text="23 expenses" />
+
+    <TextView
+        android:id="@+id/result_total"
+        style="@style/RowAmount"
+        tools:text="₹18,420.00" />
+  </androidsamples.java.ManageExpenses.AmountRow>
+
+  <include
+      android:id="@+id/shares"
+      layout="@layout/view_shares"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1" />
+</LinearLayout>

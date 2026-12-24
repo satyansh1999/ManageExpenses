@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is above the results of a search. layout-w600dp has the same views side by side. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- How many expenses match, and their total. -->
+  <androidsamples.java.ManageExpenses.AmountRow
+      android:id="@+id/result_line"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:accessibilityLiveRegion="polite"
+      android:focusable="true"
+      android:paddingStart="24dp"
+      android:paddingTop="4dp"
+      android:paddingEnd="32dp"
+      android:paddingBottom="8dp"
+      android:visibility="gone"
+      tools:visibility="visible">
+
+    <TextView
+        android:id="@+id/result_count"
+        style="@style/RowDetail"
+        tools:text="23 expenses" />
+
+    <TextView
+        android:id="@+id/result_total"
+        style="@style/RowAmount"
+        tools:text="₹18,420.00" />
+  </androidsamples.java.ManageExpenses.AmountRow>
+
+  <include
+      android:id="@+id/shares"
+      layout="@layout/view_shares" />
+</LinearLayout>

@@ -13,7 +13,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-import androidx.lifecycle.ViewModelProvider;
+import androidx.lifecycle.LifecycleOwner;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -27,17 +27,24 @@ import androidsamples.java.ManageExpenses.databinding.ItemShareBinding;
 import androidsamples.java.ManageExpenses.databinding.SheetSharesBinding;
 
 /**
- * What a group was spent on, by category and by type, of the expenses that its screen shows. Only
- * for an {@link ExpensesFragment}, whose view model it reads. A tap on a row chooses it.
+ * What the expenses in the list of a screen were spent on, by category and by type. Opened by a
+ * {@link SharesBar}. A tap on a row chooses it.
  */
 public class SharesSheet extends BottomSheetDialogFragment {
     private static final String TAG = "shares";
     private static final String RESULT_IS_TYPE = "is_type";
     private static final String RESULT_ID = "id";
 
+    /** The screen that opens this sheet. */
+    interface Source {
+        /** @param onShown receives the expenses that the filters let through, at once if loaded */
+        void observeShown(@NonNull LifecycleOwner owner,
+                          @NonNull Consumer<List<ExpenseItem>> onShown);
+    }
+
     private SheetSharesBinding mBinding;
 
-    static void show(@NonNull ExpensesFragment screen) {
+    static <F extends Fragment & Source> void show(@NonNull F screen) {
         FragmentManager fragments = screen.getChildFragmentManager();
         if (fragments.findFragmentByTag(TAG) == null) new SharesSheet().showNow(fragments, TAG);
     }
@@ -75,12 +82,8 @@ public class SharesSheet extends BottomSheetDialogFragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        ExpensesViewModel group =
-            new ViewModelProvider(requireParentFragment()).get(ExpensesViewModel.class);
-        group.expenses.observe(getViewLifecycleOwner(), expenses -> {
-            SearchResult shown = group.shown(AppCurrency.get(requireContext()));
-            if (shown != null) show(GroupShares.of(shown.items));
-        });
+        ((Source) requireParentFragment()).observeShown(
+            getViewLifecycleOwner(), items -> show(GroupShares.of(items)));
     }
 
     @Override

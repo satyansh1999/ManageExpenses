@@ -17,10 +17,12 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentSearchBinding;
 
@@ -28,7 +30,7 @@ import androidsamples.java.ManageExpenses.databinding.FragmentSearchBinding;
  * Finds expenses in all groups. Shows the latest ones as long as nothing is searched. Its subclass
  * {@link FoundExpensesFragment} shows what another tab has found.
  */
-public class SearchFragment extends Fragment implements MenuProvider {
+public class SearchFragment extends Fragment implements MenuProvider, SharesSheet.Source {
     /** How many expenses to show as long as nothing is searched. */
     private static final int LATEST = 20;
 
@@ -36,6 +38,7 @@ public class SearchFragment extends Fragment implements MenuProvider {
     private FragmentSearchBinding mBinding;
     private ExpenseAdapter mAdapter;
     private FilterBar mFilterBar;
+    private SharesBar mSharesBar;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -60,10 +63,10 @@ public class SearchFragment extends Fragment implements MenuProvider {
 
         if (isSearch()) setUpText();
         else mBinding.textLayout.setVisibility(View.GONE);
-        mFilterBar = new FilterBar(this, mBinding.filters, true, mViewModel::getFilter, filter -> {
-            mViewModel.setFilter(filter);
-            mBinding.list.scrollToPosition(0);
-        });
+        mFilterBar = new FilterBar(
+            this, mBinding.filters, true, mViewModel::getFilter, this::setFilter);
+        mSharesBar = new SharesBar(
+            this, mBinding.results.shares, mViewModel::getFilter, this::setFilter);
 
         SortOrder.onChosen(this, order -> {
             mViewModel.setOrder(order);
@@ -82,6 +85,17 @@ public class SearchFragment extends Fragment implements MenuProvider {
     /** False if the screen is only about its filter: then there is no text, and no filter finds all. */
     boolean isSearch() {
         return true;
+    }
+
+    private void setFilter(SearchFilter filter) {
+        mViewModel.setFilter(filter);
+        mBinding.list.scrollToPosition(0);
+    }
+
+    @Override
+    public void observeShown(@NonNull LifecycleOwner owner,
+                             @NonNull Consumer<List<ExpenseItem>> onShown) {
+        mViewModel.result.observe(owner, result -> onShown.accept(result.items));
     }
 
     private void setUpText() {
@@ -135,18 +149,20 @@ public class SearchFragment extends Fragment implements MenuProvider {
             ? result.latest(LocalDate.now(), LATEST) : mViewModel.getOrder().sort(result.items);
         boolean empty = items.isEmpty();
         mBinding.latest.setVisibility(onlyLatest && !empty ? View.VISIBLE : View.GONE);
-        mBinding.resultLine.setVisibility(onlyLatest || empty ? View.GONE : View.VISIBLE);
+        mBinding.results.resultLine.setVisibility(onlyLatest || empty ? View.GONE : View.VISIBLE);
         mBinding.list.setVisibility(empty ? View.GONE : View.VISIBLE);
         mBinding.empty.setVisibility(empty ? View.VISIBLE : View.GONE);
         if (onlyLatest) {
+            mSharesBar.hide();
             mBinding.empty.show(
                 R.drawable.ic_search, R.string.search_empty, R.string.search_empty_hint);
         } else {
             mBinding.empty.show(R.drawable.ic_search, R.string.search_nothing,
                 isSearch() ? R.string.search_nothing_hint : R.string.filter_nothing_hint);
-            mBinding.resultCount.setText(Ui.describeCount(requireContext(),
+            mBinding.results.resultCount.setText(Ui.describeCount(requireContext(),
                 R.plurals.expense_count, items.size(), result.converted));
-            mBinding.resultTotal.setText(Ui.formatAmount(requireContext(), result.totalMinor));
+            mBinding.results.resultTotal.setText(Ui.formatAmount(requireContext(), result.totalMinor));
+            mSharesBar.show(items);
         }
         mAdapter.setSearchedText(result.filter.text());
         Ui.showList(mBinding.list, mAdapter, items);

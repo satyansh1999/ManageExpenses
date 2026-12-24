@@ -31,7 +31,7 @@
       android:id="@+id/filters"
       layout="@layout/view_filter_bar" />
 
-  <!-- In place of the line below, as long as nothing is searched. -->
+  <!-- In place of what is below, as long as nothing is searched. -->
   <TextView
       android:id="@+id/latest"
       style="@style/SectionHeader"
@@ -40,30 +40,9 @@
       android:visibility="gone"
       tools:targetApi="28" />
 
-  <!-- How many expenses match, and their total. -->
-  <androidsamples.java.ManageExpenses.AmountRow
-      android:id="@+id/result_line"
-      android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:accessibilityLiveRegion="polite"
-      android:focusable="true"
-      android:paddingStart="24dp"
-      android:paddingTop="4dp"
-      android:paddingEnd="32dp"
-      android:paddingBottom="8dp"
-      android:visibility="gone"
-      tools:visibility="visible">
-
-    <TextView
-        android:id="@+id/result_count"
-        style="@style/RowDetail"
-        tools:text="23 expenses" />
-
-    <TextView
-        android:id="@+id/result_total"
-        style="@style/RowAmount"
-        tools:text="₹18,420.00" />
-  </androidsamples.java.ManageExpenses.AmountRow>
+  <include
+      android:id="@+id/results"
+      layout="@layout/view_result_header" />
 
   <FrameLayout
       android:layout_width="match_parent"

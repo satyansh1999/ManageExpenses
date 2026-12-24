@@ -29,7 +29,7 @@
 
   <include
       android:id="@+id/shares"
-      layout="@layout/view_group_shares" />
+      layout="@layout/view_shares" />
 
   <!-- Selects the expenses without a category, to give them one. -->
   <Button

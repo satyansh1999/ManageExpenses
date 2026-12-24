@@ -253,8 +253,9 @@ public class LabelsScreenTest {
         rowAt(0).performClick();
         waitUntilReady();
         name().setText("Must");
-        view(R.id.save).performClick();
-        assertFalse(view(R.id.save).isEnabled());
+        View save = view(R.id.save); // looking for it later would let the change finish
+        save.performClick();
+        assertFalse(save.isEnabled());
         waitUntilReady();
         view(R.id.delete).performClick();
         Screens.waitUntil(() -> childDialogs() == 1);

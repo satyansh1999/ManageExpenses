@@ -11,7 +11,7 @@ import java.util.UUID;
 import java.util.function.Function;
 
 /**
- * What the expenses of one group were spent on. Pure Java. Shares follow the rules of {@link
+ * What the expenses of one group, or of a search, were spent on. Pure Java. Shares follow the rules of {@link
  * Comparison.Part#percents}: only amounts above zero have one.
  */
 final class GroupShares {

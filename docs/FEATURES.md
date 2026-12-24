@@ -143,6 +143,8 @@ Finds expenses in all groups by their title and their note. Capital letters and 
 
 The filters work together, also without a text. A chip that filters says by what, and its cross takes the filter away. "Clear all" takes all of them away and keeps the text. The number and the total of the results are above the list, and the sort button at the top changes their order. Tapping a result opens it for editing.
 
+**Where the money went.** Below the total of the results is the same bar as in a group: the shares of the categories, of all results together. Tapping it opens the list by category and by type, and tapping a line there sets that filter. The bar follows the text and the filters. It is not there for the latest expenses, or if all results have the same category. The expenses behind a chart or a total have it too.
+
 ## Undo and trash
 
 - After deleting an expense, several or a group, a message offers "Undo" for 8 seconds. It brings back exactly what was there.

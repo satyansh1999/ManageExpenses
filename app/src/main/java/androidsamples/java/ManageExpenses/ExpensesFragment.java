@@ -1,6 +1,5 @@
 package androidsamples.java.ManageExpenses;
 
-import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -17,30 +16,26 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.view.AccessibilityDelegateCompat;
 import androidx.core.view.MenuProvider;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavDirections;
 import androidx.navigation.fragment.NavHostFragment;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentExpensesBinding;
 import androidsamples.java.ManageExpenses.databinding.ViewGroupHeaderBinding;
 
 /** The expenses of one group and their total. */
-public class ExpensesFragment extends Fragment implements MenuProvider {
+public class ExpensesFragment extends Fragment implements MenuProvider, SharesSheet.Source {
     private static final String CONFIRM_DELETE = "delete_group";
-    /** How many categories the line below the bar names. */
-    private static final int NAMED_SHARES = 3;
 
     private ExpensesFragmentArgs mArgs;
     private ExpensesViewModel mViewModel;
@@ -49,6 +44,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     private ExpenseAdapter mAdapter;
     private ExpenseSelection mSelection;
     private FilterBar mFilterBar;
+    private SharesBar mSharesBar;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -80,7 +76,8 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
 
         mFilterBar = new FilterBar(
             this, mBinding.filters, false, mViewModel::getFilter, this::setFilter);
-        setUpShares();
+        mSharesBar = new SharesBar(
+            this, mHeader.shares, mViewModel::getFilter, this::setFilter);
         SortOrder.onChosen(this, order -> {
             mViewModel.setOrder(order);
             showExpensesFromTheTop();
@@ -115,6 +112,15 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
         mHeader = null;
     }
 
+    @Override
+    public void observeShown(@NonNull LifecycleOwner owner,
+                             @NonNull Consumer<List<ExpenseItem>> onShown) {
+        mViewModel.expenses.observe(owner, expenses -> {
+            SearchResult shown = shown();
+            if (shown != null) onShown.accept(shown.items);
+        });
+    }
+
     private void showTitle() {
         ActionBar bar = ((AppCompatActivity) requireActivity()).getSupportActionBar();
         if (bar != null) bar.setTitle(groupName());
@@ -134,7 +140,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
         mFilterBar.show();
         mBinding.filters.getRoot().setVisibility(all.isEmpty() ? View.GONE : View.VISIBLE);
         showTotal(shown, all.size());
-        showShares(shown);
+        mSharesBar.show(shown.items);
         int withoutCategory = withoutCategory().size();
         mHeader.withoutCategory.setText(getResources().getQuantityString(
             R.plurals.without_category, withoutCategory, withoutCategory));
@@ -213,50 +219,6 @@ public class ExpensesFragment extends Fragment implements MenuProvider {
     private String groupName() {
         ExpenseGroup group = mViewModel.group.getValue();
         return group == null ? mArgs.getGroupName() : group.name;
-    }
-
-    // Where the money went
-
-    private void setUpShares() {
-        View shares = mHeader.shares.getRoot();
-        shares.setOnClickListener(v -> SharesSheet.show(this));
-        ViewCompat.setAccessibilityDelegate(shares, new AccessibilityDelegateCompat() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(@NonNull View host,
-                                                          @NonNull AccessibilityNodeInfoCompat info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-            }
-        });
-        ViewCompat.replaceAccessibilityAction(shares, AccessibilityActionCompat.ACTION_CLICK,
-            getString(R.string.shares_open), null);
-        SharesSheet.onChosen(this,
-            id -> setFilter(mViewModel.getFilter().withCategories(Collections.singleton(id))),
-            id -> setFilter(mViewModel.getFilter().withTypes(Collections.singleton(id))));
-    }
-
-    private void showShares(SearchResult shown) {
-        GroupShares shares = GroupShares.of(shown.items);
-        boolean show = shares.hasSeveralCategories();
-        mHeader.shares.getRoot().setVisibility(show ? View.VISIBLE : View.GONE);
-        if (!show) return;
-        Context context = requireContext();
-        long[] amounts = new long[shares.categories.size()];
-        int[] colours = new int[amounts.length];
-        for (int i = 0; i < amounts.length; i++) {
-            Comparison.Part category = shares.categories.get(i);
-            amounts[i] = category.total;
-            colours[i] = CompareAdapter.colourOf(mHeader.getRoot(), category);
-        }
-        mHeader.shares.sharesBar.showPieces(amounts, colours);
-        List<String> largest = new ArrayList<>();
-        for (Comparison.Part category : shares.largest(NAMED_SHARES)) {
-            largest.add(getString(R.string.share_short,
-                CompareAdapter.nameOf(context, category), category.percents[0]));
-        }
-        mHeader.shares.sharesText.setText(TextUtils.join(" · ", largest));
-        mHeader.shares.getRoot().setContentDescription(getString(
-            R.string.shares_spoken, inOneSentence(largest.toArray(new String[0]))));
     }
 
     // Other months

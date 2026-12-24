@@ -109,6 +109,58 @@ public class SearchScreenTest {
     }
 
     @Test
+    public void whereTheMoneyWent_followsTheText_andNotTheLatest() {
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertFalse(sharesBar().isShown());
+        type("a");
+        waitForTitles("Taxi", "Café lunch");
+        assertTrue(sharesBar().isShown());
+        assertEquals("Not set\u00A073% · Food\u00A027%", sharesText());
+        type("lunch");
+        waitForTitles("Lunch box", "Café lunch");
+        assertFalse("a single category", sharesBar().isShown());
+        type("e");
+        waitForTitles("Rent", "Café lunch");
+        assertEquals("Not set\u00A099% · Food\u00A01%", sharesText());
+        type("nothing like it");
+        waitForTitles();
+        assertFalse(sharesBar().isShown());
+        type("");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertFalse(sharesBar().isShown());
+    }
+
+    @Test
+    public void aCategoryOrAType_ofTheResults_becomesTheFilter() {
+        type("a");
+        waitForTitles("Taxi", "Café lunch");
+        Taps.twice(sharesBar());
+        assertEquals(1, screen().getChildFragmentManager().getFragments().size());
+        assertEquals(List.of("Food · 27%|₹125.00", "Not set · 73%|₹340.50"),
+            shareRows(R.id.categories));
+        assertEquals(List.of("Want · 27%|₹125.00", "Not set · 73%|₹340.50"),
+            shareRows(R.id.types));
+        mActivity = Screens.recreate();
+        Screens.waitUntil(() -> !shareRows(R.id.categories).isEmpty());
+        mActivity = Screens.closeInBackgroundAndReturn();
+        Screens.waitUntil(() -> !shareRows(R.id.categories).isEmpty());
+        tapShare(R.id.types, "Want · 27%");
+        waitForTitles("Café lunch");
+        assertFalse(Taps.hasDialog(screen()));
+        assertEquals(SearchFilter.ALL.withText("a").withTypes(List.of(BuiltInLabels.WANT)),
+            filter());
+        assertTrue(chips().contains("Want"));
+
+        filterChip("Want").performCloseIconClick();
+        waitForTitles("Taxi", "Café lunch");
+        sharesBar().performClick();
+        tapShare(R.id.categories, "Not set · 73%");
+        waitForTitles("Taxi");
+        assertEquals(SearchFilter.ALL.withText("a").withCategories(List.of(SearchFilter.NOT_SET)),
+            filter());
+    }
+
+    @Test
     public void theLatest_areTwenty_andNotInTheFuture() {
         LocalDate today = LocalDate.now();
         for (int i = 0; i < 19; i++) {
@@ -506,6 +558,31 @@ public class SearchScreenTest {
     private SearchFilter filter() {
         Screens.settle();
         return new ViewModelProvider(screen()).get(SearchViewModel.class).getFilter();
+    }
+
+    private View sharesBar() {
+        return root().findViewById(R.id.shares);
+    }
+
+    private String sharesText() {
+        return ((TextView) root().findViewById(R.id.shares_text)).getText().toString();
+    }
+
+    private List<String> shareRows(int list) {
+        ViewGroup rows = sheet().requireView().findViewById(list);
+        List<String> texts = new ArrayList<>();
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            View row = rows.getChildAt(i);
+            texts.add(((TextView) row.findViewById(R.id.name)).getText() + "|"
+                + ((TextView) row.findViewById(R.id.amount)).getText());
+        }
+        return texts;
+    }
+
+    private void tapShare(int list, String name) {
+        TextView found = Taps.find(sheet().requireView().findViewById(list), name);
+        ((View) found.getParent().getParent()).performClick();
+        Screens.settle();
     }
 
     private View row(String title) {

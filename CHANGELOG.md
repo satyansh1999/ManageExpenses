@@ -13,6 +13,7 @@ New:
 - "+" on the first screen adds an expense. It goes to the group of its month, which is created if needed. A new group is behind the folder with the plus, at the top.
 - During a trip, or any custom group with a first and a last day, a new expense offers that group.
 - A group shows where its money went: a bar of its categories, and a list by category and by type. A tap on a line filters the group.
+- Search results show the same, for what is found: the bar follows the text and the filters, and a tap on a line filters the results. So do the expenses behind a chart or a total.
 - Arrows in a month lead to the month before and after.
 - Expenses can be sorted by the largest amount, in a group and in search results.
 - The search starts with the 20 latest expenses.

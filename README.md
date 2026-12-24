@@ -13,7 +13,7 @@ Current version: **10.0.0**. Android 7.0 (API 24) or newer.
 - Categories and types (need, want, savings) that you can change, also for many expenses at once.
 - Expenses in any currency, with totals in one of your choice.
 - A total on the first screen for the month, the year or since a date.
-- In each group, where the money went: the share of each category and type.
+- In each group and in search results, where the money went: the share of each category and type.
 - Comparison of up to 12 groups: totals, categories, types and spending by day.
 - Charts of all spending over time: by month, category and type, a calendar, and the days of the week.
 - Search in all groups, and the same filters in each group: date, category, type, amount and currency.

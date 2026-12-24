@@ -242,6 +242,7 @@ public class FoundExpensesTest {
         openInsights();
         openDecember();
         assertEquals("6 expenses", text(R.id.result_count));
+        assertTrue(mActivity.findViewById(R.id.shares).isShown());
         mActivity.findViewById(R.id.filter_date).performClick();
         Taps.choose(screen(), 0);
         Screens.waitUntil(() -> count() == 24);
