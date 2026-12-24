@@ -7,6 +7,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
 
 import androidx.annotation.NonNull;
@@ -43,6 +44,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 import androidsamples.java.ManageExpenses.BackupException.Reason;
@@ -62,6 +64,7 @@ public class BackupTest {
 
     @Before
     public void open() {
+        Await.startOfApp(mContext);
         newPhone();
     }
 
@@ -609,6 +612,247 @@ public class BackupTest {
         assertFalse(new File(mContext.getFilesDir(), "evil.jpg").exists());
         assertFalse(new File(mContext.getFilesDir().getParentFile(), "evil.jpg").exists());
         assertEquals(1, photoDirectory().list().length);
+    }
+
+    // Settings. What each value may be is in SettingsBackupTest.
+
+    private SharedPreferences prefs(String file) {
+        return mContext.getSharedPreferences(file, Context.MODE_PRIVATE);
+    }
+
+    /** All files with settings, to compare. */
+    private List<Object> settings() {
+        return Arrays.asList(new TreeMap<>(prefs(ThemePrefs.FILE).getAll()),
+            new TreeMap<>(prefs(AutoBackup.PREFS_NAME).getAll()),
+            new TreeMap<>(prefs(PinManager.PREFS_NAME).getAll()));
+    }
+
+    /** As {@link #newPhone}, and nothing has been set. */
+    private void newPhoneWithoutSettings() {
+        newPhone();
+        for (String file : SettingsBackup.LEFT_OUT.keySet()) prefs(file).edit().clear().commit();
+    }
+
+    private void restoreFails(char[] password, int text) throws IOException {
+        List<Object> before = everything();
+        List<Object> settings = settings();
+        BackupResult result = restore(password);
+        assertEquals(text, BackupResult.describeRestoreFailure(result.error));
+        assertFalse(result.settingsTakenOver);
+        assertEquals(before, everything());
+        assertEquals(settings, settings());
+    }
+
+    /**
+     * Without telling AppCompat, which would create activities again that tests of other classes have
+     * left open, on a main thread that no longer exists.
+     */
+    private void storeMode(ThemePrefs.Mode mode) {
+        mContext.getSharedPreferences(ThemePrefs.FILE, Context.MODE_PRIVATE).edit()
+            .putString(ThemePrefs.KEY_MODE, mode.key).commit();
+    }
+
+    @Test
+    public void settings_comeBackOnANewPhone() throws IOException {
+        UUID trip = addGroup("Trip").id;
+        UUID food = addGroup("Food").id;
+        Category pets = new Category(UUID.randomUUID(), "Pets", "pets", "red", null, 30);
+        dao().insertCategory(pets);
+        storeMode(ThemePrefs.Mode.DARK);
+        ThemePrefs.setColourTheme(mContext, ColourTheme.DRACULA);
+        HomeTotal.of(HomeTotal.Kind.THIS_YEAR).save(mContext);
+        InsightsLayout.parse("types,estimate,months").save(mContext);
+        InsightsChoice choice = new InsightsChoice();
+        choice.categories = Arrays.asList(pets.id, SearchFilter.NOT_SET);
+        choice.save(mContext);
+        CompareChoice.setGroups(mContext, Arrays.asList(trip, food));
+        CompareChoice.setView(mContext, CompareChoice.View.CATEGORIES);
+        prefs(AutoBackup.PREFS_NAME).edit()
+            .putString("frequency", "weekly").putInt("keep", 10).commit();
+        List<Object> before = settings();
+        backUp();
+        assertEquals("a backup changes none", before, settings());
+
+        newPhoneWithoutSettings();
+        assertTrue(restore().settingsTakenOver);
+        assertEquals(before, settings());
+        assertFalse("nothing is left to do", restore().settingsTakenOver);
+        assertEquals(before, settings());
+    }
+
+    @Test
+    public void settingsOfAPhoneInUse_stay_andOnlyMissingOnesAreAdded() {
+        storeMode(ThemePrefs.Mode.DARK);
+        ThemePrefs.setColourTheme(mContext, ColourTheme.DRACULA);
+        backUp();
+        newPhoneWithoutSettings();
+        addExpense(addGroup("Mine"), "Tea", 5);
+        ThemePrefs.setColourTheme(mContext, ColourTheme.NORD);
+        assertTrue(restore().settingsTakenOver);
+        assertEquals(ColourTheme.NORD, ThemePrefs.colourTheme(mContext));
+        assertEquals(ThemePrefs.Mode.DARK, ThemePrefs.mode(mContext));
+        List<Object> after = settings();
+        assertFalse(restore().settingsTakenOver);
+        assertEquals(after, settings());
+    }
+
+    /** What the user chose has another id on this phone, but the same name. */
+    @Test
+    public void chosenCategoriesAndGroups_areFollowedToThoseOfTheApp() {
+        ExpenseGroup trip = addGroup("Trip");
+        ExpenseGroup food = addGroup("Food");
+        ExpenseGroup gone = addGroup("Gone");
+        UUID pets = UUID.randomUUID();
+        dao().insertCategory(new Category(pets, "Pets", "pets", "red", null, 30));
+        InsightsChoice choice = new InsightsChoice();
+        choice.categories = Arrays.asList(UUID.randomUUID(), pets);
+        choice.save(mContext);
+        CompareChoice.setGroups(mContext, Arrays.asList(food.id, gone.id, trip.id));
+        mDatabase.runInTransaction(() -> dao().trashGroup(gone.id, mNow.minusDays(1)));
+        Await.<Boolean>result(mRepository::emptyTrash);
+        backUp();
+
+        newPhoneWithoutSettings();
+        ExpenseGroup otherTrip = addGroup("Trip");
+        UUID otherPets = UUID.randomUUID();
+        dao().insertCategory(new Category(otherPets, "PETS", "home", "blue", null, 30));
+        assertTrue(restore().settingsTakenOver);
+        assertEquals(Collections.singletonList(otherPets), InsightsChoice.load(mContext).categories);
+        assertEquals(Arrays.asList(food.id, otherTrip.id), CompareChoice.groups(mContext));
+    }
+
+    private static String backupWith(String settings) {
+        return "{\"format\":1," + (settings.isEmpty() ? "" : "\"settings\":" + settings + ",") + GROUP
+            + "," + expense("5") + "}";
+    }
+
+    /** Good, bad or no settings: the data is the same, and the restore is a success. */
+    @Test
+    public void settings_makeNoDifferenceToTheData() throws IOException {
+        List<Object> expected = null;
+        for (String settings : new String[] {"", "{\"colour_theme\":\"nord\",\"backup_keep\":7}", "{}",
+            "null", "[]", "5", "\"dark\"", "{\"mode\":{\"a\":{\"b\":{\"c\":[{}]}}}}",
+            "{\"colour_theme\":\"\",\"backup_keep\":1e999,\"home_total\":{\"home_total\":\"since\"},"
+                + "\"compare\":{\"compare_groups\":\"x\"},\"insights_sections\":{},"
+                + "\"insights_choices\":{\"insights_shares\":\"yes\"}}"}) {
+            newPhoneWithoutSettings();
+            writeFile(BackupContent.DATA_FILE, backupWith(settings));
+            BackupResult result = restore();
+            assertEquals(settings, 1, result.expenses);
+            assertEquals(settings, settings.contains("nord"), result.settingsTakenOver);
+            if (expected == null) expected = everything();
+            assertEquals(settings, expected, everything());
+        }
+    }
+
+    /** They come after the data. If they cannot be taken over, the data is in all the same. */
+    @Test
+    public void settingsThatFail_leaveTheRestoreASuccess() throws IOException {
+        writeFile(BackupContent.DATA_FILE,
+            backupWith("{\"colour_theme\":\"nord\",\"backup_keep\":7}"));
+        newPhoneWithoutSettings();
+        AutoBackup real = AutoBackup.getInstance();
+        AutoBackup.setInstance(null);
+        try {
+            assertTrue(restore().settingsTakenOver);
+        } finally {
+            AutoBackup.setInstance(real);
+        }
+        assertEquals(ColourTheme.NORD, ThemePrefs.colourTheme(mContext));
+        assertFalse(prefs(AutoBackup.PREFS_NAME).contains("keep"));
+        assertEquals(1, dao().allExpenses().size());
+    }
+
+    @Test
+    public void failedRestore_changesNoSettings() throws IOException {
+        ThemePrefs.setColourTheme(mContext, ColourTheme.DRACULA);
+        CompareChoice.setView(mContext, CompareChoice.View.TYPES);
+        prefs(AutoBackup.PREFS_NAME).edit().putInt("keep", 10).commit();
+        addExpense(addGroup("Food"), "Tea", 1);
+        backUp();
+        byte[] good = Files.readAllBytes(mFile.toPath());
+        newPhoneWithoutSettings();
+        storeMode(ThemePrefs.Mode.LIGHT);
+        restoreFails("wrong".toCharArray(), R.string.restore_wrong_password);
+        Files.write(mFile.toPath(), Arrays.copyOf(good, good.length - 1));
+        restoreFails(PASSWORD, R.string.restore_damaged);
+
+        // Damaged after the settings, and a currency that nothing connects with that of the app.
+        writeFile(BackupContent.DATA_FILE, "{\"format\":1,\"settings\":{\"colour_theme\":\"nord\"},"
+            + expense("5") + "}");
+        restoreFails(PASSWORD, R.string.restore_damaged);
+        writeFile(BackupContent.DATA_FILE, "{\"format\":2,\"settings\":{\"colour_theme\":\"nord\"},"
+            + "\"currencies\":[{\"code\":\"USD\",\"rate\":\"1\",\"main\":true}]," + GROUP + ","
+            + expense("5,\"currency\":\"USD\"") + "}");
+        addExpense(addGroup("Mine"), "Bus", 2);
+        restoreFails(PASSWORD, R.string.rate_missing);
+    }
+
+    @Test
+    public void mainCurrency_staysWithThePhone_butTheThemeComesOver() throws IOException {
+        addExpense(addGroup("Mine"), "Bus", 700);
+        writeFile(BackupContent.DATA_FILE, "{\"format\":2,\"settings\":{\"colour_theme\":\"nord\","
+            + "\"currency\":\"USD\"},\"currencies\":[{\"code\":\"USD\",\"rate\":\"1\",\"main\":true},"
+            + "{\"code\":\"INR\",\"rate\":\"0.0125\",\"main\":false}]," + GROUP + ","
+            + expense("5,\"currency\":\"USD\"") + "}");
+        assertTrue(restore().settingsTakenOver);
+        assertEquals(Rates.RUPEE, mDatabase.currencyDao().rates().main);
+        assertEquals(Rates.RUPEE, AppCurrency.get(mContext));
+        assertEquals(ColourTheme.NORD, ThemePrefs.colourTheme(mContext));
+        long total = 0;
+        for (Expense expense : dao().allExpenses()) total += expense.mainMinor;
+        assertEquals(700 + 400, total);
+    }
+
+    /** What is in the file, as somebody sees it who knows the password. */
+    private String decrypted() throws IOException {
+        try (BackupCrypto.Verified backup =
+                 BackupCrypto.open(() -> Files.newInputStream(mFile.toPath()), PASSWORD);
+             ZipInputStream zip = new ZipInputStream(backup.content())) {
+            assertEquals(BackupContent.DATA_FILE, zip.getNextEntry().getName());
+            return new String(zip.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    @Test
+    public void nothingAboutLockAndFolder_isInTheFile() throws IOException {
+        SharedPreferences.Editor lock = prefs(PinManager.PREFS_NAME).edit();
+        for (String key : new String[] {"pin.record", "answer.question", "answer.record"}) {
+            lock.putString(key, "v1:secret of " + key);
+        }
+        for (String key : new String[] {"pin.fails", "pin.lastFail", "answer.bootRef"}) {
+            lock.putLong(key, 987_654_321);
+        }
+        lock.commit();
+        SharedPreferences.Editor auto = prefs(AutoBackup.PREFS_NAME).edit().putBoolean("enabled", true)
+            .putBoolean("encrypted", true).putString("frequency", "monthly").putInt("keep", 12);
+        for (String key : new String[] {
+            "folder", "folder_name", "password", "last_success", "problem", "problem_at", "files"}) {
+            auto.putString(key, "secret of " + key);
+        }
+        auto.commit();
+        prefs(ThemePrefs.FILE).edit().putBoolean("open_2026", true).putString("currency", "CHF")
+            .putString("mode", "dark").commit();
+        prefs("trash").edit().putString("clock", "2026-03-15T11:59").commit();
+        addGroup("Food");
+        assertNull(backUp().error);
+
+        String content = decrypted();
+        assertTrue(content, content.endsWith("\"settings\":{\"mode\":\"dark\","
+            + "\"backup_frequency\":\"monthly\",\"backup_keep\":12}}"));
+        assertTrue(content.startsWith("{\"format\":1,"));
+        for (String secret : new String[] {"secret", "987654321", "pin.", "answer", "lock",
+            "enabled", "folder", "password", "encrypted", "files", "open_", "CHF", "2026-03-15T11"}) {
+            assertFalse(secret, content.contains(secret));
+        }
+    }
+
+    @Test
+    public void withoutAnySettings_theFileIsAsBefore() throws IOException {
+        for (String file : SettingsBackup.LEFT_OUT.keySet()) prefs(file).edit().clear().commit();
+        backUp();
+        assertFalse(decrypted().contains("settings"));
+        assertFalse(restore().settingsTakenOver);
     }
 
     // Failures in between

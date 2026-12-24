@@ -5,13 +5,19 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.ViewCompat;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.time.LocalDate;
+import java.util.UUID;
 
 /** A screen reader can jump from heading to heading, so every sheet needs one. */
 @RunWith(AndroidJUnit4.class)
@@ -32,6 +38,38 @@ public class HeadingsTest {
             assertTrue(activity.getResources().getResourceName(layout),
                 hasHeading(activity.getLayoutInflater().inflate(layout, null)));
         }
+    }
+
+    @Test
+    public void everySectionOfInsights_andBothPartsOfCustomise_haveAHeading() {
+        UUID group = Screens.addGroup("Home");
+        Screens.addExpense(group, "Lunch", LocalDate.now().atTime(12, 0), 1_000);
+        InsightsLayout all = InsightsLayout.DEFAULT;
+        for (InsightsSection section : InsightsSection.values()) all = all.show(section);
+        all.save(ApplicationProvider.getApplicationContext());
+        MainActivity activity = Screens.open();
+        Ui.openTab(Screens.screen(activity), R.id.nav_insights, null);
+        Screens.waitUntil(() -> activity.findViewById(R.id.charts) != null
+            && activity.findViewById(R.id.charts).isShown());
+        for (InsightsSection section : InsightsSection.values()) {
+            assertTrue(section.key, isHeading(
+                activity.findViewById(section.viewId), activity.getString(section.title)));
+        }
+
+        InsightsLayout.parse("months").save(activity); // so that some are hidden
+        activity.<Toolbar>findViewById(R.id.toolbar).getMenu()
+            .performIdentifierAction(R.id.customise, 0);
+        Screens.settle();
+        View rows = Screens.screen(activity).requireView();
+        assertTrue(isHeading(rows, activity.getString(R.string.customise_shown, 1)));
+        assertTrue(isHeading(rows, activity.getString(R.string.customise_hidden,
+            InsightsSection.values().length - 1)));
+    }
+
+    /** Whether this text is there and is a heading. */
+    private static boolean isHeading(View root, String text) {
+        TextView view = Taps.find(root, text);
+        return view != null && ViewCompat.isAccessibilityHeading(view);
     }
 
     private static boolean hasHeading(View view) {

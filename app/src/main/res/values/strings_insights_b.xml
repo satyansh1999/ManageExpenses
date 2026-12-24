@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the sections Month-end estimate, Year against year, and Fixed or flexible. -->
+<resources>
+  <!-- Month-end estimate -->
+  <string name="insights_estimate_total">Will probably cost</string>
+  <string name="insights_estimate_spent">Spent until today</string>
+  <string name="insights_estimate_entered">Entered for later days</string>
+  <string name="insights_estimate_due">Recurring, still due</string>
+  <plurals name="insights_estimate_pace">
+    <item quantity="one">At your pace, %1$d more day</item>
+    <item quantity="other">At your pace, %1$d more days</item>
+  </plurals>
+  <string name="insights_estimate_pace_so_far">Your pace so far: %1$s a day, without recurring expenses and your most expensive day.</string>
+  <plurals name="insights_estimate_left_out">
+    <item quantity="one">%1$d recurring expense is left out: no exchange rate for its currency.</item>
+    <item quantity="other">%1$d recurring expenses are left out: no exchange rate for their currencies.</item>
+  </plurals>
+  <!-- A day, for example Apr 5 -->
+  <string name="insights_estimate_starts">The estimate starts on %1$s.</string>
+  <string name="insights_estimate_too_few_days">Too few days for an estimate this month.</string>
+
+  <!-- Year against year -->
+  <string name="insights_year_ago_shortened">The latest %1$d months.</string>
+  <!-- An amount, and by how many percent it is more or less -->
+  <string name="insights_year_ago_more_percent">%1$s more, +%2$,d%%</string>
+  <string name="insights_year_ago_less_percent">%1$s less, -%2$,d%%</string>
+  <string name="insights_year_ago_more">%1$s more</string>
+  <string name="insights_year_ago_less">%1$s less</string>
+  <string name="insights_year_ago_same">The same amount.</string>
+  <!-- In place of an amount -->
+  <string name="insights_year_ago_no_data">No data</string>
+  <!-- One month or several, for example Nov – Dec 2025 -->
+  <string name="insights_year_ago_no_data_for">No data a year before for %1$s.</string>
+  <!-- A month and a day in it: April, Apr 10 -->
+  <string name="insights_year_ago_unfinished">%1$s counts only until %2$s, in both years.</string>
+  <string name="insights_year_ago_none">Needs expenses from more than a year ago.</string>
+  <string name="insights_year_ago_none_before">No expenses a year before this time.</string>
+  <string name="insights_year_ago_future">This time has not begun yet.</string>
+  <!-- The question which of two months to open -->
+  <string name="insights_year_ago_open">Show expenses</string>
+  <string name="insights_year_ago_chart">Chart of each month beside the same month a year before</string>
+
+  <!-- Fixed or flexible -->
+  <string name="insights_fixed_part">Fixed</string>
+  <string name="insights_flexible_part">Flexible</string>
+  <string name="insights_fixed_explanation">Fixed is what recurring expenses have added. What you typed yourself counts as flexible.</string>
+  <string name="insights_fixed_none">No recurring expenses in this time. You can set them up in the settings, under Organise.</string>
+  <string name="insights_fixed_chart">Chart of fixed and flexible spending by month</string>
+</resources>

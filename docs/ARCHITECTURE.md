@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 10.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 11.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -39,7 +39,12 @@ The data layer:
 | `PeriodTotal` | The total of the first screen, and how much of a month is in other groups |
 | `RecurringCost` | What the running recurring expenses cost in an average month |
 | `TripOffer` | The custom group whose days include the date of a new expense |
-| `Insights`, `Spending` | The numbers of the tab Insights, from the date, amount, category and type of all expenses |
+| `InsightsData` | Everything that a section of the tab Insights can ask for. Nothing is read or worked out until a shown section observes it |
+| `SpendingHistory`, `Spending`, `InsightsTime` | What the sections work with: the date, amount, category and type of all expenses, and the time that the chips at the top choose |
+| `Insights` | The numbers of the five sections that are shown at first. They share one calculation, which works out only the parts that are shown, but always reads the categories and types |
+| `MonthEstimate`, `YearAgo`, `FixedSpending` | Those of Month-end estimate, Year against year, and Fixed or flexible |
+| `CategoryShares`, `CategoryChanges`, `CurrencyTotals`, `CurrencySum` | Those of Category shares, What changed, and Currencies. Biggest expenses is a query |
+| `CategoryWeekdays`, `NoSpendDays` | Those of Categories by weekday, and No-spend days |
 | `Week` | The first day of the week and the weekend in the country of the phone |
 | `ComputedLiveData` | Computes a value in the background again whenever a table changes |
 | `CsvBackup` | Reads and writes CSV text |
@@ -59,11 +64,12 @@ The data layer:
 | `RecurringItem`, `RecurringResult` | A rule with the names of its labels and group; what a change of a rule returns |
 | `BackupCrypto` | The encryption of backups; see [SECURITY.md](SECURITY.md#5-the-backup-file) |
 | `BackupContent`, `RestorePlan` | What is inside an encrypted backup, and what restoring one adds |
+| `SettingsBackup` | The settings in it: which are written, whether one from a backup can be used here, and taking them over |
 | `BackupJob`, `BackupTarget`, `UriFile`, `BackupResult`, `BackupException` | Writes, checks and restores a backup file, and what comes of it |
 | `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
 | `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `Comparison`, `Insights` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `Comparison`, `Insights`, `InsightsTime`, `SpendingHistory`, the classes with the numbers of the other sections, and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -86,11 +92,17 @@ The screens:
 | `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
 | `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in `FoundExpensesFragment`, inside the tab |
 | `CompareChoice` | Remembers the compared groups, or a `Rule` such as the latest 3 months that is worked out anew each time, and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
-| `InsightsFragment`, `InsightsViewModel` | The tab Insights. A tap on a month, a part of it or a day opens its expenses in `FoundExpensesFragment`, inside the tab |
-| `MonthCard` | One of its three cards with a chart by month: the chart, the numbers as text, and the legend |
-| `InsightsChoice` | What the charts show: times, categories, and how. Remembered across starts of the app |
-| `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
+| `InsightsFragment`, `InsightsViewModel` | The frame of the tab Insights: the chips for the time, and the cards of the shown sections. What a card opens is a `FoundExpensesFragment` inside the tab |
+| `InsightsSection`, `InsightsLayout` | The list of all 14 sections, and which of them are shown in which order. See [A new section in Insights](#a-new-section-in-insights) |
+| `InsightsCard`, `InsightsCards` | One section on the screen, and which class shows which section |
+| `MonthsCard`, `CategoryMonthsCard`, `TypeMonthsCard`, `FixedCard` | The sections with a chart by month and its numbers as text. They share `MonthCard` and the layout `card_insights_months.xml` |
+| `CalendarCard`, `WeekdaysCard`, `EstimateCard`, `YearAgoCard`, `SharesCard`, `ChangesCard`, `BiggestCard`, `CategoryWeekdaysCard`, `NoSpendCard`, `CurrenciesCard` | The other sections |
+| `InsightsLine`, `WeekTimeChooser` | What several of them have: a line with a name, an amount and a bar; the chip with the time of a section by weekday |
+| `InsightsChoice` | What the sections show: times, categories, and how. Remembered across starts of the app |
+| `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag`, `RowButton` | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, and a card that a screen reader calls a button |
+| `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `MonthChartView` draws bars, pairs of bars, lines or stacks. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
 | `HeatmapView` | A month as a calendar, with a button for TalkBack on each day |
+| `WeekdayGridView` | A grid of categories and days of the week, in the shades of `HeatmapView`. TalkBack and the keyboard find each cell |
 | `BarView`, `LineKeyView`, `LineLook`, `ChartMath` | The other parts of charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
 | `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with |
 | `FoundExpensesFragment` | The search without its text field, for the expenses behind a bar, a day or a total. It is the destination `found_expenses` in the graphs of Groups, Insights and Compare, so Back returns to where it was opened |
@@ -109,7 +121,7 @@ The screens:
 | `SecurityStore`, `SecurityClock`, `SecurityEnv` | Storage and time for the lock, which tests replace |
 | `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
 | `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
-| `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter |
+| `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter, and `ExpenseAdapter.showContent` fills a row outside of a list, as in Biggest expenses |
 | `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense. Without the argument `groupId`, a new expense goes to the group of the month of its date |
@@ -145,6 +157,9 @@ GroupsFragment --tap--> ExpensesFragment InsightsFragment    CompareFragment    
       | folder, or long press or the group's menu --> GroupMenuSheet --Edit-->
       v
 GroupEditorFragment (sheet)
+
+InsightsFragment --Customise--> CustomiseInsightsFragment
+InsightsFragment --one of Biggest expenses--> ExpenseEditorFragment (sheet)
 
 From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
 
@@ -223,6 +238,16 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 **System bars and keyboard.** `MainActivity` keeps the content clear of them and hides the tabs while a keyboard is open. Screens do nothing about insets. A list below a + button needs 88dp of padding at the bottom.
 
 **A new section in the settings** is a `SectionHeader` and a `SectionCard` with `SettingRow`s in `fragment_settings.xml`, and one `setUp...` method in `SettingsFragment`. Its screens go into `nav_settings.xml`.
+
+### A new section in Insights
+
+1. An entry in `InsightsSection`: its key, which is stored and must never change, a view id from `ids_insights.xml`, two texts, whether it follows the chips at the top, and `shownAtFirst`. Users who have customised the tab find a new section among the hidden ones.
+2. A class for its numbers in plain Java, with a method `of(...)`.
+3. A card class that extends `InsightsCard`, with `static LiveData<T> load(InsightsData)`. `load` must emit something in every case, also when there is nothing to show, because the tab appears when all of its sections have their numbers. It asks `InsightsData` for what it needs; then a hidden section is neither read nor worked out.
+4. Its two lines in `InsightsCards`.
+5. A section that does not follow the chips must name its time. A new choice inside a section goes into `InsightsChoice`, and so into the backup; describe it in [DATA_FORMAT.md](DATA_FORMAT.md#settings).
+
+`ScreenScanTest`, `HeadingsTest`, `InsightsAcrossTest` and `CustomiseInsightsTest` go through all sections, so they find a new one by themselves; `InsightsSpeedTest` has to be told of its numbers.
 
 **Icons** are from Material Icons by Google (Apache License 2.0): outlined for the interface, rounded for categories. To add one for categories, add `ic_cat_<key>.xml`, a text and a line in `CategoryLook`. Existing keys never change.
 
@@ -331,9 +356,11 @@ The app asks for a password last, after the file or folder has been chosen. It t
 
 `Upkeep` empties the trash, adds recurring expenses and then runs the automatic backup if one is due. This happens when a screen opens for the first time on a day and, for users who have a recurring expense or the automatic backup, every 6 hours with WorkManager. Android may delay this work, which is why opening the app does the same. Both ways use the same threads and check for themselves what is due, so they may overlap.
 
+**Settings.** `SettingsBackup.collect` writes what the user has chosen. A restore takes settings over last, when the transaction with the data is through, so nothing in them can harm it. This takes two steps, each on the thread that also makes the changes of the user: how often the automatic backup runs and how many files it keeps on the backup thread, all others on the main thread. `SettingsBackup.restored()` then tells the open screens, and `MainActivity.showNewLook()` applies another theme. **Whoever stores a new setting** decides whether it belongs into the backup; `StoredSettingsTest` fails until that is done.
+
 ## Database
 
-Version 7 of the database, used by version 8 of the app. The file is called `diary_table`.
+Version 7 of the database, used by versions 8 to 11 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
@@ -415,7 +442,7 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
 | 6 | 7.0.0, 7.1.0 | Notes, photos, recurring expenses |
-| 7 | 8.0.0 to 10.0.0 | Currencies. All amounts that are there are in rupees |
+| 7 | 8.0.0 to 11.0.0 | Currencies. All amounts that are there are in rupees |
 
 Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6 and 7.
 
@@ -448,6 +475,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 `MigrationTest` checks the other half: it updates databases of all older versions with difficult rows, and checks that their old exports add nothing afterwards.
 
+`OldBackupsTest` does the same for encrypted backups. `backup-v7.mebackup` was written by the code of version 7.1.0 and `backup-v10.mebackup` by that of 10.0.0. Never change these files either.
+
 ## Tests
 
 | Test | What it checks |
@@ -458,6 +487,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `CurrencyTest` | Expenses in several currencies: totals, another currency of the app and back, backups and files |
 | `NotesTest`, `PhotoStoreTest`, `RecurringTest` | Notes, real pictures, and that recurring expenses are added exactly once |
 | `BackupTest`, `AutoBackupTest`, `UpkeepTest` | Backups that are damaged, fail half way or meet other data; the automatic backup with a folder that can disappear; the background work |
+| `SettingsBackupTest`, `StoredSettingsTest`, `OldBackupsTest` | The settings in a backup, that none was forgotten, and backups of older versions |
+| `SettingsRestoreScreenTest`, `QaSettingsRestoreTest`, `QaSettingsScreenTest` | Restoring settings: at once on every screen, whatever the backup has for them, and what can happen meanwhile |
 | `DataSafetyTest`, `EditorSafetyTest` | That nothing is lost or changed: random use of the app, failures in the middle, wrong clocks, odd files, 10,000 expenses |
 | `DataSafetyV7Test` | The same for notes, photos, recurring expenses, encrypted backups and the background work |
 | `RandomUseV7Test` | Random use of everything together, and old databases that are moved to a new phone |
@@ -471,20 +502,29 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `GroupViewTest` | The screen of a group: shares, month arrows, order and menu, with Robolectric |
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `FoundExpensesTest`, `GroupPickerTest` | The expenses behind a chart and the way back; choosing groups, with Robolectric |
-| `InsightsScreenTest`, `InsightsPicturesTest` | The tab Insights, with Robolectric |
+| `InsightsScreenTest`, `InsightsPicturesTest` | The tab Insights and the five sections that are shown at first, with Robolectric |
+| `InsightsLayoutTest`, `InsightsChoiceTest`, `InsightsTimeTest` | Which sections are shown, what is chosen in them, and the time they share |
+| `InsightsQueriesTest`, `InsightsLazyTest`, `InsightsCardsTest` | What the sections read, that hidden ones read nothing, and how the tab is put together, with Robolectric |
+| `MonthEstimateTest`, `YearAgoTest`, `FixedSpendingTest`, `CategorySharesTest`, `CategoryChangesTest`, `CurrencyTotalsTest`, `CategoryWeekdaysTest`, `NoSpendDaysTest` | The numbers of the other nine sections, without Android |
+| `MonthSectionsScreenTest`, `ListSectionsScreenTest`, `DaySectionsScreenTest`, and the same with `Pictures` | These sections on the screen, with Robolectric. `MonthSections` has examples |
+| `InsightsAcrossTest`, `InsightsSpeedTest` | What holds for all 14 sections: their time, what a tap opens, the way back, the app lock; and that 20,000 expenses take less than a second |
+| `QaExamplesTest`, `QaRandomNumbersTest`, `QaLiveNumbersTest` | The nine later sections once more: the examples of their specification; random expenses against `QaSlowNumbers`, a second and simple calculation; and numbers that change while the tab is open |
+| `QaInsightsNumbersTest`, `QaHiddenSectionsTest`, `QaSpeedTest` | The tab with random expenses, what is read for each single section, and 20,000 expenses |
+| `QaInsightsTabTest`, `QaInsightsTextsTest`, `QaInsightsLooksTest` | The tab as a whole: all sections together and what each keeps, whether every sentence is true where it appears, and how it looks |
+| `CustomiseInsightsTest`, `CustomisePicturesTest` | The screen Customise, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
 | `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |
 | `MessageBarTest` | Where a message is, closing it, and the + button above it, with Robolectric |
 | `ProcessDeathTest`, `ScreenScanTest`, `SecondScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
-| `DocumentsTest` | Claims of `LIMITATIONS.md` |
+| `DocumentsTest` | Claims of the documents: of `LIMITATIONS.md`, and the version of the database |
 | `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
 | `SettingsScreenTest`, `HeadingsTest` | The order of the settings and why some are off; headings for screen readers, with Robolectric |
 | `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all", with Robolectric |
 | `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on, with Robolectric |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
-`Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app, and `Taps` finds and taps what is on the screen. `Screens.recreate` stands for a rotation. `Screens.restart` stands for Android closing the app in the background: only the saved state survives.
+`Await` waits for callbacks and `LiveData` in tests, and `Await.startOfApp` for what the app does at its start, before a test sets its own time; `Screens` opens the app, and `Taps` finds and taps what is on the screen. `Screens.recreate` stands for a rotation. `Screens.restart` stands for Android closing the app in the background: only the saved state survives.
 
 ## Names that must stay
 

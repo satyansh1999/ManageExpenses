@@ -406,8 +406,8 @@ public class SearchScreenTest {
     @Test
     public void whatIsDeleted_isNamedAsSuch_andFindsNothing() {
         open(SearchFilter.ALL.withCategories(List.of(new UUID(1, 2))).withGroups(List.of(mTrip)));
-        Screens.waitUntil(() -> chips().contains("Deleted category"));
-        assertTrue(shows("Nothing found"));
+        // The chips and the result come from queries of their own.
+        Screens.waitUntil(() -> chips().contains("Deleted category") && shows("Nothing found"));
         Await.<UndoToken>result(done -> mRepository.deleteGroup(mTrip, done));
         Screens.waitUntil(() -> chips().contains("Deleted group"));
         filterChip("Deleted group").performCloseIconClick();

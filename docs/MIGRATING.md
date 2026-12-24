@@ -1,15 +1,15 @@
-# Moving to version 10
+# Moving to version 11
 
-How to move from an older version to 10.0.0 without losing data. There are two ways:
+How to move from an older version to 11.0.0 without losing data. There are two ways:
 
-1. **Install over the old app.** Version 10 converts the database when you open it, from version 2, 3, 4, 5, 6, 7, 8 or 9. This keeps every expense, and it is the way to try first.
+1. **Install over the old app.** Version 11 converts the database when you open it, from version 2, 3, 4, 5, 6 or 7. Since version 8 the database is the same, so there is nothing to convert. This keeps every expense, and it is the way to try first.
 2. **Export, uninstall, install, import.** Only if Android refuses the first way.
 
 Export in both cases. The CSV file is your safety copy, and the conversion cannot be undone.
 
 ## Step 1: export from the old version
 
-**Version 7, 8 or 9**
+**Version 7, 8, 9 or 10**
 
 In the settings (the gear), under "Backup", choose "Encrypted backup". It contains everything, also photos and recurring expenses. If you also want a file that you can read, choose "Export to CSV" as well.
 
@@ -46,7 +46,7 @@ adb pull /sdcard/ManageExpenses/expenses.csv
 
 Also write down the totals of a few groups, to compare them later.
 
-## Step 3: install version 10 over the old app
+## Step 3: install version 11 over the old app
 
 Do not uninstall the old app. Connect the phone and run this in the project folder:
 
@@ -57,7 +57,7 @@ Do not uninstall the old app. Connect the phone and run this in the project fold
 If you have an APK file instead, use `adb install -r` and the path of the file.
 
 - **It is installed.** Open the app and compare your groups and totals. You are done; no import is needed. Keep the CSV file.
-- **It fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.** The old app was signed with another key, usually because it was built on another computer. The old app and its data are still there. If you can, build version 10 on that computer. Otherwise go to step 4.
+- **It fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.** The old app was signed with another key, usually because it was built on another computer. The old app and its data are still there. If you can, build version 11 on that computer. Otherwise go to step 4.
 
 If Android Studio offers to uninstall the old app, answer no until you have finished steps 1 and 2: uninstalling deletes the data.
 
@@ -65,14 +65,16 @@ If Android Studio offers to uninstall the old app, answer no until you have fini
 
 Uninstalling deletes the data in the app. From then on the CSV file is all you have, so test it first.
 
-1. Install version 10 on an emulator or another phone, import the file there, and compare the groups and totals. The message after the import says how many expenses were added and how many rows could not be read.
+1. Install version 11 on an emulator or another phone, import the file there, and compare the groups and totals. The message after the import says how many expenses were added and how many rows could not be read.
 2. If rows could not be read, the message leads to a list that shows each of them and the reason. See whether you can fix them there; you will do the same on your phone in step 5.
 3. Uninstall the old app from your phone.
-4. Install version 10 with `./gradlew installDebug`.
+4. Install version 11 with `./gradlew installDebug`.
 5. Copy the file to the phone. In the app, open the settings (the gear), choose "Import" and pick the file. Fix the rows that could not be read.
 6. Compare the groups and totals, then make an encrypted backup. It contains everything, and an identifier for each expense, which files from versions 2 to 4 lack.
 
 ## What can look different
+
+After an update from version 10, everything is as before. The tab Insights has nine more sections, which stay hidden until you choose them: tap "9 more sections" at its end, or the icon with the sliders at its top.
 
 After an update from version 9, only the screens differ, not the data:
 
@@ -102,7 +104,7 @@ After an update from version 2, 3 or 4:
 - A total can be higher than before. Version 4 did not show expenses titled "_" and did not count them in the total; later versions do both.
 - A group can appear that version 4 did not show. Version 4 hid groups that had expenses but no group row of their own, for example after an import.
 - Expenses without a group are in a group called "Ungrouped".
-- An expense can be dated 1 January 1970, with its original date in the title. This happens if version 10 cannot read the date, for example because versions 1 to 3 wrote the month in a language that the phone no longer uses. Before opening version 10 for the first time, set the phone to the language it had then. For an import the same applies, but there such rows go to the list of rows to fix.
+- An expense can be dated 1 January 1970, with its original date in the title. This happens if version 11 cannot read the date, for example because versions 1 to 3 wrote the month in a language that the phone no longer uses. Before opening version 11 for the first time, set the phone to the language it had then. For an import the same applies, but there such rows go to the list of rows to fix.
 - An amount with more than two decimals is rounded to two.
 
 ## Importing after updating
@@ -111,15 +113,15 @@ If you updated in step 3, importing the file from step 1 adds nothing, because e
 
 ## Moving to another phone
 
-1. On the old phone, open the settings of the app, choose "Encrypted backup" and copy the file to the new phone.
-2. On the new phone, install the app, choose "Import" in its settings, pick the file and enter the password.
-3. Compare the groups and totals. Then turn on the app lock and the automatic backup again if you use them, and choose the colours; these settings are not in the backup.
+1. On the old phone, open the settings of the app, choose "Encrypted backup" and copy the file to the new phone. If the old phone has a version before 11, update it first, because older versions do not put the settings into the file.
+2. On the new phone, install the app. Before you choose any settings there, choose "Import", pick the file and enter the password. Your settings, such as the colours and the sections of Insights, come along; a setting that you have already chosen on the new phone stays as it is there.
+3. Compare the groups and totals. Then turn on the app lock and the automatic backup again if you use them. A backup never turns them on.
 
 Keep the old phone as it is until you have compared them.
 
 ## Version 1
 
-Version 1 has another application id, so Android treats it as a different app. Version 10 is installed next to it and cannot see its data. Because version 1 has no export either, its expenses have to be typed in again.
+Version 1 has another application id, so Android treats it as a different app. Version 11 is installed next to it and cannot see its data. Because version 1 has no export either, its expenses have to be typed in again.
 
 ## Going back
 

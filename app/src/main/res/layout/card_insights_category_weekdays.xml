@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is spent on average in each category on each day of the week. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingVertical="16dp">
+
+    <TextView
+        style="@style/RowTitle"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="16dp"
+        android:text="@string/insights_category_weekdays"
+        tools:targetApi="28" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/duration"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="4dp"
+        tools:text="@string/insights_last_3_months" />
+
+    <TextView
+        android:id="@+id/range"
+        style="@style/RowDetail"
+        android:paddingHorizontal="16dp"
+        tools:text="@string/insights_weekdays_range" />
+
+    <!-- In place of all that is about the grid. -->
+    <TextView
+        android:id="@+id/nothing"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="16dp"
+        tools:text="@string/insights_no_expenses" />
+
+    <LinearLayout
+        android:id="@+id/grid"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+      <!-- The cell that is chosen. Read as one, and only once when it changes. -->
+      <androidsamples.java.ManageExpenses.AmountRow
+          android:id="@+id/chosen"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:accessibilityLiveRegion="polite"
+          android:minHeight="24dp"
+          android:paddingHorizontal="16dp">
+
+        <TextView
+            android:id="@+id/cell"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:importantForAccessibility="no"
+            android:textAppearance="?attr/textAppearanceBodyMedium"
+            android:textColor="?attr/colorOnSurface"
+            tools:text="Groceries, Saturday" />
+
+        <TextView
+            android:id="@+id/amount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:importantForAccessibility="no"
+            android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+            android:textColor="?attr/colorOnSurface"
+            tools:text="₹2,000.00" />
+      </androidsamples.java.ManageExpenses.AmountRow>
+
+      <androidsamples.java.ManageExpenses.WeekdayGridView
+          android:id="@+id/cells"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="4dp"
+          android:paddingHorizontal="16dp" />
+
+      <!-- What the shades mean. TalkBack reads the amounts instead. -->
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp"
+          android:gravity="center_vertical|end"
+          android:importantForAccessibility="noHideDescendants"
+          android:orientation="horizontal"
+          android:paddingHorizontal="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:text="@string/insights_less"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+
+        <LinearLayout
+            android:id="@+id/levels"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="@string/insights_more"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
+      </LinearLayout>
+
+      <TextView
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:paddingHorizontal="16dp"
+          android:text="@string/insights_grid_scale" />
+
+      <TextView
+          android:id="@+id/list_has_recurring"
+          style="@style/RowDetail"
+          android:paddingHorizontal="16dp"
+          android:text="@string/insights_list_has_recurring" />
+    </LinearLayout>
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/without_recurring"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:minHeight="48dp"
+        android:paddingHorizontal="16dp"
+        android:text="@string/insights_without_recurring"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

@@ -16,11 +16,12 @@
       tools:visibility="visible">
 
     <LinearLayout
+        android:id="@+id/column"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-      <!-- The time of the charts by month, in one line as the chips of a filter. -->
+      <!-- The time that several sections share, in one line as the chips of a filter. -->
       <HorizontalScrollView
           android:id="@+id/spans_scroll"
           android:layout_width="match_parent"
@@ -88,32 +89,17 @@
           android:paddingBottom="4dp"
           android:visibility="gone" />
 
-      <include
-          android:id="@+id/months"
-          layout="@layout/card_insights_months" />
-
-      <include
-          android:id="@+id/categories"
-          layout="@layout/card_insights_months" />
-
-      <include
-          android:id="@+id/types"
-          layout="@layout/card_insights_months" />
+      <!-- The fragment adds the cards of the sections here, in the order that the user has chosen. -->
 
       <TextView
+          android:id="@+id/insights_note"
           style="@style/RowDetail"
           android:paddingHorizontal="24dp"
           android:paddingTop="4dp"
           android:paddingBottom="8dp"
           android:text="@string/insights_note" />
 
-      <include
-          android:id="@+id/calendar"
-          layout="@layout/card_insights_calendar" />
-
-      <include
-          android:id="@+id/weekdays"
-          layout="@layout/card_insights_weekdays" />
+      <!-- Here it also adds item_insights_more.xml if sections are hidden. -->
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 
@@ -125,4 +111,14 @@
       app:hint="@string/insights_empty_hint"
       app:icon="@drawable/ic_insights"
       app:title="@string/insights_empty" />
+
+  <!-- There are expenses, but the user has hidden every section. -->
+  <androidsamples.java.ManageExpenses.EmptyStateView
+      android:id="@+id/none_shown"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:visibility="gone"
+      app:hint="@string/insights_none_shown_hint"
+      app:icon="@drawable/ic_insights"
+      app:title="@string/insights_none_shown" />
 </FrameLayout>

@@ -60,6 +60,7 @@
     <item name="android:textColorSecondary">@color/text_secondary</item>
     <item name="actionOverflowButtonStyle">@style/Widget.ManageExpenses.OverflowButton</item>
     <item name="toolbarStyle">@style/Widget.ManageExpenses.Toolbar</item>
+    <item name="actionMenuTextAppearance">@style/TextAppearance.ManageExpenses.ToolbarAction</item>
 
     <item name="materialAlertDialogTheme">@style/ThemeOverlay.ManageExpenses.Dialog</item>
     <item name="bottomSheetDialogTheme">@style/ThemeOverlay.ManageExpenses.BottomSheet</item>

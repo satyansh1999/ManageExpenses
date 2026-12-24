@@ -50,11 +50,16 @@ public class MainActivity extends AppCompatActivity {
     private AppBarConfiguration mAppBarConfiguration;
     private Insets mBars = Insets.NONE;
     private Insets mKeyboard = Insets.NONE;
+    /** What this activity was created with. */
+    private ColourTheme mColourTheme;
+    /** Whether {@link #showNewLook} is already creating this activity again. */
+    private boolean mGetsNewLook;
     /** Whether the current screen belongs to a tab. The settings do not. */
     private boolean mInTab = true;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        mColourTheme = ThemePrefs.colourTheme(this);
         ThemePrefs.applyColourTheme(this);
         drawBehindSystemBars();
         super.onCreate(savedInstanceState);
@@ -98,6 +103,12 @@ public class MainActivity extends AppCompatActivity {
 
         TransferMessages.observe(
             this, new ViewModelProvider(this).get(TransferViewModel.class), mNavController);
+        // Also without a result: a restore goes on if Android takes the activity away meanwhile, but
+        // the next one does not hear how it ended. Later, because that result also closes the sheet
+        // for the password.
+        SettingsBackup.restored().observe(this, count -> getWindow().getDecorView().post(() -> {
+            if (!isDestroyed()) showNewLook();
+        }));
         AutoBackupMessages.observe(this, mNavController);
         Undo.observe(this);
         AppLock.enabled().observe(this, on -> invalidateMenu());
@@ -109,6 +120,31 @@ public class MainActivity extends AppCompatActivity {
                 if (repository.getFailure().getValue() == error) repository.failureShown();
             });
         });
+    }
+
+    /**
+     * Creates the activity again if its colour theme, or light or dark, is no longer that of the
+     * settings, which a backup can bring along. The new one has it, so this happens only once,
+     * however often it is called.
+     *
+     * @return whether it will be created again
+     */
+    boolean showNewLook() {
+        if (mGetsNewLook) return true;
+        boolean isModeNew = !ThemePrefs.isModeApplied(this);
+        boolean changesMode = isModeNew && ThemePrefs.hasOtherMode(this);
+        if (!changesMode && mColourTheme == ThemePrefs.colourTheme(this)) {
+            if (isModeNew) ThemePrefs.applyMode(this); // "dark" on a phone that is dark anyway
+            return false;
+        }
+        mGetsNewLook = true;
+        // Later, when the sheet for the password is gone. Otherwise it would be there again.
+        getWindow().getDecorView().post(() -> {
+            if (isDestroyed()) return; // turned meanwhile: the new activity looks for itself
+            if (isModeNew) ThemePrefs.applyMode(this);
+            if (!changesMode) recreate(); // else AppCompat has done it
+        });
+        return true;
     }
 
     /**

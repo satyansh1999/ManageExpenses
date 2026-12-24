@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +14,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.widget.TextView;
 
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.util.Pair;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
@@ -41,6 +43,7 @@ import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.TimeZone;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -342,6 +345,212 @@ public class InsightsScreenTest {
         InsightsChoice choice = InsightsChoice.load(app());
         assertEquals(InsightsChoice.Span.SIX_MONTHS, choice.span);
         assertEquals(InsightsChoice.WeekSpan.THREE_MONTHS, choice.weekSpan);
+    }
+
+    // The frame, and what Customise changes in it
+
+    @Test
+    public void afterTheUpdate_theTabIsAsBefore_andSaysThatThereIsMore() {
+        open(choice -> {}); // as version 10 has stored them, and no sections
+        int last = -1;
+        for (int card : new int[] {
+            R.id.months, R.id.categories, R.id.types, R.id.calendar, R.id.weekdays}) {
+            assertTrue(mActivity.findViewById(card).getTop() > last);
+            last = mActivity.findViewById(card).getTop();
+        }
+        assertEquals("₹320.00", text(R.id.months, R.id.amount));
+        View more = mActivity.findViewById(R.id.more_sections);
+        assertTrue("at the end", more.getTop() > mActivity.findViewById(R.id.insights_note).getTop());
+        assertEquals("9 more sections", text(R.id.more_sections, R.id.title));
+        assertNotNull(Taps.find(more, "Choose what this tab shows"));
+        assertEquals("android.widget.Button",
+            more.createAccessibilityNodeInfo().getClassName().toString());
+        Taps.twice(more);
+        assertTrue(Screens.screen(mActivity) instanceof CustomiseInsightsFragment);
+        back();
+        assertTrue("opened once", Screens.screen(mActivity) instanceof InsightsFragment);
+    }
+
+    @Test
+    public void nothingHidden_noRowAtTheEnd() {
+        InsightsLayout all = InsightsLayout.DEFAULT;
+        for (InsightsSection section : all.hidden()) all = all.show(section);
+        all.save(app());
+        open(choice -> {});
+        assertEquals(null, mActivity.findViewById(R.id.more_sections));
+        assertTrue("the way stays", customise().isVisible());
+        arrange("months,types,calendar,weekdays,estimate,year_ago,shares,changes,biggest,"
+            + "category_weekdays,no_spend,fixed,currencies");
+        assertEquals("1 more section", text(R.id.more_sections, R.id.title));
+    }
+
+    @Test
+    public void everythingHidden_saysSo_andLeadsToCustomise() {
+        InsightsLayout.parse("").save(app());
+        new InsightsChoice().save(app());
+        mActivity = Screens.open();
+        Ui.openTab(Screens.screen(mActivity), R.id.nav_insights, null);
+        Screens.settle();
+        View none = mActivity.findViewById(R.id.none_shown);
+        Screens.waitUntil(none::isShown);
+        assertFalse(mActivity.findViewById(R.id.charts).isShown());
+        assertFalse(mActivity.findViewById(R.id.spans).isShown());
+        assertFalse(mActivity.findViewById(R.id.empty).isShown());
+        assertNotNull(Taps.find(none, "No sections are shown"));
+        assertTrue(customise().isVisible());
+        Taps.find(none, "Customise").performClick();
+        assertTrue(Screens.screen(mActivity) instanceof CustomiseInsightsFragment);
+        InsightsLayout.DEFAULT.save(app());
+        back();
+        assertTrue(mActivity.findViewById(R.id.months).isShown());
+    }
+
+    @Test
+    public void chips_areThereOnlyForSectionsThatFollowThem() {
+        InsightsLayout.parse("calendar,weekdays").save(app());
+        open(choice -> choice.dates =
+            new InsightsChoice.Days(LocalDate.of(2015, 1, 1), LocalDate.of(2025, 2, 28)));
+        assertFalse(mActivity.findViewById(R.id.spans).isShown());
+        assertFalse("nor the note about 36 months", mActivity.findViewById(R.id.shortened).isShown());
+        arrange("calendar,weekdays,shares");
+        assertTrue(mActivity.findViewById(R.id.spans).isShown());
+        assertTrue(mActivity.findViewById(R.id.shortened).isShown());
+        assertTrue("the time from before",
+            ((Chip) mActivity.findViewById(R.id.span_dates)).isChecked());
+        assertEquals(Ui.formatDateRange(mActivity, LocalDate.of(2015, 1, 1),
+            LocalDate.of(2025, 2, 28)),
+            ((TextView) mActivity.findViewById(R.id.span_dates)).getText().toString());
+    }
+
+    @Test
+    public void hidingAndShowing_keepsWhatWasChosenInside() {
+        open(choice -> {
+            choice.shares = true;
+            choice.categories = Arrays.asList(TRAVEL);
+        });
+        arrange("months,calendar");
+        assertEquals(null, mActivity.findViewById(R.id.types));
+        arrange("months,calendar,types,categories");
+        assertTrue(((Chip) view(R.id.types, R.id.second_way)).isChecked());
+        assertEquals("Travel", text(R.id.categories, R.id.choose));
+        assertEquals("₹320.00", text(R.id.types, R.id.amount));
+    }
+
+    @Test
+    public void noExpenses_onlyTheEmptyScreen_whateverIsShown() {
+        Await.<UndoToken>result(done -> mRepository.deleteGroup(mGroup, done));
+        for (String layout : new String[] {"", "calendar", "months,calendar,biggest"}) {
+            InsightsLayout.parse(layout).save(app());
+            mActivity = Screens.open();
+            Ui.openTab(Screens.screen(mActivity), R.id.nav_insights, null);
+            Screens.waitUntil(() -> mActivity.findViewById(R.id.empty).isShown());
+            assertFalse(mActivity.findViewById(R.id.charts).isShown());
+            assertFalse(mActivity.findViewById(R.id.none_shown).isShown());
+            assertFalse("nothing to choose from", customise().isVisible());
+            Screens.close();
+        }
+        // The first expense brings it, without leaving the tab.
+        mActivity = Screens.open();
+        Ui.openTab(Screens.screen(mActivity), R.id.nav_insights, null);
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.empty).isShown());
+        mGroup = Screens.addGroup("New");
+        add(LocalDate.now(), 500, FOOD, null);
+        waitForCharts();
+        assertTrue(customise().isVisible());
+    }
+
+    @Test
+    public void afterCustomise_theSectionAtTheTopIsStillThere() {
+        open(choice -> {});
+        scrollTo(R.id.calendar, 30);
+        arrange("weekdays,calendar,months,categories,types");
+        assertEquals(mActivity.findViewById(R.id.calendar).getTop() + 30, scrolledTab());
+        // Unchanged, it stays to the pixel, and also after Android has closed the app.
+        arrange("weekdays,calendar,months,categories,types");
+        assertEquals(mActivity.findViewById(R.id.calendar).getTop() + 30, scrolledTab());
+        scrollTo(R.id.months, 10);
+        int place = scrolledTab();
+        mActivity = Screens.restart();
+        waitForCharts();
+        assertEquals(place, scrolledTab());
+    }
+
+    @Test
+    public void afterCustomise_withoutTheSectionAtTheTop_theTabIsAtItsTop() {
+        open(choice -> {});
+        scrollTo(R.id.categories, 30);
+        arrange("months,types,calendar,weekdays");
+        assertEquals(0, scrolledTab());
+    }
+
+    @Test
+    public void processDeathInCustomise_theTabStillFindsItsPlace() {
+        open(choice -> {});
+        scrollTo(R.id.calendar, 0);
+        openCustomise();
+        InsightsLayout.parse("calendar,months,categories,types,weekdays").save(app());
+        mActivity = Screens.restart();
+        back();
+        assertEquals(mActivity.findViewById(R.id.calendar).getTop(), scrolledTab());
+    }
+
+    @Test
+    public void anotherDay_afterTheAppWasInTheBackground() {
+        TimeZone zone = TimeZone.getDefault();
+        try {
+            // The day in these two is never the same.
+            TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Pago_Pago"));
+            LocalDate before = LocalDate.now();
+            mGroup = Screens.addGroup("Now");
+            add(before, 1_000, FOOD, null);
+            add(before.plusDays(1), 2_000, FOOD, null);
+            open(choice -> {
+                choice.span = InsightsChoice.Span.SIX_MONTHS;
+                choice.weekSpan = InsightsChoice.WeekSpan.FOUR_WEEKS;
+            });
+            InsightsViewModel model =
+                new ViewModelProvider(Screens.screen(mActivity)).get(InsightsViewModel.class);
+            assertEquals(before, model.time.getValue().today);
+            String range = text(R.id.weekdays, R.id.range);
+            Screens.leaveAndReturn(
+                () -> TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati")));
+            assertTrue(LocalDate.now().isAfter(before));
+            Screens.waitUntil(() -> !text(R.id.weekdays, R.id.range).equals(range));
+            assertEquals(LocalDate.now(), model.time.getValue().today);
+        } finally {
+            TimeZone.setDefault(zone);
+        }
+    }
+
+    private MenuItem customise() {
+        Screens.settle();
+        return ((Toolbar) mActivity.findViewById(R.id.toolbar)).getMenu().findItem(R.id.customise);
+    }
+
+    private void openCustomise() {
+        ((Toolbar) mActivity.findViewById(R.id.toolbar)).getMenu()
+            .performIdentifierAction(R.id.customise, 0);
+        Screens.settle();
+        assertTrue(Screens.screen(mActivity) instanceof CustomiseInsightsFragment);
+    }
+
+    /** Goes to Customise, where the sections get this order, and back. */
+    private void arrange(String layout) {
+        openCustomise();
+        InsightsLayout.parse(layout).save(app());
+        back();
+    }
+
+    private void scrollTo(int card, int beyond) {
+        mActivity.findViewById(R.id.charts)
+            .scrollTo(0, mActivity.findViewById(card).getTop() + beyond);
+        Screens.settle();
+        assertEquals(mActivity.findViewById(card).getTop() + beyond, scrolledTab());
+    }
+
+    private int scrolledTab() {
+        Screens.settle();
+        return mActivity.findViewById(R.id.charts).getScrollY();
     }
 
     // Helpers

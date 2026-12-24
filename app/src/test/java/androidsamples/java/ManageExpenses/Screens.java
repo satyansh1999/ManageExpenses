@@ -19,6 +19,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -43,6 +44,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
@@ -118,9 +120,20 @@ public final class Screens extends ExternalResource {
     static void use(@NonNull ColourTheme theme, @NonNull ThemePrefs.Mode mode) {
         ThemePrefs.setColourTheme(ApplicationProvider.getApplicationContext(), theme);
         ThemePrefs.setMode(ApplicationProvider.getApplicationContext(), mode);
+        forgetColoursOfOtherThemes();
         // On a phone the app is dark from the start. AppCompat does not do that in Robolectric,
         // unless the phone is dark as well.
         RuntimeEnvironment.setQualifiers(mode == ThemePrefs.Mode.DARK ? "+night" : "+notnight");
+    }
+
+    /**
+     * AndroidX remembers colours for each Resources object. On a phone every activity has its own; in
+     * Robolectric all share one. So a dark screen could get the background of a button from the light
+     * one before it, with a contrast of 1.16, unless the garbage collector had come in between.
+     */
+    private static void forgetColoursOfOtherThemes() {
+        ReflectionHelpers.<Map<?, ?>>getStaticField(
+            ResourcesCompat.class, "sColorStateCaches").clear();
     }
 
     /** Opens the app, with a status bar and a navigation bar. */

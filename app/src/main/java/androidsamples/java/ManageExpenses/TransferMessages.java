@@ -3,7 +3,6 @@ package androidsamples.java.ManageExpenses;
 import android.app.Activity;
 import android.util.Log;
 
-import androidx.activity.ComponentActivity;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 import androidx.navigation.NavController;
@@ -23,7 +22,7 @@ final class TransferMessages {
     private TransferMessages() {}
 
     /** @param navController leads to the rows that an import could not read */
-    static void observe(@NonNull ComponentActivity activity, @NonNull TransferViewModel transfers,
+    static void observe(@NonNull MainActivity activity, @NonNull TransferViewModel transfers,
                         @NonNull NavController navController) {
         transfers.exported.observe(activity, result -> {
             if (result == null) return;
@@ -49,6 +48,8 @@ final class TransferMessages {
         });
         transfers.restored.observe(activity, result -> {
             if (result == null) return;
+            // The new activity shows the message, because this one would take it along.
+            if (result.settingsTakenOver && activity.showNewLook()) return;
             show(activity, describeRestore(activity, result), isIncomplete(result),
                 () -> forget(transfers.restored, result));
         });
@@ -148,6 +149,7 @@ final class TransferMessages {
         if (result.photosTooMany > 0) {
             text += " " + count(activity, R.plurals.restore_photos_too_many, result.photosTooMany);
         }
+        if (result.settingsTakenOver) text += " " + activity.getString(R.string.restore_settings);
         return text;
     }
 

@@ -89,8 +89,6 @@ public class SettingsFragment extends Fragment {
 
     private void setUpAppearance() {
         ThemePrefs.Mode[] modes = ThemePrefs.Mode.values();
-        ThemePrefs.Mode mode = ThemePrefs.mode(requireContext());
-        mBinding.mode.setSummary(getString(mode.label));
         mBinding.mode.setOnClickListener(v -> {
             String[] options = new String[modes.length];
             for (int i = 0; i < modes.length; i++) options[i] = getString(modes[i].label);
@@ -103,14 +101,17 @@ public class SettingsFragment extends Fragment {
             ThemePrefs.setMode(requireContext(), modes[index]);
         });
 
-        mBinding.colourTheme.setSummary(getString(ThemePrefs.colourTheme(requireContext()).label));
         mBinding.colourTheme.setOnClickListener(v -> ColourThemeSheet.show(this));
 
-        Runnable showTotal = () -> mBinding.homeTotal.setSummary(
-            HomeTotal.get(requireContext()).describe(requireContext()));
-        HomeTotalChooser chooser = new HomeTotalChooser(this, showTotal);
+        HomeTotalChooser chooser = new HomeTotalChooser(this, this::showAppearance);
         mBinding.homeTotal.setOnClickListener(v -> chooser.show());
-        showTotal.run();
+        SettingsBackup.restored().observe(getViewLifecycleOwner(), count -> showAppearance());
+    }
+
+    private void showAppearance() {
+        mBinding.mode.setSummary(getString(ThemePrefs.mode(requireContext()).label));
+        mBinding.colourTheme.setSummary(getString(ThemePrefs.colourTheme(requireContext()).label));
+        mBinding.homeTotal.setSummary(HomeTotal.get(requireContext()).describe(requireContext()));
     }
 
     private void setUpMoney() {

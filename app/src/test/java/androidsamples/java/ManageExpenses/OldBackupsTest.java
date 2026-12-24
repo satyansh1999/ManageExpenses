@@ -1,0 +1,226 @@
+package androidsamples.java.ManageExpenses;
+
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+
+import android.content.Context;
+import android.net.Uri;
+
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.UUID;
+
+/**
+ * Promise to the user: encrypted backups made by old versions can always be restored. Never change
+ * the files in {@code src/test/resources}; if one of these tests fails, the restore is wrong.
+ *
+ * <p>{@code backup-v7.mebackup} was written by the code of v7.1.0 and {@code backup-v10.mebackup} by
+ * that of v10.0.0, whose format is the same as in v8 and v9. The data is invented: {@link #contentOfV7}
+ * and {@link #contentOfV10} have all of it.
+ */
+@RunWith(AndroidJUnit4.class)
+public class OldBackupsTest {
+    private static final char[] PASSWORD = "invented password".toCharArray();
+    private static final LocalDateTime MADE = LocalDateTime.of(2026, 3, 15, 12, 0);
+
+    private final Context mContext = ApplicationProvider.getApplicationContext();
+    private ExpenseDatabase mDatabase;
+    private ExpenseRepository mRepository;
+
+    @Before
+    public void open() {
+        Await.startOfApp(mContext);
+        mDatabase = ExpenseDatabase.builder(mContext, null).allowMainThreadQueries().build();
+        mRepository = new ExpenseRepository(mContext, mDatabase, () -> MADE);
+    }
+
+    @After
+    public void close() {
+        mDatabase.close();
+    }
+
+    @Test
+    public void v7() throws IOException {
+        check("backup-v7.mebackup", contentOfV7(), Rates.NEW_APP);
+    }
+
+    @Test
+    public void v10() throws IOException {
+        check("backup-v10.mebackup", contentOfV10(), RATES);
+    }
+
+    /** Everything is there afterwards, and no setting has changed. */
+    private void check(String name, Content expected, Rates rates) throws IOException {
+        // One that is set and one that is not.
+        ThemePrefs.setColourTheme(mContext, ColourTheme.NORD);
+        List<Object> settings = settings();
+        File file = new File(mContext.getCacheDir(), name);
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream(name)) {
+            Files.write(file.toPath(), in.readAllBytes());
+        }
+        BackupResult result = restore(file);
+        assertEquals(expected.expenses.size(), result.expenses);
+        assertEquals(expected.photos.size(), result.photos);
+        assertEquals(expected.rules.size(), result.rules);
+        assertFalse(result.settingsTakenOver);
+        assertEquals(settings, settings());
+
+        ExpenseDao dao = mDatabase.expenseDao();
+        List<SpendType> types = new ArrayList<>(BuiltInLabels.TYPES);
+        types.add(new SpendType(expected.type.id, expected.type.name, expected.type.colour,
+            BuiltInLabels.TYPES.size()));
+        assertEquals(types, dao.allTypes());
+        Category own = expected.category;
+        List<Category> categories = new ArrayList<>(BuiltInLabels.CATEGORIES);
+        categories.add(new Category(own.id, own.name, own.icon, own.colour, own.usualTypeId,
+            BuiltInLabels.CATEGORIES.size()));
+        assertEquals(categories, dao.allCategories());
+        assertSame(expected.groups, dao.allGroupsAndTrash());
+        assertSame(expected.expenses, dao.allExpensesAndTrash());
+        assertSame(expected.photos, mDatabase.photoDao().all());
+        assertSame(expected.rules, mDatabase.recurringDao().allRules());
+        assertEquals(Collections.singletonList(expected.occurrence),
+            mDatabase.recurringDao().allOccurrences());
+        assertEquals(rates, mDatabase.currencyDao().rates());
+        for (ExpensePhoto photo : expected.photos) {
+            assertArrayEquals(expected.picture(photo),
+                Files.readAllBytes(mRepository.photos().file(photo.id).toPath()));
+        }
+
+        BackupResult again = restore(file);
+        assertEquals(0, again.expenses + again.photos + again.rules);
+        assertEquals(expected.expenses.size(), again.alreadyPresent);
+        assertEquals(settings, settings());
+    }
+
+    private BackupResult restore(File file) {
+        BackupResult result = Await.result(
+            c -> mRepository.restoreBackup(Uri.fromFile(file), PASSWORD, c));
+        assertNull(result.error);
+        return result;
+    }
+
+    /** All that a restore could change, apart from the copy of the currency. */
+    private List<Object> settings() {
+        List<Object> all = new ArrayList<>();
+        for (String name : new String[] {ThemePrefs.FILE, AutoBackup.PREFS_NAME}) {
+            Map<String, Object> values = new TreeMap<>(
+                mContext.getSharedPreferences(name, Context.MODE_PRIVATE).getAll());
+            values.remove("currency");
+            all.add(values);
+        }
+        return all;
+    }
+
+    /** In any order. */
+    private static void assertSame(List<?> expected, List<?> actual) {
+        assertEquals(expected.size(), actual.size());
+        assertEquals(new HashSet<>(expected), new HashSet<>(actual));
+    }
+
+    private static UUID id(int version, int number) {
+        return UUID.fromString(String.format("0000%04d-0000-4000-8000-%012d", version, number));
+    }
+
+    /** What is in the backup of a version, with every kind of thing that it can have. */
+    private static final class Content {
+        final SpendType type;
+        final Category category;
+        final List<ExpenseGroup> groups = new ArrayList<>();
+        final List<Expense> expenses = new ArrayList<>();
+        final List<ExpensePhoto> photos = new ArrayList<>();
+        final List<RecurringRule> rules = new ArrayList<>();
+        final RecurringOccurrence occurrence;
+
+        Content(int version) {
+            LocalDateTime day = LocalDateTime.of(2026, 3, 1, 8, 30);
+            LocalDateTime trashed = LocalDateTime.of(2026, 3, 14, 9, 0);
+            type = new SpendType(id(version, 1), "Hobby", "blue", 7);
+            category = new Category(id(version, 2), "Pottery \u20ac", "home", "red", type.id, 30);
+            groups.add(new ExpenseGroup(id(version, 10), "Mar 2026", day, ExpenseGroup.Kind.MONTH,
+                YearMonth.of(2026, 3), null, null, null));
+            groups.add(new ExpenseGroup(id(version, 11), "Lake trip", day.plusHours(1),
+                ExpenseGroup.Kind.CUSTOM, null, LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 9),
+                null));
+            groups.add(new ExpenseGroup(id(version, 12), "Old things", day.plusHours(2),
+                ExpenseGroup.Kind.CUSTOM, null, null, null, trashed));
+            UUID food = BuiltInLabels.CATEGORIES.get(0).id;
+            UUID need = BuiltInLabels.TYPES.get(0).id;
+            add(id(version, 20), 0, "Clay \"fine\"", day, 125_050, category.id, type.id, null,
+                "for the bowls\nand cups \ud83c\udffa");
+            add(id(version, 21), 0, "Clay sent back", day.plusDays(1), -25_050, category.id, null, null,
+                null);
+            add(id(version, 22), 0, "Bread", day.plusDays(2), 4_000, food, need, trashed, null);
+            add(id(version, 23), 1, "Boat", day.minusDays(25), 90_000, null, type.id, null, null);
+            add(id(version, 24), 2, "Lamp", day, 7_700, null, null, null, null);
+            add(id(version, 25), 1, "Cabin", day.minusDays(28), 300_000, null, need, null, "two nights");
+            photos.add(new ExpensePhoto(id(version, 30), id(version, 20), 0));
+            photos.add(new ExpensePhoto(id(version, 31), id(version, 23), 0));
+            rules.add(new RecurringRule(id(version, 40), "Cabin", 300_000, null, need, "two nights",
+                groups.get(1).id, RecurringRule.Unit.MONTH, 1, LocalDate.of(2026, 2, 1),
+                LocalDate.of(2026, 2, 28), LocalDate.of(2026, 2, 1), false, day, Rates.RUPEE));
+            rules.add(new RecurringRule(id(version, 41), "Course", 50_000, category.id, null, null, null,
+                RecurringRule.Unit.WEEK, 2, LocalDate.of(2026, 1, 5), null, LocalDate.of(2026, 1, 5),
+                true, day, Rates.RUPEE));
+            occurrence = new RecurringOccurrence(
+                rules.get(0).id, LocalDate.of(2026, 2, 1), id(version, 25));
+        }
+
+        private void add(UUID id, int group, String title, LocalDateTime date, long amount,
+                         UUID category, UUID type, LocalDateTime trashedAt, String note) {
+            expenses.add(new Expense(id, groups.get(group).id, title, date, amount, category, type,
+                trashedAt, note));
+        }
+
+        /** The bytes that stand for a picture. */
+        byte[] picture(ExpensePhoto photo) {
+            return photo.id.toString().getBytes(StandardCharsets.US_ASCII);
+        }
+    }
+
+    private static Content contentOfV7() {
+        return new Content(7);
+    }
+
+    private static final Rates RATES = Rates.of(Arrays.asList(
+        new CurrencyRate("INR", "1", true), new CurrencyRate("USD", "84.5", false),
+        new CurrencyRate("EUR", "91.25", false)));
+
+    /** Also has other currencies. */
+    private static Content contentOfV10() {
+        Content content = new Content(10);
+        UUID trip = content.groups.get(1).id;
+        LocalDateTime day = LocalDateTime.of(2026, 2, 5, 10, 0);
+        content.expenses.add(new Expense(id(10, 26), trip, "Map", day, 1_200, null, null, null, null,
+            "USD", "84.5", "INR", 101_400));
+        content.expenses.add(new Expense(id(10, 27), trip, "Cheese", day, 800, null, null, null, null,
+            "EUR", "90", "INR", 72_000));
+        content.rules.add(new RecurringRule(id(10, 42), "Web space", 600, null, null, null, null,
+            RecurringRule.Unit.YEAR, 1, LocalDate.of(2026, 1, 1), null, LocalDate.of(2026, 1, 1),
+            true, MADE, "USD"));
+        return content;
+    }
+}

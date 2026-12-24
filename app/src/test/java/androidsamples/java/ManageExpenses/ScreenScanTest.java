@@ -1,12 +1,16 @@
 package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import android.net.Uri;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.appcompat.widget.Toolbar;
+import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -26,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.UUID;
 
@@ -57,8 +62,33 @@ public class ScreenScanTest {
                 Await.<Boolean>result(d -> repository.addExpense(expense, d));
             }
         }
+        addForAllSections(repository);
         UUID old = Screens.addGroup("Old");
         Await.<UndoToken>result(d -> repository.deleteGroup(old, d));
+    }
+
+    /** So that every section of Insights has numbers, also those about the last months. */
+    private static void addForAllSections(ExpenseRepository repository) {
+        NoWork.start(ApplicationProvider.getApplicationContext()); // a new rule schedules some
+        UUID home = Screens.addGroup("Home");
+        LocalDate thisMonth = LocalDate.now().withDayOfMonth(1);
+        LocalDate[] days = {LocalDate.of(2023, 12, 5), LocalDate.of(2024, 1, 5), // a year before
+            LocalDate.of(2024, 3, 5), thisMonth.minusMonths(3), thisMonth.minusMonths(2),
+            thisMonth.minusMonths(1), thisMonth};
+        for (int i = 0; i < days.length; i++) {
+            Expense expense = new Expense(UUID.randomUUID(), home, "Shopping", days[i].atTime(12, 0),
+                20_000L + 3_000 * i, BuiltInLabels.CATEGORIES.get(i % 3).id, null);
+            Await.<Boolean>result(d -> repository.addExpense(expense, d));
+        }
+        for (String currency : new String[] {"USD", "EUR"}) { // the second is below zero
+            Expense foreign = new Expense(UUID.randomUUID(), home, "Shopping",
+                LocalDate.of(2025, 2, 20).atTime(12, 0), currency.equals("USD") ? 4_000 : -100)
+                .withCurrency(currency, "84.5", "INR");
+            Await.<Boolean>result(d -> repository.addExpense(foreign, d));
+        }
+        RecurringRule rent = RecurringRule.create("Rent", 90_000, BuiltInLabels.CATEGORIES.get(3).id,
+            null, null, home, RecurringRule.Unit.MONTH, 1, LocalDate.of(2025, 1, 28), null);
+        Await.<RecurringResult>result(d -> repository.addRule(rent, d));
     }
 
     @Test
@@ -145,33 +175,91 @@ public class ScreenScanTest {
         mScan.assertNoProblems();
     }
 
-    /** All kinds of charts, scrolled to each card. */
-    private void insights() throws Exception {
+    /** All sections with numbers in them, from the top to the end of each. */
+    private void insights() {
+        InsightsLayout all = InsightsLayout.DEFAULT;
+        for (InsightsSection section : InsightsSection.values()) all = all.show(section);
+        all.save(mActivity);
         new InsightsChoice().with(choice -> {
             choice.span = InsightsChoice.Span.DATES;
             choice.dates = new InsightsChoice.Days(
                 LocalDate.of(2024, 12, 1), LocalDate.of(2025, 3, 31));
-            choice.categories = java.util.Arrays.asList(BuiltInLabels.CATEGORIES.get(0).id,
+            choice.categories = Arrays.asList(BuiltInLabels.CATEGORIES.get(0).id,
                 BuiltInLabels.CATEGORIES.get(2).id, SearchFilter.NOT_SET);
             choice.weekSpan = InsightsChoice.WeekSpan.ALL;
+            choice.gridSpan = InsightsChoice.WeekSpan.ALL;
         }).save(mActivity);
         Ui.openTab(screen(), R.id.nav_insights, null);
         Screens.waitUntil(() -> mActivity.findViewById(R.id.charts) != null
             && mActivity.findViewById(R.id.charts).isShown());
-        androidx.core.widget.NestedScrollView content = mActivity.findViewById(R.id.charts);
-        scan("insights, months");
-        for (int card : new int[] {R.id.categories, R.id.types, R.id.calendar, R.id.weekdays}) {
-            content.scrollTo(0, mActivity.findViewById(card).getTop());
-            Screens.settle();
-            scan("insights, " + mActivity.getResources().getResourceEntryName(card));
+        scan("insights");
+        for (InsightsSection section : InsightsSection.values()) {
+            if (section == InsightsSection.CATEGORY_WEEKDAYS) tapSquare();
+            scanSection(section, "insights, " + section.key);
         }
-        content.scrollTo(0, mActivity.findViewById(R.id.types).getTop());
-        mActivity.findViewById(R.id.types).findViewById(R.id.second_way).performClick();
-        mActivity.findViewById(R.id.categories).findViewById(R.id.second_way).performClick();
+        card(InsightsSection.TYPES).findViewById(R.id.second_way).performClick();
+        card(InsightsSection.CATEGORIES).findViewById(R.id.second_way).performClick();
         Screens.waitUntil(() -> InsightsChoice.load(mActivity).combined);
-        scan("insights, shares");
-        content.scrollTo(0, mActivity.findViewById(R.id.categories).getTop());
-        scan("insights, combined");
+        scanSection(InsightsSection.TYPES, "insights, shares");
+        scanSection(InsightsSection.CATEGORIES, "insights, combined");
+        customise();
+    }
+
+    /** In steps of half a screen, so that every text is once on it as a whole. */
+    private void scanSection(InsightsSection section, String name) {
+        NestedScrollView content = mActivity.findViewById(R.id.charts);
+        View card = card(section);
+        assertTrue(name, card.isShown());
+        for (int y = 0; y < card.getHeight(); y += content.getHeight() / 2) {
+            content.scrollTo(0, card.getTop() + y);
+            Screens.settle();
+            scan(name);
+        }
+    }
+
+    private View card(InsightsSection section) {
+        return mActivity.findViewById(section.viewId);
+    }
+
+    /** One of Categories by weekday, which then says its amount. */
+    private void tapSquare() {
+        View card = card(InsightsSection.CATEGORY_WEEKDAYS);
+        View squares = card.<ViewGroup>findViewById(R.id.cells).getChildAt(1);
+        for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
+            MotionEvent event = MotionEvent.obtain(0, 0, action, squares.getWidth() / 2f,
+                squares.getHeight() / 2f, 0);
+            squares.dispatchTouchEvent(event);
+            event.recycle();
+        }
+        Screens.settle();
+        assertTrue(card.findViewById(R.id.amount).isShown());
+    }
+
+    private void customise() {
+        InsightsLayout.parse("months,biggest,no_spend").save(mActivity); // the others are hidden
+        Toolbar toolbar = mActivity.findViewById(R.id.toolbar);
+        toolbar.getMenu().performIdentifierAction(R.id.customise, 0);
+        Screens.settle();
+        scan("customise");
+        RecyclerView rows = (RecyclerView) screen().requireView();
+        row(rows, 2).performClick(); // it gets buttons for moving it
+        Screens.settle();
+        assertTrue(row(rows, 2).findViewById(R.id.move_up).isShown());
+        scan("customise, open row");
+        for (int i = 0; i < rows.getAdapter().getItemCount(); i++) {
+            row(rows, i);
+            scan("customise, row " + i);
+        }
+        toolbar.getMenu().performIdentifierAction(R.id.reset, 0);
+        scan("customise, reset");
+        ((DialogFragment) Taps.dialogOf(screen())).dismiss();
+        back();
+    }
+
+    private static View row(RecyclerView rows, int position) {
+        rows.scrollToPosition(position);
+        Screens.settle();
+        return rows.findViewHolderForAdapterPosition(position).itemView;
     }
 
     private void allScreens() throws Exception {
@@ -323,8 +411,14 @@ public class ScreenScanTest {
         return found[0];
     }
 
+    /**
+     * An editor can be used a moment before the name of its group has been read. Nobody can tap that
+     * fast, but the scan could see the button without a text.
+     */
     private void waitUntilReady() {
-        Screens.waitUntil(() -> screen() instanceof DialogFragment && view(R.id.save).isEnabled());
+        Screens.waitUntil(() -> screen() instanceof DialogFragment && view(R.id.save).isEnabled()
+            && (!(screen() instanceof ExpenseEditorFragment)
+                || view(R.id.group).getContentDescription() != null));
     }
 
     private void back() {

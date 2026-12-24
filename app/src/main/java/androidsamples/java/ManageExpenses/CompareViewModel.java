@@ -42,8 +42,12 @@ public class CompareViewModel extends AndroidViewModel {
         if (!chosen.equals(mChosen.getValue())) mChosen.setValue(chosen);
     }
 
-    /** Call when the screen shows again: another day may have begun, or other groups been chosen. */
+    /**
+     * Call when the screen shows again: another day may have begun, or other groups or another view
+     * been chosen elsewhere or restored from a backup.
+     */
     void refresh() {
+        mView = CompareChoice.view(getApplication());
         choose();
     }
 

@@ -3,15 +3,15 @@ package androidsamples.java.ManageExpenses;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +19,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The numbers behind the charts that show spending over time. Pure Java.
+ * The numbers behind the first five sections of the tab Insights: spending by month, categories and
+ * types by month, the calendar, and the days of the week. Pure Java.
  *
  * <p>An expense belongs to the month and the day of its own date, whatever group it is in. Amounts
  * are in hundredths, in the currency of the app.
@@ -45,7 +46,7 @@ public final class Insights {
          */
         @Nullable final Long average;
 
-        private MonthAmounts(long[] amounts, @Nullable Long average) {
+        MonthAmounts(@NonNull long[] amounts, @Nullable Long average) {
             this.amounts = amounts;
             this.total = sum(amounts);
             this.average = average;
@@ -111,121 +112,157 @@ public final class Insights {
     @NonNull final LocalDate today;
     /** False if the app has no expenses at all. */
     final boolean hasExpenses;
+    /** False if the first expense is too recent for {@link #weekdays}, whatever time is chosen. */
+    final boolean hasWeek;
+    /** The parts that were asked for. */
+    private final Set<InsightsSection> mWanted;
 
-    /** The months of the chosen time, oldest first. At least one. */
+    /** The time of all parts by month. */
+    @NonNull final InsightsTime time;
+    /** As {@link InsightsTime#months}. */
     @NonNull final List<YearMonth> months;
-    /** Whether the chosen time has more months than fit; then these are the latest. */
+    /** As {@link InsightsTime#isShortened}. */
     final boolean isShortened;
-    private final InsightsChoice.Days mDays;
     /** Whether there are any expenses in {@link #months}. */
     final boolean hasExpensesInMonths;
-    @NonNull final MonthAmounts all;
+    /**
+     * All spending. Null unless {@link InsightsSection#MONTHS} or {@link InsightsSection#TYPES} is
+     * wanted.
+     */
+    final MonthAmounts all;
     /** How many months the averages are made of. */
     final int averagedMonths;
 
-    /** The chosen categories, largest total first and "Not set" last. Empty if there is none. */
-    @NonNull final List<Comparison.Part> categories;
-    /** The sum of {@link #categories}. */
-    @NonNull final MonthAmounts chosenCategories;
+    /**
+     * The chosen categories, largest total first and "Not set" last. Empty if there is none. Null
+     * unless {@link InsightsSection#CATEGORIES} is wanted.
+     */
+    final List<Comparison.Part> categories;
+    /** The sum of {@link #categories}; null like them. */
+    final MonthAmounts chosenCategories;
 
-    /** As {@link Comparison#types}. */
-    @NonNull final List<Comparison.Part> types;
+    /** As {@link Comparison#types}. Null unless {@link InsightsSection#TYPES} is wanted. */
+    final List<Comparison.Part> types;
     /** The share of each type in all months together; see {@link ChartMath#percents}. */
-    @NonNull final int[] typePercents;
+    final int[] typePercents;
 
-    @NonNull final CalendarMonth calendar;
-    /** Null if there is less than a week to look at. */
+    /** Null unless {@link InsightsSection#CALENDAR} is wanted. */
+    final CalendarMonth calendar;
+    /**
+     * Null if there is less than a week to look at, or unless {@link InsightsSection#WEEKDAYS} is
+     * wanted.
+     */
     @Nullable final Weekdays weekdays;
 
     /**
      * @param calendarMonth what the calendar shows; null for the current month
      * @param weekend the days of the weekend
+     * @param wanted the sections that are shown. What none of them needs is not worked out
      */
     @NonNull
-    static Insights create(@NonNull List<Spending> spending, @NonNull List<Category> categories,
+    static Insights create(@NonNull SpendingHistory history, @NonNull List<Category> categories,
                            @NonNull List<SpendType> types, @NonNull InsightsChoice choice,
                            @Nullable YearMonth calendarMonth, @NonNull Set<DayOfWeek> weekend,
-                           @NonNull LocalDate today) {
-        return new Insights(spending, categories, types, choice, calendarMonth, weekend, today);
+                           @NonNull LocalDate today, @NonNull Collection<InsightsSection> wanted) {
+        return new Insights(history, categories, types, choice, calendarMonth, weekend, today, wanted);
     }
 
-    private Insights(List<Spending> spending, List<Category> allCategories,
-                     List<SpendType> allTypes, InsightsChoice choice,
-                     @Nullable YearMonth calendarMonth, Set<DayOfWeek> weekend, LocalDate today) {
+    private Insights(SpendingHistory history, List<Category> everyCategory,
+                     List<SpendType> everyType, InsightsChoice choice,
+                     @Nullable YearMonth calendarMonth, Set<DayOfWeek> weekend, LocalDate today,
+                     Collection<InsightsSection> wanted) {
         this.choice = choice;
         this.today = today;
-        hasExpenses = !spending.isEmpty();
-        LocalDate first = today;
-        LocalDate last = today;
-        for (Spending each : spending) {
-            LocalDate date = each.date.toLocalDate();
-            if (date.isBefore(first)) first = date;
-            if (date.isAfter(last)) last = date;
-        }
+        mWanted = EnumSet.noneOf(InsightsSection.class);
+        mWanted.addAll(wanted);
+        hasExpenses = !history.all.isEmpty();
+        hasWeek = history.hasWeekUntil(today);
+        LocalDate first = history.first == null || history.first.isAfter(today)
+            ? today : history.first;
+        LocalDate last = history.last == null || history.last.isBefore(today)
+            ? today : history.last;
 
-        InsightsChoice.Days days = choice.days(today);
-        YearMonth lastMonth = YearMonth.from(days.until);
-        YearMonth earliest = lastMonth.minusMonths(MAX_MONTHS - 1);
-        isShortened = YearMonth.from(days.from).isBefore(earliest);
-        if (isShortened) days = new InsightsChoice.Days(earliest.atDay(1), days.until);
-        mDays = days;
-        List<YearMonth> shown = new ArrayList<>();
-        for (YearMonth m = YearMonth.from(days.from); !m.isAfter(lastMonth); m = m.plusMonths(1)) {
-            shown.add(m);
-        }
-        months = Collections.unmodifiableList(shown);
+        time = InsightsTime.of(choice, today);
+        months = time.months;
+        isShortened = time.isShortened;
+        boolean wantsCategories = has(InsightsSection.CATEGORIES);
+        boolean wantsTypes = has(InsightsSection.TYPES);
 
-        long[] totals = new long[shown.size()];
+        long[] totals = new long[months.size()];
         // HashMap allows the key null, which stands for "Not set".
         Map<UUID, long[]> byCategory = new HashMap<>();
         Map<UUID, long[]> byType = new HashMap<>();
         boolean any = false;
-        for (Spending each : spending) {
-            LocalDate date = each.date.toLocalDate();
-            if (date.isBefore(days.from) || date.isAfter(days.until)) continue;
-            int month = (int) ChronoUnit.MONTHS.between(shown.get(0), YearMonth.from(date));
-            totals[month] += each.mainMinor;
-            Comparison.add(byCategory, each.categoryId, month, each.mainMinor, totals.length);
-            Comparison.add(byType, each.typeId, month, each.mainMinor, totals.length);
-            any = true;
+        if (has(InsightsSection.MONTHS) || wantsCategories || wantsTypes) {
+            for (Spending each : history.all) {
+                LocalDate date = each.date.toLocalDate();
+                if (!time.contains(date)) continue;
+                int month = (int) ChronoUnit.MONTHS.between(months.get(0), YearMonth.from(date));
+                totals[month] += each.mainMinor;
+                if (wantsCategories) {
+                    Comparison.add(byCategory, each.categoryId, month, each.mainMinor, totals.length);
+                }
+                if (wantsTypes) {
+                    Comparison.add(byType, each.typeId, month, each.mainMinor, totals.length);
+                }
+                any = true;
+            }
         }
         hasExpensesInMonths = any;
 
         boolean[] counts = new boolean[totals.length];
         int counted = 0;
         for (int i = 0; i < counts.length; i++) {
-            YearMonth month = shown.get(i);
+            YearMonth month = months.get(i);
             counts[i] = month.isBefore(YearMonth.from(today))
                 && !month.isBefore(YearMonth.from(first))
-                && !month.atDay(1).isBefore(days.from) && !month.atEndOfMonth().isAfter(days.until);
+                && time.contains(month.atDay(1)) && time.contains(month.atEndOfMonth());
             if (counts[i]) counted++;
         }
         averagedMonths = counted;
-        all = withAverage(totals, counts);
-        categories = chosen(choice.categories,
-            Comparison.categoryParts(byCategory, allCategories, totals.length), allCategories,
-            totals.length);
-        long[] sums = new long[totals.length];
-        for (Comparison.Part part : categories) {
-            for (int i = 0; i < sums.length; i++) sums[i] += part.amounts[i];
-        }
-        chosenCategories = withAverage(sums, counts);
-        types = Collections.unmodifiableList(
-            Comparison.typeParts(byType, allTypes, totals.length));
-        long[] typeTotals = new long[types.size()];
-        for (int i = 0; i < typeTotals.length; i++) typeTotals[i] = types.get(i).total;
-        typePercents = ChartMath.percents(typeTotals);
+        all = has(InsightsSection.MONTHS) || wantsTypes ? withAverage(totals, counts) : null;
 
-        calendar = calendar(spending,
-            calendarMonth != null ? calendarMonth : YearMonth.from(today), first, last);
-        weekdays = weekdays(spending, choice, weekend, first, today);
+        if (wantsCategories) {
+            categories = chosen(choice.categories,
+                Comparison.categoryParts(byCategory, everyCategory, totals.length), everyCategory,
+                totals.length);
+            long[] sums = new long[totals.length];
+            for (Comparison.Part part : categories) {
+                for (int i = 0; i < sums.length; i++) sums[i] += part.amounts[i];
+            }
+            chosenCategories = withAverage(sums, counts);
+        } else {
+            categories = null;
+            chosenCategories = null;
+        }
+
+        if (wantsTypes) {
+            types = Collections.unmodifiableList(
+                Comparison.typeParts(byType, everyType, totals.length));
+            long[] typeTotals = new long[types.size()];
+            for (int i = 0; i < typeTotals.length; i++) typeTotals[i] = types.get(i).total;
+            typePercents = ChartMath.percents(typeTotals);
+        } else {
+            types = null;
+            typePercents = null;
+        }
+
+        calendar = has(InsightsSection.CALENDAR) ? calendar(history.all,
+            calendarMonth != null ? calendarMonth : YearMonth.from(today), first, last) : null;
+        weekdays = has(InsightsSection.WEEKDAYS)
+            ? weekdays(history.all, choice, weekend, first, today) : null;
+    }
+
+    /** Whether the numbers of a section were asked for. */
+    boolean has(@NonNull InsightsSection section) {
+        return mWanted.contains(section);
     }
 
     private MonthAmounts withAverage(long[] amounts, boolean[] counts) {
         long sum = 0;
         for (int i = 0; i < amounts.length; i++) if (counts[i]) sum += amounts[i];
         return new MonthAmounts(amounts,
-            averagedMonths < MIN_MONTHS_FOR_AVERAGE ? null : average(sum, averagedMonths));
+            averagedMonths < MIN_MONTHS_FOR_AVERAGE ? null : ChartMath.average(sum, averagedMonths));
     }
 
     /**
@@ -291,7 +328,8 @@ public final class Insights {
     @Nullable
     private static Weekdays weekdays(List<Spending> spending, InsightsChoice choice,
                                      Set<DayOfWeek> weekend, LocalDate first, LocalDate today) {
-        InsightsChoice.Days days = choice.weekDays(today);
+        InsightsChoice.Days days =
+            InsightsChoice.daysOf(choice.weekSpan, choice.weekDates, today);
         LocalDate from = days.from.isBefore(first) ? first : days.from;
         LocalDate until = days.until.isAfter(today) ? today : days.until;
         long length = ChronoUnit.DAYS.between(from, until) + 1;
@@ -313,18 +351,13 @@ public final class Insights {
         long[] sum = new long[2];
         long[] count = new long[2];
         for (int i = 0; i < DAYS_OF_WEEK; i++) {
-            averages[i] = average(sums[i], counts[i]);
+            averages[i] = ChartMath.average(sums[i], counts[i]);
             int part = weekend.contains(DayOfWeek.of(i + 1)) ? 1 : 0;
             sum[part] += sums[i];
             count[part] += counts[i];
         }
-        return new Weekdays(from, until, averages, average(sum[0], count[0]),
-            average(sum[1], count[1]));
-    }
-
-    private static long average(long sum, long count) {
-        return count == 0 ? 0 : BigDecimal.valueOf(sum)
-            .divide(BigDecimal.valueOf(count), 0, RoundingMode.HALF_UP).longValue();
+        return new Weekdays(from, until, averages, ChartMath.average(sum[0], count[0]),
+            ChartMath.average(sum[1], count[1]));
     }
 
     private static long sum(long[] amounts) {
@@ -333,22 +366,20 @@ public final class Insights {
         return sum;
     }
 
-    /** The first day of a month that is in the chosen time. */
+    /** As {@link InsightsTime#firstDay}. */
     @NonNull
     LocalDate firstDay(int month) {
-        LocalDate day = months.get(month).atDay(1);
-        return day.isBefore(mDays.from) ? mDays.from : day;
+        return time.firstDay(month);
     }
 
-    /** The last day of a month that is in the chosen time. */
+    /** As {@link InsightsTime#lastDay}. */
     @NonNull
     LocalDate lastDay(int month) {
-        LocalDate day = months.get(month).atEndOfMonth();
-        return day.isAfter(mDays.until) ? mDays.until : day;
+        return time.lastDay(month);
     }
 
-    /** The index of the current month in {@link #months}, or -1. */
+    /** As {@link InsightsTime#currentMonth}. */
     int currentMonth() {
-        return months.indexOf(YearMonth.from(today));
+        return time.currentMonth();
     }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The cards of the tab Insights, which are added in the order that the user has chosen. -->
+<resources>
+  <item name="months" type="id" />
+  <item name="categories" type="id" />
+  <item name="types" type="id" />
+  <item name="calendar" type="id" />
+  <item name="weekdays" type="id" />
+  <item name="insights_estimate" type="id" />
+  <item name="insights_year_ago" type="id" />
+  <item name="insights_shares" type="id" />
+  <item name="insights_changes" type="id" />
+  <item name="insights_biggest" type="id" />
+  <item name="insights_category_weekdays" type="id" />
+  <item name="insights_no_spend" type="id" />
+  <item name="insights_fixed" type="id" />
+  <item name="insights_currencies" type="id" />
+</resources>

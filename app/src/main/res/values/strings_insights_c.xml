@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the sections Category shares, What changed, Biggest expenses, and Currencies. -->
+<resources>
+  <!-- Category shares -->
+  <string name="insights_nothing_to_divide">Nothing to divide: at least as much came back as was spent.</string>
+  <!-- Below a long list. The number is that of all lines, also those that are already there -->
+  <string name="insights_show_all">Show all %1$d</string>
+  <string name="insights_show_fewer">Show fewer</string>
+
+  <!-- What changed. For example "March 2026 against the average of Sep 2025 – Feb 2026" -->
+  <string name="insights_changes_range">%1$s against the average of %2$s</string>
+  <string name="insights_changes_up">Went up</string>
+  <string name="insights_changes_down">Went down</string>
+  <string name="insights_changes_short">Needs three full months of expenses.</string>
+  <string name="insights_changes_none">Nothing changed.</string>
+  <!-- An amount or a percentage that is more than before. One that is less has its own sign -->
+  <string name="insights_changes_plus">+%1$s</string>
+  <!-- The amount of the month, and the average. Then in brackets a percentage, or "new" -->
+  <string name="insights_changes_instead">%1$s instead of %2$s</string>
+  <string name="insights_changes_instead_note">%1$s instead of %2$s (%3$s)</string>
+  <!-- In place of the first and of the second amount above -->
+  <string name="insights_changes_nothing">Nothing</string>
+  <string name="insights_changes_nothing_before">nothing</string>
+  <string name="insights_changes_new">new</string>
+  <!-- Read aloud: the category, the change, and the text with "instead" -->
+  <string name="insights_changes_more">%1$s: %2$s more. %3$s</string>
+  <string name="insights_changes_less">%1$s: %2$s less. %3$s</string>
+
+  <!-- Currencies. The code of the currency of the app -->
+  <string name="insights_currencies_only_main">Everything in this time was in %1$s.</string>
+  <!-- An amount in the currency of the app, and "4 expenses" -->
+  <string name="insights_currency_worth">Worth %1$s · %2$s</string>
+</resources>

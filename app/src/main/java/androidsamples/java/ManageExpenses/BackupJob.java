@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
+import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.WorkerThread;
@@ -70,6 +71,7 @@ final class BackupJob {
                        @NonNull LocalDateTime now) throws IOException {
         // First, because opening the file empties it, and it may be the user's only backup.
         BackupContent.Data data = readAll();
+        data.settings = SettingsBackup.collect(mContext);
         Start written = new Start();
         int missing;
         OutputStream out = file.openOutput();
@@ -182,6 +184,8 @@ final class BackupJob {
      * <p>The photos are first copied to a directory of their own. They are moved to their place inside
      * the transaction, and deleted again if that fails. If the app is closed at that moment, the
      * database takes back the transaction, and {@link PhotoStore#cleanUp} finds the files later.
+     *
+     * <p>Changes no settings: whoever calls this takes over {@link BackupResult#settings}.
      */
     @WorkerThread
     @NonNull
@@ -205,7 +209,9 @@ final class BackupJob {
             RestorePlan plan = add(data, photos, now);
             return new BackupResult(plan.addedExpenses(),
                 plan.newPhotos.size() + plan.returnedPhotos.size(), plan.newRules.size(),
-                plan.alreadyPresent, plan.photosMissing, plan.photosTooMany);
+                plan.alreadyPresent, plan.photosMissing, plan.photosTooMany)
+                .withSettings(SettingsBackup.prepare(data.settings, plan.categoryIds(),
+                    plan.groupIds(), Build.VERSION.SDK_INT));
         } finally {
             deleteLeftovers();
         }

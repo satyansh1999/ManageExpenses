@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The largest single expenses. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingVertical="16dp">
+
+    <TextView
+        style="@style/RowTitle"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="16dp"
+        android:text="@string/insights_biggest"
+        tools:targetApi="28" />
+
+    <TextView
+        android:id="@+id/range"
+        style="@style/RowDetail"
+        android:paddingHorizontal="16dp"
+        tools:text="Nov 1, 2025 – Apr 30, 2026" />
+
+    <TextView
+        android:id="@+id/nothing"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="16dp"
+        tools:text="@string/insights_only_recurring" />
+
+    <LinearLayout
+        android:id="@+id/expenses"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/without_recurring"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:minHeight="48dp"
+        android:paddingHorizontal="16dp"
+        android:text="@string/insights_without_recurring"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface" />
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

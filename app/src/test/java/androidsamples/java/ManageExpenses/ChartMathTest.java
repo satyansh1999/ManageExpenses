@@ -169,4 +169,27 @@ public class ChartMathTest {
         org.junit.Assert.assertArrayEquals(new int[] {50, 50},
             ChartMath.percents(new long[] {Long.MAX_VALUE, Long.MAX_VALUE}));
     }
+
+    @Test
+    public void average_isRoundedHalfUp() {
+        assertEquals(2, ChartMath.average(3, 2));
+        assertEquals(1, ChartMath.average(4, 3));
+        assertEquals(-2, ChartMath.average(-3, 2));
+        assertEquals("of nothing", 0, ChartMath.average(5, 0));
+    }
+
+    @Test
+    public void change_inWholePercent_halfAwayFromZero() {
+        assertEquals(Long.valueOf(50), ChartMath.change(6_000, 9_000));
+        assertEquals(Long.valueOf(1_500), ChartMath.change(500, 8_000));
+        assertEquals("-87.5", Long.valueOf(-88), ChartMath.change(4_000, 500));
+        assertEquals("12.5", Long.valueOf(13), ChartMath.change(8, 9));
+        assertEquals(Long.valueOf(-100), ChartMath.change(250, 0));
+        assertEquals(Long.valueOf(0), ChartMath.change(7, 7));
+        assertEquals("larger than a long on the way", Long.valueOf(0),
+            ChartMath.change(Long.MAX_VALUE, Long.MAX_VALUE));
+        org.junit.Assert.assertNull("from nothing", ChartMath.change(0, 5));
+        org.junit.Assert.assertNull("from below zero", ChartMath.change(-5, 5));
+        org.junit.Assert.assertNull("to below zero", ChartMath.change(5, -1));
+    }
 }

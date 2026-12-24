@@ -419,8 +419,12 @@ public class SecondScreenScanTest {
             mActivity.getSupportFragmentManager().findFragmentByTag(PinSheet.TAG);
     }
 
+    /** The group of an expense is read a moment after the rest, see {@link ScreenScanTest}. */
     private static void waitUntilReady(Fragment editor) {
-        Screens.waitUntil(() -> editor.requireView().findViewById(R.id.save).isEnabled());
+        View root = editor.requireView();
+        Screens.waitUntil(() -> root.findViewById(R.id.save).isEnabled()
+            && (!(editor instanceof ExpenseEditorFragment)
+                || root.findViewById(R.id.group).getContentDescription() != null));
     }
 
     private void tap(int view) {
