@@ -5,7 +5,6 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.PluralsRes;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 
@@ -14,10 +13,9 @@ import com.google.android.material.chip.Chip;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -48,11 +46,14 @@ final class FilterBar {
     private final DatePicker mFrom;
     private final DateRangePicker mBetween;
 
+    private boolean mTellsPeriodsApart;
+
     // Null until the database has answered.
-    @Nullable private Map<UUID, String> mGroups;
-    @Nullable private Map<UUID, String> mCategories;
-    @Nullable private Map<UUID, String> mTypes;
+    @Nullable private List<ExpenseGroup> mGroups;
+    @Nullable private List<Category> mCategories;
+    @Nullable private List<SpendType> mTypes;
     @Nullable private Rates mRates;
+    @Nullable private LocalDate mToday;
 
     /**
      * @param withGroups false on the screen of a single group
@@ -71,8 +72,7 @@ final class FilterBar {
         mBetween = new DateRangePicker(screen, "filter_between",
             (from, until) -> onChanged.accept(filter.get().withDates(from, until)));
         ChoiceDialog.onChosen(screen, DATE, this::onDateChosen);
-        AmountRangeSheet.onChosen(screen,
-            (min, max) -> onChanged.accept(filter.get().withAmounts(min, max)));
+        AmountRangeSheet.onChosen(screen, this::onAmountsChosen);
         PickerSheet.onPicked(screen, CATEGORY,
             picked -> onChanged.accept(filter.get().withCategories(idsOf(picked))));
         PickerSheet.onPicked(screen, TYPE,
@@ -86,27 +86,34 @@ final class FilterBar {
         observeNames();
     }
 
+    /**
+     * Calls days "This month" only if they move on with the calendar, and fixed ones always by their
+     * dates. Without this, fixed days are called "This month" as well, as long as they are just that.
+     */
+    void tellPeriodsApart() {
+        mTellsPeriodsApart = true;
+    }
+
     private void observeNames() {
         ExpenseRepository repository = ExpenseRepository.getInstance();
         repository.getGroups().observe(mScreen.getViewLifecycleOwner(), groups -> {
-            mGroups = new HashMap<>();
-            for (ExpenseGroup group : groups) mGroups.put(group.id, group.name);
+            mGroups = groups;
             show();
         });
         repository.getCategories().observe(mScreen.getViewLifecycleOwner(), categories -> {
-            mCategories = new HashMap<>();
-            for (Category category : categories) mCategories.put(category.id, category.name);
-            mCategories.put(SearchFilter.NOT_SET, context().getString(R.string.filter_no_category));
+            mCategories = categories;
             show();
         });
         repository.getTypes().observe(mScreen.getViewLifecycleOwner(), types -> {
-            mTypes = new HashMap<>();
-            for (SpendType type : types) mTypes.put(type.id, type.name);
-            mTypes.put(SearchFilter.NOT_SET, context().getString(R.string.filter_no_type));
+            mTypes = types;
             show();
         });
         repository.getRates().observe(mScreen.getViewLifecycleOwner(), rates -> {
             mRates = rates;
+            show();
+        });
+        repository.today().observe(mScreen.getViewLifecycleOwner(), today -> {
+            mToday = today;
             show();
         });
     }
@@ -126,29 +133,28 @@ final class FilterBar {
     /** Shows the filter as it is now. */
     void show() {
         // Without the names the chips would say for a moment that everything has been deleted.
-        if (mGroups == null || mCategories == null || mTypes == null || mRates == null) return;
+        if (mGroups == null || mCategories == null || mTypes == null || mRates == null
+            || mToday == null) return;
         SearchFilter filter = mFilter.get();
+        FilterTexts texts = new FilterTexts(
+            context(), mGroups, mCategories, mTypes, new SearchFacts(mToday, mRates));
         int set = 0;
-        set += show(mBinding.filterDate, R.string.filter_dates, describeDates(filter),
+        set += show(mBinding.filterDate, R.string.filter_dates,
+            mTellsPeriodsApart ? texts.dates(filter) : texts.datesByName(filter),
             this::openDates, f -> f.withDates(null, null));
-        set += show(mBinding.filterCategory, R.string.category, describe(filter.categoryIds(),
-                mCategories, R.string.filter_deleted_category, R.plurals.filter_categories),
+        set += show(mBinding.filterCategory, R.string.category, texts.categories(filter),
             this::openCategories, f -> f.withCategories(Collections.emptySet()));
-        set += show(mBinding.filterType, R.string.type, describe(filter.typeIds(), mTypes,
-                R.string.filter_deleted_type, R.plurals.filter_types),
+        set += show(mBinding.filterType, R.string.type, texts.types(filter),
             this::openTypes, f -> f.withTypes(Collections.emptySet()));
-        set += show(mBinding.filterAmount, R.string.expense_amount, describeAmounts(filter),
-            () -> AmountRangeSheet.show(
-                mScreen, mFilter.get().minAmount(), mFilter.get().maxAmount()),
-            f -> f.withAmounts(null, null));
+        set += show(mBinding.filterAmount, R.string.expense_amount, texts.amounts(filter),
+            this::openAmounts, f -> f.withAmounts(null, null, null));
         if (mWithGroups) {
-            set += show(mBinding.filterGroup, R.string.choose_group, describe(filter.groupIds(),
-                    mGroups, R.string.filter_deleted_group, R.plurals.filter_groups),
+            set += show(mBinding.filterGroup, R.string.choose_group, texts.groups(filter),
                 this::openGroups, f -> f.withGroups(Collections.emptySet()));
         }
         // Pointless for those who have only one.
         if (mRates.codes().size() > 1 || !filter.currencies().isEmpty()) {
-            set += show(mBinding.filterCurrency, R.string.currency, describeCurrencies(filter),
+            set += show(mBinding.filterCurrency, R.string.currency, texts.currencies(filter),
                 this::openCurrencies, f -> f.withCurrencies(Collections.emptySet()));
         } else {
             mBinding.filterCurrency.setVisibility(View.GONE);
@@ -181,61 +187,15 @@ final class FilterBar {
         return isSet ? 1 : 0;
     }
 
-    @Nullable
-    private String describe(Set<UUID> ids, Map<UUID, String> names, @StringRes int deleted,
-                            @PluralsRes int many) {
-        if (ids.isEmpty()) return null;
-        if (ids.size() > 1) {
-            return context().getResources().getQuantityString(many, ids.size(), ids.size());
-        }
-        String name = names.get(ids.iterator().next());
-        return name == null ? context().getString(deleted) : name;
-    }
-
-    @Nullable
-    private String describeCurrencies(SearchFilter filter) {
-        Set<String> codes = filter.currencies();
-        if (codes.isEmpty()) return null;
-        return codes.size() == 1 ? codes.iterator().next() : context().getResources()
-            .getQuantityString(R.plurals.filter_currencies, codes.size(), codes.size());
-    }
-
-    @Nullable
-    private String describeDates(SearchFilter filter) {
-        LocalDate from = filter.fromDate();
-        LocalDate until = filter.toDate();
-        Period period = Period.of(from, until, LocalDate.now());
-        if (period != null) return context().getString(period.label);
-        if (from != null && until != null) return Ui.formatDateRange(context(), from, until);
-        return describeRange(from == null ? null : Ui.formatShortDate(context(), from),
-            until == null ? null : Ui.formatShortDate(context(), until),
-            R.string.from_date, R.string.until_date);
-    }
-
-    @Nullable
-    private String describeAmounts(SearchFilter filter) {
-        Long min = filter.minAmount();
-        Long max = filter.maxAmount();
-        return describeRange(min == null ? null : Ui.formatAmount(context(), min),
-            max == null ? null : Ui.formatAmount(context(), max),
-            R.string.filter_at_least, R.string.filter_at_most);
-    }
-
-    @Nullable
-    private String describeRange(@Nullable String from, @Nullable String until,
-                                 @StringRes int onlyFrom, @StringRes int onlyUntil) {
-        if (from == null && until == null) return null;
-        return from == null ? context().getString(onlyUntil, until)
-            : until == null ? context().getString(onlyFrom, from)
-            : from.equals(until) ? from : context().getString(R.string.filter_range, from, until);
-    }
-
     // The choices
+
+    private LocalDate today() {
+        return mToday == null ? LocalDate.now() : mToday;
+    }
 
     private void openDates() {
         Period[] periods = Period.values();
-        LocalDate from = mFilter.get().fromDate();
-        LocalDate until = mFilter.get().toDate();
+        SearchFilter filter = mFilter.get();
         // Any date, the periods, from a date, between two dates.
         String[] options = new String[periods.length + 3];
         options[0] = context().getString(R.string.filter_any_date);
@@ -244,10 +204,18 @@ final class FilterBar {
         }
         options[periods.length + 1] = context().getString(R.string.period_from_date);
         options[periods.length + 2] = context().getString(R.string.period_between);
-        Period period = Period.of(from, until, LocalDate.now());
         ChoiceDialog.ask(mScreen, DATE, context().getString(R.string.filter_dates), options,
-            from == null && until == null ? 0 : period != null ? period.ordinal() + 1
-                : until == null ? periods.length + 1 : periods.length + 2);
+            chosenDates(filter, periods.length));
+    }
+
+    /** Which of the options is the present one. */
+    private int chosenDates(SearchFilter filter, int periods) {
+        LocalDate from = filter.fromDate();
+        LocalDate until = filter.toDate();
+        Period period = filter.period() != null || mTellsPeriodsApart ? filter.period()
+            : Period.of(from, until, today());
+        if (period != null) return period.ordinal() + 1;
+        return from == null && until == null ? 0 : until == null ? periods + 1 : periods + 2;
     }
 
     private void onDateChosen(int index) {
@@ -256,14 +224,28 @@ final class FilterBar {
         if (index == 0) {
             mOnChanged.accept(filter.withDates(null, null));
         } else if (index <= periods.length) {
-            LocalDate today = LocalDate.now();
-            Period period = periods[index - 1];
-            mOnChanged.accept(filter.withDates(period.firstDay(today), period.lastDay(today)));
+            mOnChanged.accept(filter.withPeriod(periods[index - 1]));
         } else if (index == periods.length + 1) {
-            mFrom.show(filter.fromDate());
+            mFrom.show(filter.firstDay(today()));
         } else {
-            mBetween.show(filter.fromDate(), filter.toDate());
+            mBetween.show(filter.firstDay(today()), filter.lastDay(today()));
         }
+    }
+
+    /** In the currency of the app. The fields are empty if nobody knows what the amounts are in it. */
+    private void openAmounts() {
+        SearchFilter filter = mFilter.get();
+        AmountRangeSheet.show(mScreen, filter.minAmount(mRates), filter.maxAmount(mRates));
+    }
+
+    private void onAmountsChosen(@Nullable Long min, @Nullable Long max) {
+        SearchFilter filter = mFilter.get();
+        // Converted amounts that nobody has changed stay as they were typed, in the other currency.
+        boolean unchanged = mRates != null && filter.amountCurrency() != null
+            && !filter.lacksRate(mRates) && Objects.equals(min, filter.minAmount(mRates))
+            && Objects.equals(max, filter.maxAmount(mRates));
+        mOnChanged.accept(
+            unchanged ? filter : filter.withAmounts(min, max, AppCurrency.get(context())));
     }
 
     private void openCategories() {

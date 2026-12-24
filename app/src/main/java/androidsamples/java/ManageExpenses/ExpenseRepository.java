@@ -228,6 +228,13 @@ public class ExpenseRepository {
         deliver(callback, result);
     }
 
+    /** For methods of v13 that other packages write. Remove it with the last of them. */
+    private <T> void notWritten(Callback<T> callback) {
+        mExecutor.execute(() -> run(callback, () -> {
+            throw new UnsupportedOperationException("Not written yet");
+        }));
+    }
+
     private <T> void deliver(Callback<T> callback, T result) {
         mMainThread.post(() -> callback.onResult(result));
     }
@@ -556,6 +563,19 @@ public class ExpenseRepository {
     }
 
     /**
+     * Adds an expense with photos and tags. The second time, it has only those that are in the lists
+     * then. The methods without a list of tags add none, and leave those that the expense has.
+     *
+     * @param photoIds as for {@link #addExpense(Expense, List, Callback)}
+     * @param tags all that it has afterwards. Those that are new are added to the app
+     * @param callback receives false if its group has been deleted
+     */
+    public void addExpense(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                           @NonNull List<TagInput> tags, @NonNull Callback<Boolean> callback) {
+        notWritten(callback);
+    }
+
+    /**
      * Adds an expense to the group of the month of its date, which is created if there is none. For
      * quick adding. The {@link Expense#groupId} is ignored. Adding the same id twice is as for
      * {@link #addExpense(Expense, List, Callback)}; the group changes only if the month does.
@@ -615,6 +635,19 @@ public class ExpenseRepository {
                               @NonNull Callback<Boolean> callback) {
         List<UUID> photos = new ArrayList<>(photoIds);
         changeWithPhotos(callback, photos, () -> update(expense, photos));
+    }
+
+    /**
+     * Changes an expense, its photos and its tags. The methods without a list of tags leave them as
+     * they are.
+     *
+     * @param photoIds as for {@link #updateExpense(Expense, List, Callback)}
+     * @param tags all that it has afterwards; see {@link #addExpense(Expense, List, List, Callback)}
+     * @param callback receives false if the expense or the group has been deleted
+     */
+    public void updateExpense(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                              @NonNull List<TagInput> tags, @NonNull Callback<Boolean> callback) {
+        notWritten(callback);
     }
 
     private boolean update(Expense expense, @Nullable List<UUID> photos)
@@ -1170,6 +1203,176 @@ public class ExpenseRepository {
         });
     }
 
+    // Tags
+
+    /** All tags. */
+    @NonNull
+    public LiveData<Tags> getTags() {
+        return Transformations.map(mDatabase.tagDao().observeAll(), Tags::of);
+    }
+
+    /** All tags with the number of their expenses, in alphabetical order. */
+    @NonNull
+    public LiveData<List<TagItem>> getTagItems() {
+        return Transformations.map(mDatabase.tagDao().observeItems(), items -> {
+            List<TagItem> sorted = new ArrayList<>(items);
+            sorted.sort((a, b) -> Tags.BY_NAME.compare(a.tag, b.tag));
+            return sorted;
+        });
+    }
+
+    /** Loads the tags of an expense once, for an editor to start with. */
+    public void loadTagIds(@NonNull UUID expenseId, @NonNull Callback<List<UUID>> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDatabase.tagDao().of(expenseId)));
+    }
+
+    /** Loads the tags of a recurring expense once, for an editor to start with. */
+    public void loadTagIdsOfRule(@NonNull UUID ruleId, @NonNull Callback<List<UUID>> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDatabase.tagDao().ofRule(ruleId)));
+    }
+
+    /**
+     * Finds tags to offer while an expense is edited; see {@link TagSuggestions}. Results arrive in
+     * the order of the calls.
+     *
+     * @param typed what is in the field for tags
+     * @param title the title of the expense as it is typed; "" for several expenses
+     * @param chosen the tags that it has already
+     */
+    public void suggestTags(@NonNull String typed, @NonNull String title,
+                            @NonNull Collection<UUID> chosen, @NonNull Callback<List<Tag>> callback) {
+        List<UUID> known = new ArrayList<>(chosen);
+        mReadExecutor.execute(() -> run(callback, () -> {
+            TagDao dao = mDatabase.tagDao();
+            Tags tags = Tags.of(dao.all());
+            if (tags.isEmpty()) return new ArrayList<>();
+            Map<UUID, LocalDate> lastUsed = new HashMap<>();
+            LocalDateTime tomorrow = now().toLocalDate().plusDays(1).atStartOfDay();
+            for (TagDao.LastUse use : dao.lastUses(tomorrow)) {
+                lastUsed.put(use.tagId, use.date.toLocalDate());
+            }
+            Expense last = title.trim().isEmpty() ? null
+                : TagSuggestions.latestWithTitle(mDao.allExpensesNewestFirst(), title);
+            List<UUID> ofTitle = last == null ? Collections.emptyList() : dao.of(last.id);
+            return TagSuggestions.find(tags, lastUsed, ofTitle, typed, known);
+        }));
+    }
+
+    /**
+     * Counts how many of several expenses have each tag, without those in the trash.
+     *
+     * @param callback receives the number for each tag that any of them has
+     */
+    public void countTagsAmong(@NonNull Collection<UUID> expenseIds,
+                               @NonNull Callback<Map<UUID, Integer>> callback) {
+        List<UUID> requested = new ArrayList<>(new LinkedHashSet<>(expenseIds));
+        change(callback, () -> {
+            Map<UUID, Integer> counts = new HashMap<>();
+            for (List<UUID> part : inParts(requested)) {
+                for (TagDao.Count count : mDatabase.tagDao().countAmong(part)) {
+                    counts.merge(count.tagId, count.expenseCount, Integer::sum);
+                }
+            }
+            return counts;
+        });
+    }
+
+    /**
+     * Gives tags to several expenses, and takes others off them. Leaves an expense entirely as it is
+     * if it would have more than {@link TagNames#MAX_PER_EXPENSE}, and more than before.
+     */
+    public void changeTags(@NonNull Collection<UUID> expenseIds, @NonNull TagChange change,
+                           @NonNull Callback<TagsChanged> callback) {
+        notWritten(callback);
+    }
+
+    /**
+     * Takes back {@link #changeTags}: each expense has exactly the tags again that it had, except for
+     * tags that have been deleted. Tags that were new stay in the app.
+     *
+     * @param callback receives false if some of the expenses no longer exist
+     */
+    public void undoTags(@NonNull TagsChanged changed, @NonNull Callback<Boolean> callback) {
+        notWritten(callback);
+    }
+
+    /** Gives a tag another name, wherever it is used. */
+    public void renameTag(@NonNull UUID id, @NonNull String name,
+                          @NonNull Callback<TagResult> callback) {
+        notWritten(callback);
+    }
+
+    /**
+     * Makes one tag of two: all that has {@code from} gets {@code into}, also in the trash, and
+     * {@code from} is gone. This cannot be undone.
+     *
+     * @param callback receives false if one of them has been deleted; then nothing is changed
+     */
+    public void mergeTags(@NonNull UUID from, @NonNull UUID into,
+                          @NonNull Callback<Boolean> callback) {
+        notWritten(callback);
+    }
+
+    /** Counts what uses a tag, to tell the user before {@link #deleteTag} or {@link #mergeTags}. */
+    public void countTag(@NonNull UUID id, @NonNull Callback<TagUses> callback) {
+        notWritten(callback);
+    }
+
+    /**
+     * Deletes a tag for good. Its expenses stay and lose it, also in the trash. Saved searches keep it
+     * and find nothing with it.
+     *
+     * @param callback receives false if it was gone already
+     */
+    public void deleteTag(@NonNull UUID id, @NonNull Callback<Boolean> callback) {
+        notWritten(callback);
+    }
+
+    // Saved searches
+
+    /** In the order to show them. {@link SearchContent#read} says what they search for. */
+    @NonNull
+    public LiveData<List<SavedSearch>> getSavedSearches() {
+        return mDatabase.savedSearchDao().observeAll();
+    }
+
+    /**
+     * Saves a search at the end of the list, or in the place of the one that has this name.
+     *
+     * @param replaces whether it may do the latter; otherwise the result is NAME_TAKEN
+     */
+    public void addSavedSearch(@NonNull String name, @NonNull SearchFilter filter,
+                               @NonNull SortOrder order, boolean replaces,
+                               @NonNull Callback<SavedSearchResult> callback) {
+        notWritten(callback);
+    }
+
+    /** Makes a saved search look for something else. */
+    public void updateSavedSearch(@NonNull UUID id, @NonNull SearchFilter filter,
+                                  @NonNull SortOrder order,
+                                  @NonNull Callback<SavedSearchResult> callback) {
+        notWritten(callback);
+    }
+
+    public void renameSavedSearch(@NonNull UUID id, @NonNull String name,
+                                  @NonNull Callback<SavedSearchResult> callback) {
+        notWritten(callback);
+    }
+
+    /** @param callback receives false if it was gone already */
+    public void deleteSavedSearch(@NonNull UUID id, @NonNull Callback<Boolean> callback) {
+        notWritten(callback);
+    }
+
+    /**
+     * Puts the saved searches in another order. Those that are not in the list go to the end.
+     *
+     * @param callback receives true
+     */
+    public void orderSavedSearches(@NonNull List<UUID> ids, @NonNull Callback<Boolean> callback) {
+        notWritten(callback);
+    }
+
     // Recurring expenses
 
     /** All rules for expenses that come again: first those that are not paused, oldest first. */
@@ -1213,6 +1416,17 @@ public class ExpenseRepository {
     }
 
     /**
+     * Adds a rule with tags, or changes it if it is there. All expenses that it adds get them.
+     *
+     * @param tags all that it has afterwards. The method without them adds none, and leaves those
+     *     that the rule has
+     */
+    public void addRule(@NonNull RecurringRule rule, @NonNull List<TagInput> tags,
+                        @NonNull Callback<RecurringResult> callback) {
+        notWritten(callback);
+    }
+
+    /**
      * Adds a rule that was made from an existing expense. If the rule starts on the day of that
      * expense, the expense is its first one and is not added again.
      */
@@ -1222,11 +1436,32 @@ public class ExpenseRepository {
     }
 
     /**
+     * As above, with tags for the rule. The expense that it was made from keeps its own.
+     *
+     * @param tags as for {@link #addRule(RecurringRule, List, Callback)}
+     */
+    public void addRuleFrom(@NonNull UUID expenseId, @NonNull RecurringRule rule,
+                            @NonNull List<TagInput> tags,
+                            @NonNull Callback<RecurringResult> callback) {
+        notWritten(callback);
+    }
+
+    /**
      * Changes a rule; see {@link RecurringRule#edited}. Expenses that have been added stay as they
      * are, and nothing is added for days before today, even if the rule now starts earlier.
      */
     public void updateRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
         changeRules(callback, lastDay -> mRecurring.update(rule, lastDay, now()));
+    }
+
+    /**
+     * Changes a rule and its tags. Expenses that are due by now are added first, with the old ones.
+     *
+     * @param tags as for {@link #addRule(RecurringRule, List, Callback)}
+     */
+    public void updateRule(@NonNull RecurringRule rule, @NonNull List<TagInput> tags,
+                           @NonNull Callback<RecurringResult> callback) {
+        notWritten(callback);
     }
 
     /** Pauses a rule or lets it go on. The days that pass during a pause are not made up for. */
@@ -1295,21 +1530,32 @@ public class ExpenseRepository {
 
     // Search, suggestions, comparison and charts over time
 
+    /** The date of today by the clock of this repository. Emits the next one after midnight. */
+    @NonNull
+    LiveData<LocalDate> today() {
+        return new Today(mContext, mClock);
+    }
+
     /**
-     * Searches all groups, again whenever the filter or the data changes. A newer result replaces an
-     * older one that is still being worked out.
+     * Searches all groups, again whenever the filter, the data or the day changes. A newer result
+     * replaces an older one that is still being worked out.
      *
      * @param filter emits nothing as long as this is null
      */
     @NonNull
     public LiveData<SearchResult> search(@NonNull LiveData<SearchFilter> filter) {
         LiveData<List<ExpenseItem>> all = mDao.observeAllItems();
+        LiveData<LocalDate> today = today();
+        LiveData<Rates> rates = getRates();
+        LiveData<Tags> tags = getTags();
         return new ComputedLiveData<>(mReadExecutor, () -> {
             SearchFilter chosen = filter.getValue();
             List<ExpenseItem> items = all.getValue();
+            SearchFacts facts =
+                new SearchFacts(today.getValue(), rates.getValue(), tags.getValue());
             return chosen == null || items == null ? null : () -> SearchResult.of(
-                chosen, items, AppCurrency.get(mContext));
-        }, filter, all);
+                chosen, items, AppCurrency.get(mContext), facts);
+        }, filter, all, today, rates, tags);
     }
 
     /**

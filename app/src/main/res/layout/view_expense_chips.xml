@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Category, type, date and group of an expense: they usually need no change, so they are small. Each
-     opens a picker. See ExpenseFields. -->
+<!-- Category, type, date, group and tags of an expense: they usually need no change, so they are small.
+     Each opens a picker or, for the tags, a field. See ExpenseFields. -->
 <com.google.android.material.chip.ChipGroup xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -64,4 +64,15 @@
       app:icon="@drawable/ic_call_split"
       tools:visibility="visible" />
 
+  <!-- Opens the field for tags. Gone unless a screen shows it: the sheet of the home screen, which
+       opens without the PIN, must say nothing about tags. -->
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/tags"
+      style="@style/Widget.ManageExpenses.Button.Chip"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:text="@string/tags"
+      android:visibility="gone"
+      app:icon="@drawable/ic_tag"
+      tools:visibility="visible" />
 </com.google.android.material.chip.ChipGroup>

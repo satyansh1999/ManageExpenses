@@ -4,7 +4,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.content.Context;
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -17,6 +20,7 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.google.android.material.chip.Chip;
@@ -29,7 +33,9 @@ import org.junit.runner.RunWith;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -48,6 +54,7 @@ public class SearchScreenTest {
     private MainActivity mActivity;
     private UUID mTrip;
     private UUID mHome;
+    private LocalDateTime mNow;
 
     @Before
     public void openSearch() {
@@ -313,12 +320,11 @@ public class SearchScreenTest {
     @Test
     public void dates_comeFromTheMenuAndTheCalendar() {
         LocalDate today = LocalDate.now();
-        LocalDate first = today.withDayOfMonth(1);
         chooseDate("This month");
-        assertEquals(SearchFilter.ALL.withDates(first, first.plusMonths(1).minusDays(1)), filter());
+        assertEquals(SearchFilter.ALL.withPeriod(Period.THIS_MONTH), filter());
         assertEquals("This month", chips().get(0));
         chooseDate("Last month");
-        assertEquals(SearchFilter.ALL.withDates(first.minusMonths(1), first.minusDays(1)), filter());
+        assertEquals(SearchFilter.ALL.withPeriod(Period.LAST_MONTH), filter());
         chooseDate("This year");
         assertEquals("This year", chips().get(0));
 
@@ -347,6 +353,50 @@ public class SearchScreenTest {
         assertEquals("Nov 1, 2024 – Jan 2, 2025", plain(chips().get(0)));
         open(SearchFilter.ALL.withDates(november, november));
         assertEquals("Nov 1, 2024", plain(chips().get(0)));
+    }
+
+    // Dates that move on with the calendar
+
+    @Test
+    public void thisMonth_moves_whileTheScreenIsOpen_andAfterTheEndOfTheProcess() {
+        openAt(LocalDateTime.of(2026, 12, 31, 23, 59, 50));
+        addOn("Dinner", LocalDate.of(2026, 12, 11));
+        addOn("New year", LocalDate.of(2027, 1, 1));
+        chooseDate("This month");
+        waitForTitles("Dinner");
+        SearchFilter chosen = filter();
+
+        mNow = LocalDateTime.of(2027, 1, 1, 0, 0, 2);
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(12));
+        waitForTitles("New year");
+        assertEquals("This month", chips().get(0));
+        assertEquals("a new day is no change", chosen, filter());
+
+        chooseDate("Last month");
+        waitForTitles("Dinner");
+        mNow = LocalDateTime.of(2027, 2, 3, 9, 0);
+        mActivity = Screens.restart();
+        waitForTitles("New year");
+        assertEquals("Last month", chips().get(0));
+    }
+
+    /** The tab Search in an empty app, with a clock that the test sets. */
+    private void openAt(LocalDateTime now) {
+        Screens.close();
+        mNow = now;
+        Context context = ApplicationProvider.getApplicationContext();
+        mRepository = new ExpenseRepository(context,
+            ExpenseDatabase.builder(context, null).allowMainThreadQueries().build(), () -> mNow);
+        ExpenseRepository.setInstance(mRepository);
+        mTrip = Screens.addGroup("Goa trip");
+        mActivity = Screens.open();
+        Ui.openTab(screen(), R.id.nav_search, null);
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.filter_group).isShown());
+    }
+
+    private void addOn(String title, LocalDate day) {
+        assertTrue(Await.<Boolean>result(done -> mRepository.addExpense(
+            new Expense(UUID.randomUUID(), mTrip, title, day.atTime(12, 0), 90_000), done)));
     }
 
     /** Newer phones put thin spaces around the dash. */

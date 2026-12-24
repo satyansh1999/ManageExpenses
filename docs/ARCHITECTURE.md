@@ -382,7 +382,7 @@ The app asks for a password last, after the file or folder has been chosen. It t
 
 ## Database
 
-Version 8 of the database, used by version 12 of the app. The file is called `diary_table`.
+Version 9 of the database, used by version 13 of the app. The file is called `diary_table`.
 
 `expense_groups`
 

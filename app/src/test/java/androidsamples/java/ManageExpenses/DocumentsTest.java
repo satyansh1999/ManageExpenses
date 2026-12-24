@@ -27,18 +27,18 @@ public class DocumentsTest {
         assertEquals(1_250, Calculator.evaluate("12,5").amountMinor);
     }
 
-    /** New in version 12 of the app. ARCHITECTURE.md says which version of the app has which. */
+    /** New in version 13 of the app. ARCHITECTURE.md says which version of the app has which. */
     @Test
-    public void theDatabaseIsVersion8() {
+    public void theDatabaseIsVersion9() {
         ExpenseDatabase database = ExpenseDatabase.builder(
             ApplicationProvider.getApplicationContext(), null).allowMainThreadQueries().build();
-        assertEquals(8, database.getOpenHelper().getReadableDatabase().getVersion());
+        assertEquals(9, database.getOpenHelper().getReadableDatabase().getVersion());
         database.close();
         int latest = 0;
         for (String schema : Objects.requireNonNull(
             new File("schemas", ExpenseDatabase.class.getName()).list())) {
             latest = Math.max(latest, Integer.parseInt(schema.replace(".json", "")));
         }
-        assertEquals(8, latest);
+        assertEquals(9, latest);
     }
 }

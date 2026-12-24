@@ -58,6 +58,10 @@
   <string name="filter_range">%1$s – %2$s</string>
   <string name="filter_at_least">At least %1$s</string>
   <string name="filter_at_most">At most %1$s</string>
+  <!-- In place of the amounts, if they were typed in a currency that the app has no rate for. The
+       code of the currency, such as INR -->
+  <string name="filter_no_rate">No rate for %1$s</string>
+  <string name="filter_no_rate_hint">There is no rate for %1$s. Enter it under Settings › Exchange rates, or remove the filter.</string>
   <plurals name="filter_groups">
     <item quantity="one">%1$d group</item>
     <item quantity="other">%1$d groups</item>

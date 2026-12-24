@@ -313,11 +313,11 @@ public class RandomUseV7Test {
     /** The way of the owner's data: an old version, the update, a backup, and a new phone. */
     @Test
     public void oldDatabases_reachANewPhone() throws Exception {
-        for (int version : new int[] {1, 2, 3, 7}) {
-            if (version == 7) newPhone(); // for its photo, no files of other tests
+        for (int version : new int[] {1, 2, 3, 7, 8}) {
+            if (version >= 7) newPhone(); // for its photo, no files of other tests
             SQLiteDatabase old = OldDatabase.create(mContext, OLD_DB, version);
             Random random = new Random(version);
-            if (version == 7) fillVersion7(old);
+            if (version >= 7) fillVersion7(old);
             String time = version < 3 ? "" : " 00:00:00";
             long sum = 0;
             int count = 0;
@@ -326,8 +326,8 @@ public class RandomUseV7Test {
                 String group = i % 3 == 0 ? "Goa, \"trip\"" : Months.format(YearMonth.from(day));
                 long amount = random.nextInt(1_000_000) - 1000;
                 count++;
-                if (version == 7) {
-                    sum += insertIntoVersion7(old, i, day, amount);
+                if (version >= 7) {
+                    sum += insertIntoVersion7(old, version, i, day, amount);
                     continue;
                 }
                 old.execSQL("INSERT INTO diary_table (id, `group`, text, date, amount)"
@@ -370,7 +370,7 @@ public class RandomUseV7Test {
 
     private static final UUID OLD_TRIP = new UUID(7, 1);
 
-    /** What the app of v8 to v11 had, apart from the expenses. */
+    /** What the app of v8 to v12 had, apart from the expenses. */
     private void fillVersion7(SQLiteDatabase old) throws IOException {
         for (SpendType t : BuiltInLabels.TYPES) {
             old.execSQL("INSERT INTO spend_types VALUES (?,?,?,?)",
@@ -403,17 +403,23 @@ public class RandomUseV7Test {
     }
 
     /** @return what the expense is worth */
-    private static long insertIntoVersion7(SQLiteDatabase old, int i, LocalDate day, long amount) {
+    private static long insertIntoVersion7(SQLiteDatabase old, int version, int i, LocalDate day,
+                                           long amount) {
         String[][] money = {{"INR", null}, {"USD", "84.5"}, {"EUR", "91.25"}, {"USD", "86.123456"}};
         String currency = money[i % money.length][0];
         String rate = money[i % money.length][1];
         long worth = rate == null ? amount : Rates.convert(amount, rate);
         String id = new UUID(8, i).toString();
-        old.execSQL("INSERT INTO expenses VALUES (?,?,?,?,?,?,?,NULL,?,?,?,?,?)", new Object[] {id,
+        old.execSQL("INSERT INTO expenses VALUES (?,?,?,?,?,?,?,NULL,?,?,?,?,?"
+            + (version == 7 ? ")" : ",NULL)"), new Object[] {id,
             i % 3 == 0 ? OLD_TRIP.toString() : oldMonth(YearMonth.from(day)), "Tea, \"x\"\n" + i,
             day + " 13:45:07", amount, BuiltInLabels.CATEGORIES.get(i % 12).id.toString(),
             i % 4 == 0 ? null : BuiltInLabels.NEED.toString(), i % 5 == 0 ? "note " + i : null,
             currency, rate, rate == null ? null : "INR", worth});
+        if (version == 8 && i % 10 < 3) { // three parts each
+            old.execSQL("UPDATE expenses SET split_id = ? WHERE id = ?",
+                new Object[] {new UUID(10, i / 10).toString(), id});
+        }
         if (i == 1) {
             old.execSQL("INSERT INTO expense_photos VALUES (?,?,0)",
                 new Object[] {new UUID(7, 3).toString(), id});

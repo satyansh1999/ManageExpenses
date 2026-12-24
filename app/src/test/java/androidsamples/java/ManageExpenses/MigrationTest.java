@@ -345,7 +345,7 @@ public class MigrationTest {
         assertEquals(11_645, Await.value(repository.getGroupSummaries()).get(0).totalMinor);
     }
 
-    // From v8 to v11 of the app
+    // From v8 to v11 of the app, and from v12
 
     /**
      * Every value of every table is as before. Compares what is in the file, not what the app makes of
@@ -354,6 +354,119 @@ public class MigrationTest {
     @Test
     public void from7_keepsEverything_withoutLinks() throws Exception {
         SQLiteDatabase db = OldDatabase.create(mContext, DB, 7);
+        fillEverything(db, 7);
+        Map<String, List<String>> before = allRows(db);
+        db.close();
+
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        ExpenseDao dao = mDatabase.expenseDao();
+        List<Expense> expenses = dao.allExpensesAndTrash();
+        assertEquals(48, expenses.size());
+        for (Expense e : expenses) assertNull(e.splitId);
+        assertSameRows(before, "|split_id=null");
+        assertSound();
+
+        // What the app makes of it.
+        LocalDateTime date = LocalDateTime.of(2026, 3, 1, 8, 0, 1);
+        assertEquals(new Expense(new UUID(3, 14), new UUID(2, 3), "Tea, \"x\"\n\uD83C\uDF55 14", date,
+            14 * 1_000_003L - 5_000_000, new UUID(1, 1), null, null, null, "EUR", "91.25",
+            "INR", 14 * 77 - 100), dao.findExpenseOrTrash(new UUID(3, 14)));
+        assertEquals("USD", mDatabase.currencyDao().rates().main);
+        ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase, () -> date);
+        long total = 0;
+        for (int i = 0; i < 48; i++) if (i % 3 != 2 && i % 6 != 0) total += i * 77L - 100;
+        assertEquals(total, (long) Await.value(repository.getOverallTotal()));
+        for (ExpenseItem item : Await.value(repository.getExpenseItems(new UUID(2, 1)))) {
+            assertFalse(item.isSplit);
+        }
+    }
+
+    /**
+     * As above for version 8, with the links between the parts of a split. The new tables are empty,
+     * also if titles and notes have words that look like tags.
+     */
+    @Test
+    public void from8_keepsEverything_withoutTags() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 8);
+        fillEverything(db, 8);
+        UUID split = new UUID(7, 1);
+        UUID otherSplit = new UUID(7, 2);
+        for (int i = 0; i < 48; i++) { // of the second split one part is in the trash
+            if (i % 8 == 1) link(db, i, split);
+            if (i == 3 || i == 6) link(db, i, otherSplit);
+        }
+        db.execSQL("UPDATE expenses SET title = '#goa ' || title, note = '#work, #goa' WHERE id IN (?,?)",
+            new Object[] {new UUID(3, 1).toString(), new UUID(3, 6).toString()});
+        Map<String, List<String>> before = allRows(db);
+        db.close();
+
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        assertSameRows(before, "");
+        assertSound();
+        TagDao tags = mDatabase.tagDao();
+        assertTrue(tags.all().isEmpty());
+        assertTrue(tags.allOfExpenses().isEmpty());
+        assertTrue(tags.allOfRules().isEmpty());
+        assertTrue(mDatabase.savedSearchDao().all().isEmpty());
+
+        // What the app makes of it.
+        ExpenseDao dao = mDatabase.expenseDao();
+        LocalDateTime date = LocalDateTime.of(2026, 3, 1, 8, 0, 1);
+        assertEquals(new Expense(new UUID(3, 1), new UUID(2, 2), "#goa Tea, \"x\"\n\uD83C\uDF55 1", date,
+            1_000_003L - 5_000_000, new UUID(1, 1), BuiltInLabels.WANT, null, "#work, #goa", "INR",
+            "0.0125", "USD", 77 - 100, split), dao.findExpenseOrTrash(new UUID(3, 1)));
+        assertNull(dao.findImportRow(5).tags);
+        assertEquals("GBP", dao.findImportRow(5).currency);
+        ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase, () -> date);
+        long total = 0;
+        for (int i = 0; i < 48; i++) if (i % 3 != 2 && i % 6 != 0) total += i * 77L - 100;
+        assertEquals(total, (long) Await.value(repository.getOverallTotal()));
+        assertTrue(Await.value(repository.getTags()).isEmpty());
+        List<ExpenseItem> items = Await.value(dao.observeAllItems());
+        assertEquals(24, items.size());
+        for (ExpenseItem item : items) {
+            assertEquals(split.equals(item.expense.splitId), item.isSplit);
+            assertTrue(item.tagIds().isEmpty());
+        }
+    }
+
+    private static void link(SQLiteDatabase db, int expense, UUID split) {
+        db.execSQL("UPDATE expenses SET split_id = ? WHERE id = ?",
+            new Object[] {split.toString(), new UUID(3, expense).toString()});
+    }
+
+    /** The new tables work in an upgraded database, and go with what they belong to. */
+    @Test
+    public void from8_newTagsWork() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 8);
+        fillEverything(db, 8);
+        db.close();
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        TagDao dao = mDatabase.tagDao();
+        Tag goa = new Tag(UUID.randomUUID(), "Goa");
+        Tag work = new Tag(UUID.randomUUID(), "Work");
+        dao.insert(List.of(goa, work));
+        UUID active = new UUID(3, 1);
+        UUID inTrash = new UUID(3, 6);
+        UUID rule = new UUID(5, 1);
+        dao.insertOfExpenses(List.of(new ExpenseTag(active, goa.id), new ExpenseTag(active, work.id),
+            new ExpenseTag(inTrash, goa.id)));
+        dao.insertOfRules(List.of(new RuleTag(rule, goa.id), new RuleTag(rule, work.id)));
+        assertEquals(3, dao.allOfExpenses().size());
+        assertSound();
+
+        assertEquals(1, dao.delete(work.id));
+        assertEquals(1, mDatabase.expenseDao().deleteTrashedExpense(inTrash));
+        assertEquals(List.of(new ExpenseTag(active, goa.id)), dao.allOfExpenses());
+        assertEquals(List.of(goa.id), dao.ofRule(rule));
+        mDatabase.recurringDao().deleteRule(rule);
+        assertTrue(dao.allOfRules().isEmpty());
+        assertEquals(List.of(goa), dao.all());
+        assertSound();
+    }
+
+    /** Something in every table, with every kind of value. For version 7 and 8 of the database. */
+    private static void fillEverything(SQLiteDatabase db, int version) {
         String type = BuiltInLabels.WANT.toString();
         String food = new UUID(1, 1).toString();
         String day = "2026-03-01 08:00:01";
@@ -370,7 +483,8 @@ public class MigrationTest {
             + "(?,'Goa',?,'CUSTOM',NULL,'2026-03-05','2026-03-09',NULL),"
             + "(?,'Goa',?,'CUSTOM',NULL,'2026-03-05',NULL,?)",
             new Object[] {march, day, trip, day, gone, day, trashed});
-        String expense = "INSERT INTO expenses VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String expense = "INSERT INTO expenses VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?"
+            + (version == 7 ? ")" : ",NULL)");
         String[] groups = {march, trip, gone};
         Object[][] money = {{"USD", null, null}, {"INR", "0.0125", "USD"}, {"EUR", "91.25", "INR"},
             {"INR", null, null}};
@@ -396,41 +510,34 @@ public class MigrationTest {
             + "(5,3,'raw','DATE','g','d','1.00','t',?,'c','y',NULL,'n','GBP','1.2','USD'),"
             + "(6,4,'raw2','AMOUNT','g','d','x','t',NULL,NULL,NULL,?,NULL,NULL,NULL,NULL)",
             new Object[] {new UUID(6, 1).toString(), new UUID(3, 4).toString()});
-        Map<String, List<String>> before = new TreeMap<>();
-        for (String table : TABLES) before.put(table, rows(db.rawQuery("SELECT * FROM " + table, null)));
-        for (List<String> rows : before.values()) assertFalse(rows.isEmpty());
-        db.close();
+    }
 
-        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
-        ExpenseDao dao = mDatabase.expenseDao();
-        List<Expense> expenses = dao.allExpensesAndTrash();
-        assertEquals(48, expenses.size());
-        for (Expense e : expenses) assertNull(e.splitId);
+    private static Map<String, List<String>> allRows(SQLiteDatabase db) {
+        Map<String, List<String>> all = new TreeMap<>();
+        for (String table : TABLES) all.put(table, rows(db.rawQuery("SELECT * FROM " + table, null)));
+        for (List<String> rows : all.values()) assertFalse(rows.isEmpty());
+        return all;
+    }
+
+    /** @param newInExpenses what an expense of the old version has got, as {@link #rows} writes it */
+    private void assertSameRows(Map<String, List<String>> before, String newInExpenses) {
         for (String table : TABLES) {
             List<String> now = rows(mDatabase.query("SELECT * FROM " + table, null));
-            if (table.equals("expenses")) now.replaceAll(row -> row.replace("|split_id=null", ""));
+            String added = table.equals("expenses") ? newInExpenses
+                : table.equals("import_rows") ? "|tags=null" : "";
+            for (String row : now) assertTrue(row, row.endsWith(added));
+            now.replaceAll(row -> row.substring(0, row.length() - added.length()));
             assertEquals(table, before.get(table), now);
         }
+    }
+
+    private void assertSound() {
         try (Cursor c = mDatabase.query("PRAGMA foreign_key_check", null)) {
             assertEquals(0, c.getCount());
         }
         try (Cursor c = mDatabase.query("PRAGMA integrity_check", null)) {
             assertTrue(c.moveToFirst());
             assertEquals("ok", c.getString(0));
-        }
-
-        // What the app makes of it.
-        LocalDateTime date = LocalDateTime.of(2026, 3, 1, 8, 0, 1);
-        assertEquals(new Expense(new UUID(3, 14), new UUID(2, 3), "Tea, \"x\"\n\uD83C\uDF55 14", date,
-            14 * 1_000_003L - 5_000_000, UUID.fromString(food), null, null, null, "EUR", "91.25",
-            "INR", 14 * 77 - 100), dao.findExpenseOrTrash(new UUID(3, 14)));
-        assertEquals("USD", mDatabase.currencyDao().rates().main);
-        ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase, () -> date);
-        long total = 0;
-        for (int i = 0; i < 48; i++) if (i % 3 != 2 && i % 6 != 0) total += i * 77L - 100;
-        assertEquals(total, (long) Await.value(repository.getOverallTotal()));
-        for (ExpenseItem item : Await.value(repository.getExpenseItems(UUID.fromString(march)))) {
-            assertFalse(item.isSplit);
         }
     }
 
@@ -510,12 +617,12 @@ public class MigrationTest {
 
     @Test
     public void emptyDatabases() throws Exception {
-        for (int version = 1; version <= 7; version++) {
+        for (int version = 1; version <= 8; version++) {
             SQLiteDatabase db = OldDatabase.create(mContext, DB, version);
             fillAsNew(db, version);
             db.close();
             migrate();
-            assertEquals(8, mDatabase.getOpenHelper().getReadableDatabase().getVersion());
+            assertEquals(9, mDatabase.getOpenHelper().getReadableDatabase().getVersion());
             assertEquals(Rates.NEW_APP, mDatabase.currencyDao().rates());
             assertTrue(mGroups.isEmpty() && mExpenses.isEmpty());
             mDatabase.close();

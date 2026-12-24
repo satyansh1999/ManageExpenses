@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts for saved searches. Used from other files: labels_name, name_missing, title_too_long,
+     labels_delete_title, import_rows_show, photo_move_up, photo_move_down, and the names of the
+     periods and sort orders. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <!-- The list on the start of the tab Search, the screen with all, and the button to open it -->
+  <string name="saved_searches">Saved searches</string>
+  <string name="saved_searches_all">All saved searches (%1$d)</string>
+  <string name="saved_searches_edit">Edit saved searches</string>
+  <string name="saved_searches_none">No saved searches</string>
+  <string name="saved_searches_none_hint">Search for something, then tap “Save search”.</string>
+
+  <!-- The line above the results. The name of the open one if it is changed: "Goa trip · Changed" -->
+  <string name="saved_search_changed">%1$s · Changed</string>
+  <string name="saved_search_save">Save search</string>
+  <string name="saved_search_save_changes">Save…</string>
+  <!-- For the screen reader -->
+  <string name="saved_search_saved_as">Saved as %1$s</string>
+
+  <!-- What it finds: this text, then what the chips of the filter say, with " · " between them -->
+  <string name="saved_search_text">“%1$s”</string>
+  <!-- For the screen reader, in place of the sign for a warning -->
+  <string name="saved_search_incomplete">Something it looks for was deleted.</string>
+
+  <!-- Saving. The heading is saved_search_save. The notes are about a date that moves on. -->
+  <string name="saved_search_note_this_month">“This month” always means the current month.</string>
+  <string name="saved_search_note_last_month">“Last month” always means the month before.</string>
+  <string name="saved_search_note_this_year">“This year” always means the current year.</string>
+  <string name="saved_search_replace_title">Replace “%1$s”?</string>
+  <string name="saved_search_replace_message">There is already a saved search with this name. It will find what you search now.</string>
+  <string name="saved_search_replace">Replace</string>
+  <string name="saved_searches_full" tools:ignore="PluralsCandidate">There can be up to %1$d saved searches. Delete one first.</string>
+
+  <!-- Choices after "Save…" -->
+  <string name="saved_search_update">Update this saved search</string>
+  <string name="saved_search_save_as_new">Save as a new one</string>
+  <string name="saved_search_updated">“%1$s” updated</string>
+
+  <!-- The screen with all -->
+  <string name="saved_search_rename">Rename</string>
+  <string name="saved_search_rename_heading">Rename saved search</string>
+  <string name="saved_search_name_taken">There is already a saved search with this name</string>
+  <string name="saved_search_delete">Delete</string>
+  <string name="saved_search_delete_message">No expense is deleted. This cannot be undone.</string>
+
+  <!-- For the screen reader: a row on the start of Search, what a tap does, a row of the list with its
+       place, and after a move -->
+  <string name="saved_search_row">%1$s, saved search, %2$s</string>
+  <string name="saved_search_open">open</string>
+  <string name="saved_search_place">%1$s, %2$d of %3$d, %4$s</string>
+  <string name="saved_search_moved">%1$s, now %2$d of %3$d</string>
+</resources>

@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -144,5 +145,50 @@ public class SearchTest {
         Object read = new java.io.ObjectInputStream(
             new java.io.ByteArrayInputStream(bytes.toByteArray())).readObject();
         assertEquals(SearchFilter.ALL.withText("tea"), read);
+    }
+
+    /** What the released v7.0.0 and v10.0.0 write for the same search; only v10 knows currencies. */
+    @Test
+    public void aFilterSavedByV10_keepsItsDays() throws Exception {
+        SearchFilter filter = SearchFilter.ALL.withText("goa")
+            .withDates(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31))
+            .withAmounts(1_000_00L, null, null)
+            .withCategories(Collections.singleton(SearchFilter.NOT_SET));
+        assertEquals(filter, read("filter-v7.ser"));
+        SearchFilter v10 = read("filter-v10.ser");
+        assertEquals(filter.withCurrencies(Collections.singleton("INR")), v10);
+        assertNull("nobody knows how they were chosen", v10.period());
+        assertEquals(LocalDate.of(2026, 12, 1), v10.firstDay(LocalDate.of(2027, 1, 2)));
+        assertEquals(LocalDate.of(2026, 12, 31), v10.lastDay(LocalDate.of(2027, 1, 2)));
+        assertNull("that of the app", v10.amountCurrency());
+    }
+
+    /** Every change of the filter keeps the tags, and so does the end of the process. */
+    @Test
+    public void tagsOfAFilter_stayWithIt() throws Exception {
+        UUID goa = UUID.randomUUID();
+        java.util.List<UUID> both = java.util.Arrays.asList(goa, SearchFilter.NOT_SET);
+        SearchFilter filter = SearchFilter.ALL.withTags(both, true).withText("a")
+            .withDates(LocalDate.of(2026, 12, 1), null).withPeriod(Period.THIS_MONTH)
+            .withAmounts(1L, 2L, "INR").withGroups(both).withCategories(both).withTypes(both)
+            .withCurrencies(Collections.singleton("INR"));
+        assertEquals(new java.util.HashSet<>(both), filter.tagIds());
+        assertTrue(filter.needsAllTags());
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        new java.io.ObjectOutputStream(bytes).writeObject(filter);
+        assertEquals(filter, new ObjectInputStream(
+            new java.io.ByteArrayInputStream(bytes.toByteArray())).readObject());
+        assertFalse(filter.equals(filter.withTags(both, false)));
+        assertFalse(filter.equals(filter.withTags(Collections.singleton(goa), true)));
+        assertFalse("one tag is any and all", filter.withTags(
+            Collections.singleton(goa), true).needsAllTags());
+        assertTrue("saved before there were tags", read("filter-v10.ser").tagIds().isEmpty());
+    }
+
+    private static SearchFilter read(String file) throws Exception {
+        try (ObjectInputStream in = new ObjectInputStream(
+                SearchTest.class.getResourceAsStream("/" + file))) {
+            return (SearchFilter) in.readObject();
+        }
     }
 }

@@ -30,7 +30,9 @@ public interface ExpenseDao {
         // Whether another part of the same split is outside the trash. No link, no rows to look at.
         + "EXISTS (SELECT 1 FROM expenses o JOIN expense_groups og ON og.id = o.group_id "
         + "WHERE o.split_id = e.split_id AND o.id != e.id AND o.trashed_at IS NULL "
-        + "AND og.trashed_at IS NULL) AS is_split "
+        + "AND og.trashed_at IS NULL) AS is_split, "
+        // Not joined: an expense must stay one row, however many tags it has.
+        + "(SELECT group_concat(x.tag_id) FROM expense_tags x WHERE x.expense_id = e.id) AS tag_ids "
         + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
         + "LEFT JOIN categories c ON c.id = e.category_id "
         + "LEFT JOIN spend_types t ON t.id = e.type_id "

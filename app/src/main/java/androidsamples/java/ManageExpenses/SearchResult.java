@@ -1,6 +1,8 @@
 package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -17,13 +19,16 @@ public final class SearchResult {
     public final long totalMinor;
     /** How many of them were entered in another currency. */
     public final int converted;
+    /** The currency of the limits of the amount, if its rate is missing and so nothing was found. */
+    @Nullable public final String missingRate;
 
     private SearchResult(SearchFilter filter, List<ExpenseItem> items, long totalMinor,
-                         int converted) {
+                         int converted, @Nullable String missingRate) {
         this.filter = filter;
         this.items = Collections.unmodifiableList(items);
         this.totalMinor = totalMinor;
         this.converted = converted;
+        this.missingRate = missingRate;
     }
 
     /** The newest of the items, without those that are dated after today. */
@@ -37,11 +42,19 @@ public final class SearchResult {
         return latest;
     }
 
+    /** As below, today and without any rates. */
+    @VisibleForTesting
+    static SearchResult of(@NonNull SearchFilter filter, @NonNull List<ExpenseItem> all,
+                           @NonNull String mainCurrency) {
+        return of(filter, all, mainCurrency, new SearchFacts(LocalDate.now(), Rates.of(
+            Collections.singletonList(new CurrencyRate(mainCurrency, "1", true)))));
+    }
+
     /** Keeps the order of the list. */
     @NonNull
     static SearchResult of(@NonNull SearchFilter filter, @NonNull List<ExpenseItem> all,
-                           @NonNull String mainCurrency) {
-        SearchFilter.Matcher matcher = new SearchFilter.Matcher(filter);
+                           @NonNull String mainCurrency, @NonNull SearchFacts facts) {
+        SearchFilter.Matcher matcher = new SearchFilter.Matcher(filter, facts);
         List<ExpenseItem> items = new ArrayList<>();
         long total = 0;
         int converted = 0;
@@ -51,6 +64,7 @@ public final class SearchResult {
             total += item.expense.mainMinor;
             if (!item.expense.currency.equals(mainCurrency)) converted++;
         }
-        return new SearchResult(filter, items, total, converted);
+        return new SearchResult(filter, items, total, converted,
+            filter.lacksRate(facts.rates) ? filter.amountCurrency() : null);
     }
 }

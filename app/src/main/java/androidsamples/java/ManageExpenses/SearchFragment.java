@@ -65,6 +65,7 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
         else mBinding.textLayout.setVisibility(View.GONE);
         mFilterBar = new FilterBar(
             this, mBinding.filters, true, mViewModel::getFilter, this::setFilter);
+        if (isSearch()) mFilterBar.tellPeriodsApart();
         mSharesBar = new SharesBar(
             this, mBinding.results.shares, mViewModel::getFilter, this::setFilter);
 
@@ -158,7 +159,10 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
                 R.drawable.ic_search, R.string.search_empty, R.string.search_empty_hint);
         } else {
             mBinding.empty.show(R.drawable.ic_search, R.string.search_nothing,
-                isSearch() ? R.string.search_nothing_hint : R.string.filter_nothing_hint);
+                result.missingRate != null
+                    ? getString(R.string.filter_no_rate_hint, result.missingRate)
+                    : getString(isSearch() ? R.string.search_nothing_hint
+                        : R.string.filter_nothing_hint));
             mBinding.results.resultCount.setText(Ui.describeCount(requireContext(),
                 R.plurals.expense_count, items.size(), result.converted));
             mBinding.results.resultTotal.setText(Ui.formatAmount(requireContext(), result.totalMinor));

@@ -579,6 +579,64 @@ public class DataSafetyTest {
             "hot", "USD", "80", "INR", 16_000)), mDao.allExpenses());
     }
 
+    /** As above, for the step from 8 to 9: none of the new tables is there. */
+    @Test
+    public void upgradeFrom8ThatFailsAtTheEnd_leavesTheOldDatabase() throws Exception {
+        String name = "failed-upgrade-8";
+        SQLiteDatabase old = OldDatabase.create(mContext, name, 8);
+        UUID g = UUID.randomUUID();
+        UUID tea = UUID.randomUUID();
+        UUID split = UUID.randomUUID();
+        old.execSQL("INSERT INTO currencies VALUES ('INR', '1', 1)");
+        old.execSQL("INSERT INTO expense_groups (id, name, created_at, kind) VALUES (?,?,?,?)",
+            new Object[] {g.toString(), "Trip", "2026-03-01 08:00:00", "CUSTOM"});
+        old.execSQL("INSERT INTO expenses (id, group_id, title, date, amount_minor, note, currency, rate,"
+            + " rate_currency, main_minor, split_id) VALUES (?,?,'Tea',?,200,'hot','USD','80','INR',"
+            + "16000,?)", new Object[] {tea.toString(), g.toString(), "2026-03-01 08:00:00",
+            split.toString()});
+        List<String> tables = tablesOf(old);
+        List<String> createSql = strings(old,
+            "SELECT sql FROM sqlite_master WHERE tbl_name = 'import_rows' ORDER BY type = 'index'");
+        // The last statement of the upgrade adds a column with this name.
+        old.execSQL("ALTER TABLE import_rows ADD COLUMN tags TEXT");
+        old.close();
+        ExpenseDatabase first = ExpenseDatabase.builder(mContext, name).allowMainThreadQueries().build();
+        boolean failed = false;
+        try {
+            first.expenseDao().allGroups();
+        } catch (RuntimeException e) {
+            failed = true;
+        }
+        first.close();
+        assertTrue(failed);
+        SQLiteDatabase again = mContext.openOrCreateDatabase(name, Context.MODE_PRIVATE, null);
+        assertEquals(8, again.getVersion());
+        assertEquals(tables, tablesOf(again));
+        try (Cursor c = again.rawQuery("SELECT * FROM expenses", null)) {
+            assertEquals(1, c.getCount());
+        }
+        again.execSQL("DROP TABLE import_rows"); // empty, and SQLite here cannot drop a column
+        for (String sql : createSql) again.execSQL(sql);
+        again.close();
+        mDatabase.close();
+        use(ExpenseDatabase.builder(mContext, name).allowMainThreadQueries().build());
+        assertEquals(Collections.singletonList(new Expense(tea, g, "Tea", DAY, 200, null, null, null,
+            "hot", "USD", "80", "INR", 16_000, split)), mDao.allExpenses());
+    }
+
+    /** Also the indices. */
+    private static List<String> tablesOf(SQLiteDatabase db) {
+        return strings(db, "SELECT name FROM sqlite_master ORDER BY name");
+    }
+
+    private static List<String> strings(SQLiteDatabase db, String query) {
+        List<String> values = new ArrayList<>();
+        try (Cursor c = db.rawQuery(query, null)) {
+            while (c.moveToNext()) values.add(c.getString(0));
+        }
+        return values;
+    }
+
     // Random use of the app
 
     /**
