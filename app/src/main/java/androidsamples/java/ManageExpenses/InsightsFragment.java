@@ -81,6 +81,9 @@ public class InsightsFragment extends Fragment {
         mMonths.showNote(R.string.insights_months_hint);
         setUpCategories();
         setUpTypes();
+        keepPlace(mMonths, "months");
+        keepPlace(mCategories, "categories");
+        keepPlace(mTypes, "types");
         setUpCalendar();
         setUpWeekdays();
         mViewModel.insights.observe(getViewLifecycleOwner(), this::show);
@@ -98,6 +101,10 @@ public class InsightsFragment extends Fragment {
         mWeekdays.clear();
         mSpanInView = null;
         mBinding = null;
+    }
+
+    private void keepPlace(MonthCard card, String name) {
+        card.keepPlace(mViewModel.getPlace(name), place -> mViewModel.setPlace(name, place));
     }
 
     private void show(Insights insights) {

@@ -100,6 +100,11 @@ public class InsightsScreenTest {
             + "Not set · 0%: ₹0.00", state(chart));
         chart.performClick();
         assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)));
+        back();
+        assertTrue("the month is still chosen",
+            state(view(R.id.types, R.id.chart)).startsWith("December 2024: ₹200.00"));
+        assertTrue("only in this chart",
+            state(view(R.id.months, R.id.chart)).startsWith("Total of 4 months"));
     }
 
     @Test

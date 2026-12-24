@@ -211,7 +211,8 @@ public class ScreensTest {
     public void groupNames_mustBeUniqueAndNotEmpty() {
         waitFor(withText("Trip"));
         onView(withId(R.id.new_group)).perform(tap(1));
-        waitFor(withText(R.string.new_group));
+        // The empty first screen has a hidden button with the same text.
+        waitFor(allOf(withId(R.id.heading), withText(R.string.new_group)));
         waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.kind_custom)).perform(tap(1)); // it starts with a month
         waitFor(withId(R.id.name));
@@ -223,7 +224,7 @@ public class ScreensTest {
         waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.name)).perform(replaceText("Food"));
         onView(withId(R.id.save)).perform(tap(1));
-        waitUntilGone(withText(R.string.new_group));
+        waitUntilGone(allOf(withId(R.id.heading), withText(R.string.new_group)));
 
         waitFor(rowWith("Food"));
         onView(rowWith("Food")).perform(longClick());

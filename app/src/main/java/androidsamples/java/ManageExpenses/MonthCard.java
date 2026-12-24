@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 import androidsamples.java.ManageExpenses.databinding.CardInsightsMonthsBinding;
 import androidsamples.java.ManageExpenses.databinding.ItemInsightsPartBinding;
@@ -39,6 +40,8 @@ final class MonthCard {
     private List<Comparison.Part> mParts = new ArrayList<>();
     /** Null if the rows do not tell shares. */
     @Nullable private int[] mTotalPercents;
+    /** Chosen before the view was made anew; 0 for none. */
+    private int mPlaceBefore;
 
     /** @param onOpen receives the months and parts whose expenses the user wants to see */
     MonthCard(@NonNull CardInsightsMonthsBinding card, @StringRes int title,
@@ -54,6 +57,19 @@ final class MonthCard {
         // Their state comes from the choice, not from a view before a rotation.
         card.firstWay.setSaveEnabled(false);
         card.secondWay.setSaveEnabled(false);
+    }
+
+    /**
+     * Lets the chosen month outlive the view, which goes when its expenses are opened.
+     *
+     * @param before the place in the chart that was chosen then, or 0 for none
+     */
+    void keepPlace(int before, @NonNull IntConsumer onChosen) {
+        mPlaceBefore = before;
+        mCard.chart.setOnChosen(place -> {
+            onChosen.accept(place);
+            showNumbers();
+        });
     }
 
     /** The two chips for how to show the numbers; {@code onSecond} receives whether it is the second. */
@@ -174,6 +190,8 @@ final class MonthCard {
 
     /** When the chart has its months, of which one can be chosen. */
     private void finish(@Nullable Long average) {
+        if (mPlaceBefore > 0) mCard.chart.setPlace(mPlaceBefore);
+        mPlaceBefore = 0;
         mCard.average.setVisibility(average == null ? View.GONE : View.VISIBLE);
         if (average != null && mInsights != null) {
             mCard.average.setText(mContext.getResources().getQuantityString(

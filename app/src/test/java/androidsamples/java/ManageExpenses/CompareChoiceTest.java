@@ -75,8 +75,13 @@ public class CompareChoiceTest {
         assertEquals(6, CompareChoice.Rule.LATEST_6.choose(mGroups, february).size());
         assertEquals(Arrays.asList(ids.get(1), ids.get(13)),
             CompareChoice.Rule.YEAR_AGO.choose(mGroups, february));
-        assertEquals("no group yet", ids.subList(2, 3),
-            CompareChoice.Rule.YEAR_AGO.choose(mGroups, february.plusDays(1)));
+        assertTrue("no group yet",
+            CompareChoice.Rule.YEAR_AGO.choose(mGroups, february.plusDays(1)).isEmpty());
+        assertEquals("months still to come do not count", Arrays.asList(ids.get(11), ids.get(10),
+            ids.get(9)), CompareChoice.Rule.LATEST_3.choose(mGroups, LocalDate.of(2025, 12, 1)));
+        month(3); // March 2025 for the second time
+        assertTrue("twice the same month is no comparison",
+            CompareChoice.Rule.YEAR_AGO.choose(mGroups, february.plusDays(1)).isEmpty());
         for (CompareChoice.Rule rule : CompareChoice.Rule.values()) {
             assertEquals(rule, CompareChoice.Rule.of(rule.key));
         }

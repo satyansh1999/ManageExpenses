@@ -128,7 +128,10 @@ public class GroupsFragment extends Fragment implements MenuProvider {
         Button importing = mBinding.empty.addButton(R.string.home_import, mImport::start);
         mImport.onViewCreated();
         new ViewModelProvider(requireActivity()).get(TransferViewModel.class).busy.observe(
-            getViewLifecycleOwner(), busy -> importing.setEnabled(!busy));
+            getViewLifecycleOwner(), busy -> {
+                importing.setEnabled(!busy);
+                mBinding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+            });
     }
 
     @Override

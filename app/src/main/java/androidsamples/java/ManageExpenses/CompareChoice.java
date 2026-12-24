@@ -11,6 +11,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -74,15 +75,21 @@ final class CompareChoice {
          */
         @NonNull
         List<UUID> choose(@NonNull Collection<ExpenseGroup> existing, @NonNull LocalDate today) {
-            if (this != YEAR_AGO) return Comparison.latestMonths(existing, this == LATEST_3 ? 3 : 6);
             YearMonth month = YearMonth.from(today);
+            if (this != YEAR_AGO) {
+                List<ExpenseGroup> begun = new ArrayList<>(existing);
+                begun.removeIf(group -> group.month != null && group.month.isAfter(month));
+                return Comparison.latestMonths(begun, this == LATEST_3 ? 3 : 6);
+            }
             List<UUID> chosen = new ArrayList<>();
+            Set<YearMonth> found = new HashSet<>(); // old versions could have a month twice
             for (ExpenseGroup group : existing) {
                 if (month.equals(group.month) || month.minusYears(1).equals(group.month)) {
                     chosen.add(group.id);
+                    found.add(group.month);
                 }
             }
-            return chosen;
+            return found.size() == 2 ? chosen : Collections.emptyList();
         }
     }
 

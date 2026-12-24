@@ -51,7 +51,6 @@
   <string name="no_title">(no title)</string>
   <string name="oldest_first">Oldest first</string>
   <string name="newest_first">Newest first</string>
-  <string name="delete_group">Delete group</string>
   <string name="delete_group_title">Delete this group?</string>
   <string name="delete_empty_group_message">“%1$s” has no expenses. It goes to the trash, where you can restore it for 30 days.</string>
   <plurals name="delete_group_message">

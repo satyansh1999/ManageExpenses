@@ -54,4 +54,12 @@
       app:layout_behavior="androidsamples.java.ManageExpenses.HideOnScrollBehavior"
       app:srcCompat="@drawable/ic_add" />
 
+  <!-- Runs during an import, an export or a backup, as in the settings. -->
+  <com.google.android.material.progressindicator.LinearProgressIndicator
+      android:id="@+id/progress"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:indeterminate="true"
+      android:visibility="gone" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
