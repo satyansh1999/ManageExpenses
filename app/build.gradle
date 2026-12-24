@@ -58,7 +58,7 @@ android {
       all {
         maxParallelForks = (findProperty('testForks') ?: '1') as int
         // Robolectric frees the themes of its screens late. More classes in one process run out of memory.
-        forkEvery = 5
+        forkEvery = 3
       }
     }
   }
