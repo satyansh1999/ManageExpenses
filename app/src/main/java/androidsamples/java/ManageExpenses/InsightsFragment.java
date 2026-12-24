@@ -2,13 +2,18 @@ package androidsamples.java.ManageExpenses;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 
@@ -20,13 +25,17 @@ import java.util.Set;
 import androidsamples.java.ManageExpenses.InsightsChoice.Days;
 import androidsamples.java.ManageExpenses.InsightsChoice.Span;
 import androidsamples.java.ManageExpenses.databinding.FragmentInsightsBinding;
+import androidsamples.java.ManageExpenses.databinding.ItemInsightsMoreBinding;
 
 /**
  * Charts and lists of all spending over time. This is only the frame: the chips for the time that
  * several sections share, and the cards of the sections that are shown, in the order of {@link
  * InsightsLayout}. Each section is an {@link InsightsCard}.
+ *
+ * <p>{@link CustomiseInsightsFragment} changes that order. It covers the tab, so the cards are made
+ * anew afterwards and never have to be rearranged on the screen.
  */
-public class InsightsFragment extends Fragment {
+public class InsightsFragment extends Fragment implements MenuProvider {
     private InsightsViewModel mViewModel;
     private FragmentInsightsBinding mBinding;
     /** The chip that {@link #bringIntoView} has shown last. */
@@ -54,7 +63,13 @@ public class InsightsFragment extends Fragment {
         mViewModel.reload();
         setUpSpans();
         addCards();
-        mViewModel.hasExpenses.observe(getViewLifecycleOwner(), any -> show());
+        addMoreSections();
+        mBinding.noneShown.addButton(R.string.customise, this::customise);
+        requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+        mViewModel.hasExpenses.observe(getViewLifecycleOwner(), any -> {
+            requireActivity().invalidateMenu();
+            show();
+        });
         mViewModel.choice.observe(getViewLifecycleOwner(), choice -> show());
         mViewModel.time.observe(getViewLifecycleOwner(), time -> show());
     }
@@ -68,6 +83,7 @@ public class InsightsFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        rememberPlace();
         mSpanInView = null;
         mBinding = null;
     }
@@ -112,17 +128,99 @@ public class InsightsFragment extends Fragment {
     }
 
     /**
-     * Shows either the sections or that there are no expenses. The sections come all at once, when
-     * each has its numbers; else those below would jump, and the tab could not be scrolled to where
-     * the user left it.
+     * Shows the sections, or that all are hidden, or that there are no expenses. The sections come
+     * all at once, when each has its numbers; else those below would jump, and the tab could not be
+     * scrolled to where the user left it.
      */
     private void show() {
         Boolean hasExpenses = mViewModel.hasExpenses.getValue();
         InsightsTime time = mViewModel.time.getValue();
         if (hasExpenses == null || time == null || (hasExpenses && !mWaitingFor.isEmpty())) return;
-        mBinding.charts.setVisibility(hasExpenses ? View.VISIBLE : View.GONE);
+        boolean anyShown = !mViewModel.getLayout().shown().isEmpty();
+        boolean appears = mBinding.charts.getVisibility() != View.VISIBLE;
+        mBinding.charts.setVisibility(hasExpenses && anyShown ? View.VISIBLE : View.GONE);
+        mBinding.noneShown.setVisibility(hasExpenses && !anyShown ? View.VISIBLE : View.GONE);
         mBinding.empty.setVisibility(hasExpenses ? View.GONE : View.VISIBLE);
-        if (hasExpenses) showSpans(mViewModel.getChoice(), time);
+        if (!hasExpenses || !anyShown) return;
+        showSpans(mViewModel.getChoice(), time);
+        if (appears) returnToPlace();
+    }
+
+    // Customise
+
+    private void customise() {
+        Ui.navigate(this, InsightsFragmentDirections.openCustomise());
+    }
+
+    /** Says at the end of the tab how many sections are hidden, if any are. */
+    private void addMoreSections() {
+        int hidden = mViewModel.getLayout().hidden().size();
+        if (hidden == 0) return;
+        ItemInsightsMoreBinding more =
+            ItemInsightsMoreBinding.inflate(getLayoutInflater(), mBinding.column, true);
+        more.title.setText(
+            getResources().getQuantityString(R.plurals.insights_more_sections, hidden, hidden));
+        more.getRoot().setOnClickListener(v -> customise());
+    }
+
+    @Override
+    public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        inflater.inflate(R.menu.insights, menu);
+    }
+
+    /** Without expenses there is nothing to choose from. */
+    @Override
+    public void onPrepareMenu(@NonNull Menu menu) {
+        menu.findItem(R.id.customise).setVisible(
+            Boolean.TRUE.equals(mViewModel.hasExpenses.getValue()));
+    }
+
+    @Override
+    public boolean onMenuItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() != R.id.customise) return false;
+        customise();
+        return true;
+    }
+
+    // The place where the user was. The view itself only knows it in pixels, which is right as long
+    // as the sections stay the same.
+
+    private void rememberPlace() {
+        if (mBinding.charts.getVisibility() != View.VISIBLE) return;
+        int scrolled = mBinding.charts.getScrollY();
+        InsightsSection atTop = null;
+        int offset = 0;
+        if (scrolled > 0) {
+            for (InsightsSection section : mViewModel.getLayout().shown()) {
+                View card = mBinding.column.findViewById(section.viewId);
+                atTop = section;
+                offset = scrolled - card.getTop();
+                if (card.getBottom() > scrolled) break;
+            }
+        }
+        mViewModel.setLeftAt(atTop, offset);
+    }
+
+    /**
+     * If the sections have been arranged anew, scrolls to the one that was at the top, or to the top
+     * of the tab if it is hidden now.
+     */
+    private void returnToPlace() {
+        boolean isArrangedAnew = mViewModel.isArrangedAnew();
+        InsightsSection section = mViewModel.getLeftSection();
+        int offset = mViewModel.getLeftOffset();
+        mViewModel.forgetLeft(); // from here on the pixels are right again
+        if (!isArrangedAnew) return;
+        mBinding.charts.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View charts, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                // In this layout the view has already gone back to the old place in pixels.
+                charts.removeOnLayoutChangeListener(this);
+                View card = section == null ? null : charts.findViewById(section.viewId);
+                charts.scrollTo(0, card == null ? 0 : card.getTop() + offset);
+            }
+        });
     }
 
     // The time that several sections share
@@ -151,12 +249,15 @@ public class InsightsFragment extends Fragment {
     }
 
     private void showSpans(InsightsChoice choice, InsightsTime time) {
+        boolean used = mViewModel.getLayout().usesSharedTime();
+        mBinding.spansScroll.setVisibility(used ? View.VISIBLE : View.GONE);
+        mBinding.shortened.setVisibility(used && time.isShortened ? View.VISIBLE : View.GONE);
+        if (!used) return;
         mBinding.spans.check(choice.span.chip);
         mBinding.spanDates.setText(choice.span == Span.DATES && choice.dates != null
             ? Ui.formatDateRange(requireContext(), choice.dates.from, choice.dates.until)
             : getString(R.string.insights_choose_dates));
         bringIntoView(mBinding.getRoot().findViewById(choice.span.chip));
-        mBinding.shortened.setVisibility(time.isShortened ? View.VISIBLE : View.GONE);
         mBinding.shortened.setText(getString(R.string.insights_shortened, Insights.MAX_MONTHS));
     }
 

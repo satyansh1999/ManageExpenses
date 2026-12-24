@@ -20,6 +20,9 @@ import java.util.function.Consumer;
 public class InsightsViewModel extends AndroidViewModel {
     private static final String CALENDAR_MONTH = "calendar_month";
     private static final String PLACE = "place_";
+    private static final String LEFT_LAYOUT = "left_layout";
+    private static final String LEFT_SECTION = "left_section";
+    private static final String LEFT_OFFSET = "left_offset";
 
     private final SavedStateHandle mState;
     private final MutableLiveData<InsightsChoice> mChoice;
@@ -108,6 +111,40 @@ public class InsightsViewModel extends AndroidViewModel {
 
     void setPlace(@NonNull String name, int place) {
         mState.set(PLACE + name, place);
+    }
+
+    // Where the user was when the tab was left, in case the sections are in another order later
+
+    /**
+     * @param section the one at the top of the screen; null at the top of the tab
+     * @param offset how far it was scrolled out of the screen
+     */
+    void setLeftAt(@Nullable InsightsSection section, int offset) {
+        mState.set(LEFT_LAYOUT, getLayout().write());
+        mState.set(LEFT_SECTION, section == null ? null : section.key);
+        mState.set(LEFT_OFFSET, offset);
+    }
+
+    /** Whether the user has customised the tab since then. */
+    boolean isArrangedAnew() {
+        String layout = mState.get(LEFT_LAYOUT);
+        return layout != null && !layout.equals(getLayout().write());
+    }
+
+    /** @return null if it was at the top of the tab, or if the section is hidden now */
+    @Nullable
+    InsightsSection getLeftSection() {
+        InsightsSection section = InsightsSection.of(mState.get(LEFT_SECTION));
+        return getLayout().shown().contains(section) ? section : null;
+    }
+
+    int getLeftOffset() {
+        Integer offset = mState.get(LEFT_OFFSET);
+        return offset == null ? 0 : offset;
+    }
+
+    void forgetLeft() {
+        mState.set(LEFT_LAYOUT, null);
     }
 
     /** @param month null for the current one */

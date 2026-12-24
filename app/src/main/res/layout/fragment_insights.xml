@@ -98,6 +98,8 @@
           android:paddingTop="4dp"
           android:paddingBottom="8dp"
           android:text="@string/insights_note" />
+
+      <!-- Here it also adds item_insights_more.xml if sections are hidden. -->
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 
@@ -109,4 +111,14 @@
       app:hint="@string/insights_empty_hint"
       app:icon="@drawable/ic_insights"
       app:title="@string/insights_empty" />
+
+  <!-- There are expenses, but the user has hidden every section. -->
+  <androidsamples.java.ManageExpenses.EmptyStateView
+      android:id="@+id/none_shown"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:visibility="gone"
+      app:hint="@string/insights_none_shown_hint"
+      app:icon="@drawable/ic_insights"
+      app:title="@string/insights_none_shown" />
 </FrameLayout>

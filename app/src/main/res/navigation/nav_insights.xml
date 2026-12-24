@@ -17,7 +17,20 @@
         app:exitAnim="@anim/slide_out_left"
         app:popEnterAnim="@anim/slide_in_left"
         app:popExitAnim="@anim/slide_out_right" />
+    <action
+        android:id="@+id/open_customise"
+        app:destination="@id/customise_insights"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
   </fragment>
+
+  <fragment
+      android:id="@+id/customise_insights"
+      android:name="androidsamples.java.ManageExpenses.CustomiseInsightsFragment"
+      android:label="@string/customise"
+      tools:layout="@layout/fragment_customise_insights" />
 
   <!-- The expenses behind a part of a chart; as in nav_compare.xml. -->
   <fragment

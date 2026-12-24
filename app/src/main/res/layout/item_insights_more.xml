@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- At the end of the tab Insights: how many sections are hidden, and the way to them. -->
+<androidsamples.java.ManageExpenses.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/more_sections"
+    style="@style/Widget.ManageExpenses.RowCard">
+
+  <LinearLayout
+      style="@style/RowContent"
+      android:minHeight="56dp"
+      android:paddingVertical="8dp">
+
+    <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginEnd="16dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_customise" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+      <TextView
+          android:id="@+id/title"
+          style="@style/RowTitle"
+          tools:text="@plurals/insights_more_sections" />
+
+      <TextView
+          style="@style/RowDetail"
+          android:text="@string/insights_more_sections_about" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="24dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="16dp"
+        android:importantForAccessibility="no"
+        app:srcCompat="@drawable/ic_next" />
+  </LinearLayout>
+</androidsamples.java.ManageExpenses.RowButton>
