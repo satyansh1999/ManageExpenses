@@ -175,6 +175,7 @@ public class ProcessDeathTest {
         UUID id = add(mTrip, "Lunch", null, null);
         Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setExpenseId(id));
         waitUntilReady();
+        set(R.id.title, "Dinner"); // else there would be no question
         click(R.id.delete);
         assertTrue(Taps.hasDialog(screen()));
         restart();

@@ -24,6 +24,7 @@ import androidsamples.java.ManageExpenses.logic.time.Months;
 import androidsamples.java.ManageExpenses.ui.common.DatePicker;
 import androidsamples.java.ManageExpenses.ui.common.EditorSheet;
 import androidsamples.java.ManageExpenses.ui.common.PickerSheet;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
 
 /**
  * The sheet of {@link QuickAddActivity}. The expense goes to the group of the month of its date
@@ -84,7 +85,7 @@ public class QuickAddFragment extends EditorSheet {
         ViewCompat.setAccessibilityPaneTitle(view, getString(R.string.new_expense));
         mFields = new ExpenseFields(this, view, mViewModel.labels(), mViewModel.currency());
         if (!mHidesData) mFields.suggestTitles(mViewModel.suggestions, () -> true);
-        if (savedInstanceState == null) mBinding.expense.title.requestFocus();
+        if (savedInstanceState == null) mBinding.expense.amount.requestFocus();
         setUpDateAndGroup();
 
         mBinding.bottom.buttons.cancel.setOnClickListener(v -> dismiss());
@@ -96,6 +97,7 @@ public class QuickAddFragment extends EditorSheet {
         mViewModel.saved.observe(getViewLifecycleOwner(), group -> {
             Toast.makeText(requireContext(), mHidesData ? getString(R.string.quick_added)
                 : getString(R.string.quick_added_to, group.name), Toast.LENGTH_SHORT).show();
+            Haptics.saved(requireView());
             dismiss();
         });
         if (savedInstanceState == null) rememberContent();

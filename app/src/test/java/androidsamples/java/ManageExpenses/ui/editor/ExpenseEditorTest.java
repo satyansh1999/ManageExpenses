@@ -11,6 +11,7 @@ import android.database.Cursor;
 import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -22,6 +23,7 @@ import androidx.fragment.app.Fragment;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.Before;
@@ -34,7 +36,9 @@ import org.robolectric.annotation.GraphicsMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.MainActivity;
@@ -51,6 +55,7 @@ import androidsamples.java.ManageExpenses.logic.time.Months;
 import androidsamples.java.ManageExpenses.testing.Await;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 
 /** Adding, editing, duplicating, moving and deleting one expense. */
@@ -79,10 +84,12 @@ public class ExpenseEditorTest {
     @Test
     public void sums_areWorkedOutWhileTyping_andSavedRounded() {
         openNew(mTrip);
+        assertTrue(view(R.id.amount).hasFocus());
+        assertEquals(View.VISIBLE, view(R.id.keys).getVisibility());
+        view(R.id.title).requestFocus();
         type(R.id.title, "Dinner");
         assertEquals(View.GONE, view(R.id.keys).getVisibility());
         view(R.id.amount).requestFocus();
-        assertEquals(View.VISIBLE, view(R.id.keys).getVisibility());
         append("100");
         assertNull(helper());
         view(R.id.key_plus).performClick();
@@ -249,6 +256,7 @@ public class ExpenseEditorTest {
         add(mTrip, "Lunch", 1_250, FOOD.id, BuiltInLabels.NEED);
         add(mTrip, "Launderette", 700, null, null);
         openNew(mTrip);
+        view(R.id.title).requestFocus();
         type(R.id.title, "l");
         Screens.waitUntil(() -> suggestions().getChildCount() == 2);
         assertEquals(View.VISIBLE, view(R.id.suggestions_card).getVisibility());
@@ -282,9 +290,113 @@ public class ExpenseEditorTest {
         Screens.waitUntil(() -> view(R.id.suggestions_card).getVisibility() == View.GONE);
         type(R.id.title, "Lunc");
         Screens.waitUntil(() -> suggestions().getChildCount() == 1);
+        type(R.id.amount, "12+3");
         suggestions().getChildAt(0).performClick();
-        assertEquals("3", text(R.id.amount));
+        assertEquals("Lunch", text(R.id.title));
+        assertEquals("12+3", text(R.id.amount));
+        assertTrue("the amount is done", view(R.id.title).hasFocus());
+        assertEquals(View.GONE, view(R.id.suggestions_card).getVisibility());
         assertEquals("the suggestion has none", "Category: Travel", text(R.id.category));
+        save();
+        assertClosed();
+        assertEquals(1_500, expenses(mTrip).get(0).amountMinor);
+    }
+
+    /** By the key of the keyboard; the Tab key passes the categories. */
+    @Test
+    public void next_goesFromTheAmountToTheTitle() {
+        openNew(mTrip);
+        press(R.id.amount);
+        assertTrue(view(R.id.title).hasFocus());
+        assertEquals(EditorInfo.IME_ACTION_DONE, actionOf(R.id.title));
+        save();
+        assertEquals("Enter an amount", error(R.id.amount_layout));
+        assertEquals("Enter a title", error(R.id.title_layout));
+        assertTrue("the first one", view(R.id.amount).hasFocus());
+    }
+
+    private void press(int id) {
+        ((TextView) view(id)).onEditorAction(actionOf(id));
+        Screens.settle();
+    }
+
+    private int actionOf(int id) {
+        return ((TextView) view(id)).getImeOptions() & EditorInfo.IME_MASK_ACTION;
+    }
+
+    // The usual categories
+
+    @Test
+    public void usualCategories_areOneTapAway_andBringTheirType() {
+        add(mTrip, "Taxi", 100, TRAVEL.id, null);
+        add(mTrip, "Lunch", 100, FOOD.id, null);
+        add(mTrip, "Dinner", 100, FOOD.id, null);
+        openNew(mTrip);
+        Screens.waitUntil(() -> chips().getChildCount() == 2);
+        assertUsual("Food", "Travel");
+        assertChip(R.id.category, "All…", "Category: Not set");
+        Taps.twice(chips().getChildAt(1)); // chosen, and taken back
+        assertChip(R.id.category, "All…", "Category: Not set");
+        chips().getChildAt(0).performClick();
+        chips().getChildAt(1).performClick();
+        chips().getChildAt(0).performClick();
+        assertChip(R.id.category, "All…", "Category: Food");
+        assertEquals("Type: Need", text(R.id.type));
+        assertUsual("[Food]", "Travel");
+
+        choose(R.id.category, "Groceries"); // from the list of all
+        assertUsual("[Groceries]", "Food", "Travel");
+        mActivity = Screens.recreate();
+        Screens.waitUntil(() -> chips().getChildCount() == 3);
+        assertUsual("[Groceries]", "Food", "Travel");
+        chips().getChildAt(2).performClick();
+        assertUsual("Groceries", "Food", "[Travel]");
+        type(R.id.title, "Bus");
+        type(R.id.amount, "3");
+        save();
+        assertClosed();
+        assertEquals(TRAVEL.id, expenses(mTrip).get(0).categoryId);
+    }
+
+    private ViewGroup chips() {
+        return (ViewGroup) view(R.id.usual_category_chips);
+    }
+
+    /** @param names the chosen one in brackets */
+    private void assertUsual(String... names) {
+        List<String> shown = new ArrayList<>();
+        for (int i = 0; i < chips().getChildCount(); i++) {
+            MaterialButton chip = (MaterialButton) chips().getChildAt(i);
+            shown.add(chip.isChecked() ? "[" + chip.getText() + "]" : chip.getText().toString());
+        }
+        assertEquals(List.of(names), shown);
+    }
+
+    // For the list below
+
+    @Test
+    public void onlyNewExpenses_areToldToTheListBelow() {
+        List<Set<UUID>> told = new ArrayList<>();
+        JustSaved.of(screen()).ids().observeForever(told::add);
+        openNew(mTrip);
+        type(R.id.title, "Bus");
+        type(R.id.amount, "3");
+        save();
+        assertClosed();
+        UUID bus = only().id;
+        assertTrue(told.contains(Set.of(bus)));
+        told.clear();
+        openExisting(bus);
+        type(R.id.amount, "4");
+        save();
+        assertClosed();
+        assertFalse(told.contains(Set.of(bus)));
+        openExisting(bus);
+        view(R.id.duplicate).performClick();
+        save();
+        assertClosed();
+        assertNotEquals(bus, expenses(mTrip).get(0).id);
+        assertTrue(told.contains(Set.of(expenses(mTrip).get(0).id)));
     }
 
     @Test
@@ -398,13 +510,27 @@ public class ExpenseEditorTest {
         Expense before = only();
         openExisting(id);
         Taps.twice(view(R.id.delete));
-        Screens.picture(mActivity, "delete_expense");
-        Taps.confirm(screen());
         assertEquals("1 expense deleted", Taps.message(mActivity));
         assertClosed();
         assertEquals(0, expenses(mTrip).size());
         Taps.twice(Taps.messageButton(mActivity));
         Await.value(mRepository.getExpenses(mTrip), list -> list.equals(List.of(before)));
+    }
+
+    /** "Undo" brings back what is stored, not what was typed. */
+    @Test
+    public void delete_asksOnlyIfChangesWouldBeLost() {
+        openExisting(add(mTrip, "Lunch", 1_250, FOOD.id, BuiltInLabels.WANT));
+        type(R.id.title, "Dinner");
+        Taps.twice(view(R.id.delete));
+        assertTrue(Taps.hasDialog(screen()));
+        assertEquals(1, expenses(mTrip).size());
+        Taps.dialogOf(screen()).dismiss();
+        Screens.settle();
+        type(R.id.title, "Lunch");
+        view(R.id.delete).performClick();
+        assertClosed();
+        assertEquals(0, expenses(mTrip).size());
     }
 
     // Failures

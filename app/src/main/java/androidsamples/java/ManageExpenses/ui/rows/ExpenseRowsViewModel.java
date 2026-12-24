@@ -12,7 +12,9 @@ import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModel;
 
 import java.time.LocalDateTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.data.model.Category;
@@ -99,6 +101,7 @@ public class ExpenseRowsViewModel extends ViewModel {
     final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     /** True once the screen has nothing more to do. */
     final MutableLiveData<Boolean> saved = new MutableLiveData<>(false);
+    private final Set<UUID> mNewIds = new HashSet<>();
     /** Null for none. */
     final MutableLiveData<Message> message = new MutableLiveData<>();
 
@@ -146,6 +149,12 @@ public class ExpenseRowsViewModel extends ViewModel {
                 saved.setValue(true);
             }
         });
+    }
+
+    /** The expenses that saving has added. Empty if it only divided one that was there before. */
+    @NonNull
+    Set<UUID> newIds() {
+        return mNewIds;
     }
 
     /** Whether the expense that is split is saved already, so that its total is fixed. */
@@ -325,6 +334,7 @@ public class ExpenseRowsViewModel extends ViewModel {
             if (result != null && result.isSaved()) {
                 mUndo.offer(result.undo, mIsSplit);
                 if (mClosed) draft.discardPhotos();
+                if (!mSplitsSaved) mNewIds.addAll(result.undo.addedIds);
                 saved.setValue(true);
                 return;
             }

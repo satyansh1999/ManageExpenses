@@ -43,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.MainActivity;
@@ -61,6 +62,7 @@ import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.SplitScreen;
 import androidsamples.java.ManageExpenses.testing.TagSheet;
 import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.editor.ExpenseEditorFragment;
 import androidsamples.java.ManageExpenses.ui.editor.PartsSheet;
@@ -460,14 +462,14 @@ public class SplitScreenTest {
     @Test
     public void theKey_goesOnAsLongAsSomethingIsLeft() {
         split("Dinner", 500_00);
-        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.amount));
+        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.title));
         mScreen.type(R.id.amount, "300");
-        assertEquals(EditorInfo.IME_ACTION_NEXT, mScreen.keyOf(R.id.amount));
-        mScreen.pressKey(R.id.amount);
+        assertEquals(EditorInfo.IME_ACTION_NEXT, mScreen.keyOf(R.id.title));
+        mScreen.pressKey(R.id.title);
         assertEquals("Part 2", mScreen.text(R.id.number));
         assertEquals("200.00", mScreen.text(R.id.amount));
         assertAmountIsSelected();
-        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.amount));
+        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.title));
     }
 
     @Test
@@ -848,6 +850,32 @@ public class SplitScreenTest {
     private void addPart(String amount) {
         mScreen.tap(R.id.add_row);
         mScreen.type(R.id.amount, amount);
+    }
+
+    /** The list below shows where new expenses went, but a saved one is where it was. */
+    @Test
+    public void onlyThePartsOfANewExpense_areNewToTheListBelow() {
+        List<Set<UUID>> told = new ArrayList<>();
+        JustSaved.of(Screens.screen(mActivity)).ids().observeForever(told::add);
+        split("Dinner", 500_00);
+        mScreen.type(R.id.amount, "300");
+        mScreen.tap(R.id.add_row);
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        assertTrue(told.stream().allMatch(Set::isEmpty));
+
+        for (Expense part : RowsScreen.stored(mHome)) {
+            Await.<UndoToken>result(d ->
+                mRepository.deleteExpenses(Collections.singletonList(part.id), d));
+        }
+        mScreen = SplitScreen.openNew(mActivity, mHome, "Dinner", "500");
+        mScreen.type(R.id.amount, "300");
+        mScreen.tap(R.id.add_row);
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        List<Expense> parts = RowsScreen.stored(mHome);
+        assertEquals(2, parts.size());
+        assertTrue(told.contains(Set.of(parts.get(0).id, parts.get(1).id)));
     }
 
     // Tags

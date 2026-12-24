@@ -156,6 +156,7 @@ public class LockedDialogsTest {
     @Test
     public void question_onTopOfASheet() {
         openStored();
+        field(R.id.title).setText("Changed"); // else it is deleted without a question
         inEditor(R.id.delete).performClick();
         lockInEveryWay(() -> List.of(editor(), Taps.dialogOf(editor())));
     }

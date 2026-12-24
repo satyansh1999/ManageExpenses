@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Title and amount of an expense, and the suggestions for the title; see ExpenseFields. The chips
-     for category and type follow in the layout that includes this. -->
+<!-- Amount, category and title of an expense, in the order in which most people know them, and the
+     suggestions for the title; see ExpenseFields. The chip for the type follows in the layout that
+     includes this. Below the amount appears the result of a sum. The sign of the currency at its start
+     is set by CurrencyFields. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -8,51 +10,23 @@
     android:layout_height="wrap_content"
     android:orientation="vertical">
 
-  <!-- Below each other when the text is large: ExpenseFields. Below the amount appears the result of
-       a sum. The sign of the currency at its start is set by CurrencyFields. -->
-  <LinearLayout
-      android:id="@+id/title_and_amount"
+  <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/amount_layout"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:baselineAligned="false"
-      android:orientation="horizontal">
+      android:hint="@string/expense_amount"
+      app:errorIconDrawable="@null"
+      app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
+      app:helperTextTextColor="?attr/colorOnSurface">
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/title_layout"
-        android:layout_width="0dp"
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/amount"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="5"
-        android:hint="@string/expense_title">
-
-      <!-- nextFocus: "Next" on the keyboard skips the suggestions. -->
-      <com.google.android.material.textfield.TextInputEditText
-          android:id="@+id/title"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:imeOptions="actionNext|flagNoExtractUi"
-          android:inputType="textCapSentences"
-          android:nextFocusForward="@+id/amount" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/amount_layout"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
-        android:layout_weight="4"
-        android:hint="@string/expense_amount"
-        app:errorIconDrawable="@null"
-        app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
-        app:helperTextTextColor="?attr/colorOnSurface">
-
-      <com.google.android.material.textfield.TextInputEditText
-          android:id="@id/amount"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:imeOptions="actionDone|flagNoExtractUi"
-          android:inputType="numberDecimal|numberSigned" />
-    </com.google.android.material.textfield.TextInputLayout>
-  </LinearLayout>
+        android:imeOptions="actionNext|flagNoExtractUi"
+        android:inputType="numberDecimal|numberSigned"
+        android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Large" />
+  </com.google.android.material.textfield.TextInputLayout>
 
   <!-- Only for an amount in a foreign currency. -->
   <com.google.android.material.textfield.TextInputLayout
@@ -68,8 +42,33 @@
         android:id="@+id/rate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:imeOptions="actionDone|flagNoExtractUi"
+        android:imeOptions="actionNext|flagNoExtractUi"
         android:inputType="numberDecimal" />
+  </com.google.android.material.textfield.TextInputLayout>
+
+  <include
+      android:id="@+id/category_row"
+      layout="@layout/view_category_row"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp" />
+
+  <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/title_layout"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:hint="@string/expense_title">
+
+    <!-- By default: an old expense must not open with the keys for sums. -->
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusedByDefault="true"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:inputType="textCapSentences"
+        tools:targetApi="o" />
   </com.google.android.material.textfield.TextInputLayout>
 
   <!-- Earlier titles that match (item_suggestion.xml). Part of the sheet and not a popup, which would
