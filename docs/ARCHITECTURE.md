@@ -405,6 +405,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `BackupTest`, `AutoBackupTest`, `UpkeepTest` | Backups that are damaged, fail half way or meet other data; the automatic backup with a folder that can disappear; the background work |
 | `DataSafetyTest`, `EditorSafetyTest` | That nothing is lost or changed: random use of the app, failures in the middle, wrong clocks, odd files, 10,000 expenses |
 | `DataSafetyV7Test` | The same for notes, photos, recurring expenses, encrypted backups and the background work |
+| `RandomUseV7Test` | Random use of everything together, and old databases that are moved to a new phone |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
 | `NoteExcerptTest`, `PhotoZoomTest` | What a search shows of a note, and where a zoomed photo is |
