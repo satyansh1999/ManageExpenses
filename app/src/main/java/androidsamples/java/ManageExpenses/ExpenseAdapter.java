@@ -50,8 +50,18 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         }
     };
 
+    /** What a row says below its title. */
+    enum Lines {
+        /** Date, category and type in one line. Where the month is known, only the day. */
+        SHORT,
+        /** The group with the date, then category and type. */
+        WITH_GROUP,
+        /** The date with its year, then category and type. For lists that do not say the time. */
+        WITH_FULL_DATE
+    }
+
     private final Consumer<ExpenseItem> mOnOpen;
-    private final boolean mShowsGroup;
+    private final Lines mLines;
     @Nullable private ExpenseSelection mSelection;
     private String mSearchedText = "";
 
@@ -62,7 +72,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
      */
     ExpenseAdapter(boolean showsGroup, @NonNull Consumer<ExpenseItem> onOpen) {
         super(DIFF);
-        mShowsGroup = showsGroup;
+        mLines = showsGroup ? Lines.WITH_GROUP : Lines.SHORT;
         mOnOpen = onOpen;
         // Keeps the scroll position after a rotation: the list arrives after the first layout.
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
@@ -101,11 +111,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         ExpenseItem item = getItem(position);
         ItemExpenseBinding row = holder.binding;
         Context context = row.getRoot().getContext();
-        row.title.setText(titleOf(context, item.expense.title));
-        row.recurringIcon.setVisibility(item.isRecurring ? View.VISIBLE : View.GONE);
-        row.amount.setText(describeAmount(context, item.expense));
-        showDateAndLabels(row, item);
-        showNoteAndPhotos(row, item);
+        showContent(row, item, mLines, mSearchedText);
 
         boolean selecting = mSelection != null && mSelection.isActive();
         boolean selected = selecting && mSelection.isSelected(item.expense.id);
@@ -127,6 +133,21 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
             context.getString(R.string.select_expense), null);
     }
 
+    /**
+     * Fills a row, except for what the card around it does.
+     *
+     * @param searchedText as in {@link #setSearchedText}
+     */
+    static void showContent(@NonNull ItemExpenseBinding row, @NonNull ExpenseItem item,
+                            @NonNull Lines lines, @NonNull String searchedText) {
+        Context context = row.getRoot().getContext();
+        row.title.setText(titleOf(context, item.expense.title));
+        row.recurringIcon.setVisibility(item.isRecurring ? View.VISIBLE : View.GONE);
+        row.amount.setText(describeAmount(context, item.expense));
+        showDateAndLabels(row, item, lines);
+        showNoteAndPhotos(row, item, searchedText);
+    }
+
     /** As it was entered. For a foreign currency, what it is worth in that of the app comes below. */
     private static CharSequence describeAmount(Context context, Expense expense) {
         String amount = Ui.formatAmount(context, expense.amountMinor, expense.currency);
@@ -142,7 +163,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         return text;
     }
 
-    private void showDateAndLabels(ItemExpenseBinding row, ExpenseItem item) {
+    private static void showDateAndLabels(ItemExpenseBinding row, ExpenseItem item, Lines lines) {
         Context context = row.getRoot().getContext();
         showCategoryIcon(row, item);
         LocalDateTime date = item.expense.date;
@@ -150,11 +171,15 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         boolean inItsMonth = YearMonth.from(date).equals(Months.recognise(item.groupName));
         SpannableStringBuilder labels = describeLabels(context, item);
         String spokenLabels = speakLabels(context, item);
-        if (mShowsGroup) {
-            // Short enough for one line, and without saying the month twice: "Dec 2025 · 9 Tue".
-            row.date.setText(context.getString(R.string.group_and_date, item.groupName,
-                inItsMonth ? Ui.formatDay(date) : Ui.formatShortDate(context, date)));
-            row.date.setContentDescription(item.groupName + ", " + full);
+        if (lines != Lines.SHORT) {
+            if (lines == Lines.WITH_GROUP) {
+                // Short enough for one line, and without saying the month twice: "Dec 2025 · 9 Tue".
+                row.date.setText(context.getString(R.string.group_and_date, item.groupName,
+                    inItsMonth ? Ui.formatDay(date) : Ui.formatShortDate(context, date)));
+                row.date.setContentDescription(item.groupName + ", " + full);
+            } else {
+                row.date.setText(full);
+            }
             row.labels.setText(labels);
             row.labels.setContentDescription(spokenLabels);
             row.labels.setVisibility(labels.length() == 0 ? View.GONE : View.VISIBLE);
@@ -200,7 +225,8 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
             : item.categoryName + context.getString(R.string.list_separator) + item.typeName;
     }
 
-    private void showNoteAndPhotos(ItemExpenseBinding row, ExpenseItem item) {
+    private static void showNoteAndPhotos(ItemExpenseBinding row, ExpenseItem item,
+                                          String searchedText) {
         Resources resources = row.getRoot().getResources();
         int photos = item.photoCount;
         row.noteOrPhotos.setVisibility(item.hasNoteOrPhotos() ? View.VISIBLE : View.GONE);
@@ -213,7 +239,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
                     ? R.plurals.has_note_and_photos : R.plurals.has_photos, photos, photos));
         }
 
-        NoteExcerpt found = NoteExcerpt.of(item.expense, mSearchedText);
+        NoteExcerpt found = NoteExcerpt.of(item.expense, searchedText);
         row.foundInNote.setVisibility(found == null ? View.GONE : View.VISIBLE);
         if (found == null) return;
         String text = resources.getString(R.string.found_in_note, found.text);

@@ -1,25 +1,42 @@
 package androidsamples.java.ManageExpenses;
 
+import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Transformations;
+
+import com.google.android.material.color.MaterialColors;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 import androidsamples.java.ManageExpenses.databinding.CardInsightsCurrenciesBinding;
 
 /** What was spent in each currency. */
-final class CurrenciesCard extends InsightsCard<InsightsTime> {
+final class CurrenciesCard extends InsightsCard<CurrencyTotals> {
     private CardInsightsCurrenciesBinding mCard;
+    private final List<InsightsLine> mLines = new ArrayList<>();
 
     CurrenciesCard(@NonNull InsightsFragment screen) {
         super(screen);
     }
 
     @NonNull
-    static LiveData<InsightsTime> load(@NonNull InsightsData data) {
-        return data.time;
+    static LiveData<CurrencyTotals> load(@NonNull InsightsData data) {
+        return Transformations.switchMap(data.time, time -> {
+            LiveData<List<CurrencySum>> sums = data.currencySums(time.from(), time.before());
+            return data.compute(() -> {
+                List<CurrencySum> currencies = sums.getValue();
+                Rates rates = data.rates.getValue();
+                return currencies == null || rates == null ? null
+                    : () -> CurrencyTotals.of(currencies, rates.main, time);
+            }, sums, data.rates);
+        });
     }
 
     @NonNull
@@ -30,5 +47,37 @@ final class CurrenciesCard extends InsightsCard<InsightsTime> {
     }
 
     @Override
-    void show(@NonNull InsightsTime numbers) {}
+    void show(@NonNull CurrencyTotals totals) {
+        Context context = context();
+        boolean hasLines = !totals.currencies.isEmpty() && !totals.isOnlyMain();
+        mCard.total.setVisibility(hasLines ? View.VISIBLE : View.GONE);
+        mCard.nothing.setVisibility(hasLines ? View.GONE : View.VISIBLE);
+        mCard.nothing.setText(totals.currencies.isEmpty()
+            ? context.getString(R.string.insights_no_expenses)
+            : context.getString(R.string.insights_currencies_only_main, totals.main));
+        mCard.note.setVisibility(hasLines && totals.hasBelowZero() ? View.VISIBLE : View.GONE);
+        int months = totals.time.months.size();
+        mCard.time.setText(context.getResources().getQuantityString(
+            R.plurals.insights_total, months, months));
+        mCard.amount.setText(Ui.formatAmount(context, totals.total));
+
+        InsightsLine.setCount(mCard.lines, mLines, hasLines ? totals.currencies.size() : 0);
+        int colour =
+            MaterialColors.getColor(mCard.getRoot(), androidx.appcompat.R.attr.colorPrimary);
+        for (int i = 0; i < mLines.size(); i++) {
+            CurrencySum sum = totals.currencies.get(i);
+            InsightsLine line = mLines.get(i);
+            String count = context.getResources().getQuantityString(
+                R.plurals.expense_count, sum.expenseCount, sum.expenseCount);
+            line.showTexts(sum.worthMinor <= 0 ? sum.currency : context.getString(
+                    R.string.compare_share, sum.currency, totals.percents[i]),
+                Ui.formatAmount(context, sum.sumMinor, sum.currency),
+                sum.currency.equals(totals.main) ? count : context.getString(
+                    R.string.insights_currency_worth, Ui.formatAmount(context, sum.worthMinor),
+                    count));
+            line.showBar(sum.worthMinor, totals.range, colour);
+            line.setOnOpen(() -> mScreen.open(totals.time.during(-1,
+                SearchFilter.ALL.withCurrencies(Collections.singleton(sum.currency)))));
+        }
+    }
 }
