@@ -356,8 +356,9 @@ public class ScreenScanTest {
 
         split = SplitScreen.openNew(mActivity, mParty, "Drinks", "");
         View bill = Taps.dialogOf(split.fragment()).requireView();
-        ((TextInputLayout) bill.findViewById(R.id.amount_layout)).findViewById(
-            com.google.android.material.R.id.text_input_start_icon).performClick();
+        TextInputLayout amount = bill.findViewById(R.id.amount_layout);
+        Screens.waitUntil(() -> amount.getStartIconDrawable() != null); // once the rates are known
+        amount.findViewById(com.google.android.material.R.id.text_input_start_icon).performClick();
         Taps.pick(Taps.dialogOf(split.fragment()), "US Dollar");
         ((TextView) bill.findViewById(R.id.rate)).setText("no");
         bill.findViewById(R.id.save).performClick();
