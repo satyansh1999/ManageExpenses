@@ -70,7 +70,7 @@ final class ThemePrefs {
         AppCompatDelegate.setDefaultNightMode(mode(context).nightMode(Build.VERSION.SDK_INT));
     }
 
-    /** Whether {@link #applyMode} would change something that has not been told to AppCompat yet. */
+    /** Whether AppCompat already has the mode, so that {@link #applyMode} would change nothing. */
     static boolean isModeApplied(@NonNull Context context) {
         return AppCompatDelegate.getDefaultNightMode()
             == mode(context).nightMode(Build.VERSION.SDK_INT);

@@ -643,13 +643,22 @@ public class BackupTest {
         assertEquals(settings, settings());
     }
 
+    /**
+     * Without telling AppCompat, which would create activities again that tests of other classes have
+     * left open, on a main thread that no longer exists.
+     */
+    private void storeMode(ThemePrefs.Mode mode) {
+        mContext.getSharedPreferences(ThemePrefs.FILE, Context.MODE_PRIVATE).edit()
+            .putString(ThemePrefs.KEY_MODE, mode.key).commit();
+    }
+
     @Test
     public void settings_comeBackOnANewPhone() throws IOException {
         UUID trip = addGroup("Trip").id;
         UUID food = addGroup("Food").id;
         Category pets = new Category(UUID.randomUUID(), "Pets", "pets", "red", null, 30);
         dao().insertCategory(pets);
-        ThemePrefs.setMode(mContext, ThemePrefs.Mode.DARK);
+        storeMode(ThemePrefs.Mode.DARK);
         ThemePrefs.setColourTheme(mContext, ColourTheme.DRACULA);
         HomeTotal.of(HomeTotal.Kind.THIS_YEAR).save(mContext);
         InsightsLayout.parse("types,estimate,months").save(mContext);
@@ -673,7 +682,7 @@ public class BackupTest {
 
     @Test
     public void settingsOfAPhoneInUse_stay_andOnlyMissingOnesAreAdded() {
-        ThemePrefs.setMode(mContext, ThemePrefs.Mode.DARK);
+        storeMode(ThemePrefs.Mode.DARK);
         ThemePrefs.setColourTheme(mContext, ColourTheme.DRACULA);
         backUp();
         newPhoneWithoutSettings();
@@ -763,7 +772,7 @@ public class BackupTest {
         backUp();
         byte[] good = Files.readAllBytes(mFile.toPath());
         newPhoneWithoutSettings();
-        ThemePrefs.setMode(mContext, ThemePrefs.Mode.LIGHT);
+        storeMode(ThemePrefs.Mode.LIGHT);
         restoreFails("wrong".toCharArray(), R.string.restore_wrong_password);
         Files.write(mFile.toPath(), Arrays.copyOf(good, good.length - 1));
         restoreFails(PASSWORD, R.string.restore_damaged);

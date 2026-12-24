@@ -98,10 +98,19 @@ public class SettingsBackupTest {
         assertEquals("{\"compare_view\":\"totals\"}", collect());
     }
 
+    /**
+     * Without telling AppCompat, which would create activities again that tests of other classes have
+     * left open, on a main thread that no longer exists.
+     */
+    private void storeMode(ThemePrefs.Mode mode) {
+        mContext.getSharedPreferences(ThemePrefs.FILE, Context.MODE_PRIVATE).edit()
+            .putString(ThemePrefs.KEY_MODE, mode.key).commit();
+    }
+
     @Test
     public void allSettings_haveTheirNamesInTheFile_andComeBack() throws IOException {
         newPhone();
-        ThemePrefs.setMode(mContext, ThemePrefs.Mode.DARK);
+        storeMode(ThemePrefs.Mode.DARK);
         ThemePrefs.setColourTheme(mContext, ColourTheme.DRACULA);
         CompareChoice.setView(mContext, CompareChoice.View.TYPES);
         HomeTotal.since(LocalDate.of(2026, 2, 1)).save(mContext);
