@@ -29,9 +29,9 @@ public class CsvBackupTest {
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
     private static final String V4 = "Group,Date,Amount,Description\n";
     private static final List<ExpenseGroup> NO_GROUPS = Collections.emptyList();
-    private static final String V8 =
+    private static final String V12 =
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,"
-            + "Currency,Rate,Rate currency\n";
+            + "Currency,Rate,Rate currency,Split\n";
     private static final String V7 =
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note\n";
     private static final String V6 =
@@ -67,11 +67,11 @@ public class CsvBackupTest {
         Expense expense = new Expense(new UUID(0, 2), group.id, "a \"b\"\\", DAY.plusSeconds(5), -1250);
         StringWriter out = new StringWriter();
         CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense), NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
-        assertEquals(V8
+        assertEquals(V12
             + "\"Food, etc\",\"Mon, Jan 01, 2024 09:00:00\",0.00,_,00000000-0000-0000-0000-000000000001"
-            + ",,,Custom,,,,,,\n"
+            + ",,,Custom,,,,,,,\n"
             + "\"Food, etc\",\"Mon, Jan 01, 2024 00:00:05\",-12.50,\"a \"\"b\"\"\\\","
-            + "00000000-0000-0000-0000-000000000002,,,,,,,INR,,\n", out.toString());
+            + "00000000-0000-0000-0000-000000000002,,,,,,,INR,,,\n", out.toString());
     }
 
     @Test
@@ -84,10 +84,10 @@ public class CsvBackupTest {
         StringWriter out = new StringWriter();
         CsvBackup.write(out, groups, expenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES, Rates.NEW_APP);
         String date = "\"Mon, Jan 01, 2024 00:00:00\"";
-        assertEquals(V8
-            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,,,,\n"
-            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,,,,\n"
-            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,,INR,,\n",
+        assertEquals(V12
+            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,,,,,\n"
+            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,,,,,\n"
+            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,,INR,,,\n",
             out.toString());
         ImportPlan plan = ImportPlan.create(read(out.toString()), new ImportPlan.AppData(NO_GROUPS,
             Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
@@ -130,6 +130,94 @@ public class CsvBackupTest {
         Expense expense = ImportPlan.create(
             read(csv).rows, NO_GROUPS, Collections.emptyList()).newExpenses.get(0);
         assertEquals("no half emoji", Expense.MAX_NOTE_LENGTH - 1, expense.note.length());
+    }
+
+    // The parts of a split, since v12
+
+    private static final UUID SPLIT = UUID.fromString("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+    private static final String SPLIT_TEXT = "0a1b2c3d4e5f4a6b8c7d9e0f1a2b3c4d";
+
+    @Test
+    public void split_isTheLastColumn_withoutHyphens() throws Exception {
+        ExpenseGroup group = new ExpenseGroup(new UUID(0, 1), "Food", DAY);
+        List<Expense> expenses = Arrays.asList(
+            new Expense(new UUID(0, 2), group.id, "Milk", DAY, 100).withSplit(SPLIT),
+            new Expense(new UUID(0, 3), group.id, "Soap", DAY, 200).withSplit(SPLIT),
+            new Expense(new UUID(0, 4), group.id, "Bus", DAY, 300));
+        StringWriter out = new StringWriter();
+        CsvBackup.write(out, Collections.singletonList(group), expenses, NO_CATEGORIES, NO_TYPES,
+            Rates.NEW_APP);
+        String[] lines = out.toString().split("\n");
+        assertTrue(lines[0], lines[0].endsWith(",Rate currency,Split"));
+        assertTrue("a group", lines[1].endsWith(",,,,,,"));
+        assertTrue(lines[2], lines[2].endsWith(",INR,,," + SPLIT_TEXT));
+        assertTrue(lines[3], lines[3].endsWith(",INR,,," + SPLIT_TEXT));
+        assertTrue(lines[4], lines[4].endsWith(",INR,,,"));
+        CsvBackup.Contents contents = read(out.toString());
+        assertEquals(0, contents.unreadable);
+        assertNull(contents.rows.get(0).splitId);
+        ImportPlan plan = ImportPlan.create(contents.rows, NO_GROUPS, Collections.emptyList());
+        assertEquals(expenses, plan.newExpenses);
+    }
+
+    @Test
+    public void split_isNeverTakenForTheId() throws Exception {
+        String start = V12 + "Food,\"Mon, Jan 01, 2024\",1.00,";
+        String end = ",Food,Need,,,,,INR,,," + SPLIT_TEXT;
+        UUID id = UUID.randomUUID();
+        // Rows without an ID; in the second one the title looks like one.
+        assertSplit(start + "Tea," + end, null, "Tea", SPLIT);
+        assertSplit(start + id + "," + end, null, id.toString(), SPLIT);
+        assertSplit(start + SPLIT_TEXT + "," + end, null, SPLIT_TEXT, SPLIT);
+        // Commas in a title without quotes: here the ID is looked for.
+        assertSplit(start + "Tea, hot, sweet," + end, null, "Tea, hot, sweet", SPLIT);
+        assertSplit(start + "Tea, hot, sweet," + id + end, id, "Tea, hot, sweet", SPLIT);
+        assertSplit(start + "Tea," + id + end, id, "Tea", SPLIT);
+        // The other way round: the ID is not taken for the split.
+        assertSplit(start + "Tea," + id + end.replace(SPLIT_TEXT, ""), id, "Tea", null);
+        assertSplit(start + "Tea," + id, id, "Tea", null);
+    }
+
+    private static void assertSplit(String text, UUID id, String title, UUID split)
+        throws Exception {
+        CsvBackup.Contents contents = read(text);
+        assertEquals(text, 0, contents.unreadable);
+        assertEquals(text, 1, contents.rows.size());
+        CsvBackup.Row row = contents.rows.get(0);
+        assertExpense(row, "Food", DAY, 100, title);
+        assertEquals(text, id, row.id);
+        assertEquals(text, split, row.splitId);
+    }
+
+    @Test
+    public void badSplit_isIgnored() throws Exception {
+        UUID id = UUID.randomUUID();
+        for (String bad : new String[] {"", " ", "x", "12", "1-1-1-1-1", SPLIT_TEXT + "0",
+            SPLIT_TEXT.substring(1), SPLIT_TEXT.replace('0', 'g'), "\"a, \"\"b\"\"\"", "Split"}) {
+            String row = "Food,\"Mon, Jan 01, 2024\",1.00,Tea," + id + ",,,,,,,USD,84.5,INR," + bad;
+            assertSplit(V12 + row, id, "Tea", null);
+            Expense expense = ImportPlan.create(
+                read(V12 + row).rows, NO_GROUPS, Collections.emptyList()).newExpenses.get(0);
+            assertNull(expense.splitId);
+            assertEquals(8450, expense.mainMinor);
+        }
+        // A group has none, whatever the file says.
+        assertNull(read(V12 + "Food,\"Mon, Jan 01, 2024\",0.00,_," + id + ",,,Custom,,,,,,,"
+            + SPLIT_TEXT).rows.get(0).splitId);
+    }
+
+    @Test
+    public void split_isFoundByName_inAnotherOrder() throws Exception {
+        UUID id = UUID.randomUUID();
+        String start = "Food,\"Mon, Jan 01, 2024\",1.00,Tea," + id + ",";
+        String head = "Group,Date,Amount,Description,ID,";
+        assertSplit(head + "Split,Category\n" + start + SPLIT_TEXT + ",Food", id, "Tea", SPLIT);
+        assertSplit(head + "Colour,sPLIT ,Note\n" + start + "red," + SPLIT_TEXT.toUpperCase() + ",x",
+            id, "Tea", SPLIT);
+        // As a program may write it that knows the form of an id.
+        assertSplit(head + "Category,Split\n" + start + "Food," + SPLIT, id, "Tea", SPLIT);
+        // The last columns of a file from before v12 are not taken for it.
+        assertSplit(V7 + start + ",,,,," + SPLIT_TEXT, id, "Tea", null);
     }
 
     // v6 files

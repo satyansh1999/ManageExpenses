@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /** Upgrades databases of older versions and checks that every expense survives. */
@@ -344,6 +345,162 @@ public class MigrationTest {
         assertEquals(11_645, Await.value(repository.getGroupSummaries()).get(0).totalMinor);
     }
 
+    // From v8 to v11 of the app
+
+    /**
+     * Every value of every table is as before. Compares what is in the file, not what the app makes of
+     * it, so no column can be forgotten.
+     */
+    @Test
+    public void from7_keepsEverything_withoutLinks() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 7);
+        String type = BuiltInLabels.WANT.toString();
+        String food = new UUID(1, 1).toString();
+        String day = "2026-03-01 08:00:01";
+        String trashed = "2026-03-10 09:00:00";
+        db.execSQL("INSERT INTO spend_types VALUES (?,'Wish','pink',7), (?,'Must','blue',0)",
+            new Object[] {type, BuiltInLabels.NEED.toString()});
+        db.execSQL("INSERT INTO categories VALUES (?,'My food','pets','red',?,3), (?,'Bus','bus','teal',NULL,0)",
+            new Object[] {food, type, new UUID(1, 2).toString()});
+        db.execSQL("INSERT INTO currencies VALUES ('USD','1',1), ('INR','0.0118',0), ('EUR','1.08',0)");
+        String march = new UUID(2, 1).toString();
+        String trip = new UUID(2, 2).toString();
+        String gone = new UUID(2, 3).toString();
+        db.execSQL("INSERT INTO expense_groups VALUES (?,'March 2026',?,'MONTH','2026-03',NULL,NULL,NULL),"
+            + "(?,'Goa',?,'CUSTOM',NULL,'2026-03-05','2026-03-09',NULL),"
+            + "(?,'Goa',?,'CUSTOM',NULL,'2026-03-05',NULL,?)",
+            new Object[] {march, day, trip, day, gone, day, trashed});
+        String expense = "INSERT INTO expenses VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String[] groups = {march, trip, gone};
+        Object[][] money = {{"USD", null, null}, {"INR", "0.0125", "USD"}, {"EUR", "91.25", "INR"},
+            {"INR", null, null}};
+        for (int i = 0; i < 48; i++) {
+            Object[] m = money[i % 4];
+            db.execSQL(expense, new Object[] {new UUID(3, i).toString(), groups[i % 3],
+                i == 5 ? "" : "Tea, \"x\"\n\uD83C\uDF55 " + i, day, i * 1_000_003L - 5_000_000,
+                i % 5 == 0 ? null : food, i % 7 == 0 ? null : type, i % 6 == 0 ? trashed : null,
+                i % 4 == 0 ? "with Sam\n" + i : null, m[0], m[1], m[2], i * 77L - 100});
+        }
+        db.execSQL("INSERT INTO expense_photos VALUES (?,?,0), (?,?,1), (?,?,0)", new Object[] {
+            new UUID(4, 1).toString(), new UUID(3, 1).toString(), new UUID(4, 2).toString(),
+            new UUID(3, 1).toString(), new UUID(4, 3).toString(), new UUID(3, 6).toString()});
+        db.execSQL("INSERT INTO recurring_rules VALUES "
+            + "(?,'Rent',5,?,?,'n',?,'MONTH',2,'2026-01-31','2026-12-31','2026-02-01',0,?,'EUR'),"
+            + "(?,'Web',-7,NULL,NULL,NULL,NULL,'WEEK',1,'2026-01-05',NULL,'2026-01-05',1,?,'INR')",
+            new Object[] {new UUID(5, 1).toString(), food, type, trip, day,
+                new UUID(5, 2).toString(), day});
+        db.execSQL("INSERT INTO recurring_occurrences VALUES (?,'2026-01-31',?), (?,'2026-03-31',?)",
+            new Object[] {new UUID(5, 1).toString(), new UUID(3, 2).toString(),
+                new UUID(5, 1).toString(), "an expense that is gone"});
+        db.execSQL("INSERT INTO import_rows VALUES "
+            + "(5,3,'raw','DATE','g','d','1.00','t',?,'c','y',NULL,'n','GBP','1.2','USD'),"
+            + "(6,4,'raw2','AMOUNT','g','d','x','t',NULL,NULL,NULL,?,NULL,NULL,NULL,NULL)",
+            new Object[] {new UUID(6, 1).toString(), new UUID(3, 4).toString()});
+        Map<String, List<String>> before = new TreeMap<>();
+        for (String table : TABLES) before.put(table, rows(db.rawQuery("SELECT * FROM " + table, null)));
+        for (List<String> rows : before.values()) assertFalse(rows.isEmpty());
+        db.close();
+
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        ExpenseDao dao = mDatabase.expenseDao();
+        List<Expense> expenses = dao.allExpensesAndTrash();
+        assertEquals(48, expenses.size());
+        for (Expense e : expenses) assertNull(e.splitId);
+        for (String table : TABLES) {
+            List<String> now = rows(mDatabase.query("SELECT * FROM " + table, null));
+            if (table.equals("expenses")) now.replaceAll(row -> row.replace("|split_id=null", ""));
+            assertEquals(table, before.get(table), now);
+        }
+        try (Cursor c = mDatabase.query("PRAGMA foreign_key_check", null)) {
+            assertEquals(0, c.getCount());
+        }
+        try (Cursor c = mDatabase.query("PRAGMA integrity_check", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals("ok", c.getString(0));
+        }
+
+        // What the app makes of it.
+        LocalDateTime date = LocalDateTime.of(2026, 3, 1, 8, 0, 1);
+        assertEquals(new Expense(new UUID(3, 14), new UUID(2, 3), "Tea, \"x\"\n\uD83C\uDF55 14", date,
+            14 * 1_000_003L - 5_000_000, UUID.fromString(food), null, null, null, "EUR", "91.25",
+            "INR", 14 * 77 - 100), dao.findExpenseOrTrash(new UUID(3, 14)));
+        assertEquals("USD", mDatabase.currencyDao().rates().main);
+        ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase, () -> date);
+        long total = 0;
+        for (int i = 0; i < 48; i++) if (i % 3 != 2 && i % 6 != 0) total += i * 77L - 100;
+        assertEquals(total, (long) Await.value(repository.getOverallTotal()));
+        for (ExpenseItem item : Await.value(repository.getExpenseItems(UUID.fromString(march)))) {
+            assertFalse(item.isSplit);
+        }
+    }
+
+    private static final String[] TABLES = {"expense_groups", "expenses", "categories", "spend_types",
+        "import_rows", "expense_photos", "recurring_rules", "recurring_occurrences", "currencies"};
+
+    /** Every row as text with the names and kinds of its values, in the order of the table. */
+    private static List<String> rows(Cursor cursor) {
+        List<String> rows = new ArrayList<>();
+        try (Cursor c = cursor) {
+            while (c.moveToNext()) {
+                StringBuilder row = new StringBuilder();
+                for (int i = 0; i < c.getColumnCount(); i++) {
+                    row.append('|').append(c.getColumnName(i)).append('=').append(c.getString(i));
+                    if (!c.isNull(i)) row.append(':').append(c.getType(i));
+                }
+                rows.add(row.toString());
+            }
+        }
+        return rows;
+    }
+
+    /** The links work in an upgraded database, and the index is there. */
+    @Test
+    public void from7_newLinksWork() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 7);
+        fillAsNew(db, 7);
+        UUID group = insertGroup7(db);
+        Expense tea = insertExpense(db, group, "Tea", DAY, 500);
+        db.execSQL("UPDATE expenses SET main_minor = amount_minor");
+        db.close();
+        migrate();
+        ExpenseDao dao = mDatabase.expenseDao();
+        UUID split = UUID.randomUUID();
+        Expense milk = new Expense(UUID.randomUUID(), group, "Milk", DAY, 100).withSplit(split);
+        dao.updateExpense(tea.withSplit(split));
+        dao.insertExpenses(Collections.singletonList(milk));
+        assertEquals(tea.withSplit(split), dao.findExpense(tea.id));
+        List<ExpenseItem> parts = Await.value(dao.observeParts(split));
+        assertEquals(2, parts.size());
+        assertTrue(parts.get(0).isSplit && parts.get(1).isSplit);
+        try (Cursor c = mDatabase.query("EXPLAIN QUERY PLAN SELECT * FROM expenses WHERE split_id = 'x'",
+            null)) {
+            assertTrue(c.moveToFirst());
+            assertTrue(c.getString(3), c.getString(3).contains("index_expenses_split_id"));
+        }
+    }
+
+    private static UUID insertGroup7(SQLiteDatabase db) {
+        UUID id = UUID.randomUUID();
+        db.execSQL("INSERT INTO expense_groups (id, name, created_at, kind) VALUES (?,'Food',?,'CUSTOM')",
+            new Object[] {id.toString(), Converters.fromDateTime(DAY)});
+        return id;
+    }
+
+    /** What the app of a version puts into its new database. */
+    private static void fillAsNew(SQLiteDatabase db, int version) {
+        if (version >= 5) {
+            for (SpendType t : BuiltInLabels.TYPES) {
+                db.execSQL("INSERT INTO spend_types VALUES (?,?,?,?)",
+                    new Object[] {t.id.toString(), t.name, t.colour, t.position});
+            }
+            for (Category c : BuiltInLabels.CATEGORIES) {
+                db.execSQL("INSERT INTO categories VALUES (?,?,?,?,?,?)", new Object[] {c.id.toString(),
+                    c.name, c.icon, c.colour, Converters.fromUuid(c.usualTypeId), c.position});
+            }
+        }
+        if (version >= 7) db.execSQL("INSERT INTO currencies VALUES ('INR', '1', 1)");
+    }
+
     /** A new database and an upgraded one must have the same tables. */
     @Test
     public void newDatabaseStartsWithTheBuiltInLabels() throws Exception {
@@ -353,9 +510,13 @@ public class MigrationTest {
 
     @Test
     public void emptyDatabases() throws Exception {
-        for (int version = 1; version <= 4; version++) {
-            OldDatabase.create(mContext, DB, version).close();
+        for (int version = 1; version <= 7; version++) {
+            SQLiteDatabase db = OldDatabase.create(mContext, DB, version);
+            fillAsNew(db, version);
+            db.close();
             migrate();
+            assertEquals(8, mDatabase.getOpenHelper().getReadableDatabase().getVersion());
+            assertEquals(Rates.NEW_APP, mDatabase.currencyDao().rates());
             assertTrue(mGroups.isEmpty() && mExpenses.isEmpty());
             mDatabase.close();
             mContext.deleteDatabase(DB);

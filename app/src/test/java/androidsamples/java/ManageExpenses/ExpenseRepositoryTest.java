@@ -206,7 +206,7 @@ public class ExpenseRepositoryTest {
         Files.write(mFile.toPath(), new byte[100_000]);
         assertResult(exportFile(), 0, 0, 0);
         assertEquals("Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,"
-                + "Currency,Rate,Rate currency\n",
+                + "Currency,Rate,Rate currency,Split\n",
             new String(Files.readAllBytes(mFile.toPath()), StandardCharsets.UTF_8));
         assertResult(importFile(), 0, 0, 0);
     }

@@ -313,9 +313,11 @@ public class RandomUseV7Test {
     /** The way of the owner's data: an old version, the update, a backup, and a new phone. */
     @Test
     public void oldDatabases_reachANewPhone() throws Exception {
-        for (int version = 1; version <= 3; version++) {
+        for (int version : new int[] {1, 2, 3, 7}) {
+            if (version == 7) newPhone(); // for its photo, no files of other tests
             SQLiteDatabase old = OldDatabase.create(mContext, OLD_DB, version);
             Random random = new Random(version);
+            if (version == 7) fillVersion7(old);
             String time = version < 3 ? "" : " 00:00:00";
             long sum = 0;
             int count = 0;
@@ -323,12 +325,16 @@ public class RandomUseV7Test {
                 LocalDate day = LocalDate.of(2021, 1, 1).plusDays(random.nextInt(1500));
                 String group = i % 3 == 0 ? "Goa, \"trip\"" : Months.format(YearMonth.from(day));
                 long amount = random.nextInt(1_000_000) - 1000;
+                count++;
+                if (version == 7) {
+                    sum += insertIntoVersion7(old, i, day, amount);
+                    continue;
+                }
                 old.execSQL("INSERT INTO diary_table (id, `group`, text, date, amount)"
                     + " VALUES (?,?,?,?,?)", new Object[] {UUID.randomUUID().toString(), group,
                     "Tea, \"x\"\n" + i, day.format(DateTimeFormatter.ofPattern(
                         "EEE, MMM dd, yyyy", Locale.US)) + time, amount / 100.0});
                 sum += amount;
-                count++;
             }
             old.close();
             if (mDatabase != null) mDatabase.close();
@@ -344,6 +350,7 @@ public class RandomUseV7Test {
             newPhone();
             restore(mFile);
             assertUnchanged("version " + version, all);
+            assertEquals(sum, (long) Await.value(mRepository.getOverallTotal()));
 
             // Also if the CSV file was imported before the backup is restored, and the other way.
             newPhone();
@@ -359,5 +366,58 @@ public class RandomUseV7Test {
             mContext.deleteDatabase(OLD_DB);
         }
         newPhone();
+    }
+
+    private static final UUID OLD_TRIP = new UUID(7, 1);
+
+    /** What the app of v8 to v11 had, apart from the expenses. */
+    private void fillVersion7(SQLiteDatabase old) throws IOException {
+        for (SpendType t : BuiltInLabels.TYPES) {
+            old.execSQL("INSERT INTO spend_types VALUES (?,?,?,?)",
+                new Object[] {t.id.toString(), t.name, t.colour, t.position});
+        }
+        for (Category c : BuiltInLabels.CATEGORIES) {
+            old.execSQL("INSERT INTO categories VALUES (?,?,?,?,?,?)", new Object[] {c.id.toString(),
+                c.name, c.icon, c.colour, Converters.fromUuid(c.usualTypeId), c.position});
+        }
+        old.execSQL("INSERT INTO currencies VALUES ('INR','1',1), ('USD','86',0), ('EUR','91.25',0)");
+        old.execSQL("INSERT INTO expense_groups VALUES (?,'Goa, \"trip\"','2021-01-01 08:00:00',"
+            + "'CUSTOM',NULL,'2021-02-01',NULL,NULL)", new Object[] {OLD_TRIP.toString()});
+        for (YearMonth m = YearMonth.of(2021, 1); m.getYear() < 2026; m = m.plusMonths(1)) {
+            old.execSQL("INSERT INTO expense_groups VALUES (?,?,'2021-01-02 08:00:00','MONTH',?,"
+                + "NULL,NULL,NULL)", new Object[] {oldMonth(m), Months.format(m), m.toString()});
+        }
+        // Paused, so that a restore does not add its days.
+        old.execSQL("INSERT INTO recurring_rules VALUES (?,'Rent',5,NULL,NULL,'note',?,'MONTH',1,"
+            + "'2021-01-05',NULL,'2021-01-05',1,'2021-01-01 08:00:00','USD')",
+            new Object[] {new UUID(7, 2).toString(), OLD_TRIP.toString()});
+        old.execSQL("INSERT INTO recurring_occurrences VALUES (?,'2021-01-05',?)",
+            new Object[] {new UUID(7, 2).toString(), new UUID(8, 0).toString()});
+        File photo = mRepository.photos().file(new UUID(7, 3));
+        photo.getParentFile().mkdirs();
+        Files.write(photo.toPath(), new byte[] {1, 2, 3});
+    }
+
+    private static String oldMonth(YearMonth month) {
+        return new UUID(9, month.getYear() * 12L + month.getMonthValue()).toString();
+    }
+
+    /** @return what the expense is worth */
+    private static long insertIntoVersion7(SQLiteDatabase old, int i, LocalDate day, long amount) {
+        String[][] money = {{"INR", null}, {"USD", "84.5"}, {"EUR", "91.25"}, {"USD", "86.123456"}};
+        String currency = money[i % money.length][0];
+        String rate = money[i % money.length][1];
+        long worth = rate == null ? amount : Rates.convert(amount, rate);
+        String id = new UUID(8, i).toString();
+        old.execSQL("INSERT INTO expenses VALUES (?,?,?,?,?,?,?,NULL,?,?,?,?,?)", new Object[] {id,
+            i % 3 == 0 ? OLD_TRIP.toString() : oldMonth(YearMonth.from(day)), "Tea, \"x\"\n" + i,
+            day + " 13:45:07", amount, BuiltInLabels.CATEGORIES.get(i % 12).id.toString(),
+            i % 4 == 0 ? null : BuiltInLabels.NEED.toString(), i % 5 == 0 ? "note " + i : null,
+            currency, rate, rate == null ? null : "INR", worth});
+        if (i == 1) {
+            old.execSQL("INSERT INTO expense_photos VALUES (?,?,0)",
+                new Object[] {new UUID(7, 3).toString(), id});
+        }
+        return worth;
     }
 }

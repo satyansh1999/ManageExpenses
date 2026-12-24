@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
 
@@ -301,6 +302,31 @@ public class DataSafetyTest {
         }
     }
 
+    /** As above, for the file of v10 with its currencies. */
+    @Test
+    public void exportOfV10_throughTheDatabase() throws Exception {
+        String text = new String(Files.readAllBytes(
+            new File("src/test/resources/export-v10.csv").toPath()), StandardCharsets.UTF_8);
+        assertEquals(47, importText(text).expenses);
+        List<List<?>> first = everything();
+        Rates rates = mDatabase.currencyDao().rates();
+        long total = Await.value(mRepository.getOverallTotal());
+        assertEquals(312_842_238, total);
+        assertEquals(0, importText(text).expenses);
+        assertEquals(first, everything());
+        String own = exportText();
+        assertEquals(0, importText(own).expenses);
+        Await.<UndoToken>result(mRepository::deleteAll);
+        assertEquals(47, importText(text).expenses);
+        assertEquals(first, everything());
+        mDatabase.close();
+        open();
+        assertEquals(47, importText(own).expenses);
+        assertEquals(total, (long) Await.value(mRepository.getOverallTotal()));
+        assertEquals(rates, mDatabase.currencyDao().rates());
+        assertEquals(own, exportText());
+    }
+
     @Test
     public void monthNames_allForms() {
         String[] full = {"January", "February", "March", "April", "May", "June", "July", "August",
@@ -513,6 +539,46 @@ public class DataSafetyTest {
         assertEquals(YearMonth.of(2026, 3), mDao.allGroups().get(0).month);
     }
 
+    /** As above, for the step from 7 to 8: the new column is gone again. */
+    @Test
+    public void upgradeFrom7ThatFailsAtTheEnd_leavesTheOldDatabase() throws Exception {
+        String name = "failed-upgrade-7";
+        SQLiteDatabase old = OldDatabase.create(mContext, name, 7);
+        UUID g = UUID.randomUUID();
+        UUID tea = UUID.randomUUID();
+        old.execSQL("INSERT INTO currencies VALUES ('INR', '1', 1)");
+        old.execSQL("INSERT INTO currencies VALUES ('USD', '84.5', 0)");
+        old.execSQL("INSERT INTO expense_groups (id, name, created_at, kind) VALUES (?,?,?,?)",
+            new Object[] {g.toString(), "Trip", "2026-03-01 08:00:00", "CUSTOM"});
+        old.execSQL("INSERT INTO expenses (id, group_id, title, date, amount_minor, note, currency, rate,"
+            + " rate_currency, main_minor) VALUES (?,?,'Tea',?,200,'hot','USD','80','INR',16000)",
+            new Object[] {tea.toString(), g.toString(), "2026-03-01 08:00:00"});
+        // The last statement of the upgrade creates an index with this name.
+        old.execSQL("CREATE TABLE index_expenses_split_id (x TEXT)");
+        old.close();
+        ExpenseDatabase first = ExpenseDatabase.builder(mContext, name).allowMainThreadQueries().build();
+        boolean failed = false;
+        try {
+            first.expenseDao().allGroups();
+        } catch (RuntimeException e) {
+            failed = true;
+        }
+        first.close();
+        assertTrue(failed);
+        SQLiteDatabase again = mContext.openOrCreateDatabase(name, Context.MODE_PRIVATE, null);
+        assertEquals(7, again.getVersion());
+        try (Cursor c = again.rawQuery("SELECT * FROM expenses", null)) {
+            assertEquals(1, c.getCount());
+            assertEquals(-1, c.getColumnIndex("split_id"));
+        }
+        again.execSQL("DROP TABLE index_expenses_split_id");
+        again.close();
+        mDatabase.close();
+        use(ExpenseDatabase.builder(mContext, name).allowMainThreadQueries().build());
+        assertEquals(Collections.singletonList(new Expense(tea, g, "Tea", DAY, 200, null, null, null,
+            "hot", "USD", "80", "INR", 16_000)), mDao.allExpenses());
+    }
+
     // Random use of the app
 
     /**
@@ -679,12 +745,14 @@ public class DataSafetyTest {
         Await.<LabelResult>result(c -> mRepository.addCategory("Caf\u00E9, \"bar\"", "star", "red", null, c));
         Await.<LabelResult>result(c -> mRepository.addType("=Fun", "red", c));
         Random random = new Random(3);
+        UUID[] splits = {null, null, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()};
         for (String name : ODD) {
             if (name.trim().isEmpty()) continue;
             ExpenseGroup g = group(name);
             for (String title : ODD) {
                 Expense e = new Expense(UUID.randomUUID(), g.id, title, mNow.plusMinutes(random.nextInt(99999)),
-                    random.nextLong() % Money.MAX_STORED_MINOR, label(random, ids(true)), label(random, ids(false)));
+                    random.nextLong() % Money.MAX_STORED_MINOR, label(random, ids(true)), label(random, ids(false)))
+                    .withSplit(splits[random.nextInt(splits.length)]);
                 assertTrue(Await.<Boolean>result(c -> mRepository.addExpense(e, c)));
             }
         }
@@ -692,13 +760,23 @@ public class DataSafetyTest {
         Await.<GroupResult>result(c -> mRepository.addCustomGroup("Dates",
             LocalDate.of(2024, 2, 29), LocalDate.of(2024, 3, 1), c));
         List<ExpenseGroup> groups = mDao.allGroups();
+        Map<UUID, UUID> links = links();
+        assertEquals(new HashSet<>(Arrays.asList(splits)), new HashSet<>(links.values()));
         String file = exportText();
         mDatabase.close();
         open();
         ExpenseRepository.TransferResult result = importText(file);
         assertEquals(0, result.unreadable);
+        assertEquals(links, links());
         assertEquals(new HashSet<>(groups), new HashSet<>(mDao.allGroups()));
         assertEquals(file, exportText());
+    }
+
+    /** The split of every expense. */
+    private Map<UUID, UUID> links() {
+        Map<UUID, UUID> links = new HashMap<>();
+        for (Expense e : mDao.allExpenses()) links.put(e.id, e.splitId);
+        return links;
     }
 
     /** Groups and labels renamed, expenses edited, moved: the old export changes nothing. */
