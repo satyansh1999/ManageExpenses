@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.view.View;
@@ -15,6 +16,7 @@ import android.view.Window;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import androidx.annotation.IdRes;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -24,6 +26,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowActivity;
 
@@ -286,6 +289,35 @@ public class RowsStateTest {
         mScreen.tap(R.id.save);
         mScreen.waitUntilClosed();
         assertEquals(1, RowsScreen.photosOf(RowsScreen.stored(mTrip).get(0).id).size());
+    }
+
+    /** Also far down in the list, where not all of a row has room above the keyboard. */
+    @Test
+    public void theFieldWithTheCursor_staysAboveTheKeyboard() {
+        RuntimeEnvironment.setFontScale(2);
+        mScreen.recreate();
+        mScreen.showKeyboard(270);
+        mScreen.type("Lunch", "1");
+        for (int i = 0; i < 5; i++) {
+            mScreen.add(i == 2 ? "" : "Bus", "2");
+            mScreen.showKeyboard(270);
+            assertWholeFieldIsVisible(R.id.title_layout);
+            mScreen.view(R.id.amount).requestFocus();
+            Screens.settle();
+            assertWholeFieldIsVisible(R.id.amount_layout);
+        }
+        mScreen.showKeyboard(0);
+        mScreen.tap(R.id.save);
+        mScreen.showKeyboard(270);
+        assertWholeFieldIsVisible(R.id.title_layout); // with its error
+    }
+
+    private void assertWholeFieldIsVisible(@IdRes int id) {
+        View field = mScreen.view(id);
+        assertTrue(field.hasFocus());
+        Rect visible = new Rect();
+        assertTrue(field.getGlobalVisibleRect(visible));
+        assertEquals(field.getHeight(), visible.height());
     }
 
     @Test

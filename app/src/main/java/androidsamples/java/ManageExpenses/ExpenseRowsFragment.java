@@ -23,6 +23,7 @@ import androidx.annotation.Nullable;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.core.widget.TextViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -313,6 +314,11 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mBinding.bottom.addRow.setIconSize(toPixels(24));
             mBinding.bottom.addRow.setContentDescription(
                 getString(mDraft.isSplit ? R.string.split_add : R.string.rows_add));
+        }
+        if (ExpenseFields.isTextLarge(context())) {
+            // Or the name of the group would be cut off, also if it is only "May 2026".
+            TextViewCompat.setTextAppearance(mBinding.heading,
+                com.google.android.material.R.style.TextAppearance_Material3_TitleMedium);
         }
         if (screen.orientation == Configuration.ORIENTATION_PORTRAIT
             && screen.screenWidthDp > MAX_CONTENT_WIDTH) {

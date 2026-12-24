@@ -16,6 +16,8 @@ import java.util.UUID;
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 public class RowsScanTest {
+    private static final String LONG_TITLE = "Lunch at the market with everybody";
+
     @Rule public final Screens screens = new Screens();
 
     private final ScreenScan mScan = new ScreenScan();
@@ -35,9 +37,10 @@ public class RowsScanTest {
 
     private void allStates(String theme) {
         mScan.setTheme(theme);
+        mScan.ignoreCutOff(LONG_TITLE); // ends with "…", as in the list of a group
         mScreen = RowsScreen.open(Screens.open(), mTrip, "May 2026");
         scan("empty");
-        mScreen.type("Lunch at the market with everybody", "12.50+3");
+        mScreen.type(LONG_TITLE, "12.50+3");
         mScreen.tap(R.id.category);
         Taps.pick(mScreen.fragment(), "Groceries");
         mScreen.add("", "30");

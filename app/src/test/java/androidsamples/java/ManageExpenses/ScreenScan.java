@@ -110,7 +110,8 @@ final class ScreenScan {
         if (visible.height() < view.getHeight() || visible.width() < view.getWidth()) return;
         // What lies under the + button or a message can be scrolled away or comes back.
         for (int id : new int[] {R.id.add, com.google.android.material.R.id.snackbar_text}) {
-            View above = mActivity.findViewById(id);
+            View above = view.getRootView().findViewById(id); // a sheet has messages of its own
+            if (above == null) above = mActivity.findViewById(id);
             Rect covered = new Rect();
             if (above != null && above != view && above.getGlobalVisibleRect(covered)
                 && Rect.intersects(covered, visible)) return;
