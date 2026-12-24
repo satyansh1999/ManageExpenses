@@ -22,6 +22,8 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
 import androidx.navigation.NavDirections;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -45,6 +47,10 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
     private ExpenseSelection mSelection;
     private FilterBar mFilterBar;
     private SharesBar mSharesBar;
+    private boolean mGroupGone;
+    /** The rows for several expenses have been closed, or anything else has come or gone. */
+    private final NavController.OnDestinationChangedListener mOnDestinationChanged =
+        (controller, destination, args) -> requireView().post(this::leaveIfGone);
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -88,15 +94,17 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
 
         mViewModel.expenses.observe(getViewLifecycleOwner(), expenses -> showExpenses());
         mViewModel.group.observe(getViewLifecycleOwner(), group -> {
-            // Deleted, here or elsewhere: leave this screen and an open editor on top of it.
-            if (group == null) {
-                NavHostFragment.findNavController(this).popBackStack(R.id.expenses, true);
+            mGroupGone = group == null;
+            if (mGroupGone) {
+                leaveIfGone();
                 return;
             }
             showTitle();
             showMonthSteps();
         });
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> showMonthSteps());
+        NavHostFragment.findNavController(this)
+            .addOnDestinationChangedListener(mOnDestinationChanged);
         showTitle();
         setUpGroupMenu();
 
@@ -108,8 +116,22 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        NavHostFragment.findNavController(this)
+            .removeOnDestinationChangedListener(mOnDestinationChanged);
         mBinding = null;
         mHeader = null;
+    }
+
+    /**
+     * If the group was deleted, here or elsewhere: leaves this screen and an open editor on top of it.
+     * Not the rows of several expenses, though: they can still go to another group, and this waits.
+     */
+    private void leaveIfGone() {
+        if (mBinding == null || !mGroupGone) return;
+        NavController navigation = NavHostFragment.findNavController(this);
+        NavDestination inFront = navigation.getCurrentDestination();
+        if (inFront != null && inFront.getId() == R.id.expense_rows) return;
+        navigation.popBackStack(R.id.expenses, true);
     }
 
     @Override
@@ -278,7 +300,10 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
 
     @Override
     public boolean onMenuItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.sort) {
+        if (item.getItemId() == R.id.add_several) {
+            Ui.navigate(this, NavGraphDirections.openRows(mArgs.getGroupId()));
+            return true;
+        } else if (item.getItemId() == R.id.sort) {
             SortOrder.ask(this, mViewModel.getOrder());
             return true;
         } else if (item.getItemId() == R.id.more) {

@@ -14,7 +14,6 @@ import static org.robolectric.Shadows.shadowOf;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.os.Bundle;
-import android.view.View;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -225,13 +224,12 @@ public class AppLockTest {
         assertTrue(isSecure(restored.get().getWindow()));
         assertTrue(opensLockScreen(restored.get()));
         Dialog dialog = dialog(restored);
-        assertTrue(isSecure(dialog.getWindow()));
-        assertEquals(View.INVISIBLE, dialog.getWindow().getDecorView().getVisibility());
+        LockTests.assertCovered(dialog);
 
         restored.resume();
         AppLock.unlock();
         assertFalse(isCovered(restored.get()));
-        assertEquals(View.VISIBLE, dialog.getWindow().getDecorView().getVisibility());
+        LockTests.assertUncovered(dialog);
     }
 
     @Test
@@ -247,13 +245,13 @@ public class AppLockTest {
     public void openDialogs_areCoveredToo() {
         ActivityController<PlainActivity> screen = openUnlocked();
         new AmountDialog().showNow(screen.get().getSupportFragmentManager(), "dialog");
-        View window = dialog(screen).getWindow().getDecorView();
-        assertTrue(isSecure(dialog(screen).getWindow()));
-        assertEquals(View.VISIBLE, window.getVisibility());
+        Dialog dialog = dialog(screen);
+        assertTrue(isSecure(dialog.getWindow()));
+        LockTests.assertUncovered(dialog);
         AppLock.lockNow();
-        assertEquals(View.INVISIBLE, window.getVisibility());
+        LockTests.assertCovered(dialog);
         AppLock.unlock();
-        assertEquals(View.VISIBLE, window.getVisibility());
+        LockTests.assertUncovered(dialog);
     }
 
     private static Dialog dialog(ActivityController<PlainActivity> screen) {

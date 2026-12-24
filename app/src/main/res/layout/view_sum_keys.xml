@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The keys for sums on the screen for several expenses; see ExpenseFields. The editor of one expense
+     has the same ones in expense_editor_bottom.xml. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurfaceContainerHigh"
+    android:orientation="horizontal"
+    android:paddingHorizontal="8dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+  <Button
+      android:id="@+id/key_open"
+      style="@style/Widget.ManageExpenses.Button.Key"
+      android:contentDescription="@string/key_bracket_open"
+      android:text="("
+      tools:ignore="HardcodedText" />
+
+  <Button
+      android:id="@+id/key_close"
+      style="@style/Widget.ManageExpenses.Button.Key"
+      android:contentDescription="@string/key_bracket_close"
+      android:text=")"
+      tools:ignore="HardcodedText" />
+
+  <Button
+      android:id="@+id/key_divide"
+      style="@style/Widget.ManageExpenses.Button.Key"
+      android:contentDescription="@string/key_divided_by"
+      android:text="÷"
+      tools:ignore="HardcodedText" />
+
+  <Button
+      android:id="@+id/key_multiply"
+      style="@style/Widget.ManageExpenses.Button.Key"
+      android:contentDescription="@string/key_times"
+      android:text="×"
+      tools:ignore="HardcodedText" />
+
+  <Button
+      android:id="@+id/key_minus"
+      style="@style/Widget.ManageExpenses.Button.Key"
+      android:contentDescription="@string/key_minus"
+      android:text="−"
+      tools:ignore="HardcodedText" />
+
+  <Button
+      android:id="@+id/key_plus"
+      style="@style/Widget.ManageExpenses.Button.Key"
+      android:contentDescription="@string/key_plus"
+      android:text="+"
+      tools:ignore="HardcodedText" />
+
+</LinearLayout>

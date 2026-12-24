@@ -2,6 +2,30 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 12.0.0 (version code 13) - 2026-12-24
+
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
+
+This version changes the database, so an older version cannot be installed over it. Make an encrypted backup before you update.
+
+New:
+
+- "Add several", at the top of a group, adds up to 30 expenses on one screen. Each has its own title, amount, currency, date, category, type, note and photos. "Next" on the keyboard goes on to the next expense. All of them are saved together or none, and "Undo" moves all of them to the trash.
+- One receipt for all of them: take or choose a photo once, and every expense gets a copy.
+- "Split", in the editor of an expense, divides it into parts with their own title, category, type, date, note and photos. The top of the screen shows the total and what is left to assign, and "Take the rest" gives it to the open part. The split can be saved only when everything is assigned, to the hundredth. "Undo" makes one expense of it again.
+- A new expense can be split before it is saved, and a part can be split again. A photo of the expense can become the receipt of all parts.
+- Parts of a split have a small icon in lists. When you open one, a line says how many parts there are and what they come to; a tap on it shows all of them, whatever group they are in.
+
+Changed:
+
+- Before a part of a split is deleted, the question says that the other parts stay.
+
+Project:
+
+- The database has version 8: expenses have a column that says which split they are part of. Nothing else in it changes.
+- CSV files have one more column at the end, `Split`. Versions 8 to 11 import such a file and ignore it.
+- Backups say which expenses are parts of a split. Versions 7 to 11 can still restore them, version 7 only if all amounts are in rupees; the parts are then ordinary expenses.
+
 ## 11.0.0 (version code 12) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).

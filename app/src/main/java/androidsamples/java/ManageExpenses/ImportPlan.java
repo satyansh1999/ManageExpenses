@@ -334,7 +334,7 @@ final class ImportPlan {
         mActiveExpenses.add(id);
         return new Expense(id, groupId, row.title, row.date, row.amountMinor,
             categoryNamed(row.category), typeNamed(row.type), null, row.note)
-            .withCurrency(row.currency, row.rate, row.rateCurrency);
+            .withCurrency(row.currency, row.rate, row.rateCurrency).withSplit(row.splitId);
     }
 
     /** Works out what the new expenses are worth in the currency of the app. */

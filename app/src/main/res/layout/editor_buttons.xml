@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- At the end of the line. Nothing is kept free at the start, for the sake of narrow phones. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="end"
     android:orientation="horizontal"
-    android:paddingHorizontal="24dp"
+    android:paddingStart="0dp"
     android:paddingTop="12dp"
+    android:paddingEnd="24dp"
     android:paddingBottom="16dp">
 
   <Button

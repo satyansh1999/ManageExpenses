@@ -1,5 +1,6 @@
 package androidsamples.java.ManageExpenses;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.view.LayoutInflater;
@@ -7,7 +8,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
@@ -18,11 +21,12 @@ import com.google.android.material.button.MaterialButton;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.databinding.ItemPhotoBinding;
 
-/** The thumbnails of {@link EditedPhotos}. */
+/** The thumbnails of {@link EditedPhotos}, and after them a receipt that other expenses have too. */
 final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
     private static final float REMOVED_ALPHA = 0.35f;
 
@@ -31,18 +35,90 @@ final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
         void open(List<UUID> ids, int start);
     }
 
-    private final EditedPhotos mPhotos;
+    /** A picture that is not among the {@link EditedPhotos}, because several expenses share it. */
+    static final class Receipt {
+        /** Removed means: from this expense. */
+        @NonNull final EditedPhotos.Item item;
+        @DrawableRes final int mark;
+        /** For the screen reader: what it is, and what its button does. */
+        @NonNull final String name;
+        @NonNull final String change;
+        @NonNull final Runnable onChange;
+
+        /** @param onChange is called when the user wants to remove it here, or to bring it back */
+        Receipt(@NonNull EditedPhotos.Item item, @DrawableRes int mark, @NonNull String name,
+                @NonNull String change, @NonNull Runnable onChange) {
+            this.item = item;
+            this.mark = mark;
+            this.name = name;
+            this.change = change;
+            this.onChange = onChange;
+        }
+    }
+
+    private EditedPhotos mPhotos;
     private final OnOpen mOnOpen;
+    private List<EditedPhotos.Item> mOwn = new ArrayList<>();
+    @Nullable private Receipt mReceipt;
+    /** {@link #mOwn} and the receipt. */
     private List<EditedPhotos.Item> mItems = new ArrayList<>();
     private boolean mEnabled = true;
+    private boolean mKeepsSaved;
+    @StringRes private int mOpenAction = R.string.photo_open;
 
     PhotoStrip(@NonNull EditedPhotos photos, @NonNull OnOpen onOpen) {
         mPhotos = photos;
         mOnOpen = onOpen;
     }
 
+    /** Changes to the photos of another expense, without moving anything. */
+    @SuppressLint("NotifyDataSetChanged") // no picture stays the same
+    void show(@NonNull EditedPhotos photos) {
+        mPhotos = photos;
+        mOwn = Objects.requireNonNull(photos.items().getValue());
+        mItems = withReceipt();
+        notifyDataSetChanged();
+    }
+
     void show(@NonNull List<EditedPhotos.Item> items) {
+        mOwn = items;
+        update();
+    }
+
+    /** @param receipt null for none */
+    void showReceipt(@Nullable Receipt receipt) {
+        boolean same = receipt == null ? mReceipt == null
+            : mReceipt != null && receipt.item.equals(mReceipt.item);
+        mReceipt = receipt;
+        if (!same) update();
+    }
+
+    /** @param keepsSaved whether photos that the expense has already cannot be removed */
+    void setKeepsSaved(boolean keepsSaved) {
+        if (keepsSaved == mKeepsSaved) return;
+        mKeepsSaved = keepsSaved;
+        notifyItemRangeChanged(0, mItems.size(), this);
+    }
+
+    /** What a tap on a photo does, for the screen reader, if it does not show it large. */
+    void setOpenAction(@StringRes int name) {
+        mOpenAction = name;
+    }
+
+    /** How many there are, including removed ones, without the receipt. */
+    int ownCount() {
+        return mOwn.size();
+    }
+
+    private List<EditedPhotos.Item> withReceipt() {
+        List<EditedPhotos.Item> all = new ArrayList<>(mOwn);
+        if (mReceipt != null) all.add(mReceipt.item);
+        return all;
+    }
+
+    private void update() {
         List<EditedPhotos.Item> before = mItems;
+        List<EditedPhotos.Item> items = withReceipt();
         mItems = items;
         DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override
@@ -99,7 +175,7 @@ final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
         view.photo.setOnClickListener(item.isAdding() ? null : v -> open(item));
         view.photo.setClickable(!item.isAdding());
         ViewCompat.replaceAccessibilityAction(view.photo, AccessibilityActionCompat.ACTION_CLICK,
-            context.getString(R.string.photo_open), null);
+            context.getString(mOpenAction), null);
         boolean missing = false;
         if (item.isAdding()) {
             view.photo.setImageDrawable(null);
@@ -120,16 +196,23 @@ final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
         @StringRes int description = item.isAdding() ? R.string.photo_number_adding
             : item.isRemoved ? R.string.photo_number_removed
             : missing ? R.string.photo_number_missing : R.string.photo_number;
-        view.photo.setContentDescription(
-            context.getString(description, position + 1, mItems.size()));
+        boolean isReceipt = mReceipt != null && position == mOwn.size();
+        String text = context.getString(description, position + 1, mItems.size());
+        view.photo.setContentDescription(isReceipt ? text + ", " + mReceipt.name : text);
+        view.mark.setVisibility(isReceipt ? View.VISIBLE : View.GONE);
+        if (isReceipt) view.mark.setImageResource(mReceipt.mark);
 
         MaterialButton change = (MaterialButton) view.change;
         change.setIconResource(item.isRemoved ? R.drawable.ic_undo : R.drawable.ic_close);
-        change.setContentDescription(context.getString(item.isAdding() ? R.string.photo_stop_adding
-            : item.isRemoved ? R.string.photo_bring_back : R.string.photo_remove, position + 1));
+        change.setContentDescription(isReceipt ? mReceipt.change
+            : context.getString(item.isAdding() ? R.string.photo_stop_adding
+                : item.isRemoved ? R.string.photo_bring_back : R.string.photo_remove, position + 1));
         change.setEnabled(mEnabled);
+        change.setVisibility(
+            mKeepsSaved && !isReceipt && !item.isNew ? View.GONE : View.VISIBLE);
         change.setOnClickListener(v -> {
-            if (item.isRemoved) mPhotos.bringBack(item.id);
+            if (isReceipt) mReceipt.onChange.run();
+            else if (item.isRemoved) mPhotos.bringBack(item.id);
             else mPhotos.remove(item.id);
         });
     }

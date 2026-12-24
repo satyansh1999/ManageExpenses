@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Opens the camera app and the photo picker, and passes what they bring to {@link EditedPhotos}.
@@ -22,26 +23,28 @@ import java.util.List;
  * access to the chosen pictures only.
  *
  * <p>Create it in {@code onCreate}. Android may close the app while the camera is open; the restored
- * screen then gets the result.
+ * screen then gets the result. If the screen has photos of several expenses, it must therefore have
+ * in its saved state for which one the camera or the picker was opened, before that opens.
  */
 final class PhotoSources {
     private final Fragment mScreen;
-    private final EditedPhotos mPhotos;
+    private final Supplier<EditedPhotos> mPhotos;
     private final ActivityResultLauncher<Uri> mCamera;
     private final ActivityResultLauncher<Integer> mPicker;
     /** From the tap until the screen is back in front, to ignore the second tap of a double tap. */
     private boolean mOpen;
 
-    PhotoSources(@NonNull Fragment screen, @NonNull EditedPhotos photos) {
+    /** @param photos asked again when a picture arrives: where it has to go */
+    PhotoSources(@NonNull Fragment screen, @NonNull Supplier<EditedPhotos> photos) {
         mScreen = screen;
         mPhotos = photos;
         mCamera = screen.registerForActivityResult(new TakePhoto(), taken -> {
             mOpen = false;
-            photos.onCameraClosed(taken);
+            photos.get().onCameraClosed(taken);
         });
         mPicker = screen.registerForActivityResult(new PickPhotos(), pictures -> {
             mOpen = false;
-            photos.add(pictures);
+            photos.get().add(pictures);
         });
     }
 
@@ -57,15 +60,16 @@ final class PhotoSources {
     }
 
     void openCamera() {
-        if (canOpen()) open(() -> mCamera.launch(mPhotos.startCamera()));
+        if (canOpen()) open(() -> mCamera.launch(mPhotos.get().startCamera()));
     }
 
     void openPicker() {
-        if (canOpen()) open(() -> mPicker.launch(mPhotos.room()));
+        if (canOpen()) open(() -> mPicker.launch(mPhotos.get().room()));
     }
 
     private boolean canOpen() {
-        return !mOpen && mPhotos.isLoaded() && mPhotos.room() > 0;
+        EditedPhotos photos = mPhotos.get();
+        return !mOpen && photos.isLoaded() && photos.room() > 0;
     }
 
     private void open(Runnable launch) {
@@ -73,7 +77,7 @@ final class PhotoSources {
         // With the app lock on, coming back must not ask for the PIN.
         if (AppLock.openExternal(launch)) return;
         mOpen = false;
-        mPhotos.onNoApp();
+        mPhotos.get().onNoApp();
     }
 
     /** As the contract it extends, and says itself that the camera may write to the file. */

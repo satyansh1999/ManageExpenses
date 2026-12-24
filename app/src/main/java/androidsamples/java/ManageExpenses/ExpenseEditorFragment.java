@@ -4,11 +4,15 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavBackStackEntry;
+import androidx.navigation.NavDirections;
+import androidx.navigation.fragment.NavHostFragment;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -24,6 +28,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     private static final String DATE_PICKER = "date_picker";
     private static final String GROUP_PICKER = "group_picker";
     private static final String CONFIRM_DELETE = "delete_expense";
+    private static final String SAVE_AND_SPLIT = "save_and_split";
 
     private ExpenseEditorViewModel mViewModel;
     private FragmentExpenseEditorBinding mBinding;
@@ -35,7 +40,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mViewModel = new ViewModelProvider(this).get(ExpenseEditorViewModel.class);
-        mPhotoSources = new PhotoSources(this, mViewModel.photos());
+        mPhotoSources = new PhotoSources(this, mViewModel::photos);
     }
 
     @Override
@@ -92,14 +97,13 @@ public class ExpenseEditorFragment extends EditorSheet {
         if (mViewModel.selectsAmount()) {
             mFields.selectAmountOnFirstFocus(mViewModel::onAmountFocused);
         }
-        mNotePhotoFields =
-            new NotePhotoFields(this, mBinding.extras, mBinding.bottom, mViewModel, mPhotoSources,
-                this::showReady);
+        mNotePhotoFields = new NotePhotoFields(this, mBinding.extras, mBinding.bottom.addNote,
+            mBinding.bottom.addPhoto, notePhotos(), mPhotoSources, this::showReady);
         setUpDateAndGroup();
         if (savedInstanceState == null && opensKeyboard()) mBinding.expense.title.requestFocus();
 
         mBinding.bottom.buttons.cancel.setOnClickListener(v -> dismiss());
-        mBinding.bottom.buttons.save.setOnClickListener(v -> save());
+        mBinding.bottom.buttons.save.setOnClickListener(v -> save(mViewModel::save));
         mBinding.duplicate.setOnClickListener(v -> {
             boolean wasChanged = isChanged();
             mViewModel.duplicate(LocalDateTime.now());
@@ -112,13 +116,21 @@ public class ExpenseEditorFragment extends EditorSheet {
         });
         mBinding.delete.setOnClickListener(v -> confirmDelete());
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE, () -> mViewModel.delete(Undo.of(this)));
+        mBinding.chips.split.setOnClickListener(v -> split());
+        ConfirmDialog.onConfirmed(this, SAVE_AND_SPLIT, () -> save(mViewModel::saveAndSplit));
+        // Only now is it sure to be in front: after a rotation another editor may lie on top of it.
+        if (savedInstanceState == null) mViewModel.setOnTopOfEditor(isOnTopOfEditor());
+        mViewModel.parts.observe(getViewLifecycleOwner(), parts -> showParts());
 
         mViewModel.getLoaded().observe(getViewLifecycleOwner(), expense -> {
             if (expense == null) close(ExpenseEditorViewModel.Outcome.GONE);
             else if (mViewModel.needsFilling()) fill(expense);
         });
         mViewModel.saving.observe(getViewLifecycleOwner(), saving -> showReady());
-        mViewModel.outcome.observe(getViewLifecycleOwner(), this::close);
+        mViewModel.outcome.observe(getViewLifecycleOwner(), outcome -> {
+            if (outcome == ExpenseEditorViewModel.Outcome.SPLIT) openSplit();
+            else if (outcome != null) close(outcome);
+        });
         showReady();
         if (savedInstanceState == null && mViewModel.canType()) rememberContent();
     }
@@ -127,6 +139,36 @@ public class ExpenseEditorFragment extends EditorSheet {
     public void onDestroyView() {
         super.onDestroyView();
         mBinding = null;
+    }
+
+    private NotePhotoFields.Content notePhotos() {
+        return new NotePhotoFields.Content() {
+            @Override
+            public boolean isNoteOpen() {
+                return mViewModel.isNoteOpen();
+            }
+
+            @Override
+            public void openNote() {
+                mViewModel.openNote();
+            }
+
+            @Override
+            public boolean canType() {
+                return mViewModel.canType();
+            }
+
+            @Override
+            public boolean canChangePhotos() {
+                return mViewModel.canChangePhotos();
+            }
+
+            @NonNull
+            @Override
+            public EditedPhotos photos() {
+                return mViewModel.photos();
+            }
+        };
     }
 
     private void fill(Expense expense) {
@@ -181,7 +223,9 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.duplicate.setEnabled(canSave);
         mBinding.repeat.setEnabled(canSave);
         mBinding.delete.setEnabled(canSave);
+        mBinding.chips.split.setEnabled(canSave);
         showDateAndGroup();
+        showParts();
     }
 
     // Date and group
@@ -244,25 +288,77 @@ public class ExpenseEditorFragment extends EditorSheet {
             ExpenseFields.showGroup(mBinding.chips.group, group.name);
         }
         ExpenseFields.showTrip(mBinding.chips.trip, mViewModel.getTrip());
+        mBinding.chips.split.setVisibility(mViewModel.canBeSplit() ? View.VISIBLE : View.GONE);
     }
 
     // Save and delete
 
-    private void save() {
+    private interface Saving {
+        void save(@NonNull String title, long amountMinor, @NonNull String note);
+    }
+
+    /** Saves if nothing is wrong in the fields, else shows what is. */
+    private void save(Saving saving) {
         if (!mViewModel.canSave()) return;
         // Old versions of the app allowed any title. It can stay when something else is changed.
         Long amount = mFields.check(mViewModel.getFilledTitle(),
             mViewModel.getUnchangedAmount(mFields.amount()));
         if (amount == null) return;
-        mViewModel.save(mFields.title(), amount, mBinding.extras.note.getText().toString());
+        saving.save(mFields.title(), amount, mBinding.extras.note.getText().toString());
     }
 
     private void confirmDelete() {
         String title = mViewModel.getFilledTitle();
         if (!mViewModel.canSave() || title == null) return;
+        String message = getString(R.string.delete_expense_message,
+            ExpenseAdapter.titleOf(requireContext(), title));
+        if (mViewModel.getPartsOfSplit() != null) {
+            message += " " + getString(R.string.part_others_stay);
+        }
         ConfirmDialog.askToDelete(this, CONFIRM_DELETE, getString(R.string.delete_expense_title),
-            getString(R.string.delete_expense_message,
-                ExpenseAdapter.titleOf(requireContext(), title)),
-            getString(R.string.delete));
+            message, getString(R.string.delete));
+    }
+
+    // Split
+
+    /** What is stored is split, so changes have to be saved first. A new expense goes along as it is. */
+    private void split() {
+        if (!mViewModel.canSave()) return;
+        if (mViewModel.isNew()) {
+            mViewModel.splitNew();
+        } else if (isChanged()) {
+            ConfirmDialog.ask(this, SAVE_AND_SPLIT, getString(R.string.split_save_first), null,
+                getString(R.string.split_save_and_split));
+        } else {
+            mViewModel.splitStored();
+        }
+    }
+
+    private void openSplit() {
+        if (!Ui.isInFront(this)) {
+            mViewModel.stayOpen();
+            return;
+        }
+        NavDirections split = mViewModel.toSplit(textOf(mBinding.expense.title),
+            textOf(mBinding.expense.amount), textOf(mBinding.expense.rate),
+            textOf(mBinding.extras.note));
+        if (split != null) Ui.navigateInstead(this, split);
+    }
+
+    private static String textOf(EditText field) {
+        return field.getText().toString();
+    }
+
+    /** In an editor that the list of parts opened, the line leads nowhere: the list is right below. */
+    private void showParts() {
+        PartsLine.show(mBinding.parts, mViewModel.getPartsOfSplit(),
+            mViewModel.isOnTopOfEditor() ? null : () -> PartsSheet.show(
+                this, mViewModel.getSplitId(), mViewModel.getStoredId()));
+    }
+
+    private boolean isOnTopOfEditor() {
+        NavBackStackEntry below =
+            NavHostFragment.findNavController(this).getPreviousBackStackEntry();
+        return below != null && below.getDestination().getId() == R.id.expense_editor;
     }
 }

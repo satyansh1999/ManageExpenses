@@ -471,6 +471,228 @@ public class BackupTest {
         assertEquals(3, dao().allExpensesAndTrash().size());
     }
 
+    // The link between the parts of a split
+
+    private static final UUID SPLIT = UUID.fromString("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+    private static final String SPLIT_TEXT = "0a1b2c3d4e5f4a6b8c7d9e0f1a2b3c4d";
+
+    private Expense addPart(ExpenseGroup group, String title, long amount, UUID split) {
+        Expense part =
+            new Expense(UUID.randomUUID(), group.id, title, DAY, amount).withSplit(split);
+        dao().insertExpenses(Collections.singletonList(part));
+        return stored(part);
+    }
+
+    private Expense stored(Expense expense) {
+        return dao().findExpenseOrTrash(expense.id);
+    }
+
+    private long total() {
+        return dao().allExpenses().stream().mapToLong(e -> e.mainMinor).sum();
+    }
+
+    /** The parts outside the trash that the app shows with the icon. */
+    private int partsWithIcon(UUID split) {
+        return (int) Await.value(mRepository.getParts(split)).stream().filter(e -> e.isSplit).count();
+    }
+
+    @Test
+    public void links_comeBack_alsoInTheTrash() throws IOException {
+        UUID other = UUID.randomUUID();
+        ExpenseGroup food = addGroup("Food");
+        ExpenseGroup trip = addGroup("Trip");
+        ExpenseGroup gone = addGroup("Gone");
+        Expense plain = addExpense(food, "Tea", 100);
+        Expense milk = addPart(food, "Milk", 45_050, SPLIT);
+        Expense soap = addPart(food, "Soap", 700, SPLIT);
+        Expense moved = addPart(trip, "Towel", -900, SPLIT);
+        Expense withGroup = addPart(gone, "Lamp", 1_000, SPLIT);
+        Expense map = new Expense(UUID.randomUUID(), trip.id, "Map", DAY, 333, null, null, null, "n",
+            "USD", "84.5", "INR", 28_139).withSplit(other);
+        Expense guide = new Expense(UUID.randomUUID(), trip.id, "Guide", DAY, 666, null, null, null,
+            null, "USD", "84.5", "INR", 56_277).withSplit(other);
+        dao().insertExpenses(Arrays.asList(map, guide));
+        addPhoto(milk, 0, (byte) 1);
+        trash(soap);
+        trash(guide);
+        trash(gone);
+        List<Object> before = everything();
+        long total = total();
+        backUp();
+        String content = decrypted();
+        assertEquals("only parts have the name", 7, content.split("\"split\":", -1).length);
+        assertEquals(5, content.split("\"split\":\"" + SPLIT_TEXT + "\"", -1).length);
+
+        newPhone();
+        assertEquals(7, restore().expenses);
+        assertEquals("every value of every expense", before, everything());
+        assertEquals(total, total());
+        assertNull(stored(plain).splitId);
+        for (Expense part : Arrays.asList(milk, soap, moved, withGroup)) {
+            assertEquals(part.title, SPLIT, stored(part).splitId);
+        }
+        assertNotNull(stored(soap).trashedAt);
+        assertEquals(2, partsWithIcon(SPLIT));
+        assertEquals("the other one is in the trash", 0, partsWithIcon(other));
+        TrashItem inTrash = Await.value(mRepository.getTrash()).stream()
+            .filter(item -> item.id.equals(guide.id)).findFirst().get();
+        Await.<RestoreResult>result(c -> mRepository.restore(inTrash, c));
+        assertEquals(2, partsWithIcon(other));
+    }
+
+    /** v7 reads format 1, and v8 to v11 read format 2. */
+    @Test
+    public void links_doNotRaiseTheFormat() throws IOException {
+        ExpenseGroup food = addGroup("Food");
+        addPart(food, "Milk", 1, SPLIT);
+        addPart(food, "Soap", 2, SPLIT);
+        backUp();
+        assertTrue(decrypted().startsWith("{\"format\":1,"));
+        dao().insertExpenses(Collections.singletonList(new Expense(UUID.randomUUID(), food.id, "Map",
+            DAY, 1_000, null, null, null, null, "USD", "84.5", "INR", 84_500).withSplit(SPLIT)));
+        backUp();
+        assertTrue(decrypted().startsWith("{\"format\":2,"));
+    }
+
+    @Test
+    public void links_comeBack_inAnAppWithAnotherMainCurrency() {
+        Expense milk = addPart(addGroup("Food"), "Milk", 8_000, SPLIT);
+        backUp();
+        newPhone();
+        Await.<Boolean>result(c -> mRepository.saveRate("USD", "80", c));
+        Await.<Boolean>result(c -> mRepository.changeCurrency("USD", null, c));
+        restore();
+        assertEquals(SPLIT, stored(milk).splitId);
+        assertEquals(8_000, stored(milk).amountMinor);
+        assertEquals(100, stored(milk).mainMinor);
+    }
+
+    @Test
+    public void restoringTwice_addsNothing() throws Exception {
+        mRepository.purgeTrashNow(); // notes the time, or the first restore would date the trash anew
+        ExpenseGroup food = addGroup("Food");
+        addPart(food, "Milk", 80_000, SPLIT);
+        addPart(food, "Soap", 40_000, SPLIT);
+        trash(addPart(food, "Rice", 7, SPLIT));
+        List<Object> before = everything();
+        backUp();
+        assertEquals("where it was made", 3, restore().alreadyPresent);
+        assertEquals(before, everything());
+
+        newPhone();
+        assertEquals(3, restore().expenses);
+        assertEquals(before, everything());
+        for (int i = 0; i < 2; i++) {
+            BackupResult again = restore();
+            assertEquals(0, again.expenses);
+            assertEquals(3, again.alreadyPresent);
+            assertEquals(before, everything());
+        }
+    }
+
+    @Test
+    public void expenseThatIsThere_getsNoLink() throws IOException {
+        ExpenseGroup food = addGroup("Food");
+        Expense milk = addPart(food, "Milk", 80_000, SPLIT);
+        Expense soap = addPart(food, "Soap", 40_000, SPLIT);
+        Expense rice = addPart(food, "Rice", 7, SPLIT);
+        Expense salt = addPart(food, "Salt", 8, SPLIT);
+        backUp();
+        UUID own = UUID.randomUUID();
+        Expense undivided = new Expense(milk.id, food.id, "All of it", milk.date, 120_000);
+        dao().updateExpense(undivided);
+        dao().updateExpense(soap.withSplit(own));
+        dao().updateExpense(rice.withSplit(null));
+        trash(salt);
+        Await.<Boolean>result(mRepository::emptyTrash);
+        trash(rice);
+
+        BackupResult result = restore();
+        assertEquals("one is new, one was in the trash", 2, result.expenses);
+        assertEquals(2, result.alreadyPresent);
+        assertEquals(undivided, stored(milk));
+        assertEquals(soap.withSplit(own), stored(soap));
+        assertEquals("out of the trash, but as it was", rice.withSplit(null), stored(rice));
+        assertEquals("only the new one has it", salt, stored(salt));
+        assertEquals("a lone part looks like any expense", 0, partsWithIcon(SPLIT));
+        List<Object> after = everything();
+        assertEquals(4, restore().alreadyPresent);
+        assertEquals(after, everything());
+    }
+
+    /** Examples E4 and E11 of the specification. */
+    @Test
+    public void oldBackupAfterASplit_changesNothing() throws IOException {
+        ExpenseGroup food = addGroup("Food");
+        UUID groceries = BuiltInLabels.CATEGORIES.get(0).id;
+        UUID health = BuiltInLabels.CATEGORIES.get(1).id;
+        RecurringRule rule = RecurringRule.create("BigBasket", 120_000, groceries, null, "Dec",
+            food.id, Unit.MONTH, 1, LocalDate.of(2026, 3, 1), null);
+        Await.<RecurringResult>result(c -> mRepository.addRule(rule, c));
+        Expense whole = dao().allExpenses().get(0);
+        addPhoto(whole, 0, (byte) 1);
+        addPhoto(whole, 1, (byte) 2);
+        List<Object> undivided = everything();
+        backUp();
+        byte[] old = Files.readAllBytes(mFile.toPath());
+
+        Expense first = new Expense(whole.id, food.id, whole.title, whole.date, 80_000, groceries, null,
+            null, "Dec").withSplit(SPLIT);
+        Expense second = new Expense(UUID.randomUUID(), food.id, whole.title, whole.date, 40_000,
+            health, null).withSplit(SPLIT);
+        dao().updateExpense(first);
+        dao().insertExpenses(Collections.singletonList(second));
+        List<Object> split = everything();
+        BackupResult result = restore();
+        assertEquals(0, result.expenses + result.photos + result.rules);
+        assertEquals(1, result.alreadyPresent);
+        assertEquals(split, everything());
+        assertEquals(120_000, total());
+
+        backUp();
+        newPhone();
+        assertEquals(2, restore().expenses);
+        assertEquals(split, everything());
+        assertEquals(120_000, total());
+        assertEquals(2, partsWithIcon(SPLIT));
+
+        Files.write(mFile.toPath(), old);
+        assertEquals("the old one also changes nothing there", 0, restore().expenses);
+        assertEquals(split, everything());
+        newPhone();
+        restore();
+        assertEquals(undivided, everything());
+    }
+
+    @Test
+    public void strangeLink_isIgnored() throws IOException {
+        writeFile(BackupContent.DATA_FILE, "{\"format\":1," + GROUP + "," + expense("5") + "}");
+        restore();
+        List<Object> withoutLink = everything();
+        char[] long_ = new char[300_000];
+        Arrays.fill(long_, 'a');
+        for (String value : new String[] {"5", "-1", "1.5", "1e999", "true", "null", "{}", "[]",
+            "{\"id\":\"" + SPLIT_TEXT + "\"}", "[\"" + SPLIT_TEXT + "\"]", "[[{\"a\":[null]}]]",
+            "\"\"", "\" \"", "\"x\"", "\"null\"", "\"" + SPLIT_TEXT + "0\"",
+            "\"" + SPLIT_TEXT.substring(1) + "\"", "\"" + SPLIT_TEXT.replace('a', 'g') + "\"",
+            "\"0a1b2c3d-4e5f4a6b8c7d9e0f1a2b3c4d\"", "\"\\u0000\"",
+            "\"" + new String(long_) + "\""}) {
+            String name = value.substring(0, Math.min(value.length(), 50));
+            newPhone();
+            writeFile(BackupContent.DATA_FILE, "{\"format\":1," + GROUP + ","
+                + expense("5,\"split\":" + value) + "}");
+            assertEquals(name, 1, restore().expenses);
+            assertEquals(name, withoutLink, everything());
+        }
+        for (String value : new String[] {SPLIT_TEXT, SPLIT_TEXT.toUpperCase(), SPLIT.toString()}) {
+            newPhone();
+            writeFile(BackupContent.DATA_FILE, "{\"format\":1," + GROUP + ","
+                + expense("5,\"split\":\"" + value + "\"") + "}");
+            restore();
+            assertEquals(value, SPLIT, dao().allExpenses().get(0).splitId);
+        }
+    }
+
     // Files that cannot be used
 
     @Test

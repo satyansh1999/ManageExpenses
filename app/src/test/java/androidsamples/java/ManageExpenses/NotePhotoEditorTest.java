@@ -517,8 +517,19 @@ public class NotePhotoEditorTest {
         assertTrue(LockTests.isSecure(viewer.requireDialog().getWindow()));
         Screens.leaveAndReturn(() -> clock.advance(60_000)); // without a reason
         assertTrue(AppLock.isLocked());
-        assertEquals(View.INVISIBLE,
-            viewer.requireDialog().getWindow().getDecorView().getVisibility());
+        LockTests.assertCovered(viewer.requireDialog());
+        AppLock.unlock();
+        LockTests.assertUncovered(viewer.requireDialog());
+
+        // Android closed the app meanwhile. The photo opens again behind the lock screen.
+        clock.advance(60_000);
+        AppLock.lockNow();
+        mActivity = Screens.restart();
+        assertTrue(AppLock.isLocked());
+        viewer = Taps.dialogOf(screen());
+        LockTests.assertCovered(viewer.requireDialog());
+        AppLock.unlock();
+        LockTests.assertUncovered(viewer.requireDialog());
     }
 
     // The whole screen

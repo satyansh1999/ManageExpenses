@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
@@ -21,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -30,9 +32,11 @@ import androidsamples.java.ManageExpenses.databinding.ItemSuggestionBinding;
  * What all editors of an expense have in common: the title and its suggestions, the amount, in which
  * a sum can be typed, and category and type. Create it in {@code onViewCreated}. The layout must have
  * the views of view_expense_fields.xml and expense_editor_bottom.xml, and chips for category and type.
+ *
+ * <p>A screen with several expenses needs only one of these, for the one that is open: {@link #show}
+ * changes to another. With one for each, every pick in a list would reach all of them.
  */
 final class ExpenseFields {
-    private static final int MAX_TITLE_LENGTH = 200;
     /** In dp at the normal size of text. */
     private static final float MIN_WIDTH_FOR_ROWS = 300;
     private static final String OPERATORS = "+-*/\u00D7\u00F7\u2212";
@@ -40,7 +44,7 @@ final class ExpenseFields {
     final LabelFields labels;
     final CurrencyFields currency;
     private final EditorSheet mScreen;
-    private final LabelChoice mLabelChoice;
+    private LabelChoice mLabelChoice;
     private final TextInputLayout mTitleLayout;
     private final EditText mTitle;
     private final TextInputLayout mAmountLayout;
@@ -49,8 +53,28 @@ final class ExpenseFields {
     private final ViewGroup mSuggestionRows;
     /** Null once the amount has had the focus, or if that means nothing. */
     @Nullable private Runnable mOnAmountFocused;
+    /** Null if there are none. */
+    @Nullable private TitleSuggestions mSuggestions;
+    private boolean mIsPart;
+    private Runnable mOnLabelPicked = () -> {};
 
     ExpenseFields(@NonNull EditorSheet screen, @NonNull View root, @NonNull LabelChoice labelChoice,
+                  @NonNull CurrencyChoice currencyChoice) {
+        this(screen, root, root.findViewById(R.id.keys), root.findViewById(R.id.add_buttons),
+            labelChoice, currencyChoice);
+        LinearLayout buttons = root.findViewById(R.id.button_row);
+        if (buttons != null && isTextLarge(context())) stack(buttons); // not on a phone on its side
+    }
+
+    /**
+     * For keys that are not in the same view as the fields.
+     *
+     * @param root has the views of view_expense_fields.xml, and the chips
+     * @param keys the keys for sums, which are there while the amount has the cursor
+     * @param besideKeys gives way to the keys if it is in the same row; null if there is nothing
+     */
+    ExpenseFields(@NonNull EditorSheet screen, @NonNull View root, @NonNull ViewGroup keys,
+                  @Nullable View besideKeys, @NonNull LabelChoice labelChoice,
                   @NonNull CurrencyChoice currencyChoice) {
         mScreen = screen;
         mLabelChoice = labelChoice;
@@ -63,20 +87,73 @@ final class ExpenseFields {
         EditorSheet.prepareForErrors(mTitleLayout);
         EditorSheet.prepareForErrors(mAmountLayout);
         labels = new LabelFields(screen, root.findViewById(R.id.category),
-            root.findViewById(R.id.type), true, labelChoice, () -> {});
+            root.findViewById(R.id.type), true, labelChoice, () -> mOnLabelPicked.run());
         currency = new CurrencyFields(screen, root, currencyChoice,
             () -> Calculator.evaluate(amount()), () -> showResult(amount()));
-        setUpAmount(root.findViewById(R.id.keys), root.findViewById(R.id.add_buttons));
-        if (isTextLarge()) {
-            stack(root.findViewById(R.id.title_and_amount));
-            LinearLayout buttons = root.findViewById(R.id.button_row);
-            if (buttons != null) stack(buttons); // not on a phone on its side
-        }
+        setUpAmount(keys, besideKeys);
+        if (isTextLarge(context())) stack(root.findViewById(R.id.title_and_amount));
+    }
+
+    /**
+     * From now on the fields are for a part of a bill. The bill has the currency and the rate, so
+     * there are none here, and a suggestion does not bring an amount. The {@link CurrencyChoice} is
+     * that of the bill, and only read. Call this once, before anything is shown.
+     */
+    void useForParts() {
+        mIsPart = true;
+        currency.hide();
+    }
+
+    /**
+     * Changes to another expense. The fields then show what is given here, without errors and
+     * suggestions, and what the user picks goes to these choices. The focus stays where it is.
+     *
+     * <p>If none is open any more, pass new choices and empty texts: a rate that changes meanwhile
+     * would otherwise still reach the choice of the one that was open.
+     *
+     * @param rate the text for the rate; ignored for a part of a bill
+     */
+    void show(@NonNull LabelChoice labelChoice, @NonNull CurrencyChoice currencyChoice,
+              @NonNull String title, @NonNull String amount, @NonNull String rate) {
+        mLabelChoice = labelChoice;
+        mOnAmountFocused = null;
+        mAmount.setSelectAllOnFocus(false);
+        if (mSuggestions != null) mSuggestions.expectTitle(title);
+        put(mTitleLayout, title);
+        put(mAmountLayout, amount);
+        showStart(mTitle);
+        showStart(mAmount);
+        labels.show(labelChoice);
+        currency.show(currencyChoice, rate);
+    }
+
+    /**
+     * @param listener runs whenever the user has picked a category or a type from the list, or a
+     *     suggestion that may have brought them
+     */
+    void setOnLabelPicked(@NonNull Runnable listener) {
+        mOnLabelPicked = listener;
+    }
+
+    /** Replaces the text of a field, and with it the error that belonged to the old one. */
+    static void put(@NonNull TextInputLayout layout, @NonNull String text) {
+        EditText field = Objects.requireNonNull(layout.getEditText());
+        field.setText(text);
+        field.setSelection(field.length());
+        layout.setError(null);
+    }
+
+    /** Of a text that is longer than its field. While it is being typed, the end is there. */
+    private static void showStart(EditText field) {
+        // After the field itself has scrolled to its cursor, which stays where it is.
+        OneShotPreDrawListener.add(field, () -> {
+            if (!field.hasFocus()) field.bringPointIntoView(0);
+        });
     }
 
     /** Whether two things next to each other would have too little room. */
-    private boolean isTextLarge() {
-        Configuration configuration = context().getResources().getConfiguration();
+    static boolean isTextLarge(@NonNull Context context) {
+        Configuration configuration = context.getResources().getConfiguration();
         return configuration.screenWidthDp / configuration.fontScale < MIN_WIDTH_FOR_ROWS;
     }
 
@@ -145,8 +222,8 @@ final class ExpenseFields {
 
     // Amount
 
-    private void setUpAmount(ViewGroup keys, View addButtons) {
-        boolean shareRow = keys.getParent() == addButtons.getParent();
+    private void setUpAmount(ViewGroup keys, @Nullable View besideKeys) {
+        boolean shareRow = besideKeys != null && keys.getParent() == besideKeys.getParent();
         EditorSheet.allowSums(mAmount);
         // After a suggestion the whole amount is selected, so that a digit replaces it. An operator,
         // of the keys here or of the keyboard, goes on with it.
@@ -160,9 +237,10 @@ final class ExpenseFields {
         });
         mAmount.setOnFocusChangeListener((v, focused) -> {
             keys.setVisibility(focused ? View.VISIBLE : View.GONE);
-            if (shareRow) addButtons.setVisibility(focused ? View.GONE : View.VISIBLE);
+            if (shareRow) besideKeys.setVisibility(focused ? View.GONE : View.VISIBLE);
             if (!focused) {
                 mAmount.setSelectAllOnFocus(false); // only the first time
+                showStart(mAmount);
             } else if (mOnAmountFocused != null) {
                 mOnAmountFocused.run();
                 mOnAmountFocused = null;
@@ -176,12 +254,18 @@ final class ExpenseFields {
 
     /**
      * Selects the whole amount when it gets the focus for the first time: a digit then replaces it,
-     * and an operator goes on with it. After that the cursor goes where the user taps.
+     * and an operator goes on with it. After that the cursor goes where the user taps. If it has the
+     * focus already, for example from the row before, this is the first time.
      *
      * @param onFocused must make sure that this is not called again after a rotation, or the next
      *     digit would replace what has been typed since
      */
     void selectAmountOnFirstFocus(@NonNull Runnable onFocused) {
+        if (mAmount.hasFocus()) {
+            mAmount.selectAll();
+            onFocused.run();
+            return;
+        }
         mAmount.setSelectAllOnFocus(true);
         mOnAmountFocused = onFocused;
     }
@@ -213,10 +297,14 @@ final class ExpenseFields {
 
     /** @param canType whether the user is typing, and not the app filling the fields */
     void suggestTitles(@NonNull TitleSuggestions suggestions, @NonNull BooleanSupplier canType) {
+        mSuggestions = suggestions;
         onTextChanged(mTitle, text -> {
             if (canType.getAsBoolean()) suggestions.onTitleChanged(text);
         });
-        mTitle.setOnFocusChangeListener((v, focused) -> showSuggestions(suggestions));
+        mTitle.setOnFocusChangeListener((v, focused) -> {
+            showSuggestions(suggestions);
+            if (!focused) showStart(mTitle);
+        });
         suggestions.found().observe(
             mScreen.getViewLifecycleOwner(), list -> showSuggestions(suggestions));
         // For their icons.
@@ -253,7 +341,8 @@ final class ExpenseFields {
         mTitle.setText(suggestion.title);
         mLabelChoice.fill(suggestion.categoryId, suggestion.typeId);
         labels.show();
-        if (amount().isEmpty()) {
+        mOnLabelPicked.run();
+        if (!mIsPart && amount().isEmpty()) {
             currency.choose(suggestion.currency);
             mAmount.setText(Money.format(suggestion.amountMinor));
             mAmount.selectAll(); // to be replaced by the first digit, or kept
@@ -273,32 +362,26 @@ final class ExpenseFields {
      */
     @Nullable
     Long check(@Nullable String allowedTitle, @Nullable Long allowedAmount) {
-        String titleError = findTitleError(allowedTitle);
-        Calculator.Result result = Calculator.evaluate(amount());
-        String amountError = allowedAmount != null ? null : findAmountError(result);
-        boolean rateIsRight = currency.check(
-            allowedAmount != null ? allowedAmount : amountError == null ? result.amountMinor : null);
+        ExpenseCheck check = ExpenseCheck.of(
+            title(), allowedTitle, amount(), allowedAmount, currency.neededRate());
         // The title comes last, so that it gets the focus if several are wrong.
-        if (amountError != null) EditorSheet.showError(mAmountLayout, amountError);
-        if (titleError != null) EditorSheet.showError(mTitleLayout, titleError);
-        if (amountError != null || titleError != null || !rateIsRight) return null;
-        return allowedAmount != null ? allowedAmount : result.amountMinor;
+        currency.showError(check.rate);
+        if (check.amount != ExpenseCheck.Amount.RIGHT) {
+            EditorSheet.showError(mAmountLayout, describe(check));
+        }
+        if (check.title != ExpenseCheck.Title.RIGHT) {
+            EditorSheet.showError(mTitleLayout, check.title == ExpenseCheck.Title.MISSING
+                ? context().getString(R.string.title_missing)
+                : context().getResources().getQuantityString(R.plurals.title_too_long,
+                    ExpenseCheck.MAX_TITLE_LENGTH, ExpenseCheck.MAX_TITLE_LENGTH));
+        }
+        return check.isRight() && currency.settle() ? check.amountMinor : null;
     }
 
-    @Nullable
-    private String findTitleError(@Nullable String allowed) {
-        String title = title();
-        if (allowed != null && title.equals(allowed.trim())) return null;
-        if (title.isEmpty()) return context().getString(R.string.title_missing);
-        if (title.length() <= MAX_TITLE_LENGTH) return null;
-        return context().getResources().getQuantityString(
-            R.plurals.title_too_long, MAX_TITLE_LENGTH, MAX_TITLE_LENGTH);
-    }
-
-    @Nullable
-    private String findAmountError(Calculator.Result result) {
-        return result.status == Calculator.Status.OK && result.amountMinor == 0
-            ? context().getString(R.string.amount_zero) : mScreen.describeError(result, currency.currency());
+    /** What is wrong with the amount. */
+    private String describe(ExpenseCheck check) {
+        return check.amount == ExpenseCheck.Amount.ZERO ? context().getString(R.string.amount_zero)
+            : mScreen.describeError(check.result, currency.currency());
     }
 
     static void onTextChanged(EditText field, Consumer<String> action) {

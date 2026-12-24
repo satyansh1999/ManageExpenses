@@ -19,7 +19,8 @@ import java.util.UUID;
 
 /**
  * The two fields for category and type, which show a {@link LabelChoice} and open the pickers: large
- * ones with their names (view_label_fields.xml), or chips (view_expense_chips.xml). Create it in {@code onViewCreated}. The screen keeps the choice; see {@link LabelChoice#toBundle}.
+ * ones with their names (view_label_fields.xml), or chips (view_expense_chips.xml). Create it in
+ * {@code onViewCreated}. The screen keeps the choice; see {@link LabelChoice#toBundle}.
  */
 final class LabelFields {
     private static final String CATEGORY = "pick_category";
@@ -29,7 +30,7 @@ final class LabelFields {
     private final MaterialButton mType;
     private final boolean mChips;
     private final Runnable mOnChanged;
-    private final LabelChoice mChoice;
+    private LabelChoice mChoice;
     private final boolean mHidesData;
     private Runnable mOnLoaded = () -> {};
     private List<Category> mCategories = new ArrayList<>();
@@ -120,6 +121,12 @@ final class LabelFields {
     private SpendType type(@Nullable UUID id) {
         for (SpendType type : mTypes) if (type.id.equals(id)) return type;
         return null;
+    }
+
+    /** Changes to the labels of another expense. What the user picks from now on goes there. */
+    void show(@NonNull LabelChoice choice) {
+        mChoice = choice;
+        show();
     }
 
     /** Call this after changing the {@link LabelChoice} from outside. */

@@ -73,6 +73,20 @@ public class InsightsScreenTest {
     }
 
     @Test
+    public void monthThatTheTimeCuts_saysWhichDaysCount() {
+        LocalDate from = LocalDate.of(2024, 12, 4);
+        open(choice -> choice.dates = new InsightsChoice.Days(from, WINTER.until));
+        View chart = view(R.id.months, R.id.chart);
+        touch(chart, MotionEvent.ACTION_DOWN, chart.getWidth() * 0.9f);
+        touch(chart, MotionEvent.ACTION_MOVE, chart.getWidth() * 0.25f);
+        assertEquals("₹150.00", text(R.id.months, R.id.amount));
+        assertEquals(Ui.formatDateRange(mActivity, from, LocalDate.of(2024, 12, 31)),
+            text(R.id.months, R.id.time));
+        touch(chart, MotionEvent.ACTION_MOVE, chart.getWidth() * 0.9f);
+        assertEquals("February 2025", text(R.id.months, R.id.time));
+    }
+
+    @Test
     public void saysTheTotal_theAverage_andTheMonthBelowTheFinger() {
         open(choice -> {});
         assertEquals("Total of 4 months", text(R.id.months, R.id.time));

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The total of a bill that is being split, and what is left of it; see SplitBand. Does not scroll. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurfaceContainerHigh"
+    android:orientation="vertical">
+
+  <!-- Puts what is left below the total when both are too wide for one line. -->
+  <androidsamples.java.ManageExpenses.AmountRow
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:minHeight="60dp"
+      android:paddingHorizontal="12dp"
+      android:paddingVertical="4dp">
+
+    <LinearLayout
+        android:id="@+id/total_part"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:minHeight="48dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp">
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:orientation="horizontal"
+          tools:ignore="UseCompoundDrawables">
+
+        <TextView
+            style="@style/RowDetail"
+            android:layout_width="wrap_content"
+            android:layout_marginTop="0dp"
+            android:text="@string/split_total" />
+
+        <ImageView
+            android:id="@+id/total_edit"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:layout_marginStart="6dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_edit"
+            android:visibility="gone"
+            app:tint="?attr/colorOnSurfaceVariant"
+            tools:visibility="visible" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/bill_total"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Medium"
+          tools:text="₹1,200.00" />
+
+      <!-- Only for a bill in a foreign currency. -->
+      <TextView
+          android:id="@+id/bill_rate"
+          style="@style/RowDetail"
+          android:layout_marginTop="0dp"
+          android:visibility="gone"
+          tools:text="1 USD in INR: 84.5" />
+    </LinearLayout>
+
+    <!-- A button as long as the open row can take what is left. -->
+    <LinearLayout
+        android:id="@+id/left_part"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/selectableItemBackground"
+        android:gravity="end|center_vertical"
+        android:minHeight="48dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp">
+
+      <TextView
+          android:id="@+id/left"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:drawablePadding="6dp"
+          android:gravity="end|center_vertical"
+          android:textAppearance="@style/TextAppearance.ManageExpenses.Amount"
+          tools:text="₹150.00 left" />
+
+      <TextView
+          android:id="@+id/take_rest"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:gravity="end"
+          android:text="@string/split_take_rest"
+          android:textAppearance="?attr/textAppearanceLabelLarge"
+          android:textColor="?attr/colorPrimary" />
+    </LinearLayout>
+  </androidsamples.java.ManageExpenses.AmountRow>
+
+  <!-- Decoration: how much is assigned. -->
+  <com.google.android.material.progressindicator.LinearProgressIndicator
+      android:id="@+id/assigned"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:importantForAccessibility="no"
+      app:trackThickness="4dp" />
+
+</LinearLayout>

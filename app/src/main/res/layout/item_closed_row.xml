@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An expense that is being added and is not open. Looks like item_expense.xml, and also says
+     what is missing. A screen reader reads it as one thing; see RowsColumn. The ids are not those
+     of the fields in the open row, which are looked for by their ids after a rotation. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.RowCard"
+    android:checkable="false">
+
+  <LinearLayout
+      style="@style/RowContent"
+      android:importantForAccessibility="noHideDescendants">
+
+    <androidsamples.java.ManageExpenses.CategoryIconView
+        android:id="@+id/closed_icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="16dp" />
+
+    <androidsamples.java.ManageExpenses.AmountRow
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1">
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/closed_title"
+            style="@style/RowTitle"
+            tools:text="Lunch" />
+
+        <!-- The weight makes a long text wrap instead of pushing the icons out. -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+          <TextView
+              android:id="@+id/closed_detail"
+              style="@style/RowDetail"
+              android:layout_width="wrap_content"
+              android:layout_marginTop="0dp"
+              android:layout_weight="1"
+              tools:ignore="InefficientWeight"
+              tools:text="14 May · Food · ● Need" />
+
+          <ImageView
+              android:id="@+id/closed_note"
+              android:layout_width="18dp"
+              android:layout_height="18dp"
+              android:layout_marginStart="6dp"
+              android:src="@drawable/ic_note"
+              tools:ignore="ContentDescription" />
+
+          <ImageView
+              android:id="@+id/closed_photos"
+              android:layout_width="18dp"
+              android:layout_height="18dp"
+              android:layout_marginStart="6dp"
+              android:src="@drawable/ic_attachment"
+              tools:ignore="ContentDescription" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/closed_outside"
+            style="@style/RowDetail"
+            tools:text="Outside May 2026" />
+
+        <LinearLayout
+            android:id="@+id/missing_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            tools:ignore="UseCompoundDrawables">
+
+          <ImageView
+              android:id="@+id/missing_icon"
+              android:layout_width="16dp"
+              android:layout_height="16dp"
+              android:layout_marginEnd="4dp"
+              android:src="@drawable/ic_warning"
+              app:tint="?attr/colorOnSurfaceVariant"
+              tools:ignore="ContentDescription" />
+
+          <TextView
+              android:id="@+id/missing"
+              style="@style/RowDetail"
+              android:layout_marginTop="0dp"
+              tools:text="Title missing · Amount missing" />
+        </LinearLayout>
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/closed_amount"
+          style="@style/RowAmount"
+          tools:text="12.50" />
+    </androidsamples.java.ManageExpenses.AmountRow>
+  </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

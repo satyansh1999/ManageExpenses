@@ -63,6 +63,23 @@
             android:src="@drawable/ic_delete" />
       </LinearLayout>
 
+      <!-- See PartsLine. -->
+      <TextView
+          android:id="@+id/parts"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginBottom="8dp"
+          android:background="?attr/selectableItemBackground"
+          android:drawablePadding="12dp"
+          android:gravity="center_vertical"
+          android:minHeight="48dp"
+          android:textAppearance="?attr/textAppearanceBodyMedium"
+          android:textColor="?attr/colorOnSurfaceVariant"
+          android:visibility="gone"
+          app:drawableTint="?attr/colorOnSurfaceVariant"
+          tools:text="Part of a split: 3 parts, ₹1,200.00"
+          tools:visibility="visible" />
+
       <TextView
           android:id="@+id/copy_hint"
           style="@style/RowDetail"

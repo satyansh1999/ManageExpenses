@@ -22,7 +22,7 @@ import java.util.concurrent.Callable;
 @Database(
     entities = {ExpenseGroup.class, Expense.class, Category.class, SpendType.class, ImportRow.class,
         ExpensePhoto.class, RecurringRule.class, RecurringOccurrence.class, CurrencyRate.class},
-    version = 7)
+    version = 8)
 @TypeConverters(Converters.class)
 public abstract class ExpenseDatabase extends RoomDatabase {
     /** Odd, but it must stay: installed apps already have their data in a file with this name. */
@@ -78,7 +78,7 @@ public abstract class ExpenseDatabase extends RoomDatabase {
 
     static final Migration[] MIGRATIONS =
         {MIGRATION_1_2, MIGRATION_2_3, new LegacyMigration(), new CategoriesMigration(),
-            new NotesMigration(), new CurrencyMigration()};
+            new NotesMigration(), new CurrencyMigration(), new SplitMigration()};
 
     private static final Callback FILL_NEW_DATABASE = new Callback() {
         @Override

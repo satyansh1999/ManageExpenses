@@ -13,9 +13,11 @@ import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.ActionBarContextView;
+import androidx.exifinterface.media.ExifInterface;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -34,6 +36,7 @@ import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -441,6 +444,91 @@ public class ProcessDeathTest {
         mActivity.getOnBackPressedDispatcher().onBackPressed();
         waitForCharts();
         assertTrue(card(InsightsSection.WEEKDAYS).isShown());
+    }
+
+    @Test
+    public void openQuestionBeforeSplitting_stillSaves() {
+        UUID id = add(mTrip, "Lunch", FOOD.id, null);
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setExpenseId(id));
+        waitUntilReady();
+        set(R.id.title, "Dinner");
+        click(R.id.split);
+        assertTrue(Taps.hasDialog(screen()));
+        restart();
+        waitUntilReady();
+        assertEquals("nothing yet", "Lunch", expenses(mTrip).get(0).title);
+        Taps.confirm(screen());
+        Screens.waitUntil(() -> screen() instanceof ExpenseRowsFragment);
+        assertEquals("Dinner", expenses(mTrip).get(0).title);
+        assertEquals("Dinner", rows().text(R.id.title));
+    }
+
+    @Test
+    public void openListAndQuestion_ofSeveralExpenses() {
+        RowsScreen rows = RowsScreen.open(mActivity, mTrip, "Goa trip");
+        rows.type("Bus", "40");
+        rows.add("Ferry", "60");
+        rows.tap(R.id.category);
+        restart();
+        rows = rows();
+        Taps.pick(screen(), "Travel");
+        assertEquals("Category: Travel", rows.text(R.id.category));
+        assertEquals("Ferry", rows.text(R.id.title));
+        rows.tap(R.id.close);
+        assertTrue(Taps.hasDialog(screen()));
+        restart();
+        assertEquals("Ferry", rows().text(R.id.title));
+        Taps.confirm(screen());
+        Screens.waitUntil(() -> screen() instanceof ExpensesFragment);
+        assertTrue(expenses(mTrip).isEmpty());
+    }
+
+    @Test
+    public void totalOfANewSplit() {
+        SplitScreen.openNew(mActivity, mTrip, "Dinner", "");
+        upper().requireView().<TextView>findViewById(R.id.amount).setText("250+50");
+        restart();
+        RowsScreen split = rows();
+        View sheet = upper().requireView();
+        assertEquals("250+50", sheet.<TextView>findViewById(R.id.amount).getText().toString());
+        sheet.findViewById(R.id.save).performClick();
+        Screens.settle();
+        assertFalse(Taps.hasDialog(screen()));
+        assertEquals("\u20b9300.00", split.text(R.id.bill_total));
+    }
+
+    @Test
+    public void openChoiceOfAPhoto_stillMakesItTheReceipt() throws Exception {
+        List<UUID> photos = new ArrayList<>();
+        for (String name : new String[] {"front.jpg", "back.jpg"}) {
+            File picture = PhotoTests.picture(ApplicationProvider.getApplicationContext(), name, 300,
+                450, ExifInterface.ORIENTATION_NORMAL);
+            photos.add(Await.result(done ->
+                ExpenseRepository.getInstance().photos().add(Uri.fromFile(picture), done)));
+        }
+        Expense lunch = new Expense(UUID.randomUUID(), mTrip, "Lunch", DATE, 1_250);
+        Await.<Boolean>result(done ->
+            ExpenseRepository.getInstance().addExpense(lunch, photos, done));
+        Ui.navigate(screen(), NavGraphDirections.editExpense(mTrip).setExpenseId(lunch.id));
+        RowsScreen split = SplitScreen.fromEditor(mActivity);
+        split.tap(R.id.add_receipt);
+        restart(); // with the question where it comes from
+        Taps.choose(rows().fragment(), PhotoSources.hasCamera(mActivity) ? 2 : 1);
+        restart();
+        RecyclerView choices = upper().requireView().findViewById(R.id.choices);
+        Screens.waitUntil(() -> choices.findViewHolderForAdapterPosition(1) != null);
+        choices.findViewHolderForAdapterPosition(1).itemView.findViewById(R.id.photo).performClick();
+        Screens.settle();
+        assertEquals(photos.get(1), rows().draft().receipt().id());
+    }
+
+    /** The screen for several expenses, which must be in front. */
+    private RowsScreen rows() {
+        RowsScreen rows = new RowsScreen();
+        rows.activity = mActivity;
+        Screens.waitUntil(() -> !rows.isClosed() && rows.draft().rates() != null
+            && rows.view(R.id.date).isEnabled());
+        return rows;
     }
 
     private void waitForCharts() {

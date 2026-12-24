@@ -175,6 +175,36 @@ public final class Screens extends ExternalResource {
         return sOpen.get();
     }
 
+    /**
+     * The user leaves the app, and Android asks for its state. The process goes on until {@link
+     * #restartFrom}.
+     */
+    @NonNull
+    static Bundle leaveAndSaveState() {
+        Bundle state = new Bundle();
+        sOpen.pause().stop().saveInstanceState(state);
+        return state;
+    }
+
+    /** The process has ended, and the user opens the app again. */
+    @NonNull
+    static MainActivity restartFrom(@NonNull Bundle state) {
+        sOpen.destroy();
+        sOpen = Robolectric.buildActivity(MainActivity.class).setup(throughAParcel(state));
+        showBars(sOpen.get(), 0);
+        return sOpen.get();
+    }
+
+    /** As through another process, so that only what can really be stored comes back. */
+    private static Bundle throughAParcel(Bundle state) {
+        Parcel parcel = Parcel.obtain();
+        parcel.writeBundle(state);
+        parcel.setDataPosition(0);
+        Bundle stored = parcel.readBundle(MainActivity.class.getClassLoader());
+        parcel.recycle();
+        return stored;
+    }
+
     /** What Android would write to the storage before it closes the app in the background. */
     @NonNull
     static String savedState() {
@@ -235,13 +265,7 @@ public final class Screens extends ExternalResource {
         Bundle state = new Bundle();
         open.pause().stop().saveInstanceState(state).destroy();
         whileAway.run();
-        // As through another process, so that only what can really be stored comes back.
-        Parcel parcel = Parcel.obtain();
-        parcel.writeBundle(state);
-        parcel.setDataPosition(0);
-        Bundle stored = parcel.readBundle(type.getClassLoader());
-        parcel.recycle();
-        ActivityController<T> again = Robolectric.buildActivity(type).setup(stored);
+        ActivityController<T> again = Robolectric.buildActivity(type).setup(throughAParcel(state));
         showBars(again.get(), 0);
         return again;
     }

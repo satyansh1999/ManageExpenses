@@ -323,11 +323,10 @@ public class SettingsLockTest {
         Screens.waitUntil(() -> row(R.id.delete_all).isEnabled());
         row(R.id.delete_all).performClick();
         DialogFragment question = Taps.dialogOf(Screens.screen(mActivity));
-        View window = question.requireDialog().getWindow().getDecorView();
         Screens.leaveAndReturn(() -> mClock.advance(5_000));
-        assertEquals(View.INVISIBLE, window.getVisibility());
+        LockTests.assertCovered(question.requireDialog());
         AppLock.unlock();
-        assertEquals(View.VISIBLE, window.getVisibility());
+        LockTests.assertUncovered(question.requireDialog());
     }
 
     @Test

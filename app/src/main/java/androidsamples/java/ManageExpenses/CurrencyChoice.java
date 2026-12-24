@@ -5,6 +5,8 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.Objects;
+
 /**
  * The currency of an amount while the user chooses it, and the rate that belongs to it. The field for
  * the rate starts with the one the expense has, or else with the latest one. As long as the user
@@ -24,7 +26,10 @@ final class CurrencyChoice {
     @Nullable private String mOwnCurrency;
     @Nullable private String mOwnRate;
     @Nullable private String mOwnRateCurrency;
-    /** What the app has put in the field for the rate, and for which two currencies. */
+    /**
+     * What the app has put in the field for the rate, and for which two currencies. Only the first is
+     * null if the user has typed the rate in the row that this was copied from.
+     */
     @Nullable private String mFilled;
     @Nullable private String mFilledFor;
 
@@ -61,6 +66,24 @@ final class CurrencyChoice {
         mOwnCurrency = expense.currency;
         mOwnRate = expense.rate;
         mOwnRateCurrency = expense.rateCurrency;
+    }
+
+    /**
+     * For the next row, which starts with the same currency and the same text for the rate.
+     *
+     * @param typed the text in the field for the rate, which the app may have filled. If it is the
+     *     user's, it counts as typed in the new row too
+     */
+    @NonNull
+    CurrencyChoice copyForNextRow(@NonNull String typed) {
+        CurrencyChoice copy = new CurrencyChoice(null);
+        copy.mCurrency = mCurrency;
+        // A rate of a currency chosen earlier is out of sight, and must not come back in the new row.
+        if (isFilledForCurrency()) {
+            copy.mFilled = isRateByHand(typed) ? null : mFilled;
+            copy.mFilledFor = mFilledFor;
+        }
+        return copy;
     }
 
     void choose(@NonNull String currency) {
@@ -106,9 +129,33 @@ final class CurrencyChoice {
         return mCurrency;
     }
 
-    /** @param typed the text in the field for the rate, which the app may have filled */
+    /**
+     * Whether the rate is the user's. Never for the currency of the app.
+     *
+     * @param typed the text in the field for the rate, which the app may have filled
+     */
     boolean isRateByHand(@NonNull String typed) {
-        return mFilled != null && !typed.equals(mFilled);
+        return isFilledForCurrency() && !typed.equals(mFilled);
+    }
+
+    private boolean isFilledForCurrency() {
+        return mFilledFor != null && mFilledFor.startsWith(mCurrency + "/");
+    }
+
+    /**
+     * The rate to save a row with, which is the one that its field shows. Unlike {@link #settle}, it
+     * never leaves the choice to the moment of saving, when another row may have brought a new rate.
+     *
+     * @param typed the text in the field for the rate, which must be right; see {@link ExpenseCheck}
+     * @return null only for the currency of the app
+     */
+    @Nullable
+    String rateForRow(@NonNull Rates rates, @NonNull String typed) {
+        String currency = currency(rates);
+        if (currency.equals(rates.main)) return null;
+        // The field shows only six digits of a rate that the app has calculated.
+        if (!isRateByHand(typed) && typed.equals(rates.readable(currency))) return rates.of(currency);
+        return Objects.requireNonNull(Rates.parseTyped(typed), "Not a rate");
     }
 
     /** @param typed the text in the field for the rate; ignored for the currency of the app */

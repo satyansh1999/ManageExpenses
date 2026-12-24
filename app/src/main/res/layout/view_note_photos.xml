@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Note and photos of an expense; see NotePhotoFields. Empty for an expense without
-     them. The buttons that add them are in expense_editor_bottom.xml. The note is last, as it can get
-     long. -->
+     them. The buttons that add them are elsewhere, for example in expense_editor_bottom.xml. The note is
+     last, as it can get long. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -45,6 +45,14 @@
       android:layout_marginTop="0dp"
       android:accessibilityLiveRegion="polite"
       android:text="@string/photos_removed_hint" />
+
+  <TextView
+      android:id="@+id/photo_hint"
+      style="@style/RowDetail"
+      android:layout_marginTop="0dp"
+      android:accessibilityLiveRegion="polite"
+      android:visibility="gone"
+      tools:text="Only where NotePhotoFields has something to say" />
 
   <com.google.android.material.textfield.TextInputLayout
       android:id="@+id/note_layout"

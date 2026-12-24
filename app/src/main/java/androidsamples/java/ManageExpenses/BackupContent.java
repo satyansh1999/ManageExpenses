@@ -43,7 +43,8 @@ import java.util.zip.ZipOutputStream;
  * <p>The names in the JSON do not follow the names of the tables, so that a new version of the
  * database can still read old backups. Unknown names are skipped. Raise {@link #FORMAT} only if an
  * older app would lose something important without noticing. Format 2 (v8) has currencies, which v7
- * would take for rupees; a backup with rupees only is still written as format 1.
+ * would take for rupees; a backup with rupees only is still written as format 1. The link between the
+ * parts of a split (v12) did not raise it: an older app loses only the link, and no amount.
  */
 final class BackupContent {
     static final int FORMAT = 2;
@@ -188,6 +189,7 @@ final class BackupContent {
             put(json, "type", e.typeId);
             put(json, "note", e.note);
             put(json, "trashed", Converters.fromDateTime(e.trashedAt));
+            if (e.splitId != null) put(json, "split", SplitLink.write(e.splitId));
             json.endObject();
         }
         json.endArray();
@@ -353,7 +355,8 @@ final class BackupContent {
                         Converters.toDateTime(f.textOrNull("trashed")), f.textOrNull("note"),
                         f.currency(), f.rate(), f.rate() == null ? null
                             : currency(f.text("rateCurrency")),
-                        f.amount(f.values.containsKey("worth") ? "worth" : "amount"))));
+                        f.amount(f.values.containsKey("worth") ? "worth" : "amount"))
+                        .withSplit(SplitLink.parse(f.textOrNull("split")))));
                     break;
                 case "photos":
                     readRows(json, f -> data.photos.add(new ExpensePhoto(

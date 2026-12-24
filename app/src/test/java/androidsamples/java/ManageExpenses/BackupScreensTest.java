@@ -10,6 +10,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Dialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -388,10 +389,9 @@ public class BackupScreensTest {
         Screens.leaveAndReturn(() -> clock.advance(LockState.EXTERNAL_MAX_MS + 1));
         assertTrue(isCovered(mActivity));
         BackupPasswordSheet.show(settings(), BackupPasswordSheet.Purpose.SAVE, file("a.mebackup"));
-        View window =
-            Taps.dialogOf(settings()).requireDialog().getWindow().getDecorView();
-        assertEquals(View.INVISIBLE, window.getVisibility());
+        Dialog sheet = Taps.dialogOf(settings()).requireDialog();
+        LockTests.assertCovered(sheet);
         AppLock.unlock();
-        assertEquals(View.VISIBLE, window.getVisibility());
+        LockTests.assertUncovered(sheet);
     }
 }

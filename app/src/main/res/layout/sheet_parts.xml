@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All parts of a split, and what they come to; see PartsSheet. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="16dp">
+
+  <TextView
+      android:id="@+id/heading"
+      style="@style/SheetHeading"
+      android:accessibilityHeading="true"
+      android:paddingHorizontal="24dp"
+      android:text="@string/parts_heading"
+      tools:ignore="UnusedAttribute" />
+
+  <TextView
+      android:id="@+id/sum"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginBottom="12dp"
+      android:paddingHorizontal="24dp"
+      android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Medium"
+      tools:text="₹1,200.00" />
+
+  <!-- The weight lets the list shrink and scroll when there is too little room for all of it. -->
+  <androidx.recyclerview.widget.RecyclerView
+      android:id="@+id/parts"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1"
+      android:clipToPadding="false"
+      android:paddingBottom="16dp"
+      android:scrollbars="vertical"
+      app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+      tools:listitem="@layout/item_expense" />
+
+</LinearLayout>

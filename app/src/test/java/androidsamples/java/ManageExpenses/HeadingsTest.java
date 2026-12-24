@@ -28,10 +28,12 @@ public class HeadingsTest {
     public void everySheet_editor_andEmptyState_hasAHeading() {
         Activity activity = Screens.open();
         for (int layout : new int[] {
-            R.layout.sheet_amount_range, R.layout.sheet_backup_password, R.layout.sheet_colour_theme,
-            R.layout.sheet_group_menu, R.layout.sheet_labels, R.layout.sheet_picker,
+            R.layout.sheet_amount_range, R.layout.sheet_backup_password, R.layout.sheet_bill,
+            R.layout.sheet_colour_theme, R.layout.sheet_group_menu, R.layout.sheet_labels,
+            R.layout.sheet_parts, R.layout.sheet_photo_choice, R.layout.sheet_picker,
             R.layout.sheet_pin, R.layout.sheet_rate, R.layout.sheet_security_question,
-            R.layout.fragment_expense_editor, R.layout.fragment_group_editor,
+            R.layout.fragment_expense_editor, R.layout.fragment_expense_rows,
+            R.layout.fragment_group_editor,
             R.layout.fragment_import_row_editor, R.layout.fragment_label_editor,
             R.layout.fragment_recurring_editor, R.layout.activity_pin_setup,
             R.layout.view_empty_state}) {

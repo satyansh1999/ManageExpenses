@@ -288,7 +288,8 @@ final class RestorePlan {
                 newExpenses.add(valued(new Expense(expense.id, groupId, expense.title, expense.date,
                     expense.amountMinor, mCategoryIds.get(expense.categoryId),
                     mTypeIds.get(expense.typeId), inTrashSince(trashedAt), expense.note,
-                    expense.currency, expense.rate, expense.rateCurrency, expense.mainMinor)));
+                    expense.currency, expense.rate, expense.rateCurrency, expense.mainMinor)
+                    .withSplit(expense.splitId)));
             } else if (!trashed
                 && (known.trashedAt != null || groupTrashedInApp.get(known.groupId) != null)) {
                 restoredExpenses.add(known.restoredTo(

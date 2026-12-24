@@ -97,6 +97,22 @@ public final class Months {
     }
 
     /**
+     * The group that an expense of this month goes to, or null if there is none yet. Data from old
+     * versions may have two: the one with the usual name, as in {@link RecurringExpenses#monthGroup}.
+     *
+     * @param groups all groups that are not in the trash
+     */
+    @Nullable
+    static ExpenseGroup groupOf(@NonNull YearMonth month, @NonNull Collection<ExpenseGroup> groups) {
+        String name = format(month);
+        ExpenseGroup found = null;
+        for (ExpenseGroup group : groups) {
+            if (month.equals(group.month) && (found == null || group.name.equals(name))) found = group;
+        }
+        return found;
+    }
+
+    /**
      * The month group before or after another one: the nearest that exists. Two groups for the same
      * month, as an update can leave them, follow each other as on the first screen.
      *

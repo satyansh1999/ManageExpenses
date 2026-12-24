@@ -20,13 +20,17 @@ import androidx.core.content.FileProvider;
 import androidx.exifinterface.media.ExifInterface;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
@@ -210,6 +214,74 @@ public final class PhotoStore {
     }
 
     // For the repository
+
+    /** The photos of an expense in their order. */
+    @WorkerThread
+    @NonNull
+    List<UUID> idsOf(@NonNull UUID expenseId) {
+        List<UUID> ids = new ArrayList<>();
+        for (ExpensePhoto photo : mDao.of(expenseId)) ids.add(photo.id);
+        return ids;
+    }
+
+    /**
+     * Gives an expense these photos, in this order, and no others. Must run in a transaction. Does not
+     * delete the files of those that it had before.
+     */
+    @WorkerThread
+    void assign(@NonNull UUID expenseId, @NonNull List<UUID> ids) {
+        if (ids.size() > MAX_PER_EXPENSE) throw new IllegalArgumentException("Too many photos");
+        Set<UUID> known = new HashSet<>(idsOf(expenseId));
+        List<ExpensePhoto> photos = new ArrayList<>();
+        for (UUID id : new LinkedHashSet<>(ids)) {
+            // A new photo whose file is gone, because the user cleared the storage, is no photo.
+            if (known.contains(id) || file(id).exists()) {
+                photos.add(new ExpensePhoto(id, expenseId, photos.size()));
+            }
+        }
+        mDao.deleteOf(expenseId);
+        mDao.insert(photos);
+    }
+
+    /**
+     * Makes another photo with the same content, for another expense. It is protected like a new one
+     * until {@link #release} or {@link #deleteLeftOver}.
+     *
+     * @throws IOException if there is no such photo or no room; then there is no new file
+     */
+    @WorkerThread
+    void copyExactly(@NonNull UUID from, @NonNull UUID to) throws IOException {
+        synchronized (mHeld) {
+            mHeld.add(to);
+        }
+        temporaryDirectory().mkdirs();
+        File unfinished = new File(temporaryDirectory(), to + EXTENSION);
+        try {
+            try (InputStream in = new FileInputStream(file(from));
+                 FileOutputStream out = new FileOutputStream(unfinished)) {
+                byte[] buffer = new byte[64 * 1024];
+                for (int n; (n = in.read(buffer)) != -1; ) out.write(buffer, 0, n);
+                out.getFD().sync();
+            }
+            moveIn(unfinished, to);
+        } finally {
+            unfinished.delete();
+        }
+    }
+
+    /**
+     * Releases photos and deletes those that no expense has. Never fails: what cannot be deleted now is
+     * left to {@link #cleanUp}. Not in a transaction.
+     */
+    @WorkerThread
+    void deleteLeftOver(@NonNull Collection<UUID> ids) {
+        release(ids);
+        try {
+            deleteUnused(ids);
+        } catch (RuntimeException e) {
+            // The database cannot be read. What the caller has done or failed to do is more important.
+        }
+    }
 
     /** The photos have been saved, or never will be. */
     void release(@NonNull Collection<UUID> ids) {

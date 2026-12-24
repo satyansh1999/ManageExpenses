@@ -1,6 +1,6 @@
 # Features
 
-What ManageExpenses 11.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 12.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
@@ -28,7 +28,7 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 - Opening a group shows its total and its expenses. The sort button offers newest, oldest or largest first.
 - In a month, two arrows lead to the month before and after it that has a group.
 - "+" adds an expense, in a group to that group. On the first screen the expense goes to the group of the month of its date, which is created if needed, unless you choose another; a message says where it went. If the date lies in a custom group with a first and a last day, such as a trip, a button offers that group. "+" makes way while you scroll down, except with a screen reader.
-- Tapping an expense opens it for editing. Below the title and the amount, small buttons show the category, the type, the date and the group; tapping one changes it. The two icons at the bottom add a note or a photo.
+- Tapping an expense opens it for editing. Below the title and the amount, small buttons show the category, the type, the date and the group; tapping one changes it. "Split" is there as well; see [Splitting an expense](#splitting-an-expense). The two icons at the bottom add a note or a photo.
 - Tapping the amount of an expense that is already there selects it: a digit replaces it, an operator such as `+` continues it.
 - An expense needs a title of at most 200 characters and an amount other than zero, up to 999,999,999.99 on either side of it. A negative amount, such as `-50` for a refund, lowers the totals. Amounts are stored as whole hundredths, so totals have no rounding errors.
 - A new expense gets the current date and time. In the group of another month it gets the last day of a past month or the first day of a future one. A calendar changes the date; the time stays and decides the order within a day.
@@ -50,6 +50,35 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 - The editor shows them small. Tapping one opens it over the whole screen, where you can zoom in.
 - A small icon in the list marks expenses that have a note or photos.
 - Photos stay with their expense in the trash and are deleted together with it.
+
+## Adding several expenses
+
+The button with the list and the plus, at the top of a group, is called "Add several". It opens a screen with one expense below the other, for example for the receipts of a day. One of them is open; a tap on another opens that one.
+
+- Each has a title and an amount, also as a sum, and if you like a currency, a date, a category, a type, a note and up to 5 photos. A new one starts with the date, the currency and the rate of the one before it.
+- "Next" on the keyboard goes from the amount to the next expense. "Add row" adds one as well. There can be up to 30.
+- An expense can be removed; a message offers to bring it back for 8 seconds. Empty ones are not saved.
+- The button at the bottom says how many will be saved. All are saved together. If something is missing in one of them, the app shows where, and saves nothing.
+- "Undo" afterwards moves all of them to the trash.
+- Nothing is lost when you turn the phone, while the app is locked, or when Android closes the app in the background. If the group has been deleted meanwhile, you can choose another one.
+
+**One receipt for all.** The button with the receipt, at the top of the screen, takes or chooses one photo for all of them. A line says which expenses have it, and each one can do without it. Every expense gets a copy of its own when you save, so deleting one later does not touch the others.
+
+## Splitting an expense
+
+A supermarket bill can be groceries, a present and something for the house. "Split", one of the small buttons in the editor of an expense, divides it into parts, on the same kind of screen as for several expenses.
+
+- At the top are the total of the bill and what is left to assign. A new part starts with what is left, and "Take the rest" gives it to the part that is open. You can save when nothing is left, to the hundredth.
+- Each part has a title, a category, a type, a date, a note and photos of its own. All have the currency and the rate of the expense.
+- The first part is the expense itself: it keeps its photos and note, and its place in a recurring expense. The others are new expenses in the same group.
+- If you have changed something in the editor, the app offers to save that first.
+- A new expense can be split before it is saved. If there is no amount yet, the app asks for the total. On the first screen, "Split" is there only if the group of the month exists already.
+- A part can be split again. It then belongs to the same split as before.
+- "Use a photo of this expense" makes one of its photos the receipt of all parts.
+
+Afterwards the parts are expenses like any others: they can be edited, moved and deleted one by one, and the totals do not change. A small icon marks them in every list, as long as at least one other part is not in the trash. When you open one, a line says how many parts there are and what they come to. A tap on it shows all of them, in whatever group they are, and a tap there opens a part without closing the first one. A duplicate of a part belongs to no split.
+
+"Undo", right after splitting, makes one expense of the parts again, exactly as it was. Photos that the first part got during the split are then deleted for good. If the expense has been changed since, the app says so and leaves everything as it is.
 
 ## Currencies
 
@@ -175,10 +204,10 @@ The filters work together, also without a text. A chip that filters says by what
 
 ## Undo and trash
 
-- After deleting an expense, several or a group, a message at the bottom offers "Undo" for 8 seconds. It brings back exactly what was there. The cross, or a swipe to the side, closes the message earlier; what was deleted stays in the trash.
+- After deleting an expense, several or a group, a message at the bottom offers "Undo" for 8 seconds. The same goes for [several new expenses](#adding-several-expenses) and [a split](#splitting-an-expense). After a deletion it brings back exactly what was there. The cross, or a swipe to the side, closes the message earlier; what was deleted stays in the trash.
 - What you delete goes to the trash, in the settings under "Data". It no longer counts in any list, total or comparison, and it is not searched or exported.
 - The trash shows the day until which each entry is kept: 30 days after it was deleted. After that day the app removes it for good at one of its next starts. If you have not opened the app for more than 30 days, or the clock of the phone was wrong, the 30 days start again.
-- You can restore entries one by one. If the group of an expense is in the trash too, it comes back as well, together with the expenses it had when it was deleted. If its name has been taken in the meantime, it gets a number, such as "Trip (2)". The app tells you in both cases.
+- You can restore entries one by one. If the group of an expense is in the trash too, it comes back as well, together with the expenses it had when it was deleted. If its name has been taken in the meantime, it gets a number, such as "Trip (2)". The app tells you in both cases. A part of a split that comes back belongs to its split again.
 - You can also delete one entry for good or empty the trash. The app asks first.
 - "Delete all" in the settings moves all groups and expenses to the trash and pauses all recurring expenses, or they would soon fill the app again. It asks first and says how many there are. "Undo" lets those that it has paused go on, as if nothing had happened. Categories, types, exported files and backups are not touched.
 
@@ -202,7 +231,7 @@ There are two kinds of files. Both are in the settings, under "Backup". Without 
 
 | | Encrypted backup (`.mebackup`) | CSV file |
 |---|---|---|
-| Content | Everything: also photos, recurring expenses, the looks of categories, the trash and your settings, but not the app lock | Groups and expenses with their categories, types, notes, currencies and rates |
+| Content | Everything: also photos, which expenses are parts of a split, recurring expenses, the looks of categories, the trash and your settings, but not the app lock | Groups and expenses with their categories, types, notes, currencies and rates, and which are parts of a split |
 | Who can read it | Only someone with the password | Every program, and everyone who has the file |
 | Good for | Keeping, and moving to a new phone | Working with the numbers in a spreadsheet |
 
@@ -210,7 +239,7 @@ There are two kinds of files. Both are in the settings, under "Backup". Without 
 
 **Import** adds the content of a file to what is already in the app. It takes encrypted backups, for which it asks for the password, and CSV files from version 2 on. Other files are refused.
 
-- What is already in the app stays as it is. Importing the same file twice adds nothing the second time.
+- What is already in the app stays as it is, also whether it is part of a split. Importing the same file twice adds nothing the second time.
 - What is in the trash now, but was not when the file was made, comes out of it. An encrypted backup also brings back photos that you have removed from an expense since.
 - An encrypted backup also brings the settings that you have never chosen on this phone: light or dark and the colour theme, the total of the first screen, your Insights, what Compare shows, and how often the automatic backup runs and how many files it keeps. What you have chosen here stays. The app lock and the automatic backup are never turned on by a backup.
 - Afterwards a message says what was added, and whether settings were taken over. If something is missing, such as rows that could not be read or photos for which there was no room, it says so and stays until you close it.
