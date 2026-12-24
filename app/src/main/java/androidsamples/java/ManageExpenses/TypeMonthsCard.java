@@ -41,7 +41,8 @@ final class TypeMonthsCard extends InsightsCard<Insights> {
     void show(@NonNull Insights insights) {
         mInsights = insights;
         mCard.showWays(true, insights.choice.shares);
-        mCard.showStacks(insights, insights.all, insights.types, insights.typePercents,
+        mCard.showNothing(insights.hasExpensesInMonths ? 0 : R.string.insights_no_expenses);
+        mCard.showStacks(insights.time, insights.all, insights.types, insights.typePercents,
             insights.choice.shares);
     }
 

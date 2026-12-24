@@ -46,7 +46,7 @@ public final class Insights {
          */
         @Nullable final Long average;
 
-        private MonthAmounts(long[] amounts, @Nullable Long average) {
+        MonthAmounts(@NonNull long[] amounts, @Nullable Long average) {
             this.amounts = amounts;
             this.total = sum(amounts);
             this.average = average;
