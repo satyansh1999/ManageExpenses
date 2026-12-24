@@ -149,8 +149,8 @@ public final class AutoBackup {
     private static final String ENABLED = "enabled";
     private static final String FOLDER = "folder";
     private static final String FOLDER_NAME = "folder_name";
-    private static final String FREQUENCY = "frequency";
-    private static final String KEEP = "keep";
+    static final String FREQUENCY = "frequency";
+    static final String KEEP = "keep";
     private static final String ENCRYPTED = "encrypted";
     private static final String PASSWORD = "password";
     private static final String LAST_SUCCESS = "last_success";
@@ -276,6 +276,30 @@ public final class AutoBackup {
     @MainThread
     public void setKeep(int keep, @NonNull ExpenseRepository.Callback<State> callback) {
         change(callback, () -> mPrefs.edit().putInt(KEEP, checkedKeep(keep)).commit(), null);
+    }
+
+    /**
+     * Takes over from a backup how often and how many files, each only if the user has never chosen
+     * it here. Changes nothing else, and nothing at all while the automatic backup is turned on.
+     *
+     * @return whether anything was taken over
+     */
+    @WorkerThread
+    boolean takeOver(@Nullable Frequency frequency, @Nullable Integer keep) {
+        if (isEnabled()) return false;
+        SharedPreferences.Editor edit = mPrefs.edit();
+        boolean changed = false;
+        if (frequency != null && !mPrefs.contains(FREQUENCY)) {
+            edit.putString(FREQUENCY, frequency.key);
+            changed = true;
+        }
+        if (keep != null && !mPrefs.contains(KEEP)) {
+            edit.putInt(KEEP, checkedKeep(keep));
+            changed = true;
+        }
+        if (!changed || !edit.commit()) return false;
+        publish(false);
+        return true;
     }
 
     /**

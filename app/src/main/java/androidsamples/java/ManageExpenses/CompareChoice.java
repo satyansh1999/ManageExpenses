@@ -19,9 +19,9 @@ import java.util.UUID;
 
 /** Which groups the user compares, and in which view. Kept in the settings of the app. */
 final class CompareChoice {
-    private static final String KEY_GROUPS = "compare_groups";
-    private static final String KEY_RULE = "compare_rule";
-    private static final String KEY_VIEW = "compare_view";
+    static final String KEY_GROUPS = "compare_groups";
+    static final String KEY_RULE = "compare_rule";
+    static final String KEY_VIEW = "compare_view";
 
     /** In the order of the chips. The key is stored in the settings, so it must never change. */
     enum View {

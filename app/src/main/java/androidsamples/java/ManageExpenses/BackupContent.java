@@ -24,6 +24,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,7 @@ final class BackupContent {
     private static final String PHOTO_PREFIX = "photos/";
     private static final String PHOTO_SUFFIX = ".jpg";
 
-    /** All rows, with the trash. */
+    /** All rows, with the trash, and the settings. */
     static final class Data {
         final List<SpendType> types = new ArrayList<>();
         final List<Category> categories = new ArrayList<>();
@@ -60,6 +61,8 @@ final class BackupContent {
         final List<RecurringRule> rules = new ArrayList<>();
         final List<RecurringOccurrence> occurrences = new ArrayList<>();
         @NonNull Rates rates = Rates.NEW_APP;
+        /** See {@link SettingsBackup}. Not checked if it comes from a file. */
+        @NonNull Map<String, Object> settings = Collections.emptyMap();
 
         /** Whether an app from before v8 would understand every amount. */
         private boolean hasOnlyRupees() {
@@ -230,6 +233,11 @@ final class BackupContent {
             json.endObject();
         }
         json.endArray();
+
+        if (!data.settings.isEmpty()) {
+            json.name(SettingsBackup.NAME);
+            SettingsBackup.write(json, data.settings);
+        }
         json.endObject();
         json.flush();
     }
@@ -364,6 +372,9 @@ final class BackupContent {
                 case "occurrences":
                     readRows(json, f -> data.occurrences.add(new RecurringOccurrence(
                         f.id("rule"), Converters.toDay(f.text("day")), f.id("expense"))));
+                    break;
+                case SettingsBackup.NAME:
+                    data.settings = SettingsBackup.read(json);
                     break;
                 default:
                     json.skipValue();
