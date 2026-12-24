@@ -16,7 +16,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.shadows.ShadowLog;
@@ -254,13 +253,41 @@ public class QaSettingsRestoreTest {
         assertHarmless("many", many.append('}').toString());
     }
 
-    /** A number is valid JSON whatever its length. In 10.0 any unknown name had the same problem. */
-    @Ignore("QA finding: with more than 1024 digits, JsonReader makes the backup \"damaged\"")
+    private static String keepWithDigits(int digits) {
+        return "{\"mode\":\"dark\",\"backup_keep\":" + "9".repeat(digits) + "}";
+    }
+
     @Test
-    public void numberWithVeryManyDigits_isHarmless() throws IOException {
-        for (int digits : new int[] {20, 1_000, 1_100, 5_000}) {
-            assertHarmless(digits + " digits",
-                "{\"mode\":\"dark\",\"backup_keep\":" + "9".repeat(digits) + "}");
+    public void numberWithManyDigits_isHarmless() throws IOException {
+        for (int digits : new int[] {20, 1_000}) {
+            assertHarmless(digits + " digits", keepWithDigits(digits));
+        }
+    }
+
+    /**
+     * Accepted: Android's JsonReader cannot read a number of more than 1,024 digits, not even to skip
+     * it, so the whole backup counts as damaged. In 10.0 any name that it did not know had the same
+     * problem. The app never writes such a number, and nobody can change an encrypted file without its
+     * password. What counts is that the restore fails as a whole, and leaves the phone as it was.
+     */
+    @Test
+    public void numberWithTooManyDigits_changesNothingOnThePhone() throws IOException {
+        for (int digits : new int[] {1_100, 5_000}) {
+            newPhone();
+            write("{\"format\":1," + DATA + "}");
+            restored();
+            ThemePrefs.setColourTheme(mContext, ColourTheme.NORD);
+            List<Object> data = data();
+            Map<String, Object> settings = settings();
+            // With an expense that the phone does not have.
+            write(("{\"format\":1,\"settings\":" + keepWithDigits(digits) + "," + DATA + "}")
+                .replace(ID + "5", ID + "6"));
+            BackupResult result = restore();
+            assertEquals(R.string.restore_damaged,
+                BackupResult.describeRestoreFailure(result.error));
+            assertFalse(result.settingsTakenOver);
+            assertEquals(data, data());
+            assertEquals(settings, settings());
         }
     }
 

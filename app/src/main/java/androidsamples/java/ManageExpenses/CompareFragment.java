@@ -60,6 +60,12 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
             else mViewModel.setGroups(picked.ids);
         });
         mViewModel.comparison.observe(getViewLifecycleOwner(), this::show);
+        SettingsBackup.restored().observe(getViewLifecycleOwner(), count -> {
+            mViewModel.refresh();
+            // Another view of the same groups is no new comparison. Other groups follow by themselves.
+            Comparison comparison = mViewModel.comparison.getValue();
+            if (comparison != null) show(comparison);
+        });
     }
 
     @Override

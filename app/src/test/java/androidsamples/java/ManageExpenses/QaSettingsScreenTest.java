@@ -272,7 +272,6 @@ public class QaSettingsScreenTest {
     // Android takes the activity away while another app is in front, but the process goes on. The
     // message is lost then, as in 10.0.
 
-    @Ignore("QA finding: the mode is stored, but applied only at the next start of the process")
     @Test
     public void activityTakenAwayWhileItRuns_theNextOneHasTheNewLook() throws IOException {
         newPhone();
@@ -285,6 +284,38 @@ public class QaSettingsScreenTest {
         assertEquals(mActivity.getString(R.string.mode_dark), summary(R.id.mode));
         assertTrue("the settings say dark", ThemePrefs.isModeApplied(mActivity));
         assertTrue(isDark(mActivity));
+    }
+
+    private void takenAwayAndBackBeforeTheEnd(String settings) throws IOException {
+        newPhone();
+        write(settings, "");
+        openSettings();
+        startRestore();
+        mActivity = Screens.restart();
+        assertEquals(2, mCreated);
+        finishRestore();
+        mActivity = Screens.current();
+        assertEquals("once more for the look", 3, mCreated);
+        Screens.leaveAndReturn(() -> {});
+        assertEquals("and never again", 3, mCreated);
+    }
+
+    /** The next activity is already open when the settings come. */
+    @Test
+    public void activityTakenAwayWhileItRuns_theOpenOneGetsTheNewLookOnce() throws IOException {
+        takenAwayAndBackBeforeTheEnd(DARK_DRACULA);
+        assertTrue(ThemePrefs.isModeApplied(mActivity));
+        assertTrue(isDark(mActivity));
+        assertEquals(mActivity.getString(R.string.mode_dark), summary(R.id.mode));
+    }
+
+    @Test
+    public void activityTakenAwayWhileItRuns_theOpenOneGetsTheColourThemeOnce() throws IOException {
+        takenAwayAndBackBeforeTheEnd(
+            "{\"colour_theme\":\"dracula\",\"home_total\":{\"home_total\":\"all\"}}");
+        assertFalse(isDark(mActivity));
+        assertEquals(
+            mActivity.getString(ColourTheme.DRACULA.label), summary(R.id.colour_theme));
     }
 
     /** The new activity knows nothing of the restore, so the sheet can be closed. */
@@ -323,9 +354,7 @@ public class QaSettingsScreenTest {
         assertEquals(InsightsChoice.WeekSpan.ALL, now.weekSpan);
     }
 
-    @Ignore("QA finding: an open Compare tab does not show the restored view")
-    @Test
-    public void compareOpenWhenTheSettingsCome_showsThem() throws IOException {
+    private void openCompareDuringRestore() throws IOException {
         newPhone();
         for (String name : new String[] {"Trip", "Fun", "Work"}) {
             Screens.addExpense(
@@ -335,8 +364,24 @@ public class QaSettingsScreenTest {
         openSettings();
         leaveSheetFor(R.id.nav_compare);
         Screens.waitUntil(() -> mActivity.findViewById(R.id.content).isShown());
-        finishRestore();
+    }
+
+    private void assertComparesTypes() {
         assertEquals(CompareChoice.View.TYPES, CompareChoice.view(mApp));
         assertTrue(mActivity.<Chip>findViewById(CompareChoice.View.TYPES.chip).isChecked());
+    }
+
+    @Test
+    public void compareOpenWhenTheSettingsCome_showsThem() throws IOException {
+        openCompareDuringRestore();
+        finishRestore();
+        assertComparesTypes();
+    }
+
+    @Test
+    public void compareInTheBackgroundWhenTheSettingsCome_showsThemAfterwards() throws IOException {
+        openCompareDuringRestore();
+        Screens.leaveAndReturn(this::finishRestore);
+        assertComparesTypes();
     }
 }
