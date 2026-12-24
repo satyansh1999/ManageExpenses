@@ -57,6 +57,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     private static final String RECEIPT_FROM_PHOTOS = "receipt_from_photos";
     /** In dp. With less, the top bar and the line for the status give way to the rows. */
     private static final int MIN_LIST_HEIGHT = 120;
+    /** In dp, of the keys for sums at least: six with their padding. */
+    private static final int KEYS_WIDTH = 6 * 48 + 2 * 8;
     /** In dp. In a large font the band of a split shows only what is left if the rows have less. */
     private static final int MIN_HEIGHT_FOR_WHOLE_BAND = 240;
     /** In dp. */
@@ -359,6 +361,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mBinding.band.getRoot().setVisibility(hide ? View.GONE : View.VISIBLE);
             boolean isShort = hide && mDraft.bill().totalMinor() != 0;
             mBinding.bottom.leftShort.setVisibility(isShort ? View.VISIBLE : View.GONE);
+            if (isShort) leaveRoomToKeys();
         }
         if (hide && mBinding.topBar.getVisibility() == View.VISIBLE) {
             // Until now there was hardly a place for the field.
@@ -385,6 +388,19 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             && room - mBandHeight < toPixels(MIN_HEIGHT_FOR_WHOLE_BAND);
         mBand.setCompact(mIsBandCompact);
         return mIsBandCompact ? mCompactBandHeight : mBandHeight;
+    }
+
+    /** What is left of a split goes to a second line before it makes the keys beside it too narrow. */
+    private void leaveRoomToKeys() {
+        View keys = mBinding.bottom.keys.getRoot();
+        if (keys.getParent() != mBinding.bottom.buttons) return;
+        View buttons = mBinding.bottom.buttons;
+        int width = buttons.getWidth() - buttons.getPaddingLeft() - buttons.getPaddingRight()
+            - mBinding.bottom.addRow.getWidth() - mBinding.bottom.save.getWidth()
+            - toPixels(KEYS_WIDTH + 2 * 8);
+        TextView left = mBinding.bottom.leftShort;
+        width = Math.max(width, toPixels(48));
+        if (left.getMaxWidth() != width) left.setMaxWidth(width);
     }
 
     private boolean isTypingInRow() {

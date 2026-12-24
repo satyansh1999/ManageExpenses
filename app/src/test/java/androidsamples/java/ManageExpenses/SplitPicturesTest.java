@@ -34,6 +34,7 @@ public class SplitPicturesTest {
     private ExpenseRepository mRepository;
     private RowsScreen mScreen;
     private UUID mGroup;
+    private int mKeyboard;
 
     @Before
     public void prepare() {
@@ -65,14 +66,15 @@ public class SplitPicturesTest {
     }
 
     private void picture(String name) {
-        Screens.settle();
+        // The simulated keyboard goes away as soon as Android asks for the insets again.
+        mScreen.showKeyboard(mKeyboard);
         Screens.picture(mScreen.activity, "split_in_" + name);
     }
 
     private void allPictures(String look, int keyboard) throws Exception {
         open();
         picture(look + "_1_opened_without_keyboard");
-        mScreen.showKeyboard(keyboard);
+        mKeyboard = keyboard;
         picture(look + "_1_opened");
         mScreen.type(R.id.amount, "800");
         picture(look + "_2_left");
@@ -83,7 +85,7 @@ public class SplitPicturesTest {
         picture(look + "_4_all_assigned");
         mScreen.type(R.id.amount, "450");
         picture(look + "_5_too_much");
-        mScreen.showKeyboard(0);
+        mKeyboard = 0;
         picture(look + "_5_too_much_without_keyboard");
         mScreen.tap(R.id.add_receipt);
         Taps.choose(mScreen.fragment(), 2);
@@ -129,7 +131,7 @@ public class SplitPicturesTest {
             .withCurrency("USD", "84.5", "INR"), Collections.emptyList());
         mScreen.type(R.id.amount, "1000000");
         picture("font_foreign_without_keyboard");
-        mScreen.showKeyboard(KEYBOARD);
+        mKeyboard = KEYBOARD;
         picture("font_foreign");
     }
 }
