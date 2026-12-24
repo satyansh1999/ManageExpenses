@@ -289,14 +289,14 @@ public class ProcessDeathTest {
         Ui.openTab(screen(), R.id.nav_search, null);
         Screens.settle();
         ((TextView) mActivity.findViewById(R.id.text)).setText("lunch");
-        mActivity.findViewById(R.id.filter_category).performClick();
+        Taps.filter(mActivity, R.id.filter_category);
         Taps.pick(screen(), "Food");
         restart();
         View picker = Taps.dialogOf(screen()).requireView();
         Taps.rowIn(picker, R.id.choices, "Food");
         picker.findViewById(R.id.done).performClick();
         Screens.settle();
-        mActivity.findViewById(R.id.filter_amount).performClick();
+        Taps.filter(mActivity, R.id.filter_amount);
         View sheet = Taps.dialogOf(screen()).requireView();
         sheet.<TextView>findViewById(R.id.min).setText("1");
         sheet.<TextView>findViewById(R.id.max).setText("abc");

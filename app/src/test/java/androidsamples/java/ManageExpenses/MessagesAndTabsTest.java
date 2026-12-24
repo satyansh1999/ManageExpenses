@@ -284,7 +284,7 @@ public class MessagesAndTabsTest {
     @Test
     public void aDecimalComma_worksInTheFilterToo() {
         tapTab(R.id.nav_search);
-        mActivity.findViewById(R.id.filter_amount).performClick();
+        Taps.filter(mActivity, R.id.filter_amount);
         View sheet = Taps.dialogOf(screen()).requireView();
         ((TextView) sheet.findViewById(R.id.min)).setText("12,5");
         sheet.findViewById(R.id.save).performClick();

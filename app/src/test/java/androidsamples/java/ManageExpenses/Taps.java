@@ -51,6 +51,13 @@ final class Taps {
         Screens.settle();
     }
 
+    /** Taps a chip of the {@link FilterBar}, which does nothing until all names have been read. */
+    static void filter(@NonNull MainActivity activity, @IdRes int chip) {
+        Screens.waitUntil(() -> activity.findViewById(chip) != null
+            && activity.findViewById(chip).hasOnClickListeners());
+        activity.findViewById(chip).performClick();
+    }
+
     /** Taps the row with this text in a {@link PickerSheet}, once it is there. */
     static void pick(@NonNull Fragment screen, @NonNull String text) {
         rowIn(dialogOf(screen).requireView(), R.id.choices, text).performClick();
