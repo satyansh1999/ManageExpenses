@@ -53,6 +53,15 @@ public class SettingRow extends LinearLayout {
     void setSummary(@Nullable CharSequence summary) {
         mBinding.settingSummary.setText(summary);
         mBinding.settingSummary.setVisibility(summary == null ? View.GONE : View.VISIBLE);
+        mBinding.settingSummary.setTextColor(MaterialColors.getColor(
+            this, com.google.android.material.R.attr.colorOnSurfaceVariant));
+    }
+
+    /** In place of the summary, in red: something that the user has to do something about. */
+    void setProblem(@NonNull CharSequence problem) {
+        setSummary(problem);
+        mBinding.settingSummary.setTextColor(
+            MaterialColors.getColor(this, androidx.appcompat.R.attr.colorError));
     }
 
     void setChecked(boolean checked) {

@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Embedded;
+import androidx.room.Ignore;
 
 import java.util.Objects;
 
@@ -41,10 +42,17 @@ public class ExpenseItem {
     @ColumnInfo(name = "type_colour")
     public final String typeColour;
 
+    @ColumnInfo(name = "photo_count")
+    public final int photoCount;
+
+    /** Added by a {@link RecurringRule}, or the expense that one was made from. */
+    @ColumnInfo(name = "is_recurring")
+    public final boolean isRecurring;
+
     public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
                        @Nullable String categoryName, @Nullable String categoryIcon,
                        @Nullable String categoryColour, @Nullable String typeName,
-                       @Nullable String typeColour) {
+                       @Nullable String typeColour, int photoCount, boolean isRecurring) {
         this.expense = expense;
         this.groupName = groupName;
         this.categoryName = categoryName;
@@ -52,6 +60,23 @@ public class ExpenseItem {
         this.categoryColour = categoryColour;
         this.typeName = typeName;
         this.typeColour = typeColour;
+        this.photoCount = photoCount;
+        this.isRecurring = isRecurring;
+    }
+
+    /** Without photos and not repeated. */
+    @Ignore
+    public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
+                       @Nullable String categoryName, @Nullable String categoryIcon,
+                       @Nullable String categoryColour, @Nullable String typeName,
+                       @Nullable String typeColour) {
+        this(expense, groupName, categoryName, categoryIcon, categoryColour, typeName, typeColour, 0,
+            false);
+    }
+
+    /** Whether the row should show the icon for a note or photos. */
+    public boolean hasNoteOrPhotos() {
+        return expense.hasNote() || photoCount > 0;
     }
 
     @Override
@@ -63,7 +88,8 @@ public class ExpenseItem {
             && Objects.equals(categoryIcon, other.categoryIcon)
             && Objects.equals(categoryColour, other.categoryColour)
             && Objects.equals(typeName, other.typeName)
-            && Objects.equals(typeColour, other.typeColour);
+            && Objects.equals(typeColour, other.typeColour)
+            && photoCount == other.photoCount && isRecurring == other.isRecurring;
     }
 
     @Override

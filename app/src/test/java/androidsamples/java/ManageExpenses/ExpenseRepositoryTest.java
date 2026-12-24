@@ -205,7 +205,7 @@ public class ExpenseRepositoryTest {
     public void export_replacesALongerFile() throws Exception {
         Files.write(mFile.toPath(), new byte[100_000]);
         assertResult(exportFile(), 0, 0, 0);
-        assertEquals("Group,Date,Amount,Description,ID,Category,Type,Kind,From,To\n",
+        assertEquals("Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note\n",
             new String(Files.readAllBytes(mFile.toPath()), StandardCharsets.UTF_8));
         assertResult(importFile(), 0, 0, 0);
     }

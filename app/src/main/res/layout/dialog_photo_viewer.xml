@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Photos on the whole screen; see PhotoViewer. The buttons are above the photo and not on it, so
+     that they can be seen whatever its colours are. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:minHeight="56dp"
+      android:orientation="horizontal"
+      android:paddingHorizontal="4dp">
+
+    <Button
+        android:id="@+id/close"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/photo_close"
+        app:icon="@drawable/ic_close" />
+
+    <TextView
+        android:id="@+id/position"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="4dp"
+        android:layout_weight="1"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="?attr/colorOnSurface"
+        tools:text="2 of 3" />
+
+    <Button
+        android:id="@+id/previous"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/photo_previous"
+        app:icon="@drawable/ic_previous" />
+
+    <Button
+        android:id="@+id/next"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/photo_next"
+        app:icon="@drawable/ic_next" />
+
+    <Button
+        android:id="@+id/zoom_out"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/photo_zoom_out"
+        app:icon="@drawable/ic_zoom_out" />
+
+    <Button
+        android:id="@+id/zoom_in"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:contentDescription="@string/photo_zoom_in"
+        app:icon="@drawable/ic_zoom_in" />
+  </LinearLayout>
+
+  <androidx.viewpager2.widget.ViewPager2
+      android:id="@+id/photos"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1" />
+
+</LinearLayout>

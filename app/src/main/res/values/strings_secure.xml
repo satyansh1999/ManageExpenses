@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App lock in the settings, encrypted backup and automatic backup. -->
+<resources>
+  <!-- Settings: app lock -->
+  <string name="settings_app_lock">App lock</string>
+  <string name="settings_app_lock_hint">Ask for a PIN, on a black screen, whenever the app is opened</string>
+  <string name="settings_change_pin">Change PIN</string>
+  <string name="settings_change_question">Change security question</string>
+  <string name="settings_change_question_hint">It helps if you forget the PIN</string>
+  <string name="lock_now">Lock now</string>
+
+  <!-- Settings: backup -->
+  <string name="settings_backup">Backup</string>
+  <string name="encrypted_backup">Encrypted backup</string>
+  <string name="encrypted_backup_hint">Everything in one file with a password, also photos, recurring expenses and the trash</string>
+  <string name="auto_backup">Automatic backup</string>
+  <string name="import_file">Import</string>
+  <string name="import_file_hint">Add what is new in an encrypted backup or a CSV file</string>
+  <string name="import_file_message">Choose an encrypted backup (.mebackup) or a CSV file from this app, made by this version or an older one.\n\nWhat you do not have yet is added, and what the file contains is taken out of the trash. Nothing else is changed.</string>
+  <string name="no_picker">There is no app on this phone to choose files with.</string>
+
+  <!-- Asking for a password -->
+  <string name="password">Password</string>
+  <string name="password_repeat">Repeat password</string>
+  <plurals name="password_help">
+    <item quantity="one">At least %1$d character. Several words are safer.</item>
+    <item quantity="other">At least %1$d characters. Several words are safer.</item>
+  </plurals>
+  <plurals name="password_too_short">
+    <item quantity="one">Use at least %1$d character</item>
+    <item quantity="other">Use at least %1$d characters</item>
+  </plurals>
+  <string name="password_different">The passwords are different</string>
+  <string name="password_missing">Enter the password</string>
+  <string name="password_warning">A lost password cannot be recovered. Without it, nobody can open the backup, not even you.</string>
+  <string name="password_save_message">Choose a password for this file. You need it to restore the backup.</string>
+  <string name="password_save_action">Save backup</string>
+  <string name="password_restore_title">Restore backup</string>
+  <string name="password_restore_message">This backup is encrypted. Enter the password that was chosen when it was made.</string>
+  <string name="password_restore_action">Restore</string>
+  <string name="password_auto_title">Password for automatic backups</string>
+  <string name="password_auto_message">You need it to restore a backup. This phone also keeps it, encrypted, to make backups without asking you.</string>
+  <string name="password_change_message">Backups made from now on get this password. Earlier files keep theirs.</string>
+
+  <!-- What a backup or restore did. %1$s is a list such as "120 expenses, 14 photos". -->
+  <string name="backup_saved">Backup saved and checked: %1$s.</string>
+  <string name="backup_restored">Restored: %1$s.</string>
+  <plurals name="count_expenses">
+    <item quantity="one">%1$d expense</item>
+    <item quantity="other">%1$d expenses</item>
+  </plurals>
+  <plurals name="count_photos">
+    <item quantity="one">%1$d photo</item>
+    <item quantity="other">%1$d photos</item>
+  </plurals>
+  <plurals name="count_rules">
+    <item quantity="one">%1$d recurring expense</item>
+    <item quantity="other">%1$d recurring expenses</item>
+  </plurals>
+  <plurals name="backup_photos_missing">
+    <item quantity="one">%1$d photo is not in the backup, because its file is missing in the app.</item>
+    <item quantity="other">%1$d photos are not in the backup, because their files are missing in the app.</item>
+  </plurals>
+  <plurals name="restore_photos_missing">
+    <item quantity="one">%1$d photo could not be restored, because it is missing in the backup.</item>
+    <item quantity="other">%1$d photos could not be restored, because they are missing in the backup.</item>
+  </plurals>
+  <plurals name="restore_photos_too_many">
+    <item quantity="one">%1$d photo was left out, because its expense already has as many as possible.</item>
+    <item quantity="other">%1$d photos were left out, because their expenses already have as many as possible.</item>
+  </plurals>
+
+  <!-- Automatic backup -->
+  <string name="auto_backup_off">Off</string>
+  <!-- %1$s is how often, such as "Weekly", and %2$s the day of the last one. -->
+  <string name="auto_backup_summary">%1$s, last on %2$s</string>
+  <string name="auto_backup_hint">Makes backups by itself, in a folder that you choose</string>
+  <string name="auto_backup_last">Last backup</string>
+  <string name="auto_backup_none_yet">None yet</string>
+  <string name="auto_backup_running">Making a backup…</string>
+  <string name="auto_backup_now">Back up now</string>
+  <string name="auto_backup_settings">What and where</string>
+  <string name="auto_backup_folder">Folder</string>
+  <string name="auto_backup_folder_chosen">Chosen</string>
+  <string name="auto_backup_frequency">How often</string>
+  <string name="auto_backup_keep">Backups to keep</string>
+  <plurals name="auto_backup_keep_summary">
+    <item quantity="one">Only the newest one. The app deletes the one before, but no other files.</item>
+    <item quantity="other">The newest %1$d. The app deletes older ones that it has made, but no other files.</item>
+  </plurals>
+  <string name="auto_backup_encrypted">Encrypted</string>
+  <string name="auto_backup_encrypted_on">With everything, and readable only with the password</string>
+  <string name="auto_backup_encrypted_off">Not encrypted: plain CSV files that anyone can read, without photos, recurring expenses and the trash</string>
+  <string name="auto_backup_change_password">Change password</string>
+  <string name="auto_backup_note">Android decides the exact time and may delay a backup. If one is due when you open the app, it is made then. Copy a backup off the phone now and then: a lost phone takes the folder with it.</string>
+  <string name="auto_backup_problem_since">Noticed on %1$s</string>
+  <string name="auto_backup_choose_folder">Choose folder</string>
+  <string name="auto_backup_enter_password">Enter password</string>
+  <string name="auto_backup_try_again">Try again</string>
+  <string name="auto_backup_show">Show</string>
+  <string name="auto_backup_csv_title">Without encryption?</string>
+  <string name="auto_backup_csv_message">Everyone who can open the folder can then read your expenses, also apps with access to it. The CSV files have no photos, no recurring expenses and nothing from the trash.\n\nThe app forgets the password. Encrypted files that it has already made still need it.</string>
+  <string name="auto_backup_csv_action">Use CSV</string>
+  <string name="auto_backup_turn_off_title">Turn off automatic backup?</string>
+  <string name="auto_backup_turn_off_message">The files stay in the folder. The app forgets the folder and the password, so you have to choose both again to turn it back on.</string>
+  <string name="auto_backup_turn_off_action">Turn off</string>
+  <string name="auto_backup_turned_on">Automatic backup is on, and the first backup is made.</string>
+  <string name="auto_backup_turned_off">Automatic backup is off. The files stay in the folder.</string>
+  <string name="auto_backup_made">Backup made and checked.</string>
+  <string name="auto_backup_password_changed">Password changed. Earlier backups keep the old one.</string>
+  <string name="auto_backup_now_encrypted">Backups are encrypted from now on. Earlier CSV files stay readable.</string>
+</resources>

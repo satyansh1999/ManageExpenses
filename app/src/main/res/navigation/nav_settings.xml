@@ -19,6 +19,13 @@
         app:popEnterAnim="@anim/slide_in_left"
         app:popExitAnim="@anim/slide_out_right" />
     <action
+        android:id="@+id/open_recurring"
+        app:destination="@id/recurring"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+    <action
         android:id="@+id/open_trash"
         app:destination="@id/trash_screen"
         app:enterAnim="@anim/slide_in_right"
@@ -60,10 +67,53 @@
   </dialog>
 
   <fragment
+      android:id="@+id/recurring"
+      android:name="androidsamples.java.ManageExpenses.RecurringFragment"
+      android:label="@string/recurring_screen"
+      tools:layout="@layout/fragment_labels">
+    <action
+        android:id="@+id/edit_rule"
+        app:destination="@id/recurring_editor" />
+  </fragment>
+
+  <!-- Adds a recurring expense, or edits one if ruleId is given. RecurringEditorFragment.repeat
+       opens it with expenseId, over the editor of that expense. -->
+  <dialog
+      android:id="@+id/recurring_editor"
+      android:name="androidsamples.java.ManageExpenses.RecurringEditorFragment"
+      tools:layout="@layout/fragment_recurring_editor">
+    <argument
+        android:name="ruleId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+    <argument
+        android:name="expenseId"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+  </dialog>
+
+  <fragment
       android:id="@+id/trash_screen"
       android:name="androidsamples.java.ManageExpenses.TrashFragment"
       android:label="@string/settings_trash"
       tools:layout="@layout/fragment_trash" />
+
+  <!-- Also opened by the message about a problem; see AutoBackupMessages. -->
+  <action
+      android:id="@+id/open_auto_backup"
+      app:destination="@id/auto_backup_screen"
+      app:enterAnim="@anim/slide_in_right"
+      app:exitAnim="@anim/slide_out_left"
+      app:popEnterAnim="@anim/slide_in_left"
+      app:popExitAnim="@anim/slide_out_right" />
+
+  <fragment
+      android:id="@+id/auto_backup_screen"
+      android:name="androidsamples.java.ManageExpenses.AutoBackupFragment"
+      android:label="@string/auto_backup"
+      tools:layout="@layout/fragment_auto_backup" />
 
   <!-- Also opened by the message after an import; see TransferMessages. -->
   <action

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app lock. -->
+<resources>
+  <!-- Lock screen. Messages at the bottom of the screen show two lines at most: keep them short. -->
+  <string name="security_lock_screen">Enter your PIN</string>
+  <string name="security_incorrect_pin">Incorrect PIN</string>
+  <string name="security_incorrect_pin_hint">Incorrect PIN. Forgotten? Hold the middle of the screen for 2 seconds.</string>
+  <!-- %1$s is a time such as "5 minutes", here and below. -->
+  <string name="security_wait_hint">Try again in %1$s. Forgotten? Hold the middle for 2 seconds.</string>
+  <plurals name="security_duration_seconds">
+    <item quantity="one">%1$d second</item>
+    <item quantity="other">%1$d seconds</item>
+  </plurals>
+  <plurals name="security_duration_minutes">
+    <item quantity="one">%1$d minute</item>
+    <item quantity="other">%1$d minutes</item>
+  </plurals>
+  <plurals name="security_duration_hours">
+    <item quantity="one">%1$d hour</item>
+    <item quantity="other">%1$d hours</item>
+  </plurals>
+
+  <!-- Keypad, read out by TalkBack -->
+  <string name="security_pad_check">Check PIN</string>
+  <string name="security_pad_backspace">Delete last digit</string>
+
+  <!-- Turning the lock on -->
+  <string name="security_back">Back</string>
+  <string name="security_next">Next</string>
+  <string name="security_skip">Skip</string>
+  <string name="security_turn_on">Turn on</string>
+  <string name="security_done">Done</string>
+  <string name="security_explain_title">App lock</string>
+  <string name="security_explain_message">The app will ask for a PIN whenever you open it or come back to it. The lock screen is completely black: nothing on it shows what to do.</string>
+  <string name="security_explain_zones">Six hidden zones stand for the digits 1 to 6. Tap your digits, then the strip down the middle.</string>
+  <string name="security_zones_picture">Picture of the lock screen: 1 and 2 in the top corners, 3 and 4 at the left and right edge, 5 and 6 in the bottom corners, and the strip from top to bottom in the middle.</string>
+  <string name="security_choose_pin">Choose a PIN</string>
+  <string name="security_pin_rules">5 to 12 digits from 1 to 6, not as simple as 11111 or 12345.</string>
+  <string name="security_repeat_pin">Repeat the PIN</string>
+  <string name="security_repeat_pin_message">Enter the same PIN again.</string>
+  <string name="security_practise_title">Practise</string>
+  <string name="security_practise_message">This is the lock screen, with its zones outlined. Enter your PIN, then tap the strip in the middle.</string>
+  <string name="security_practise_right">Correct. This would unlock the app.</string>
+  <string name="security_practise_wrong">This is not your PIN. Try again.</string>
+  <string name="security_question_title">Security question</string>
+  <string name="security_question_message">If you forget the PIN, the answer to this question lets you set a new one.</string>
+  <string name="security_done_title">The app lock is on</string>
+  <string name="security_done_message">From now on, enter your PIN on the black screen. If you forget it, hold the strip in the middle for 2 seconds.</string>
+
+  <!-- What is wrong with a PIN -->
+  <string name="security_pin_too_short">Use at least 5 digits.</string>
+  <string name="security_pin_too_long">Use at most 12 digits.</string>
+  <string name="security_pin_invalid_digit">Use only the digits 1 to 6.</string>
+  <string name="security_pin_all_same">Do not use the same digit every time.</string>
+  <string name="security_pin_sequence">Do not use a sequence like 12345.</string>
+  <string name="security_pin_mismatch">The two PINs were different. Choose again.</string>
+  <string name="security_wait">Too many wrong tries. Try again in %1$s.</string>
+  <string name="security_save_failed">Could not be saved. Try again.</string>
+
+  <!-- Security question -->
+  <string name="security_question">Question</string>
+  <string name="security_question_own">Your question</string>
+  <string name="security_question_write_own">Write my own question…</string>
+  <string name="security_question_missing">Choose a question</string>
+  <string name="security_question_own_missing">Enter a question</string>
+  <string name="security_answer">Answer</string>
+  <string name="security_answer_help">Capital letters, spaces and punctuation do not matter.</string>
+  <string name="security_answer_too_short">Enter at least 3 letters or digits</string>
+  <string name="security_question_warning">If you forget both the PIN and this answer, the app cannot be opened again. The only way out is to delete the app\'s data and import a backup or a CSV file that you made before.</string>
+  <!-- The question itself is stored, not its place in this list, so the list can be changed. -->
+  <string-array name="security_questions">
+    <item>What was the name of your first pet?</item>
+    <item>In which street did you grow up?</item>
+    <item>What was the name of your first school?</item>
+    <item>What is the first name of your oldest cousin?</item>
+    <item>In which town did your parents meet?</item>
+    <item>What was your nickname as a child?</item>
+  </string-array>
+
+  <!-- Settings: change the PIN or the question, turn the lock off -->
+  <string name="security_change_pin_title">Change PIN</string>
+  <string name="security_change_question_title">Change security question</string>
+  <string name="security_enter_current_pin">Enter your current PIN.</string>
+  <string name="security_enter_new_pin">Enter a new PIN</string>
+  <string name="security_pin_changed">PIN changed</string>
+  <string name="security_question_changed">Security question changed</string>
+  <string name="security_turn_off_title">Turn off app lock</string>
+  <string name="security_turn_off_message">Enter your PIN. Afterwards, everyone who can use this phone can open the app.</string>
+  <string name="security_turned_off">App lock turned off</string>
+
+  <!-- Forgotten PIN -->
+  <string name="security_forgotten_title">PIN forgotten?</string>
+  <string name="security_forgotten_message">Answer your security question to set a new PIN.</string>
+  <string name="security_check_answer">Check answer</string>
+  <string name="security_answer_wrong">This is not the right answer.</string>
+  <string name="security_answer_wait">Too many wrong answers. Try again in %1$s.</string>
+  <string name="security_answer_expired">That took too long. Answer the question again.</string>
+</resources>

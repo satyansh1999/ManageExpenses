@@ -6,6 +6,7 @@ import androidx.annotation.StringRes;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
+import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
@@ -102,11 +103,15 @@ public class ImportRow {
     @ColumnInfo(name = "fixed_expense_id")
     public final UUID fixedExpenseId;
 
+    @Nullable
+    @ColumnInfo(name = "note")
+    public final String note;
+
     public ImportRow(long id, int lineNumber, @NonNull String rawText, @NonNull Reason reason,
                      @Nullable String groupName, @Nullable String dateText,
                      @Nullable String amountText, @Nullable String title, @Nullable UUID expenseId,
                      @Nullable String categoryName, @Nullable String typeName,
-                     @Nullable UUID fixedExpenseId) {
+                     @Nullable UUID fixedExpenseId, @Nullable String note) {
         this.id = id;
         this.lineNumber = lineNumber;
         this.rawText = cut(rawText);
@@ -119,6 +124,18 @@ public class ImportRow {
         this.categoryName = cut(categoryName);
         this.typeName = cut(typeName);
         this.fixedExpenseId = fixedExpenseId;
+        this.note = Texts.cut(note, Expense.MAX_NOTE_LENGTH);
+    }
+
+    /** Without a note, as in all files from before v7. */
+    @Ignore
+    public ImportRow(long id, int lineNumber, @NonNull String rawText, @NonNull Reason reason,
+                     @Nullable String groupName, @Nullable String dateText,
+                     @Nullable String amountText, @Nullable String title, @Nullable UUID expenseId,
+                     @Nullable String categoryName, @Nullable String typeName,
+                     @Nullable UUID fixedExpenseId) {
+        this(id, lineNumber, rawText, reason, groupName, dateText, amountText, title, expenseId,
+            categoryName, typeName, fixedExpenseId, null);
     }
 
     private static String cut(@Nullable String text) {
@@ -129,7 +146,7 @@ public class ImportRow {
     @NonNull
     ImportRow withExpenseId(@NonNull UUID newExpenseId) {
         return new ImportRow(id, lineNumber, rawText, reason, groupName, dateText, amountText, title,
-            newExpenseId, categoryName, typeName, fixedExpenseId);
+            newExpenseId, categoryName, typeName, fixedExpenseId, note);
     }
 
     /** The date to start with in the screen, or null if that is what could not be read. */

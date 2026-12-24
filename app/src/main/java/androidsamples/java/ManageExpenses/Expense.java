@@ -26,6 +26,9 @@ import java.util.UUID;
             onDelete = ForeignKey.SET_NULL)},
     indices = {@Index("group_id"), @Index("date"), @Index("category_id"), @Index("type_id")})
 public class Expense {
+    /** Longer notes are cut, wherever they come from. */
+    public static final int MAX_NOTE_LENGTH = 2000;
+
     @PrimaryKey
     @NonNull
     @ColumnInfo(name = "id")
@@ -67,10 +70,20 @@ public class Expense {
     @ColumnInfo(name = "trashed_at")
     public final LocalDateTime trashedAt;
 
-    /** For Room. Elsewhere use one of the shorter constructors. */
+    /**
+     * Null if there is none. In a change, null means that the expense keeps the note it has, and ""
+     * takes the note away; see {@link ExpenseRepository#updateExpense(Expense,
+     * ExpenseRepository.Callback)}.
+     */
+    @Nullable
+    @ColumnInfo(name = "note")
+    public final String note;
+
+    /** For Room. Elsewhere use one of the shorter constructors, and {@link #withNote}. */
     public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
                    @NonNull LocalDateTime date, long amountMinor, @Nullable UUID categoryId,
-                   @Nullable UUID typeId, @Nullable LocalDateTime trashedAt) {
+                   @Nullable UUID typeId, @Nullable LocalDateTime trashedAt,
+                   @Nullable String note) {
         this.id = id;
         this.groupId = groupId;
         this.title = title;
@@ -79,6 +92,14 @@ public class Expense {
         this.categoryId = categoryId;
         this.typeId = typeId;
         this.trashedAt = trashedAt;
+        this.note = Texts.cut(note, MAX_NOTE_LENGTH);
+    }
+
+    @Ignore
+    public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
+                   @NonNull LocalDateTime date, long amountMinor, @Nullable UUID categoryId,
+                   @Nullable UUID typeId, @Nullable LocalDateTime trashedAt) {
+        this(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, null);
     }
 
     @Ignore
@@ -98,18 +119,31 @@ public class Expense {
     /** The same content as another expense, on another date. For "Duplicate". */
     @NonNull
     public Expense copy(@NonNull UUID newId, @NonNull LocalDateTime newDate) {
-        return new Expense(newId, groupId, title, newDate, amountMinor, categoryId, typeId, null);
+        return new Expense(newId, groupId, title, newDate, amountMinor, categoryId, typeId, null,
+            note);
     }
 
     @NonNull
     Expense withLabels(@Nullable UUID newCategoryId, @Nullable UUID newTypeId) {
-        return new Expense(id, groupId, title, date, amountMinor, newCategoryId, newTypeId, trashedAt);
+        return new Expense(id, groupId, title, date, amountMinor, newCategoryId, newTypeId, trashedAt,
+            note);
+    }
+
+    /** The same expense with another note; "" for none. */
+    @NonNull
+    public Expense withNote(@NonNull String newNote) {
+        return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
+            newNote);
+    }
+
+    public boolean hasNote() {
+        return note != null && !note.trim().isEmpty();
     }
 
     /** The same expense outside the trash. */
     @NonNull
     Expense restoredTo(@NonNull UUID newGroupId) {
-        return new Expense(id, newGroupId, title, date, amountMinor, categoryId, typeId, null);
+        return new Expense(id, newGroupId, title, date, amountMinor, categoryId, typeId, null, note);
     }
 
     @Override
@@ -119,12 +153,13 @@ public class Expense {
         return amountMinor == other.amountMinor && id.equals(other.id)
             && groupId.equals(other.groupId) && title.equals(other.title) && date.equals(other.date)
             && Objects.equals(categoryId, other.categoryId) && Objects.equals(typeId, other.typeId)
-            && Objects.equals(trashedAt, other.trashedAt);
+            && Objects.equals(trashedAt, other.trashedAt) && Objects.equals(note, other.note);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt);
+        return Objects.hash(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
+            note);
     }
 
     /** Without the content, so that no user data can end up in a log. */

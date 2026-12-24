@@ -260,9 +260,7 @@ public class ExpenseEditorTest {
         assertEquals("Group: " + Months.format(past), text(R.id.group));
         String lastDay = text(R.id.date);
         Taps.twice(view(R.id.date));
-        Taps.dialogOf(screen()).requireDialog()
-            .findViewById(com.google.android.material.R.id.confirm_button).performClick();
-        Screens.waitUntil(() -> !Taps.hasDialog(screen()));
+        Taps.confirmDate(screen());
         choose(R.id.group, "Goa trip");
         Screens.waitUntil(() -> text(R.id.group).equals("Group: Goa trip"));
         assertEquals(lastDay, text(R.id.date));

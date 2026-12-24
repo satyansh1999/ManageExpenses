@@ -76,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
         NavigationUI.setupActionBarWithNavController(this, mNavController, mAppBarConfiguration);
         NavigationUI.setupWithNavController(mBinding.tabs, mNavController);
         mBinding.tabs.setOnItemReselectedListener(tab -> goToStartOf(tab.getItemId()));
-        addMenuProvider(new SettingsMenu());
+        addMenuProvider(new MainMenu());
         // Back from another tab leads to the first one the way a tap on it does. The navigation
         // itself would show its first screen, but remember the group that was open there and bring
         // it back at some later tap.
@@ -96,7 +96,9 @@ public class MainActivity extends AppCompatActivity {
 
         TransferMessages.observe(
             this, new ViewModelProvider(this).get(TransferViewModel.class), mNavController);
+        AutoBackupMessages.observe(this, mNavController);
         Undo.observe(this);
+        AppLock.enabled().observe(this, on -> invalidateMenu());
         // A change that could not be saved, for example because the storage is full.
         ExpenseRepository repository = ExpenseRepository.getInstance();
         repository.getFailure().observe(this, error -> {
@@ -174,8 +176,8 @@ public class MainActivity extends AppCompatActivity {
             || super.onSupportNavigateUp();
     }
 
-    /** The way to the settings, on the first screen of every tab. */
-    private final class SettingsMenu implements MenuProvider {
+    /** The way to the settings and "Lock now", on the first screen of every tab. */
+    private final class MainMenu implements MenuProvider {
         @Override
         public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
             inflater.inflate(R.menu.main, menu);
@@ -184,10 +186,15 @@ public class MainActivity extends AppCompatActivity {
         @Override
         public void onPrepareMenu(@NonNull Menu menu) {
             menu.findItem(R.id.settings).setVisible(isOnFirstScreen());
+            menu.findItem(R.id.menu_lock_now).setVisible(isOnFirstScreen() && AppLock.isEnabled());
         }
 
         @Override
         public boolean onMenuItemSelected(@NonNull MenuItem item) {
+            if (item.getItemId() == R.id.menu_lock_now) {
+                AppLock.lockNow();
+                return true;
+            }
             if (item.getItemId() != R.id.settings) return false;
             // Not on the second tap of a double tap.
             if (isOnFirstScreen()) mNavController.navigate(NavGraphDirections.openSettings());

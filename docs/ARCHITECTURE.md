@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 6.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 7.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -24,6 +24,7 @@ The data layer:
 | `ExpenseDatabase` | The Room database and its migrations |
 | `LegacyMigration` | From database 3 to 4: converts the single table to two |
 | `CategoriesMigration` | From database 4 to 5: adds categories, types, months, the trash and unreadable rows |
+| `NotesMigration` | From database 5 to 6: adds notes, photos and recurring expenses |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
 | `GroupResult`, `LabelResult`, `RestoreResult`, `UndoToken` | What a change returns |
@@ -40,34 +41,62 @@ The data layer:
 | `Texts` | Compares names and titles: capital letters, accents, unique names |
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
 | `Converters` | Tells Room how to store dates and ids |
+| `PhotoStore`, `PhotoDao`, `ExpensePhoto` | The files of photos, and which expense they belong to |
+| `NoteExcerpt` | The part of a note that a search has found |
+| `RecurringRule`, `RecurringOccurrence`, `RecurringDao` | A recurring expense, and the days for which it has been added |
+| `RecurringDates` | Works out the days of a rule |
+| `RecurringExpenses` | Adds what is due, exactly once, and changes rules |
+| `RecurringItem`, `RecurringResult` | A rule with the names of its labels and group; what a change of a rule returns |
+| `BackupCrypto` | The encryption of backups; see [SECURITY.md](SECURITY.md#5-the-backup-file) |
+| `BackupContent`, `RestorePlan` | What is inside an encrypted backup, and what restoring one adds |
+| `BackupJob`, `BackupTarget`, `UriFile`, `BackupResult`, `BackupException` | Writes, checks and restores a backup file, and what comes of it |
+| `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
+| `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `Months`, `Calculator`, `SearchFilter`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `SearchFilter`, `NoteExcerpt`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
 | Class | Purpose |
 |---|---|
-| `ManageExpensesApp` | The `Application` class. Creates the repository and applies light or dark mode |
-| `MainActivity` | The only activity: toolbar, current screen and tabs. Handles system bars and keyboard |
+| `ManageExpensesApp` | The `Application` class. Creates the repository, applies light or dark mode, and starts the app lock, the background work and the widget |
+| `MainActivity` | Toolbar, current screen and tabs. Handles system bars and keyboard. All screens are in it, except those of the app lock and quick adding |
 | `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups with their totals, the months below a header for each year |
 | `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
 | `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
 | `ImportRowsFragment`, `ImportRowsViewModel`, `ImportRowAdapter` | The rows of imported files that could not be read |
 | `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
-| `CompareFragment`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in the tab Search |
+| `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in the tab Search |
 | `CompareChoice` | Remembers the compared groups and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
 | `BarView`, `DayChartView`, `LineKeyView`, `LineLook`, `ChartMath` | The charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
-| `SearchFragment`, `ActiveFilters` | The tab Search, and the texts of its filter chips. Its argument `filter` is what the search starts with |
-| `FilterSheet` | Sets all filters except the text |
+| `SearchFragment`, `SearchViewModel`, `ActiveFilters` | The tab Search, and the texts of its filter chips. Its argument `filter` is what the search starts with |
+| `FilterSheet`, `FilterViewModel` | Sets all filters except the text |
 | `SettingsFragment`, `SettingsViewModel` | The settings, with export, import and delete all |
-| `TransferViewModel`, `TransferMessages` | A running export or import, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
+| `TransferViewModel`, `TransferMessages` | A running export, import, backup or restore, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
+| `BackupPasswordSheet`, `KeptSecrets` | Asks for the password of a backup. `KeptSecrets` carries what was typed over a rotation, but not into saved state |
+| `AutoBackupFragment`, `AutoBackupViewModel`, `AutoBackupMessages` | The automatic backup: its screen, and the message when the app is opened while backups fail |
+| `ExternalPicker` | Opens a file or folder picker without locking the app, once per double tap |
+| `AppLock`, `AppLockGuard`, `LockState`, `SecureWindows`, `ShowsWhileLocked` | The app lock: all that the rest of the app needs to know of it, covering every screen, when it locks, no screenshots, and the mark for what may show without the PIN; see [SECURITY.md](SECURITY.md#4-how-locking-works) |
+| `LockScreenActivity`, `PinPadView`, `PinBuffer` | The black lock screen, its zones, and the digits typed so far |
+| `PinSetupActivity`, `PinSheet`, `SecurityQuestionSheet` | Turning the lock on, asking for the PIN in the settings, and the security question |
+| `PinEntryViews`, `QuestionForm`, `SecureBottomSheet`, `SecureTaskViewModel`, `SecurityText` | What these have in common: views, sheets, checking in the background, texts |
+| `PinManager`, `PinRules`, `LockoutPolicy`, `CredentialHasher` | Checks and stores the PIN and the answer, says which PINs are allowed and how long to wait after wrong tries |
+| `SecurityStore`, `SecurityClock`, `SecurityEnv` | Storage and time for the lock, which tests replace |
 | `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
 | `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
 | `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter |
 | `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense |
+| `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
+| `NotePhotoFields`, `PhotoStrip`, `NoteLimit` | The note and the photos in that sheet, and the limit for the length of a note |
+| `EditedPhotos`, `PhotoSources` | Which photos the edited expense will have, and how they come from the camera or the photo picker; see [Photos](#photos) |
+| `PhotoViewer`, `ZoomView`, `PhotoZoom` | The photos on the full screen. `PhotoZoom` has the calculations, in plain Java |
+| `RecurringFragment`, `RecurringViewModel`, `RecurringAdapter`, `RecurringText` | The list of recurring expenses, where one can be paused, and how they are put in words |
+| `RecurringEditorFragment`, `RecurringEditorViewModel` | Sheet that adds, edits or deletes a recurring expense. `repeat` opens it over the editor of an expense |
+| `QuickAddActivity`, `QuickAddFragment`, `QuickAddViewModel` | Adds an expense over the launcher; see [Quick adding and the widget](#quick-adding-and-the-widget) |
+| `MonthWidget` | The widget |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
 | `PickerSheet`, `DatePicker` | Choosing categories, types, groups or a date |
 | `Undo` | Offers Undo after something was moved to the trash. Belongs to the activity, so the message outlives the screen and a rotation |
@@ -89,8 +118,15 @@ GroupEditorFragment (sheet)
 From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
 
 SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragment (sheet)
+                 --> PinSetupActivity, SecurityQuestionSheet (app lock)
+                 --> BackupPasswordSheet (encrypted backup, restore)
+                 --> AutoBackupFragment --> BackupPasswordSheet
+                 --> RecurringFragment --> RecurringEditorFragment (sheet)
                  --> TrashFragment
                  --> ImportRowsFragment --> ImportRowEditorFragment (sheet)
+
+ExpenseEditorFragment --Repeat--> RecurringEditorFragment (sheet over the sheet)
+Widget, shortcut ---------------> QuickAddActivity (task of its own)
 ```
 
 Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. Back from another tab does the same as a tap on Groups, so it leads to the group that was open there. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the actions that work everywhere:
@@ -142,10 +178,11 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from |
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
-| `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask` | Questions. `askToDelete` has a red button |
-| `Ui.showMessage`, `Ui.showLastingMessage`, `Ui.showFailure` | A message at the bottom, with a button if wanted. It stays when the screen changes. A lasting one also survives a rotation, because its reason is forgotten only when the message goes. A failure is shown inside the open sheet, which would cover it otherwise |
+| `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask`, `.askWhatToDo` | Questions. `askToDelete` has a red button, `askWhatToDo` a list of actions of which none is selected |
+| `Ui.showMessage`, `Ui.showLastingMessage`, `Ui.showFailure` | A message at the bottom, with a button if wanted. It stays when the screen changes, and waits while the app is locked. A lasting one also survives a rotation, because its reason is forgotten only when the message goes. A failure is shown inside the open sheet, which would cover it otherwise |
 | `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
-| `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`) |
+| `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`). `setProblem` shows what is wrong in place of the summary |
+| `ExternalPicker.open` | Every picker of files or folders. The camera and the photo picker need `AppLock.openExternal`; `SettingsLockTest` looks for launches without either |
 
 For selected rows, `startSupportActionMode` gives a bar that covers the toolbar in the right colours.
 
@@ -155,7 +192,7 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 
 **Icons** are from Material Icons by Google (Apache License 2.0): outlined for the interface, rounded for categories. To add one for categories, add `ic_cat_<key>.xml`, a text and a line in `CategoryLook`. Existing keys never change.
 
-**Looking at the result.** `ScreenPicturesTest` and `ComponentPicturesTest` draw the screens on the computer, in several themes, sideways and with the largest font, to `app/build/screens`. New screens belong there too. The rule `Screens` opens the app for a test.
+**Looking at the result.** The tests with `Pictures` in their name draw the screens on the computer, in several themes, sideways and with the largest font, to `app/build/screens`. New screens belong there too. The rule `Screens` opens the app for a test.
 
 ## Data flow
 
@@ -169,6 +206,8 @@ screen  --change---->  ExpenseRepository  -->  ExpenseDao  -->  SQLite
 - **Writing.** The repository runs changes one after the other on a single background thread. Methods with a callback deliver the result on the main thread. An editor stays open until the callback has come.
 - **Failing.** A change that fails, for example because the storage is full, is rolled back completely. The callback gets `onError`, and `MainActivity` shows the message, in the open sheet if there is one, so a screen only has to make its buttons work again.
 - **Export and import** use the same background thread, so they never overlap with another change.
+- **Encrypted and automatic backups** have a thread of their own, because they can take minutes. Editing goes on meanwhile. A backup contains the database as it was at one moment. Only the last step of a restore, one transaction, makes other changes wait.
+- **Photos** are read and converted on a third thread.
 
 An import reads the whole file, then compares it with the database and adds what is new in one transaction. An export builds the whole file in memory before it opens the target, because opening empties a file that may be the only copy.
 
@@ -184,13 +223,70 @@ Deleting sets `trashed_at`. After 30 days, a start of the app removes the row fo
 - Restoring a group therefore brings back the expenses it had, but not those that were deleted one by one before.
 - Restoring an expense whose group is in the trash brings the group back too, and with it the expenses it had when it was deleted. Expenses that had been deleted one by one before stay in the trash.
 - A restored group whose name has been taken in the meantime gets a new name with a number.
-- The clock of a phone can be wrong. `checkClock` in `ExpenseRepository` remembers its time in the preferences file `trash`. An item goes only if it was already due at an earlier start, at least a day before. If the clock went back, or forward by more than 30 days, everything in the trash is dated anew.
+- The clock of a phone can be wrong. `checkClock` in `ExpenseRepository` remembers its time in the preferences file `trash`. An item goes only if it was already due at an earlier start, at least a day before. If the clock went back, or forward by more than 30 days, everything in the trash is dated anew. A run of the background work counts as a start. The first check on a day uses up that day, so `purgeTrash` has to come before anything else that checks the clock.
 - `UndoToken` holds the ids of one deletion. Undo restores exactly these.
 - Exports leave the trash out. Imports take it into account; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 
+Photos stay as long as their expense is in the trash. Their files are deleted after the transaction that deletes the expense for good.
+
+## Photos
+
+`PhotoStore` keeps every photo as `files/photos/<id>.jpg` in the private storage of the app. It writes each picture anew: at most 2,048 pixels on the longer side, turned the right way up, and with nothing but the pixels, so without the place and time that cameras add.
+
+A photo is copied before its expense is saved. Until then no row in the database refers to the file, just as for a file that a crash has left behind. The clean-up at the start of the app therefore deletes a file only if all of this is true:
+
+- no row refers to it,
+- the running app has not added it, and no restored screen has called `keep` for it,
+- it is at least 7 days old.
+
+In the editor, `EditedPhotos` holds the list of photos. Adding stores a file at once, removing only marks the photo, and nothing else happens until Save hands the ids to the repository. The new files are deleted when the user closes the sheet without saving. That is decided in `onDestroy` of the fragment and not in `onCleared` of the view model: Android also clears view models when it closes the activity behind the camera to get memory, and then the editor comes back and needs its files. A copy that was interrupted by this starts again with the same id, so it cannot leave a second file.
+
+`PhotoSources` opens the camera and the photo picker, always through `AppLock.openExternal`. Neither needs a permission: the camera app writes into one file that it is given access to, and the picker gives access to the chosen pictures only. `<queries>` in the manifest is there to find out whether there is a camera app.
+
+Whoever changes both files and rows takes `PhotoStore.filesLock` first and starts the transaction inside it, never the other way round. Otherwise two threads could wait for each other.
+
+## Recurring expenses
+
+A `RecurringRule` says what to add and when. Its days are counted from the first one, so a rule that starts on January 31 comes on February 28 and then on March 31.
+
+`recurring_occurrences` has one row for each day that was added. It alone decides whether a day is done, and checking it and adding the expense are one transaction. That is why each expense is added exactly once: also when the app and the background work run at the same time, when the clock is set back, when the user deletes one of the expenses, and after a restore. The id of such an expense is worked out from the rule and the day, so even a CSV import that knows nothing of rules cannot double it.
+
+- **Changing** a rule first adds what was due with the old values, then moves `active_from` to today. Earlier expenses stay as they are.
+- **Pausing** works in the same way: the days of the pause are not made up.
+- **Deleting** a rule leaves its expenses and its rows in `recurring_occurrences`, so they keep their icon.
+- **A wrong clock** could add thousands of expenses. If the clock is more than 366 days ahead of the last time that `checkClock` could confirm, days after that time are not added yet. They are added once the app has run on a later day and the clock still fits, so nothing is missing after a long time without the app. A new rule is not held back, because its screen says how many expenses it adds.
+- **Repeating** an existing expense makes a rule whose first occurrence is that expense. The rule takes over the note but not the photos. Repeating it again opens the rule that exists.
+- **"Delete all"** pauses all rules in the same transaction, because they would soon fill the app again. `UndoToken` holds exactly the rules it has paused, and Undo lets those go on as if nothing had happened, including days that have passed since.
+- An expense goes to its fixed group or, if there is none or it was deleted, to the month group of its date, which is created if missing.
+
+## Quick adding and the widget
+
+The widget and the launcher shortcut (`res/xml/shortcuts.xml`) open `QuickAddActivity`. It shows one sheet and opens no other screen. It has a task of its own, so "back" leads to the launcher and never into the app. The expense goes to the month group of its date, which is created if missing, or to a group that the user chooses.
+
+Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. Views that other screens use too, such as `PickerSheet` and `LabelFields`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
+
+`MonthWidget` shows the total of the month group, or "Amount hidden" while the lock is on. It is updated
+
+- after every change of the tables `expenses` and `expense_groups` (`ExpenseRepository.onTotalsChanged`),
+- when the lock is turned on or off, and when the process starts,
+- shortly after midnight, with an alarm that does not wake up the phone,
+- when the time, the time zone, the language or the size of the widget changes.
+
+The launcher draws the widget, so its layout has only simple views, and its colours are those of Navy, light or dark like the launcher. The code works out the text size itself. An amount for which there is no room is shortened to, for example, "1.2M", never cut off.
+
+## Backups
+
+[DATA_FORMAT.md](DATA_FORMAT.md#the-encrypted-backup) describes the file and the rules of a restore. `BackupJob` reads the file again after writing it, and deletes it if anything is wrong. Photos pass through piece by piece, so their number does not matter for the memory.
+
+`AutoBackup` writes to a folder that the user has chosen with the file picker of Android. It remembers which files it has created. It deletes only those, only while they still have the same name and size, and only after a newer one is complete. It never lists the folder.
+
+The app asks for a password last, after the file or folder has been chosen. It then goes straight to the thread that needs it, which works on a copy and overwrites it, so nothing has to keep a password while a picker is open.
+
+`Upkeep` empties the trash, adds recurring expenses and then runs the automatic backup if one is due. This happens when a screen opens for the first time on a day and, for users who have a recurring expense or the automatic backup, every 6 hours with WorkManager. Android may delay this work, which is why opening the app does the same. Both ways use the same threads and check for themselves what is due, so they may overlap.
+
 ## Database
 
-Version 5 of the database, used by version 6 of the app. The file is called `diary_table`.
+Version 6 of the database, used by version 7 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
@@ -216,6 +312,7 @@ Version 5 of the database, used by version 6 of the app. The file is called `dia
 | `category_id` | TEXT or null, index | `categories.id`; null is "Not set". Deleting a category sets it to null |
 | `type_id` | TEXT or null, index | `spend_types.id`, in the same way |
 | `trashed_at` | TEXT or null | When the expense itself was deleted |
+| `note` | TEXT or null | Up to 2,000 characters. Never empty |
 
 `categories`
 
@@ -231,6 +328,29 @@ Version 5 of the database, used by version 6 of the app. The file is called `dia
 
 `import_rows` holds the rows of imported files that could not be read, until the user corrects or removes them: the line number, the text, the reason and whatever could be told apart. A corrected row stays, with the id of its expense in `fixed_expense_id`, so that importing the file again does not bring it up once more.
 
+`expense_photos`
+
+| Column | Type | Content |
+|---|---|---|
+| `id` | TEXT, primary key | UUID, also the name of the file |
+| `expense_id` | TEXT, index | `expenses.id`. Deleting an expense deletes its rows; `ExpenseRepository` deletes the files |
+| `position` | INTEGER | Order within the expense |
+
+`recurring_rules`
+
+| Column | Type | Content |
+|---|---|---|
+| `id` | TEXT, primary key | UUID |
+| `title`, `amount_minor`, `category_id`, `type_id`, `note` | as in `expenses` | What each expense gets |
+| `group_id` | TEXT or null, index | A fixed group; null is the month group of each date. Deleting the group sets it to null |
+| `unit`, `every` | TEXT, INTEGER | `DAY`, `WEEK`, `MONTH` or `YEAR`, and 2 for every second one |
+| `start_date`, `end_date` | TEXT, TEXT or null | The first day, and the last possible one |
+| `active_from` | TEXT | Nothing is added for earlier days |
+| `paused` | INTEGER | 1 if paused |
+| `created_at` | TEXT | When the rule was made |
+
+`recurring_occurrences` has `rule_id` and `day`, together the primary key, and `expense_id` with an index. It refers to the other tables without foreign keys, because its rows must outlive both the rule and the expense.
+
 Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text, this form sorts in date order, so SQL can do the sorting.
 
 ### Versions of the database
@@ -242,8 +362,9 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 3 | 4.0.0 | A time is added to dates that had none |
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
+| 6 | 7.0.0 | Notes, photos, recurring expenses |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4 and 5.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5 and 6.
 
 Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
 
@@ -262,11 +383,12 @@ Never change a migration or a schema file that has been released, and never use 
 
 Files exported by versions 2 to 4 may be the only copy of someone's expenses. Every later version must be able to import them.
 
-`OldExportsTest` guards this promise. It imports three files in `app/src/test/resources/` and checks the number of expenses and their total:
+`OldExportsTest` guards this promise. It imports four files in `app/src/test/resources/` and checks the number of expenses and their total:
 
 - `export-v4.csv` was exported by the real version 4.
 - `export-v3.csv` has the same data in the format of versions 2 and 3.
 - `export-v5.csv` was written by the export code of version 5.0.0, before version 6 changed it.
+- `export-v6.csv` was written by the export code of version 6.0.0, before version 7 changed it.
 
 Never change these files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
 
@@ -276,22 +398,31 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 | Test | What it checks |
 |---|---|
-| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest` | The logic without Android |
+| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest` | The logic without Android |
 | `CsvBackupTest`, `ImportPlanTest`, `OldExportsTest` | Reading, writing and importing files |
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
+| `NotesTest`, `PhotoStoreTest`, `RecurringTest` | Notes, real pictures, and that recurring expenses are added exactly once |
+| `BackupTest`, `AutoBackupTest`, `UpkeepTest` | Backups that are damaged, fail half way or meet other data; the automatic backup with a folder that can disappear; the background work |
 | `DataSafetyTest`, `EditorSafetyTest` | That nothing is lost or changed: random use of the app, failures in the middle, wrong clocks, odd files, 10,000 expenses |
+| `DataSafetyV7Test` | The same for notes, photos, recurring expenses, encrypted backups and the background work |
+| `RandomUseV7Test` | Random use of everything together, and old databases that are moved to a new phone |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
+| `NoteExcerptTest`, `PhotoZoomTest` | What a search shows of a note, and where a zoomed photo is |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |
+| `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
 | `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |
-| `ProcessDeathTest`, `ScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
+| `ProcessDeathTest`, `ScreenScanTest`, `SecondScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
 | `DocumentsTest` | Claims of `LIMITATIONS.md` |
+| `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
+| `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all", with Robolectric |
+| `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on, with Robolectric |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
-`Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app.
+`Await` waits for callbacks and `LiveData` in tests; `Screens` opens the app, and `Taps` finds and taps what is on the screen. `Screens.recreate` stands for a rotation. `Screens.restart` stands for Android closing the app in the background: only the saved state survives.
 
 ## Names that must stay
 

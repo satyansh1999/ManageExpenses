@@ -8,11 +8,15 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
+import androidx.navigation.NavDirections;
 import androidx.navigation.NavGraph;
 
 import androidsamples.java.ManageExpenses.ExpenseRepository.TransferResult;
 
-/** Tells the user what an export or import did, on whatever screen the app is by then. */
+/**
+ * Tells the user what an export, import, backup or restore did, on whatever screen the app is by
+ * then.
+ */
 final class TransferMessages {
     private static final String TAG = "TransferMessages";
 
@@ -38,6 +42,20 @@ final class TransferMessages {
                     () -> forget(transfers.imported, result));
             }
         });
+        transfers.saved.observe(activity, result -> {
+            if (result == null) return;
+            show(activity, describeBackup(activity, result), isIncomplete(result),
+                () -> forget(transfers.saved, result));
+        });
+        transfers.restored.observe(activity, result -> {
+            if (result == null) return;
+            show(activity, describeRestore(activity, result), isIncomplete(result),
+                () -> forget(transfers.restored, result));
+        });
+    }
+
+    private static boolean isIncomplete(BackupResult result) {
+        return result.error != null || result.photosMissing > 0 || result.photosTooMany > 0;
     }
 
     /** @param mustBeSeen keeps the message until the user closes it; for anything that went wrong */
@@ -51,19 +69,25 @@ final class TransferMessages {
     }
 
     /** Until this is called, the message comes back after a rotation. */
-    private static void forget(MutableLiveData<TransferResult> results, TransferResult result) {
+    private static <T> void forget(MutableLiveData<T> results, T result) {
         if (results.getValue() == result) results.setValue(null); // else there is a newer one
     }
 
-    /** Opens them on top of the settings, unless one of the screens there is open already. */
     private static void openUnreadableRows(NavController navController) {
         NavDestination current = navController.getCurrentDestination();
         if (current == null || current.getId() == R.id.import_rows) return;
-        NavGraph graph = current.getParent();
+        openFromSettings(navController, NavSettingsDirections.openImportRows());
+    }
+
+    /** Opens a screen on top of the settings, unless one of the screens there is open already. */
+    static void openFromSettings(@NonNull NavController navController,
+                                 @NonNull NavDirections screen) {
+        NavDestination current = navController.getCurrentDestination();
+        NavGraph graph = current == null ? null : current.getParent();
         if (graph == null || graph.getId() != R.id.nav_settings) {
             navController.navigate(NavGraphDirections.openSettings());
         }
-        navController.navigate(NavSettingsDirections.openImportRows());
+        navController.navigate(screen);
     }
 
     private static String describeExport(Activity activity, TransferResult result) {
@@ -89,6 +113,44 @@ final class TransferMessages {
         if (result.unreadable > 0) {
             text += " " + count(activity, R.plurals.import_unreadable, result.unreadable);
         }
+        return text;
+    }
+
+    private static String describeBackup(Activity activity, BackupResult result) {
+        if (result.error != null) {
+            logFailure("Backup", result.error);
+            return activity.getString(BackupResult.describeWriteFailure(result.error));
+        }
+        String text = activity.getString(R.string.backup_saved, content(activity, result));
+        if (result.photosMissing > 0) {
+            text += " " + count(activity, R.plurals.backup_photos_missing, result.photosMissing);
+        }
+        return text;
+    }
+
+    private static String describeRestore(Activity activity, BackupResult result) {
+        if (result.error != null) {
+            logFailure("Restore", result.error);
+            return activity.getString(BackupResult.describeRestoreFailure(result.error));
+        }
+        String text = activity.getString(R.string.backup_restored, content(activity, result));
+        if (result.alreadyPresent > 0) {
+            text += " " + count(activity, R.plurals.import_already_present, result.alreadyPresent);
+        }
+        if (result.photosMissing > 0) {
+            text += " " + count(activity, R.plurals.restore_photos_missing, result.photosMissing);
+        }
+        if (result.photosTooMany > 0) {
+            text += " " + count(activity, R.plurals.restore_photos_too_many, result.photosTooMany);
+        }
+        return text;
+    }
+
+    /** For example "120 expenses, 14 photos". Leaves out what there is none of, except expenses. */
+    private static String content(Activity activity, BackupResult result) {
+        String text = count(activity, R.plurals.count_expenses, result.expenses);
+        if (result.photos > 0) text += ", " + count(activity, R.plurals.count_photos, result.photos);
+        if (result.rules > 0) text += ", " + count(activity, R.plurals.count_rules, result.rules);
         return text;
     }
 

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- The lock screen: black in every theme, from the first frame on. The same in values-v31. -->
+  <style name="Theme.ManageExpenses.LockScreen" parent="Theme.Material3.Dark.NoActionBar">
+    <item name="android:colorBackground">@android:color/black</item>
+    <item name="android:windowBackground">@android:color/black</item>
+    <item name="android:windowAnimationStyle">@null</item>
+  </style>
+</resources>

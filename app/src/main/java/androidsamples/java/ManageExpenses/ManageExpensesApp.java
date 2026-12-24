@@ -8,5 +8,9 @@ public class ManageExpensesApp extends Application {
         super.onCreate();
         ThemePrefs.applyMode(this);
         ExpenseRepository.init(this);
+        AppLock.init(this);
+        AutoBackup.init(this);
+        Upkeep.init(this);
+        MonthWidget.init(this);
     }
 }

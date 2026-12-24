@@ -29,6 +29,8 @@ public class CsvBackupTest {
     private static final LocalDateTime DAY = LocalDateTime.of(2024, 1, 1, 0, 0);
     private static final String V4 = "Group,Date,Amount,Description\n";
     private static final List<ExpenseGroup> NO_GROUPS = Collections.emptyList();
+    private static final String V7 =
+        "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note\n";
     private static final String V6 =
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To\n";
     private static final String V5 = "Group,Date,Amount,Description,ID\n";
@@ -62,11 +64,11 @@ public class CsvBackupTest {
         Expense expense = new Expense(new UUID(0, 2), group.id, "a \"b\"\\", DAY.plusSeconds(5), -1250);
         StringWriter out = new StringWriter();
         CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense), NO_CATEGORIES, NO_TYPES);
-        assertEquals(V6
+        assertEquals(V7
             + "\"Food, etc\",\"Mon, Jan 01, 2024 09:00:00\",0.00,_,00000000-0000-0000-0000-000000000001"
-            + ",,,Custom,,\n"
+            + ",,,Custom,,,\n"
             + "\"Food, etc\",\"Mon, Jan 01, 2024 00:00:05\",-12.50,\"a \"\"b\"\"\\\","
-            + "00000000-0000-0000-0000-000000000002,,,,,\n", out.toString());
+            + "00000000-0000-0000-0000-000000000002,,,,,,\n", out.toString());
     }
 
     @Test
@@ -79,10 +81,10 @@ public class CsvBackupTest {
         StringWriter out = new StringWriter();
         CsvBackup.write(out, groups, expenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES);
         String date = "\"Mon, Jan 01, 2024 00:00:00\"";
-        assertEquals(V6
-            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29\n"
-            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,\n"
-            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,\n",
+        assertEquals(V7
+            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,\n"
+            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,\n"
+            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,\n",
             out.toString());
         ImportPlan plan = ImportPlan.create(read(out.toString()), new ImportPlan.AppData(NO_GROUPS,
             Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
@@ -90,6 +92,41 @@ public class CsvBackupTest {
         assertEquals(groups, plan.newGroups);
         assertEquals(expenses, plan.newExpenses);
         assertTrue(plan.newCategories.isEmpty() && plan.newTypes.isEmpty());
+    }
+
+    // Notes, since v7
+
+    @Test
+    public void notes_roundTrip() throws IOException {
+        ExpenseGroup group = new ExpenseGroup(new UUID(0, 1), "Food", DAY);
+        String[] notes = {null, "for Sam", " a, \"b\"\r\nc\n\nd ", "_", ",,,", "\uD83C\uDF55\\"};
+        List<Expense> expenses = new ArrayList<>();
+        for (String note : notes) {
+            expenses.add(new Expense(new UUID(1, expenses.size()), group.id, "Tea", DAY, 100, null, null,
+                null, note));
+        }
+        StringWriter out = new StringWriter();
+        CsvBackup.write(out, Collections.singletonList(group), expenses, NO_CATEGORIES, NO_TYPES);
+        CsvBackup.Contents contents = read(out.toString());
+        assertEquals(0, contents.unreadable);
+        ImportPlan plan = ImportPlan.create(contents.rows, NO_GROUPS, Collections.emptyList());
+        assertEquals(expenses, plan.newExpenses);
+    }
+
+    @Test
+    public void notes_ofUnreadableRowsAreKept_andLongOnesCut() throws IOException {
+        String row = "Food,someday,1.00,Tea," + UUID.randomUUID() + ",,,,,,\"see, below\"\n";
+        assertEquals("see, below", read(V7 + row).unreadableRows.get(0).note);
+        assertNull(read(V7 + row.replace("\"see, below\"", "")).unreadableRows.get(0).note);
+
+        char[] text = new char[Expense.MAX_NOTE_LENGTH + 10];
+        Arrays.fill(text, 'x');
+        text[Expense.MAX_NOTE_LENGTH - 1] = '\uD83C';
+        text[Expense.MAX_NOTE_LENGTH] = '\uDF55';
+        String csv = V7 + "Food,\"Mon, Jan 01, 2024\",1.00,Tea,,,,,,," + new String(text) + "\n";
+        Expense expense = ImportPlan.create(
+            read(csv).rows, NO_GROUPS, Collections.emptyList()).newExpenses.get(0);
+        assertEquals("no half emoji", Expense.MAX_NOTE_LENGTH - 1, expense.note.length());
     }
 
     // v6 files
@@ -107,8 +144,8 @@ public class CsvBackupTest {
         assertLabels(start + "Tea, hot,,Food,Need,,,", null, "Tea, hot", "Food", "Need");
         assertLabels(start + "Tea, hot", null, "Tea, hot", "", "");
         // A column that a later version adds.
-        assertLabels(V6.replace("\n", ",Note\n") + "Food,\"Mon, Jan 01, 2024\",1.00,Tea," + id
-            + ",Food,Need,,,,a note", id, "Tea", "Food", "Need");
+        assertLabels(V6.replace("\n", ",Colour\n") + "Food,\"Mon, Jan 01, 2024\",1.00,Tea," + id
+            + ",Food,Need,,,,red", id, "Tea", "Food", "Need");
     }
 
     private static void assertLabels(String text, UUID id, String title, String category, String type)

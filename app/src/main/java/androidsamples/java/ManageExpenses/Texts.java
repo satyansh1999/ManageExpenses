@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.text.Normalizer;
 import java.util.Collection;
@@ -42,6 +43,55 @@ final class Texts {
             }
         }
         return key.toString();
+    }
+
+    /**
+     * Where a text contains another one, by the rules of {@link #searchKey}.
+     *
+     * @return start and end in {@code text}, or null if it is not there
+     */
+    @Nullable
+    static int[] find(@NonNull String text, @NonNull String wanted) {
+        String wantedKey = keyOf(wanted.trim(), null);
+        if (wantedKey.isEmpty()) return null;
+        // The key can be longer or shorter than the text, so note where each part comes from.
+        int[] origins = new int[text.length() * 4 + 1];
+        String key = keyOf(text, origins);
+        int start = key.indexOf(wantedKey);
+        if (start == -1) return null;
+        int last = origins[start + wantedKey.length() - 1];
+        int end = last + Character.charCount(text.codePointAt(last));
+        // Accents that are characters of their own belong to the letter before them.
+        while (end < text.length() && text.charAt(end) >= '\u0300' && text.charAt(end) <= '\u036F') {
+            end++;
+        }
+        return new int[] {origins[start], end};
+    }
+
+    /** The search key letter by letter. @param origins receives the index of each one's origin */
+    private static String keyOf(String text, @Nullable int[] origins) {
+        StringBuilder key = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); ) {
+            int length = Character.charCount(text.codePointAt(i));
+            String letter = text.substring(i, i + length);
+            // searchKey would remove a space.
+            String part = letter.trim().isEmpty() ? letter : searchKey(letter);
+            for (int j = 0; j < part.length(); j++) {
+                if (origins != null && key.length() < origins.length) origins[key.length()] = i;
+                key.append(part.charAt(j));
+            }
+            i += length;
+        }
+        return key.toString();
+    }
+
+    /** @return the text, or as much of its beginning as is allowed */
+    @Nullable
+    static String cut(@Nullable String text, int maxLength) {
+        if (text == null || text.length() <= maxLength) return text;
+        // An emoji consists of two characters, and half of it is not valid text.
+        boolean splits = Character.isHighSurrogate(text.charAt(maxLength - 1));
+        return text.substring(0, splits ? maxLength - 1 : maxLength);
     }
 
     /** @return the name, or the first of "name (2)", "name (3)" and so on that is not taken */

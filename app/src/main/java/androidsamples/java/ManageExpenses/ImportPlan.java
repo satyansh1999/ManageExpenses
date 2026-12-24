@@ -321,7 +321,7 @@ final class ImportPlan {
 
     private void add(CsvBackup.Row row, UUID id, UUID groupId) {
         newExpenses.add(new Expense(id, groupId, row.title, row.date, row.amountMinor,
-            categoryNamed(row.category), typeNamed(row.type)));
+            categoryNamed(row.category), typeNamed(row.type), null, row.note));
         mActiveExpenses.add(id);
     }
 

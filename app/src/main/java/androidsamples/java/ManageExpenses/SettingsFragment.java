@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -37,8 +38,15 @@ public class SettingsFragment extends Fragment {
     private TransferViewModel mTransfers;
     private FragmentSettingsBinding mBinding;
 
-    /** From the tap until the user is back: a second tap must not open another file picker. */
-    private boolean mPicking;
+    private final ExternalPicker mPicker = new ExternalPicker(this);
+
+    private final ActivityResultLauncher<String> mPickBackupFile = registerForActivityResult(
+        new ActivityResultContracts.CreateDocument(BackupJob.MIME_TYPE),
+        file -> {
+            if (file != null) {
+                BackupPasswordSheet.show(this, BackupPasswordSheet.Purpose.SAVE, file);
+            }
+        });
 
     private final ActivityResultLauncher<String> mPickExportFile = registerForActivityResult(
         new ActivityResultContracts.CreateDocument("text/csv"),
@@ -56,7 +64,7 @@ public class SettingsFragment extends Fragment {
             }
         },
         file -> {
-            if (file != null) mTransfers.importCsv(file);
+            if (file != null) mTransfers.importFile(file);
         });
 
     @Override
@@ -78,6 +86,8 @@ public class SettingsFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         setUpAppearance();
         setUpOrganise();
+        setUpAppLock();
+        setUpBackup();
         setUpData();
         setUpAbout();
     }
@@ -113,17 +123,60 @@ public class SettingsFragment extends Fragment {
             SettingsFragmentDirections.openLabels(true, getString(R.string.settings_categories))));
         mBinding.types.setOnClickListener(v -> Ui.navigate(this,
             SettingsFragmentDirections.openLabels(false, getString(R.string.settings_types))));
+        mBinding.recurring.setOnClickListener(v -> Ui.navigate(this,
+            SettingsFragmentDirections.openRecurring()));
     }
 
-    private void setUpData() {
-        mBinding.exportCsv.setOnClickListener(v -> pickFile(() -> mPickExportFile.launch(
-            "expenses_" + FILE_NAME_DATE.format(LocalDateTime.now()) + ".csv")));
+    private void setUpAppLock() {
+        // The switch moves only when the PIN has been set, or entered to turn the lock off.
+        mBinding.appLock.setOnSwitched(on -> {
+            if (on) AppLock.startSetup(requireActivity());
+            else AppLock.startTurnOff(requireActivity());
+        });
+        mBinding.changePin.setOnClickListener(v -> AppLock.startChangePin(requireActivity()));
+        mBinding.changeQuestion.setOnClickListener(
+            v -> AppLock.startChangeQuestion(requireActivity()));
+        mBinding.lockNow.setOnClickListener(v -> AppLock.lockNow());
+        AppLock.enabled().observe(getViewLifecycleOwner(), on -> {
+            mBinding.appLock.setChecked(on);
+            int visibility = on ? View.VISIBLE : View.GONE;
+            mBinding.changePin.setVisibility(visibility);
+            mBinding.changeQuestion.setVisibility(visibility);
+            mBinding.lockNow.setVisibility(visibility);
+        });
+    }
+
+    private static String fileName(String extension) {
+        return "expenses_" + FILE_NAME_DATE.format(LocalDateTime.now()) + extension;
+    }
+
+    private void setUpBackup() {
+        mBinding.encryptedBackup.setOnClickListener(v -> mPicker.open(
+            () -> mPickBackupFile.launch(fileName(BackupJob.EXTENSION))));
+
+        mBinding.autoBackup.setOnClickListener(v -> Ui.navigate(this,
+            NavSettingsDirections.openAutoBackup()));
+        AutoBackup.getInstance().getState().observe(getViewLifecycleOwner(), state -> {
+            if (state.enabled && state.problem != null) {
+                mBinding.autoBackup.setProblem(getString(state.problem.text));
+            } else {
+                mBinding.autoBackup.setSummary(describe(state));
+            }
+        });
+
+        mBinding.exportCsv.setOnClickListener(v -> mPicker.open(
+            () -> mPickExportFile.launch(fileName(".csv"))));
         mBinding.importCsv.setOnClickListener(v -> ConfirmDialog.ask(this, CONFIRM_IMPORT,
-            getString(R.string.import_csv), getString(R.string.import_message),
+            getString(R.string.import_file), getString(R.string.import_file_message),
             getString(R.string.choose_file)));
         // Files are not filtered by type: many phones do not recognise CSV files as such.
-        ConfirmDialog.onConfirmed(this, CONFIRM_IMPORT,
-            () -> pickFile(() -> mPickImportFile.launch(new String[] {"*/*"})));
+        ConfirmDialog.onConfirmed(this, CONFIRM_IMPORT, () -> mPicker.open(
+            () -> mPickImportFile.launch(new String[] {"*/*"})));
+        mTransfers.encryptedFile.observe(getViewLifecycleOwner(), file -> {
+            if (file == null) return;
+            mTransfers.encryptedFile.setValue(null);
+            BackupPasswordSheet.show(this, BackupPasswordSheet.Purpose.RESTORE, file);
+        });
 
         mBinding.unreadableRows.setOnClickListener(v -> Ui.navigate(this,
             NavSettingsDirections.openImportRows()));
@@ -133,7 +186,16 @@ public class SettingsFragment extends Fragment {
             mBinding.unreadableRows.setSummary(getResources().getQuantityString(
                 R.plurals.import_rows_summary, count, count));
         });
+    }
 
+    private String describe(AutoBackup.State state) {
+        if (!state.enabled) return getString(R.string.auto_backup_off);
+        String frequency = getString(state.frequency.label);
+        return state.lastSuccess == null ? frequency : getString(R.string.auto_backup_summary,
+            frequency, Ui.formatShortDate(requireContext(), state.lastSuccess));
+    }
+
+    private void setUpData() {
         mBinding.trash.setOnClickListener(v -> Ui.navigate(this,
             SettingsFragmentDirections.openTrash()));
 
@@ -143,22 +205,11 @@ public class SettingsFragment extends Fragment {
             () -> ExpenseRepository.getInstance().deleteAll(undo::offer));
 
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> enableData());
+        mViewModel.rules.observe(getViewLifecycleOwner(), rules -> enableData());
         mTransfers.busy.observe(getViewLifecycleOwner(), busy -> {
             mBinding.progress.setVisibility(busy ? View.VISIBLE : View.GONE);
             enableData();
         });
-    }
-
-    private void pickFile(Runnable open) {
-        if (mPicking) return;
-        mPicking = true;
-        open.run();
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        mPicking = false;
     }
 
     private void enableData() {
@@ -166,17 +217,28 @@ public class SettingsFragment extends Fragment {
         List<ExpenseGroup> groups = mViewModel.groups.getValue();
         boolean hasGroups = groups != null && !groups.isEmpty();
         mBinding.exportCsv.setEnabled(hasGroups && !busy);
+        mBinding.encryptedBackup.setEnabled(!busy);
         mBinding.importCsv.setEnabled(!busy);
-        mBinding.deleteAll.setEnabled(hasGroups && !busy);
+        // The question says how many recurring expenses will be paused.
+        mBinding.deleteAll.setEnabled(hasGroups && !busy && mViewModel.rules.getValue() != null);
     }
 
     private void confirmDeleteAll() {
         List<ExpenseGroup> groups = mViewModel.groups.getValue();
-        if (groups == null) return;
+        List<RecurringItem> rules = mViewModel.rules.getValue();
+        if (groups == null || rules == null) return;
         int count = groups.size();
+        String message = getResources().getQuantityString(
+            R.plurals.delete_all_message, count, count, TrashItem.DAYS_KEPT);
+        int running = 0;
+        LocalDate today = LocalDate.now();
+        for (RecurringItem item : rules) if (item.rule.isRunning(today)) running++;
+        if (running > 0) {
+            message += " " + getResources().getQuantityString(
+                R.plurals.rules_will_be_paused, running, running);
+        }
         ConfirmDialog.askToDelete(this, CONFIRM_DELETE_ALL, getString(R.string.delete_all_title),
-            getResources().getQuantityString(R.plurals.delete_all_message, count, count, TrashItem.DAYS_KEPT),
-            getString(R.string.delete_all));
+            message, getString(R.string.delete_all));
     }
 
     private void setUpAbout() {

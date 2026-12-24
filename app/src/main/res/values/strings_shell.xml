@@ -29,8 +29,7 @@
   <string name="settings_types">Types</string>
   <string name="settings_types_hint">Need, want or savings</string>
   <string name="settings_data">Data</string>
-  <string name="settings_export_hint">Groups and expenses with their categories and types, without the trash</string>
-  <string name="settings_import_hint">Add what is new in an exported file</string>
+  <string name="settings_export_hint">Groups and expenses with their categories, types and notes, without photos and the trash</string>
   <string name="settings_trash">Trash</string>
   <string name="settings_trash_hint">Deleted groups and expenses</string>
   <string name="settings_delete_all_hint">Move all groups and expenses to the trash</string>

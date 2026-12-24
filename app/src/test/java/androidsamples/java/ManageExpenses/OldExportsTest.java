@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -10,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collections;
 
@@ -19,7 +21,8 @@ import java.util.Collections;
  *
  * <p>{@code export-v4.csv} was exported by the real v4 app. {@code export-v3.csv} holds the same data
  * in the layout of v3's export code (v2 wrote the same layout). {@code export-v5.csv} was written by
- * the export code of v5.0.0, before anything was changed for v6.
+ * the export code of v5.0.0, before anything was changed for v6, and {@code export-v6.csv} by that
+ * of v6.0, before anything was changed for v7.
  */
 public class OldExportsTest {
     @Test
@@ -65,6 +68,50 @@ public class OldExportsTest {
         assertEquals(0, again.newExpenses.size());
         assertEquals(0, again.newGroups.size());
         assertEquals(30, again.alreadyPresent);
+    }
+
+    @Test
+    public void v6() throws IOException {
+        CsvBackup.Contents contents = read("export-v6.csv");
+        assertEquals(0, contents.unreadable);
+        ImportPlan.AppData empty = new ImportPlan.AppData(Collections.emptyList(),
+            Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
+            Collections.emptyList());
+        ImportPlan plan = ImportPlan.create(contents, empty);
+        assertEquals(36, plan.newExpenses.size());
+        long sum = 0;
+        int withCategory = 0;
+        int withType = 0;
+        for (Expense expense : plan.newExpenses) {
+            sum += expense.amountMinor;
+            if (expense.categoryId != null) withCategory++;
+            if (expense.typeId != null) withType++;
+            assertEquals("00006666-0000-4000-8000", expense.id.toString().substring(0, 23));
+        }
+        assertEquals(27_670_120_073_908L, sum);
+        assertEquals(28, withCategory);
+        assertEquals(27, withType);
+        assertEquals(3, plan.newExpenses.stream().filter(e -> e.title.equals("_")).count());
+        assertEquals(3, plan.newExpenses.stream().filter(e -> e.title.equals("two\nlines")).count());
+
+        assertEquals(7, plan.newGroups.size());
+        assertEquals(3, plan.newGroups.stream().filter(ExpenseGroup::isMonth).count());
+        ExpenseGroup trip = plan.newGroups.get(3);
+        assertEquals("Goa trip, \"2026\"", trip.name);
+        assertEquals(LocalDate.of(2026, 3, 5), trip.startDate);
+        assertEquals(LocalDate.of(2026, 3, 12), trip.endDate);
+        // The user had made this one custom, although its name is a month.
+        assertEquals("Apr 2026", plan.newGroups.get(4).name);
+        assertFalse(plan.newGroups.get(4).isMonth());
+        assertEquals("Pets, \"small\"", plan.newCategories.get(0).name);
+        assertEquals("Shared", plan.newTypes.get(0).name);
+        assertEquals(1, plan.newCategories.size());
+        assertEquals(1, plan.newTypes.size());
+
+        ImportPlan again = ImportPlan.create(contents.rows, plan.newGroups, plan.newExpenses);
+        assertEquals(0, again.newExpenses.size());
+        assertEquals(0, again.newGroups.size());
+        assertEquals(36, again.alreadyPresent);
     }
 
     private static void check(String file, int expenses, long total) throws IOException {

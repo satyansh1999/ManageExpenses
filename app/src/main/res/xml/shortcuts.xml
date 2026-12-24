@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a long press on the app's icon offers. Android adds FLAG_ACTIVITY_CLEAR_TASK, so it always
+     opens an empty sheet. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="25">
+  <shortcut
+      android:enabled="true"
+      android:icon="@drawable/ic_shortcut_add"
+      android:shortcutId="new_expense"
+      android:shortcutShortLabel="@string/new_expense">
+    <intent
+        android:action="android.intent.action.VIEW"
+        android:targetClass="androidsamples.java.ManageExpenses.QuickAddActivity"
+        android:targetPackage="androidsamples.java.ManageExpenses" />
+  </shortcut>
+</shortcuts>

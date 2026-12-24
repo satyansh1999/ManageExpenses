@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A thumbnail in the editor of an expense, with a button to remove the photo or to bring it back.
+     See PhotoStrip. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:paddingEnd="8dp"
+    tools:ignore="RtlSymmetry">
+
+  <com.google.android.material.imageview.ShapeableImageView
+      android:id="@+id/photo"
+      android:layout_width="@dimen/photo_thumbnail"
+      android:layout_height="@dimen/photo_thumbnail"
+      android:background="?attr/colorSurfaceContainerHighest"
+      android:foreground="?attr/selectableItemBackground"
+      app:shapeAppearance="?attr/shapeAppearanceCornerMedium"
+      tools:ignore="ContentDescription,UnusedAttribute" />
+
+  <com.google.android.material.progressindicator.CircularProgressIndicator
+      android:id="@+id/progress"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_gravity="center"
+      android:importantForAccessibility="no"
+      android:indeterminate="true"
+      android:visibility="gone"
+      app:indicatorSize="32dp" />
+
+  <!-- The insets leave a small circle in the corner; all 48dp can be tapped. The button adds them to
+       its padding: 10 + 5 + 18 + 5 + 10. -->
+  <Button
+      android:id="@+id/change"
+      style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:layout_gravity="top|end"
+      android:insetLeft="10dp"
+      android:insetTop="10dp"
+      android:insetRight="10dp"
+      android:insetBottom="10dp"
+      android:padding="5dp"
+      app:iconSize="18dp"
+      tools:icon="@drawable/ic_close" />
+
+</FrameLayout>

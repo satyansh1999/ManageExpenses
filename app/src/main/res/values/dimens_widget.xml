@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sizes of month_widget.xml that MonthWidget calculates with. -->
+<resources>
+  <dimen name="widget_corner">16dp</dimen>
+  <dimen name="widget_padding_side">10dp</dimen>
+  <dimen name="widget_padding_top">2dp</dimen>
+  <dimen name="widget_button">48dp</dimen>
+</resources>

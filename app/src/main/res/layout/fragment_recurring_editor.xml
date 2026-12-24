@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- Shrinks and scrolls when the keyboard leaves too little room, so that the buttons stay. -->
+  <androidx.core.widget.NestedScrollView
+      android:id="@+id/fields"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:gravity="center_vertical"
+          android:minHeight="56dp"
+          android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/heading"
+            style="@style/SheetHeading"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            tools:text="@string/edit_recurring" />
+
+        <ImageButton
+            android:id="@+id/delete"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="-12dp"
+            android:background="?attr/actionBarItemBackground"
+            android:contentDescription="@string/delete_recurring"
+            android:src="@drawable/ic_delete" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="0dp"
+          android:layout_marginBottom="8dp"
+          tools:text="@string/rule_edit_hint" />
+
+      <include
+          android:id="@+id/expense"
+          layout="@layout/view_expense_fields" />
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="16dp"
+          android:baselineAligned="false"
+          android:orientation="horizontal">
+
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/every_layout"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="2"
+            android:hint="@string/every">
+
+          <com.google.android.material.textfield.TextInputEditText
+              android:id="@+id/every"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:imeOptions="actionDone|flagNoExtractUi"
+              android:inputType="number"
+              android:maxLength="3" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- The margin puts it level with the text field, which has room for its label on top. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/unit"
+            style="@style/Widget.ManageExpenses.Button.Picker"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="3"
+            app:icon="@drawable/ic_repeat"
+            tools:text="months" />
+      </LinearLayout>
+
+      <com.google.android.material.button.MaterialButton
+          android:id="@+id/start"
+          style="@style/Widget.ManageExpenses.Button.Picker"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp"
+          app:icon="@drawable/ic_calendar"
+          tools:text="First on: Mon, Jan 1, 2024" />
+
+      <LinearLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:gravity="center_vertical"
+          android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/end"
+            style="@style/Widget.ManageExpenses.Button.Picker"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            app:icon="@drawable/ic_calendar"
+            tools:text="@string/rule_end_none" />
+
+        <ImageButton
+            android:id="@+id/clear_end"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="-12dp"
+            android:background="?attr/actionBarItemBackground"
+            android:contentDescription="@string/remove_end_date"
+            android:src="@drawable/ic_close" />
+      </LinearLayout>
+
+      <TextView
+          android:id="@+id/dates_error"
+          style="@style/FieldError"
+          tools:text="@string/end_before_start" />
+
+      <com.google.android.material.button.MaterialButton
+          android:id="@+id/group"
+          style="@style/Widget.ManageExpenses.Button.Picker"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          app:icon="@drawable/ic_groups"
+          tools:text="Group: Month of each expense" />
+
+      <TextView
+          android:id="@+id/group_error"
+          style="@style/FieldError"
+          tools:text="@string/rule_group_gone" />
+
+      <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/note_layout"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp"
+          android:hint="@string/rule_note">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="top|start"
+            android:imeOptions="flagNoExtractUi"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="6" />
+      </com.google.android.material.textfield.TextInputLayout>
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+
+  <include
+      android:id="@+id/bottom"
+      layout="@layout/expense_editor_bottom" />
+
+</LinearLayout>

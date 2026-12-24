@@ -58,6 +58,33 @@ final class BuiltInLabels {
         return new UUID(0x4000L, 0x8000_0000_0000_0D00L + number);
     }
 
+    /**
+     * The built-in categories that are still there under their names. They say nothing about the user,
+     * so they may be shown without the PIN; see {@link QuickAddActivity#hidesData}.
+     */
+    @NonNull
+    static List<Category> unchanged(@NonNull List<Category> stored) {
+        List<Category> unchanged = new ArrayList<>();
+        for (Category builtIn : CATEGORIES) {
+            for (Category c : stored) {
+                if (c.id.equals(builtIn.id) && c.name.equals(builtIn.name)) unchanged.add(builtIn);
+            }
+        }
+        return unchanged;
+    }
+
+    /** As {@link #unchanged}, for types. */
+    @NonNull
+    static List<SpendType> unchangedTypes(@NonNull List<SpendType> stored) {
+        List<SpendType> unchanged = new ArrayList<>();
+        for (SpendType builtIn : TYPES) {
+            for (SpendType t : stored) {
+                if (t.id.equals(builtIn.id) && t.name.equals(builtIn.name)) unchanged.add(builtIn);
+            }
+        }
+        return unchanged;
+    }
+
     /** Fills the empty tables of database version 5, for a new database and for an upgraded one. */
     static void insertInto(@NonNull SupportSQLiteDatabase db) {
         for (SpendType type : TYPES) {
