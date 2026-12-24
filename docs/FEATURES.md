@@ -168,7 +168,7 @@ The five that are there at first:
 - **Spending by month**: a bar for each month. The current one is pale, because it is not over. The dashed line is the average of the full months. It leaves out the current month and those before your first expense; a month in between without expenses counts as zero.
 - **Categories by month**: starts with the category with the largest total. Choose up to five, also "Not set". **Separate** draws a line for each, **Combined** adds them up to one bar per month.
 - **Types by month**: **Amounts** divides each bar into needs, wants and so on. **Share** makes all bars the same height and shows percentages.
-- **Calendar**: one month. Swipe to the side, or use the arrows, for the others. The more was spent on a day, the darker it is. The five shades go by the order of the days, not by the amount, so that a day with the rent does not make all others look the same.
+- **Calendar**: one month. Swipe to the side, or use the arrows, for the others. A tap on a day opens its expenses. The more was spent on a day, the darker it is. The five shades go by the order of the days, not by the amount, so that a day with the rent does not make all others look the same.
 - **Days of the week**: what is spent on an average Monday, Tuesday and so on, also counting the days without expenses. It has a time of its own, from the last 4 weeks to all time, and can leave out recurring expenses.
 
 The nine that you can add:
@@ -188,9 +188,9 @@ Biggest expenses, Categories by weekday and No-spend days leave out recurring ex
 Reading a chart:
 
 - **Move your finger** across it to read each month or day. The large amount follows, and goes back when you let go. In the calendar, hold for a moment first.
-- **Tap** a month or a day to choose it. Its numbers stay, and "See expenses" appears below the chart. A second tap on it takes the choice back. The chosen month stays while you change the time, if it is still there.
+- **Tap** a month or a bar to choose it. Its numbers stay, and "See expenses" appears below the chart. A second tap on it takes the choice back. The chosen month stays while you change the time, if it is still there.
 - **Tap a name** below a chart by month to follow that category or type alone; the others grow pale. A second tap brings them back.
-- **"See expenses"** opens what is chosen, in the same tab; Back returns to the same place. A line with an amount in one of the lists opens its expenses at once.
+- **"See expenses"** opens what is chosen, in the same tab; Back returns to the same place. A line with an amount in one of the lists opens its expenses at once, and so does a day of the calendar.
 
  A few numbers cannot be opened; [LIMITATIONS.md](LIMITATIONS.md#insights) says which. The app remembers what you have chosen, except for the month of the calendar.
 

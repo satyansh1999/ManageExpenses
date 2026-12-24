@@ -24,18 +24,13 @@ import androidsamples.java.ManageExpenses.logic.money.Currencies;
 import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
 import androidsamples.java.ManageExpenses.logic.time.Week;
 import androidsamples.java.ManageExpenses.ui.charts.HeatmapView;
-import androidsamples.java.ManageExpenses.ui.charts.SeeExpenses;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
-import androidsamples.java.ManageExpenses.ui.insights.InsightsViewModel;
 import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 
 /** The days of one month. */
 final class CalendarCard extends InsightsCard<Insights> {
     private static final float DISABLED_ALPHA = 0.38f;
-
-    /** The chosen day, as its number since 1970; see {@link InsightsViewModel#getPlace}. */
-    private static final String DAY = InsightsSection.CALENDAR.key + "_day";
 
     private CardInsightsCalendarBinding mCard;
     private CardAmount mAmount;
@@ -60,15 +55,8 @@ final class CalendarCard extends InsightsCard<Insights> {
         mCard.next.setOnClickListener(v -> move(1));
         mCard.days.setListener(new HeatmapView.Listener() {
             @Override
-            public void onChosen(int day) {
-                model().setPlace(DAY, day == 0 ? 0 : (int) mMonth.month.atDay(day).toEpochDay());
-                showAmount(day, false);
-                showButton(day, true);
-            }
-
-            @Override
             public void onLookedAt(int day) {
-                showAmount(day == 0 ? chosenDay() : day, day != 0);
+                showAmount(day, day != 0);
             }
 
             @Override
@@ -129,16 +117,13 @@ final class CalendarCard extends InsightsCard<Insights> {
     private void showMonth(Insights.CalendarMonth month) {
         mMonth = month;
         Context context = context();
-        int chosen = chosenDay();
-        if (chosen == 0) model().setPlace(DAY, 0); // it was in another month
         enable(mCard.previous, month.hasPrevious);
         enable(mCard.next, month.hasNext);
         mCard.days.show(month, near(month, -1), near(month, 1), mInsights.today,
-            Week.firstDay(Currencies.locale(context)), chosen,
+            Week.firstDay(Currencies.locale(context)),
             day -> context.getString(R.string.compare_group_bar, describe(day),
                 Ui.formatAmount(context, month.amounts[day - 1])));
-        showAmount(chosen, false);
-        showButton(chosen, false);
+        showAmount(0, false);
         mCard.highest.setText(month.highest == 0
             ? context.getString(R.string.insights_nothing_spent)
             : context.getString(R.string.insights_highest_day, describe(month.highest),
@@ -156,24 +141,12 @@ final class CalendarCard extends InsightsCard<Insights> {
         return null;
     }
 
-    /** @return 0 if no day of this month is chosen */
-    private int chosenDay() {
-        int place = model().getPlace(DAY);
-        LocalDate day = LocalDate.ofEpochDay(place);
-        return place != 0 && YearMonth.from(day).equals(mMonth.month) ? day.getDayOfMonth() : 0;
-    }
-
     /** Above the calendar: a day with its amount, or the whole month if the day is 0. */
     private void showAmount(int day, boolean isFollowing) {
         String name = day == 0 ? Ui.formatMonth(mMonth.month) : describe(day);
         // Setting the same text again would make a screen reader say it again.
         if (!name.contentEquals(mCard.month.getText())) mCard.month.setText(name);
         mAmount.show(day == 0 ? mMonth.total : mMonth.amounts[day - 1], isFollowing);
-    }
-
-    private void showButton(int day, boolean isTapped) {
-        if (day == 0) SeeExpenses.hide(mCard.seeExpenses);
-        else SeeExpenses.show(mCard.seeExpenses, describe(day), isTapped, () -> open(day));
     }
 
     private void open(int day) {

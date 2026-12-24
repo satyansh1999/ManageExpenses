@@ -18,8 +18,12 @@ import androidx.appcompat.widget.AppCompatTextView;
  * text itself is the new one from the start, for the screen reader and for whoever asks.
  */
 public class RollingTextView extends AppCompatTextView {
+    /** How much later the last digit starts than the first, as a part of the whole time. */
+    private static final float LATER = 0.25f;
+
     private String mOld = "";
     private boolean mUp;
+    /** How much of the time has passed, from 0 to 1. */
     private float mPart = 1;
     @Nullable private ValueAnimator mAnimator;
 
@@ -33,6 +37,15 @@ public class RollingTextView extends AppCompatTextView {
      * @param up whether it is more than before
      */
     public void roll(@NonNull String text, boolean up) {
+        roll(text, up, Motion.ROLL);
+    }
+
+    /** The same for a finger that reads one amount after the other, and should not have to wait. */
+    public void rollQuickly(@NonNull String text, boolean up) {
+        roll(text, up, Motion.CHANGE);
+    }
+
+    private void roll(String text, boolean up, int duration) {
         String old = getText().toString();
         if (old.equals(text)) return; // one that is still rolling goes on
         stop();
@@ -41,8 +54,8 @@ public class RollingTextView extends AppCompatTextView {
         mOld = old;
         mUp = up;
         mPart = 0;
-        ValueAnimator animator = ValueAnimator.ofFloat(0, 1).setDuration(Motion.CHANGE);
-        animator.setInterpolator(Motion.GLIDE);
+        ValueAnimator animator = ValueAnimator.ofFloat(0, 1).setDuration(duration);
+        animator.setInterpolator(null); // each digit has its own; see rolled
         animator.addUpdateListener(a -> {
             mPart = (float) a.getAnimatedValue();
             invalidate();
@@ -77,6 +90,16 @@ public class RollingTextView extends AppCompatTextView {
         super.onDetachedFromWindow();
     }
 
+    /**
+     * How far a digit is on its way. They start one after the other, from the first to the last.
+     *
+     * @param place in the text, from 0 for the first to 1
+     */
+    private float rolled(float place) {
+        float part = (mPart - LATER * place) / (1 - LATER);
+        return Motion.FOLLOW.getInterpolation(Math.max(0, Math.min(1, part)));
+    }
+
     /** The characters belong together by their place from the end: a digit more is a digit at the front. */
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
@@ -99,25 +122,28 @@ public class RollingTextView extends AppCompatTextView {
             : layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT ? 1 : 0;
         float oldLeft = left + (paint.measureText(text) - paint.measureText(mOld)) * before;
         float shift = mUp ? height : -height;
+        float moved = Motion.FOLLOW.getInterpolation(mPart);
+        int length = Math.max(text.length(), mOld.length());
         canvas.save();
         canvas.clipRect(0, top, getWidth(), top + height);
-        for (int back = 1; back <= Math.max(text.length(), mOld.length()); back++) {
+        for (int back = 1; back <= length; back++) {
             int now = text.length() - back;
             int old = mOld.length() - back;
             float to = left + paint.measureText(text, 0, Math.max(0, now));
             float from = oldLeft + paint.measureText(mOld, 0, Math.max(0, old));
-            float x = now < 0 ? from : old < 0 ? to : from + (to - from) * mPart;
+            float x = now < 0 ? from : old < 0 ? to : from + (to - from) * moved;
             if (now >= 0 && old >= 0 && text.charAt(now) == mOld.charAt(old)) {
                 canvas.drawText(text, now, now + 1, x, line, paint);
                 continue;
             }
+            float rolled = rolled((length - back) / (float) length);
             if (old >= 0) {
-                paint.setAlpha(Math.round(alpha * (1 - mPart)));
-                canvas.drawText(mOld, old, old + 1, x, line - shift * mPart, paint);
+                paint.setAlpha(Math.round(alpha * Math.min(1, 2 * (1 - rolled))));
+                canvas.drawText(mOld, old, old + 1, x, line - shift * rolled, paint);
             }
             if (now >= 0) {
-                paint.setAlpha(Math.round(alpha * mPart));
-                canvas.drawText(text, now, now + 1, x, line + shift * (1 - mPart), paint);
+                paint.setAlpha(Math.round(alpha * Math.min(1, 2 * rolled)));
+                canvas.drawText(text, now, now + 1, x, line + shift * (1 - rolled), paint);
             }
             paint.setAlpha(alpha);
         }

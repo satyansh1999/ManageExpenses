@@ -14,8 +14,8 @@
         android:id="@+id/open_group"
         app:destination="@id/expenses"
         app:enterAnim="@animator/card_open"
-        app:exitAnim="@animator/stay"
-        app:popEnterAnim="@animator/stay"
+        app:exitAnim="@animator/card_below_exit"
+        app:popEnterAnim="@animator/card_below_enter"
         app:popExitAnim="@animator/card_close" />
     <action
         android:id="@+id/open_found"

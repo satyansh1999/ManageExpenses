@@ -5,7 +5,7 @@
     android:ordering="together">
 
   <objectAnimator
-      android:duration="350"
+      android:duration="400"
       android:interpolator="@android:interpolator/linear">
     <propertyValuesHolder
         android:propertyName="alpha"

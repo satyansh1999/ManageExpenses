@@ -233,7 +233,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `RollingTextView` | A text whose digits roll. Its text is the final one from the start |
 | `Entrance` | What happens only once after the start of the app, such as a chart that grows |
 | `RowAnimator`, `MovingRows` | Rows that move to their new places, in a `RecyclerView` and in a short list without one |
-| `CardToScreen` | A card that grows into its screen and back. The transition of Material cannot be driven by the back gesture |
+| `CardToScreen` | A card that grows into its screen and back, while the texts of both fade one after the other. It begins when the new screen has been made, so that no part of it is skipped. The transition of Material cannot be driven by the back gesture |
 | `Haptics` | Every vibration, by its meaning |
 
 ### `ui/groups`
@@ -489,7 +489,7 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 A movement shows what has changed, and never makes anyone wait for it.
 
 - The state is right at once: texts, descriptions, what is enabled and what a tap does. Only the drawing takes its time. Every movement can be interrupted, and a quick second tap must work.
-- `Motion.GLIDE` is for amounts, charts and what leaves, `SPRING` for rows, buttons and sheets. Amounts and charts never go too far and back.
+- `Motion.GLIDE` is for charts and what leaves, `FOLLOW` for digits and what a back gesture drives, `SPRING` for rows, buttons and sheets. Amounts and charts never go too far and back.
 - Nothing moves that has not changed, on coming back to a screen or after a rotation.
 - With animations turned off, everything is the same and there at once. Ask `Motion.isOn` or use the classes in `ui/motion`, which do.
 - Whatever a swipe does also has a key and an action for a screen reader.

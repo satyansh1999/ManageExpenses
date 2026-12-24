@@ -19,7 +19,7 @@ Deleting an expense:
 
 Charts, in Insights and Compare:
 
-- **Changed:** a tap on a bar, a day or a month chooses it. "See expenses", which appears below the chart, opens what is chosen. A second tap on it takes the choice back. Before, a tap opened the expenses at once.
+- **Changed:** a tap on a bar or a month chooses it. "See expenses", which appears below the chart, opens what is chosen. A second tap on it takes the choice back. Before, a tap opened the expenses at once. A tap on a day of the calendar still does.
 - Move a finger across a chart to read it: the large amount follows. When you let go, it goes back to the total or to what is chosen.
 - A tap on a name below a chart by month follows that category or type alone.
 - The chosen month stays when you change the time or switch between amounts and shares.
@@ -28,7 +28,7 @@ Charts, in Insights and Compare:
 Movement:
 
 - Totals roll, bars and lines move to their new amounts, and rows move to their new places, so that you can see what has changed.
-- The card of a group opens into its screen and closes back into it. All other screens share one short movement.
+- The card of a group opens into its screen and closes back into it, while the texts and the list around it fade. All other screens share one short movement.
 - From Android 14 on, the back gesture shows where it leads before you let go.
 - Buttons and cards give way under the finger. The phone vibrates briefly when an expense is saved, when a swipe is far enough to delete, and for each step in a chart, if touch vibration is turned on in the phone.
 - If animations are turned off in the phone, nothing moves and everything is there at once.

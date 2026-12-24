@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The screen below card_open.xml and card_close.xml, until that covers it or is gone. -->
+<!-- The list below card_open.xml. It fades around the card that grows.
+     As long as CardToScreen: the list is taken away at the end. -->
 <set xmlns:android="http://schemas.android.com/apk/res/android"
     android:ordering="together">
-
   <objectAnimator
-      android:duration="350"
+      android:duration="400"
       android:interpolator="@android:interpolator/linear">
     <propertyValuesHolder
         android:propertyName="alpha"
@@ -13,8 +13,14 @@
           android:fraction="0"
           android:value="1" />
       <keyframe
-          android:fraction="1"
+          android:fraction="0.25"
           android:value="1" />
+      <keyframe
+          android:fraction="0.8"
+          android:value="0" />
+      <keyframe
+          android:fraction="1"
+          android:value="0" />
     </propertyValuesHolder>
   </objectAnimator>
 </set>

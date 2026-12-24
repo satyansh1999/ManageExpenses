@@ -21,12 +21,14 @@ public final class Motion {
     public static final int TAP = 100;
     /** Something changes on the screen: digits, a row, a chip. */
     public static final int CHANGE = 250;
+    /** Digits roll. Longer than other changes, or they would look as if they were just replaced. */
+    public static final int ROLL = 700;
     /** A whole screen or sheet comes or goes. */
     public static final int SCREEN = 350;
     /** The bars and lines of a chart. */
     public static final int CHART = 400;
 
-    /** Fast at first, then slower until it stops. For amounts, charts and whatever leaves. */
+    /** Fast at first, then slower until it stops. For charts and whatever leaves. */
     public static final TimeInterpolator GLIDE = new PathInterpolator(0.2f, 0.8f, 0.2f, 1);
     /**
      * Goes a little too far and comes back, like a soft spring. For rows, buttons and sheets, never
@@ -35,10 +37,13 @@ public final class Motion {
     public static final TimeInterpolator SPRING = new PathInterpolator(0.3f, 1.45f, 0.5f, 1);
 
     /**
-     * For a screen that is left. The back gesture can drive that, so it starts slowly: GLIDE would
-     * be most of the way when the finger has just begun.
+     * For digits, and for a screen that is left. It starts slowly: GLIDE would be most of the way
+     * after a few frames, or when the finger of a back gesture has just begun.
      */
     static final TimeInterpolator FOLLOW = new PathInterpolator(0.4f, 0, 0.2f, 1);
+
+    /** For a card that becomes a screen: gentle at both ends. */
+    static final TimeInterpolator GROW = new PathInterpolator(0.3f, 0, 0.1f, 1);
 
     private Motion() {}
 

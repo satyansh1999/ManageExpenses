@@ -5,7 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.ColorDrawable;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
@@ -52,11 +54,17 @@ public class ScreenMovementTest {
     @Test
     public void card_growsIntoItsScreen_andBack() {
         Rect card = placeOf(card("Goa trip"));
+        View list = top();
         Screens.watchFrames();
         card("Goa trip").performClick();
         Screens.pass(32);
         assertAt(R.id.expenses);
         View screen = top();
+        assertEquals("begins at the card, however long it took to make the screen",
+            card.top, screen.getTranslationY(), 0);
+        assertEquals("only its surface at first", 255, alphaInFront(screen));
+        Screens.pass(160);
+        assertTrue("the list fades", list.getAlpha() < 1);
         assertTrue("" + screen.getTranslationY(), screen.getTranslationY() > 0);
         assertTrue(screen.getTranslationY() < card.top);
         assertTrue(screen.getClipToOutline());
@@ -64,10 +72,11 @@ public class ScreenMovementTest {
         assertAtRest(screen);
 
         back();
-        Screens.pass(160);
+        Screens.pass(200);
         assertAt(R.id.groups);
         assertTrue(card("Goa trip").isShown());
         assertTrue(screen.getTranslationY() > 0 && screen.getScaleX() < 1);
+        assertTrue("" + alphaInFront(screen), alphaInFront(screen) > 0);
         Screens.pass(500);
         assertAtRest(top());
         assertTrue(card("Goa trip").isShown());
@@ -346,6 +355,12 @@ public class ScreenMovementTest {
         assertEquals(0, screen.getTranslationY(), 0);
         assertFalse(screen.getClipToOutline());
         assertNull(screen.getBackground());
+        assertNull(screen.getForeground());
+    }
+
+    /** Of the surface that hides the texts of a screen while it moves. */
+    private static int alphaInFront(View screen) {
+        return Color.alpha(((ColorDrawable) screen.getForeground()).getColor());
     }
 
     private int current() {
