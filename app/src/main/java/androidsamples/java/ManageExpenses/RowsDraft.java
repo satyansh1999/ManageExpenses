@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -50,6 +51,8 @@ final class RowsDraft {
     private static final String WANTS_RECEIPT = "wants_receipt";
     private static final String START_TITLE = "start_title";
     private static final String IS_ORIGINAL = "is_original";
+    private static final String TAGS = "tags";
+    private static final String START_TAGS = "start_tags";
 
     /** Why the parts of a split cannot be saved, although nothing is wrong with any of them. */
     enum Refusal {
@@ -72,6 +75,10 @@ final class RowsDraft {
         @NonNull final LabelChoice labels;
         @NonNull final CurrencyChoice currency;
         @NonNull final EditedPhotos photos;
+        /** Those that it is saved with; see {@link #setTags}. */
+        @NonNull private List<TagInput> mTags = Collections.emptyList();
+        /** What the app has put in as the tags, as {@link #mStartTitle} for the title. */
+        @NonNull private List<TagInput> mStartTags = Collections.emptyList();
         /** Null only in the first row, until the group is known. */
         @Nullable private LocalDateTime mDate;
         /** Whether Save was refused because of it, and it has not been right since. */
@@ -115,6 +122,8 @@ final class RowsDraft {
             mWantsReceipt = saved.getBoolean(WANTS_RECEIPT);
             mStartTitle = saved.getString(START_TITLE, "");
             mIsOriginal = saved.getBoolean(IS_ORIGINAL);
+            mTags = TagInput.fromStrings(saved.getStringArrayList(TAGS));
+            mStartTags = TagInput.fromStrings(saved.getStringArrayList(START_TAGS));
         }
 
         private Bundle toBundle() {
@@ -133,6 +142,8 @@ final class RowsDraft {
             bundle.putBoolean(WANTS_RECEIPT, mWantsReceipt);
             bundle.putString(START_TITLE, mStartTitle);
             bundle.putBoolean(IS_ORIGINAL, mIsOriginal);
+            bundle.putStringArrayList(TAGS, TagInput.toStrings(mTags));
+            bundle.putStringArrayList(START_TAGS, TagInput.toStrings(mStartTags));
             return bundle;
         }
 
@@ -156,6 +167,21 @@ final class RowsDraft {
             return mIsOriginal;
         }
 
+        /** In the order in which they were chosen. */
+        @NonNull
+        List<TagInput> tags() {
+            return Collections.unmodifiableList(mTags);
+        }
+
+        void setTags(@NonNull List<TagInput> tags) {
+            mTags = new ArrayList<>(tags);
+        }
+
+        /** Whether they are the ones that a new part starts with, in whatever order. */
+        private boolean hasStartTags() {
+            return new HashSet<>(mTags).equals(new HashSet<>(mStartTags));
+        }
+
         /** Whether the title is the one that a new part starts with. */
         boolean hasStartTitle() {
             return !mStartTitle.isEmpty() && title.trim().equals(mStartTitle);
@@ -165,7 +191,8 @@ final class RowsDraft {
         boolean isEmpty() {
             return !mIsOriginal && (title.trim().isEmpty() || hasStartTitle())
                 && amount.trim().isEmpty() && note.trim().isEmpty()
-                && labels.category() == null && labels.type() == null && photos.count() == 0;
+                && labels.category() == null && labels.type() == null && photos.count() == 0
+                && hasStartTags();
         }
 
         /** Whether this photo is one of its own, or was one until the user removed it here. */
@@ -309,6 +336,9 @@ final class RowsDraft {
         if (isSplit) {
             row.mStartTitle = mRows.get(0).title.trim();
             row.title = row.mStartTitle;
+            // It is the same bill.
+            row.mStartTags = new ArrayList<>(mRows.get(0).mTags);
+            row.mTags = row.mStartTags;
             fillWithRest(row);
         } else {
             row.rate = isForeign(last) ? last.rate.trim() : "";
@@ -418,6 +448,7 @@ final class RowsDraft {
         first.note = expense.note == null ? "" : expense.note;
         first.noteOpen = expense.hasNote();
         first.mDate = expense.date;
+        first.setTags(TagInput.existing(original.tagIds));
         startSplit(new BillDraft(original), first);
     }
 
@@ -429,6 +460,7 @@ final class RowsDraft {
         first.note = start.note == null ? "" : start.note;
         first.noteOpen = start.note != null;
         first.mDate = start.date;
+        first.setTags(start.tags);
         startSplit(
             new BillDraft(start.amount, start.rate, new CurrencyChoice(start.currency)), first);
     }
@@ -516,7 +548,9 @@ final class RowsDraft {
             || !row.note.trim().equals(expense.note == null ? "" : expense.note.trim())
             || !Objects.equals(row.labels.category(), expense.categoryId)
             || !Objects.equals(row.labels.type(), expense.typeId)
-            || !expense.date.equals(row.mDate) || !row.photos.changes().isEmpty();
+            || !expense.date.equals(row.mDate) || !row.photos.changes().isEmpty()
+            || !new HashSet<>(row.mTags).equals(
+                new HashSet<>(TagInput.existing(original.tagIds)));
     }
 
     // Empty, incomplete, right
@@ -756,7 +790,7 @@ final class RowsDraft {
                 .withCurrency(currency.currency(rates),
                     isFixed ? null : currency.rateForRow(rates, rate), isFixed ? null : rates.main);
             rows.add(new RowsRequest.Row(expense, row.photos.idsToSave(), hasReceipt(row),
-                !isFixed && isForeign(row) && currency.isRateByHand(rate)));
+                !isFixed && isForeign(row) && currency.isRateByHand(rate), row.mTags));
         }
         // A new expense in one piece is one like any other.
         return new RowsRequest(groupId, rows, mReceipt.isActive() ? mReceipt.id() : null,

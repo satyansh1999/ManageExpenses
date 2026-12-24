@@ -40,7 +40,7 @@ public class SettingsScreenTest {
         List<String> expected = new ArrayList<>();
         for (int title : new int[] {
             R.string.settings_organise, R.string.recurring, R.string.settings_categories,
-            R.string.settings_types,
+            R.string.settings_types, R.string.tags,
             R.string.settings_backup, R.string.auto_backup, R.string.encrypted_backup,
             R.string.export_csv, R.string.import_file, R.string.import_rows,
             R.string.settings_money, R.string.settings_currency, R.string.settings_rates,

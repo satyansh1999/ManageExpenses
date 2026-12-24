@@ -152,6 +152,8 @@ public class SettingsFragment extends Fragment {
             SettingsFragmentDirections.openLabels(true, getString(R.string.settings_categories))));
         mBinding.types.setOnClickListener(v -> Ui.navigate(this,
             SettingsFragmentDirections.openLabels(false, getString(R.string.settings_types))));
+        mBinding.tags.setOnClickListener(v -> Ui.navigate(this,
+            SettingsFragmentDirections.openTags()));
         mBinding.recurring.setOnClickListener(v -> Ui.navigate(this,
             SettingsFragmentDirections.openRecurring()));
     }

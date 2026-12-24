@@ -27,11 +27,13 @@ final class RecurringExpenses {
     private final ExpenseDao mDao;
     private final RecurringDao mRules;
     private final CurrencyDao mCurrencies;
+    private final TagStore mTags;
 
-    RecurringExpenses(@NonNull ExpenseDatabase database) {
+    RecurringExpenses(@NonNull ExpenseDatabase database, @NonNull TagStore tags) {
         mDao = database.expenseDao();
         mRules = database.recurringDao();
         mCurrencies = database.currencyDao();
+        mTags = tags;
     }
 
     /**
@@ -76,6 +78,7 @@ final class RecurringExpenses {
         }
         mRules.insertOccurrences(occurrences);
         mDao.insertExpenses(expenses);
+        mTags.copyFromRule(rule.id, expenses);
         return expenses.size();
     }
 
@@ -110,16 +113,18 @@ final class RecurringExpenses {
      * Adds a rule. If it is there already, it is changed: after a double tap, or if Android closed the
      * app before the editor knew that it had been saved.
      *
+     * @param tags all that it has afterwards; null for none, or for those that it has already
      * @param madeFrom an existing expense that is the first one of the rule, or null
      */
     @NonNull
-    RecurringResult add(@NonNull RecurringRule rule, @Nullable UUID madeFrom,
-                        @NonNull LocalDate lastDay, @NonNull LocalDateTime now) {
-        if (mRules.findRule(rule.id) != null) return update(rule, lastDay, now);
+    RecurringResult add(@NonNull RecurringRule rule, @Nullable List<TagInput> tags,
+                        @Nullable UUID madeFrom, @NonNull LocalDate lastDay, @NonNull LocalDateTime now) {
+        if (mRules.findRule(rule.id) != null) return update(rule, tags, lastDay, now);
         RecurringResult.Status status = check(rule, null);
         if (status != RecurringResult.Status.SAVED) return new RecurringResult(status, 0);
         RecurringRule saved = clean(rule).with(rule.startDate, false, now);
         mRules.insertRule(saved);
+        if (tags != null) mTags.setOfRule(rule.id, tags, true);
         Expense first = madeFrom == null ? null : mDao.findExpense(madeFrom);
         if (first != null && first.date.toLocalDate().equals(rule.startDate)) {
             List<RecurringOccurrence> done = new ArrayList<>();
@@ -129,10 +134,14 @@ final class RecurringExpenses {
         return new RecurringResult(RecurringResult.Status.SAVED, addDue(saved, now.toLocalDate(), now));
     }
 
-    /** Changes a rule. What was due until now is added first, as the rule was before. */
+    /**
+     * Changes a rule. What was due until now is added first, as the rule was before.
+     *
+     * @param tags all that it has afterwards; null for those that it has
+     */
     @NonNull
-    RecurringResult update(@NonNull RecurringRule rule, @NonNull LocalDate lastDay,
-                           @NonNull LocalDateTime now) {
+    RecurringResult update(@NonNull RecurringRule rule, @Nullable List<TagInput> tags,
+                           @NonNull LocalDate lastDay, @NonNull LocalDateTime now) {
         RecurringRule old = mRules.findRule(rule.id);
         if (old == null) return new RecurringResult(RecurringResult.Status.GONE, 0);
         RecurringResult.Status status = check(rule, old);
@@ -140,6 +149,7 @@ final class RecurringExpenses {
         int added = addDue(old, lastDay, now);
         RecurringRule saved = clean(rule).with(activeFrom(old, lastDay), old.paused, old.createdAt);
         mRules.updateRule(saved);
+        if (tags != null) mTags.setOfRule(rule.id, tags, false);
         return new RecurringResult(RecurringResult.Status.SAVED, added + addDue(saved, lastDay, now));
     }
 

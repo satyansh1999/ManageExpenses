@@ -579,6 +579,78 @@ public class RowsDraftTest {
         mDraft.setRates(data.database.currencyDao().rates());
     }
 
+    // Tags
+
+    /** TAG-22: a new row has none, one with nothing but tags is incomplete, and all come back. */
+    @Test
+    public void tagsOfPlainRows() {
+        row(0).setTags(RowsData.named("Goa"));
+        assertFalse(row(0).isEmpty());
+        assertTrue(mDraft.hasContent());
+        assertEquals(1, mDraft.markIncomplete().size());
+        fill("Hotel", "10");
+        mDraft.add();
+        assertTrue(row(1).tags().isEmpty());
+        assertTrue(row(1).isEmpty());
+        restore();
+        assertEquals(RowsData.named("Goa"), row(0).tags());
+        fill("Taxi", "5").setTags(RowsData.named("goa", "Work"));
+        List<Expense> saved = save();
+        assertEquals(List.of("Goa"), data.tagsOf(saved.get(0).id));
+        assertEquals(Arrays.asList("Goa", "Work"), data.tagsOf(saved.get(1).id));
+        row(0).setTags(List.of());
+        row(0).title = row(0).amount = "";
+        assertTrue(row(0).isEmpty());
+    }
+
+    /** TAG-23: a new part starts with those of the first one at that moment. */
+    @Test
+    public void tagsOfASplit() {
+        StoredExpense original =
+            data.addTagged(RowsData.expense(data.food, "Bill", 1_000), "Goa", "Work");
+        mDraft = new RowsDraft(data.repository.photos(), null, true);
+        mDraft.setRates(data.database.currencyDao().rates());
+        mDraft.startSplit(original);
+        assertEquals(TagInput.existing(original.tagIds), row(0).tags());
+        assertFalse("nothing is changed", mDraft.hasContent());
+        row(0).setTags(RowsData.named("New"));
+        assertTrue(mDraft.hasContent());
+        List<TagInput> turned = new ArrayList<>(TagInput.existing(original.tagIds));
+        Collections.reverse(turned);
+        row(0).setTags(turned);
+        assertFalse("their order means nothing", mDraft.hasContent());
+
+        row(0).amount = "6";
+        mDraft.add();
+        RowsDraft.Row second = row(1);
+        assertEquals(turned, second.tags());
+        second.amount = "";
+        assertTrue("untouched", second.isEmpty());
+        row(0).setTags(RowsData.named("Later"));
+        assertEquals(turned, second.tags());
+        Bundle saved = mDraft.toBundle();
+        mDraft = new RowsDraft(data.repository.photos(), saved, true);
+        assertTrue(row(1).isEmpty());
+        row(1).setTags(List.of());
+        assertFalse("touched", row(1).isEmpty());
+    }
+
+    /** An expense that is not saved yet brings those that were just typed. */
+    @Test
+    public void tagsOfASplitFromTheEditor() {
+        SplitStart start = new SplitStart(UUID.randomUUID(), "Bill", "10", "", null, START,
+            LabelChoice.forOne(null, null), new CurrencyChoice(null),
+            new EditedPhotos(data.repository.photos()).toBundle(), RowsData.named("Goa"));
+        mDraft = new RowsDraft(data.repository.photos(), null, true);
+        mDraft.startSplit(new SplitStart(start.toBundle()));
+        mDraft.add();
+        assertEquals(RowsData.named("Goa"), row(0).tags());
+        assertEquals(RowsData.named("Goa"), row(1).tags());
+        Bundle old = start.toBundle();
+        old.remove("tags");
+        assertTrue(new SplitStart(old).tags.isEmpty());
+    }
+
     // Pictures
 
     private void add(RowsDraft.Row row, int count) throws Exception {
