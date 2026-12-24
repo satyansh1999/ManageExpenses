@@ -52,4 +52,16 @@
       tools:text="Goa trip"
       tools:visibility="visible" />
 
+  <!-- Only in the editor of an expense that can be split. -->
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/split"
+      style="@style/Widget.ManageExpenses.Button.Chip"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:contentDescription="@string/split_heading"
+      android:text="@string/split"
+      android:visibility="gone"
+      app:icon="@drawable/ic_call_split"
+      tools:visibility="visible" />
+
 </com.google.android.material.chip.ChipGroup>

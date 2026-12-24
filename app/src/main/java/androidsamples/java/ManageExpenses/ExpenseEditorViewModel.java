@@ -9,6 +9,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModel;
+import androidx.navigation.NavDirections;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,6 +18,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -25,7 +27,11 @@ import java.util.UUID;
  */
 public class ExpenseEditorViewModel extends ViewModel {
     /** Why the editor should close. */
-    enum Outcome { SAVED, DELETED, GONE }
+    enum Outcome {
+        SAVED, DELETED, GONE,
+        /** Nothing has changed since the expense was saved, or it is new: a split takes over. */
+        SPLIT
+    }
 
     /** Id of the expense in the database; missing for a new one. */
     private static final String STORED_ID = "stored_id";
@@ -49,6 +55,8 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** What the fields were filled with; missing until then. */
     private static final String FILLED_TITLE = "filled_title";
     private static final String FILLED_AMOUNT = "filled_amount";
+    /** What the expense shares with the other parts of its split, or null. */
+    private static final String SPLIT_LINK = "split_link";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
@@ -67,13 +75,15 @@ public class ExpenseEditorViewModel extends ViewModel {
      * the month.
      */
     final LiveData<ExpenseGroup> group;
-    /** To find a {@link TripOffer} in. */
+    /** To find a {@link TripOffer} in, and the group of the month. */
     final LiveData<List<ExpenseGroup>> groups = mRepository.getGroups();
+    /** All parts of the split that the expense is part of; null if it is not. */
+    final LiveData<List<ExpenseItem>> parts;
     /** Whether the group that the user had chosen has been deleted and given way to the month. */
     final MutableLiveData<Boolean> groupGone = new MutableLiveData<>(false);
     /** True while a change is being saved, and once it has been: ignore further taps. */
     final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
-    /** Set once there is no more to do here. */
+    /** Set once there is no more to do here, else null. */
     final MutableLiveData<Outcome> outcome = new MutableLiveData<>();
     /** Where a new expense went, if the editor was opened without a group. */
     @Nullable private ExpenseGroup mSavedTo;
@@ -104,6 +114,8 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (!mPhotos.isLoaded()) loadPhotos(args);
         group = Transformations.switchMap(state.<String>getLiveData(GROUP), id ->
             id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
+        parts = Transformations.switchMap(state.<String>getLiveData(SPLIT_LINK, null), link ->
+            link == null ? new MutableLiveData<>(null) : mRepository.getParts(UUID.fromString(link)));
         if (isFilled()) return;
         if (args.getCopyOf() != null) mRepository.loadDuplicate(args.getCopyOf(), mLoaded::setValue);
         else if (!isNew()) mRepository.loadExpense(args.getExpenseId(), mLoaded::setValue);
@@ -192,8 +204,7 @@ public class ExpenseEditorViewModel extends ViewModel {
      * @param amount as it was put in the field
      */
     void onFieldsFilled(@NonNull Expense expense, @NonNull String amount) {
-        mState.set(FILLED_TITLE, expense.title);
-        mState.set(FILLED_AMOUNT, new String[] {amount, String.valueOf(expense.amountMinor)});
+        rememberStored(expense, amount);
         mState.set(GROUP, expense.groupId.toString());
         mState.set(DATE_FOR_GROUP, expense.groupId.toString());
         mState.set(DATE, expense.date.toString());
@@ -201,6 +212,12 @@ public class ExpenseEditorViewModel extends ViewModel {
         mCurrency.set(expense);
         if (isCopy()) mCurrency.forgetOwnRate();
         if (expense.hasNote()) openNote();
+    }
+
+    private void rememberStored(Expense expense, String amount) {
+        mState.set(FILLED_TITLE, expense.title);
+        mState.set(FILLED_AMOUNT, new String[] {amount, String.valueOf(expense.amountMinor)});
+        mState.set(SPLIT_LINK, expense.splitId == null ? null : expense.splitId.toString());
     }
 
     boolean needsFilling() {
@@ -343,6 +360,7 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (isNew() || !canSave() || current == null) return;
         mState.remove(STORED_ID);
         mState.set(IS_COPY, true);
+        mState.set(SPLIT_LINK, null);
         mPhotos.turnIntoCopy();
         mCurrency.forgetOwnRate();
         mState.remove(DATE_BY_HAND);
@@ -351,6 +369,11 @@ public class ExpenseEditorViewModel extends ViewModel {
     }
 
     void save(@NonNull String title, long amountMinor, @NonNull String note) {
+        save(title, amountMinor, note, Outcome.SAVED);
+    }
+
+    /** @param then what the editor does once the expense is saved */
+    private void save(String title, long amountMinor, String note, Outcome then) {
         if (!canSave()) return;
         startChange();
         UUID id = UUID.fromString(mState.get(isNew() ? NEW_ID : STORED_ID));
@@ -361,14 +384,14 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (groupId == null) {
             mRepository.addExpenseToMonth(expense, mPhotos.idsToSave(), closing(month -> {
                 mSavedTo = month;
-                return Outcome.SAVED;
+                return then;
             }));
             return;
         }
         ExpenseGroup chosen = group.getValue();
         ExpenseRepository.Callback<Boolean> callback = closing(saved -> {
             if (saved && mWithoutGroup) mSavedTo = chosen;
-            if (saved || !mWithoutGroup) return saved ? Outcome.SAVED : Outcome.GONE;
+            if (saved || !mWithoutGroup) return saved ? then : Outcome.GONE;
             onGroupGone();
             return null;
         });
@@ -376,6 +399,96 @@ public class ExpenseEditorViewModel extends ViewModel {
         else if (mPhotos.isLoaded()) {
             mRepository.updateExpense(expense, mPhotos.idsToSave(), callback);
         } else mRepository.updateExpense(expense, callback); // keeps the photos, whatever they are
+    }
+
+    // Splitting
+
+    /**
+     * Whether the expense can be split: if the database has it with an amount, or if it is new and the
+     * group that it goes to exists.
+     */
+    boolean canBeSplit() {
+        if (!canType()) return false;
+        String[] stored = mState.get(FILLED_AMOUNT);
+        return isNew() ? getSplitGroupId() != null : stored != null && Long.parseLong(stored[1]) != 0;
+    }
+
+    /** The group that the parts go to, or null if it does not exist or is not known yet. */
+    @Nullable
+    private UUID getSplitGroupId() {
+        UUID chosen = getGroupId();
+        ExpenseGroup existing = chosen != null ? group.getValue()
+            : !mWithoutGroup || groups.getValue() == null ? null
+                : Months.groupOf(getMonth(), groups.getValue());
+        return existing == null || (chosen != null && !existing.id.equals(chosen)) ? null : existing.id;
+    }
+
+    /** Ends with {@link Outcome#SPLIT}. For a saved expense in which nothing has been changed. */
+    void splitStored() {
+        if (isNew() || !canSave() || !canBeSplit()) return;
+        saving.setValue(true);
+        outcome.setValue(Outcome.SPLIT);
+    }
+
+    /** The same for one with changes: only once they are saved. */
+    void saveAndSplit(@NonNull String title, long amountMinor, @NonNull String note) {
+        if (!isNew()) save(title, amountMinor, note, Outcome.SPLIT);
+    }
+
+    /**
+     * The same for a new expense, which is saved only by the split.
+     *
+     * <p>If Android had closed the app just after the expense was saved, it is there already, although
+     * the editor does not know. The editor then becomes one for that expense and stays open: a split
+     * that took it for a new one would lose parts or add it twice.
+     */
+    void splitNew() {
+        if (!isNew() || !canSave() || !canBeSplit()) return;
+        startChange();
+        mRepository.loadStored(UUID.fromString(mState.get(NEW_ID)), closing(stored -> {
+            if (stored == null) return Outcome.SPLIT;
+            mState.set(STORED_ID, stored.expense.id.toString());
+            mState.set(IS_COPY, false);
+            rememberStored(stored.expense, Money.format(stored.expense.amountMinor));
+            if (getGroupId() == null) setGroup(stored.expense.groupId);
+            return null;
+        }));
+    }
+
+    /**
+     * Where to go after {@link Outcome#SPLIT}. Go there at once: the photos belong to the split from
+     * now on.
+     *
+     * @param title and the following as the fields have them; only used for a new expense
+     * @return null if the group of a new expense has just been deleted; then the editor stays open
+     */
+    @Nullable
+    NavDirections toSplit(@NonNull String title, @NonNull String amount, @NonNull String rate,
+                          @NonNull String note) {
+        if (!isNew()) {
+            return NavGraphDirections.openRows(Objects.requireNonNull(getGroupId()))
+                .setSplit(getStoredId());
+        }
+        UUID groupId = getSplitGroupId();
+        if (groupId == null) {
+            outcome.setValue(null);
+            if (getGroupId() != null) onGroupGone();
+            saving.setValue(false);
+            return null;
+        }
+        SplitStart start = new SplitStart(UUID.fromString(mState.get(NEW_ID)), title, amount, rate,
+            isNoteOpen() ? note : null, Objects.requireNonNull(getDateTime()), mLabels, mCurrency,
+            mPhotos.handOver());
+        return NavGraphDirections.openRows(groupId).setStart(start.toBundle());
+    }
+
+    /** All parts of the split, this one included; null if no other part is outside the trash. */
+    @Nullable
+    List<ExpenseItem> getPartsOfSplit() {
+        List<ExpenseItem> all = parts.getValue();
+        if (all == null || all.size() < 2 || isNew()) return null;
+        for (ExpenseItem part : all) if (part.expense.id.equals(getStoredId())) return all;
+        return null; // the split has been undone
     }
 
     /** Null unless the user should be told where the expense went. */
