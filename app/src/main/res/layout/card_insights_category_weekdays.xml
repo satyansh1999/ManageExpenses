@@ -49,7 +49,7 @@
         android:orientation="vertical">
 
       <!-- The cell that is chosen. Read as one, and only once when it changes. -->
-      <androidsamples.java.ManageExpenses.AmountRow
+      <androidsamples.java.ManageExpenses.ui.common.AmountRow
           android:id="@+id/chosen"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -76,9 +76,9 @@
             android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
             android:textColor="?attr/colorOnSurface"
             tools:text="₹2,000.00" />
-      </androidsamples.java.ManageExpenses.AmountRow>
+      </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 
-      <androidsamples.java.ManageExpenses.WeekdayGridView
+      <androidsamples.java.ManageExpenses.ui.charts.WeekdayGridView
           android:id="@+id/cells"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

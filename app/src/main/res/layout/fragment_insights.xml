@@ -103,7 +103,7 @@
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 
-  <androidsamples.java.ManageExpenses.EmptyStateView
+  <androidsamples.java.ManageExpenses.ui.common.EmptyStateView
       android:id="@+id/empty"
       android:layout_width="match_parent"
       android:layout_height="match_parent"
@@ -113,7 +113,7 @@
       app:title="@string/insights_empty" />
 
   <!-- There are expenses, but the user has hidden every section. -->
-  <androidsamples.java.ManageExpenses.EmptyStateView
+  <androidsamples.java.ManageExpenses.ui.common.EmptyStateView
       android:id="@+id/none_shown"
       android:layout_width="match_parent"
       android:layout_height="match_parent"

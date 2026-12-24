@@ -12,7 +12,7 @@
       android:layout_marginEnd="24dp"
       android:layout_weight="1" />
 
-  <androidsamples.java.ManageExpenses.PinPadView
+  <androidsamples.java.ManageExpenses.lock.PinPadView
       android:id="@+id/pin_entry_pad"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content" />

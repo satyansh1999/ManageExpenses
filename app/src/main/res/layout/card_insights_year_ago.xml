@@ -63,7 +63,7 @@
             tools:text="@string/insights_year_ago_more_percent" />
       </LinearLayout>
 
-      <androidsamples.java.ManageExpenses.MonthChartView
+      <androidsamples.java.ManageExpenses.ui.charts.MonthChartView
           android:id="@+id/chart"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

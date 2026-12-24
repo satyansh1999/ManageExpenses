@@ -9,7 +9,7 @@
     android:orientation="horizontal">
 
   <!-- How many expenses match, and their total. -->
-  <androidsamples.java.ManageExpenses.AmountRow
+  <androidsamples.java.ManageExpenses.ui.common.AmountRow
       android:id="@+id/result_line"
       android:layout_width="0dp"
       android:layout_height="wrap_content"
@@ -32,7 +32,7 @@
         android:id="@+id/result_total"
         style="@style/RowAmount"
         tools:text="₹18,420.00" />
-  </androidsamples.java.ManageExpenses.AmountRow>
+  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 
   <include
       android:id="@+id/shares"

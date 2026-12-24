@@ -20,7 +20,7 @@
       android:importantForAccessibility="no"
       android:src="@drawable/ic_expand" />
 
-  <androidsamples.java.ManageExpenses.AmountRow
+  <androidsamples.java.ManageExpenses.ui.common.AmountRow
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1">
@@ -39,6 +39,6 @@
         android:layout_height="wrap_content"
         android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
         tools:text="12500.00" />
-  </androidsamples.java.ManageExpenses.AmountRow>
+  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 
 </LinearLayout>

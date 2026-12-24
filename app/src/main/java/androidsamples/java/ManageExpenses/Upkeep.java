@@ -16,6 +16,9 @@ import androidx.work.WorkerParameters;
 import java.time.LocalDate;
 import java.util.concurrent.TimeUnit;
 
+import androidsamples.java.ManageExpenses.data.backup.AutoBackup;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+
 /**
  * What has to be done regularly: adding recurring expenses, making automatic backups and emptying the
  * trash. It happens when the app is opened, once a day, and in the background while the app is
@@ -28,7 +31,7 @@ import java.util.concurrent.TimeUnit;
  * <p>The background work exists only for users who have a recurring expense or the automatic backup.
  * It needs no network. Android decides when exactly it runs, and may delay it for hours.
  */
-final class Upkeep {
+public final class Upkeep {
     static final String WORK_NAME = "upkeep";
     /** Often enough to add an expense on its day, although Android delays the work. */
     private static final int HOURS = 6;
@@ -44,7 +47,7 @@ final class Upkeep {
      * Starts the background work unless it exists. It ends by itself when there is nothing to do any
      * more. Can be called on any thread.
      */
-    static void schedule(@NonNull Context context) {
+    public static void schedule(@NonNull Context context) {
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK_NAME,
             ExistingPeriodicWorkPolicy.KEEP,
             new PeriodicWorkRequest.Builder(UpkeepWorker.class, HOURS, TimeUnit.HOURS).build());

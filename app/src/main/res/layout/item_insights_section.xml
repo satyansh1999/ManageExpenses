@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A section that the tab Insights shows. A tap opens the line with which it can be moved. -->
-<androidsamples.java.ManageExpenses.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+<androidsamples.java.ManageExpenses.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.ManageExpenses.RowCard">
@@ -78,4 +78,4 @@
           android:text="@string/photo_move_down" />
     </com.google.android.material.chip.ChipGroup>
   </LinearLayout>
-</androidsamples.java.ManageExpenses.RowButton>
+</androidsamples.java.ManageExpenses.ui.common.RowButton>

@@ -41,6 +41,28 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import androidsamples.java.ManageExpenses.data.database.BuiltInLabels;
+import androidsamples.java.ManageExpenses.data.model.Category;
+import androidsamples.java.ManageExpenses.data.model.Expense;
+import androidsamples.java.ManageExpenses.data.model.ExpenseGroup;
+import androidsamples.java.ManageExpenses.data.model.TitleSuggestion;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+import androidsamples.java.ManageExpenses.data.repository.GroupResult;
+import androidsamples.java.ManageExpenses.data.repository.LabelResult;
+import androidsamples.java.ManageExpenses.data.repository.UndoToken;
+import androidsamples.java.ManageExpenses.lock.AppLock;
+import androidsamples.java.ManageExpenses.logic.tags.TagInput;
+import androidsamples.java.ManageExpenses.logic.time.Months;
+import androidsamples.java.ManageExpenses.testing.Await;
+import androidsamples.java.ManageExpenses.testing.FakeSecurityClock;
+import androidsamples.java.ManageExpenses.testing.LockTests;
+import androidsamples.java.ManageExpenses.testing.Screens;
+import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.editor.QuickAddFragment;
+import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
+import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
+
 /** Adding an expense over the launcher, with the app lock off and on. */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

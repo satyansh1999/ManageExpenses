@@ -36,6 +36,18 @@ import java.time.ZoneId;
 import java.util.Collections;
 import java.util.UUID;
 
+import androidsamples.java.ManageExpenses.data.model.Expense;
+import androidsamples.java.ManageExpenses.data.model.ExpenseGroup;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+import androidsamples.java.ManageExpenses.data.repository.UndoToken;
+import androidsamples.java.ManageExpenses.lock.AppLock;
+import androidsamples.java.ManageExpenses.logic.money.Money;
+import androidsamples.java.ManageExpenses.testing.Await;
+import androidsamples.java.ManageExpenses.testing.FakeSecurityClock;
+import androidsamples.java.ManageExpenses.testing.LockTests;
+import androidsamples.java.ManageExpenses.testing.Screens;
+import androidsamples.java.ManageExpenses.testing.Taps;
+
 /** The widget: what it shows, when it is updated, and what a tap opens. */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

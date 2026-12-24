@@ -27,6 +27,13 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.function.Supplier;
 
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+import androidsamples.java.ManageExpenses.lock.AppLock;
+import androidsamples.java.ManageExpenses.logic.money.AppCurrency;
+import androidsamples.java.ManageExpenses.logic.money.Currencies;
+import androidsamples.java.ManageExpenses.logic.time.Months;
+import androidsamples.java.ManageExpenses.ui.common.Ui;
+
 /**
  * The widget with the total of this month and a button to add an expense. While the app lock is on
  * it shows no amount.

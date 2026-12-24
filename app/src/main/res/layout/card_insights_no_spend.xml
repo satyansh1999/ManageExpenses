@@ -40,7 +40,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-      <androidsamples.java.ManageExpenses.AmountRow
+      <androidsamples.java.ManageExpenses.ui.common.AmountRow
           android:id="@+id/free"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -60,9 +60,9 @@
             android:id="@+id/count"
             style="@style/RowAmount"
             tools:text="24 of 31" />
-      </androidsamples.java.ManageExpenses.AmountRow>
+      </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 
-      <androidsamples.java.ManageExpenses.BarView
+      <androidsamples.java.ManageExpenses.ui.charts.BarView
           android:id="@+id/days"
           android:layout_width="match_parent"
           android:layout_height="20dp"

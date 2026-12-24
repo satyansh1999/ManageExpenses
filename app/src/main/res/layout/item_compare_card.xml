@@ -24,13 +24,13 @@
         android:paddingHorizontal="16dp"
         android:paddingVertical="8dp">
 
-      <androidsamples.java.ManageExpenses.CategoryIconView
+      <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
           android:id="@+id/icon"
           android:layout_width="40dp"
           android:layout_height="40dp"
           android:layout_marginEnd="16dp" />
 
-      <androidsamples.java.ManageExpenses.AmountRow
+      <androidsamples.java.ManageExpenses.ui.common.AmountRow
           android:layout_width="0dp"
           android:layout_height="wrap_content"
           android:layout_weight="1">
@@ -44,10 +44,10 @@
             android:id="@+id/amount"
             style="@style/RowAmount"
             tools:text="1,250.00" />
-      </androidsamples.java.ManageExpenses.AmountRow>
+      </androidsamples.java.ManageExpenses.ui.common.AmountRow>
     </LinearLayout>
 
-    <androidsamples.java.ManageExpenses.BarView
+    <androidsamples.java.ManageExpenses.ui.charts.BarView
         android:id="@+id/bar"
         android:layout_width="match_parent"
         android:layout_height="20dp"

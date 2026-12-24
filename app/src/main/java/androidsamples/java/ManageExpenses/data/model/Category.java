@@ -1,0 +1,76 @@
+package androidsamples.java.ManageExpenses.data.model;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.room.ColumnInfo;
+import androidx.room.Entity;
+import androidx.room.ForeignKey;
+import androidx.room.Index;
+import androidx.room.PrimaryKey;
+
+import java.util.Objects;
+import java.util.UUID;
+
+import androidsamples.java.ManageExpenses.data.database.BuiltInLabels;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+
+/** What money was spent on, such as "Food". {@link BuiltInLabels} has those of a new app. */
+@Entity(
+    tableName = "categories",
+    foreignKeys = @ForeignKey(entity = SpendType.class, parentColumns = "id",
+        childColumns = "usual_type_id", onDelete = ForeignKey.SET_NULL),
+    indices = @Index("usual_type_id"))
+public class Category {
+    @PrimaryKey
+    @NonNull
+    @ColumnInfo(name = "id")
+    public final UUID id;
+
+    /** Unique, ignoring case. {@link ExpenseRepository} checks this, as SQLite ignores only the case of a to z. */
+    @NonNull
+    @ColumnInfo(name = "name")
+    public final String name;
+
+    /** Key of an icon, such as "food"; see {@code CategoryLook.Icon}. */
+    @NonNull
+    @ColumnInfo(name = "icon")
+    public final String icon;
+
+    /** Key of a colour, such as "orange"; see {@code CategoryLook.Colour}. */
+    @NonNull
+    @ColumnInfo(name = "colour")
+    public final String colour;
+
+    /** The {@link SpendType} that choosing this category fills in, or null. */
+    @Nullable
+    @ColumnInfo(name = "usual_type_id")
+    public final UUID usualTypeId;
+
+    /** Order in lists. The repository sets it when a category is added. */
+    @ColumnInfo(name = "position")
+    public final int position;
+
+    public Category(@NonNull UUID id, @NonNull String name, @NonNull String icon,
+                    @NonNull String colour, @Nullable UUID usualTypeId, int position) {
+        this.id = id;
+        this.name = name;
+        this.icon = icon;
+        this.colour = colour;
+        this.usualTypeId = usualTypeId;
+        this.position = position;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof Category)) return false;
+        Category other = (Category) o;
+        return id.equals(other.id) && name.equals(other.name) && icon.equals(other.icon)
+            && colour.equals(other.colour) && Objects.equals(usualTypeId, other.usualTypeId)
+            && position == other.position;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, name, icon, colour, usualTypeId, position);
+    }
+}

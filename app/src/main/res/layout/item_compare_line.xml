@@ -9,13 +9,13 @@
     android:orientation="horizontal"
     android:paddingVertical="4dp">
 
-  <androidsamples.java.ManageExpenses.LineKeyView
+  <androidsamples.java.ManageExpenses.ui.charts.LineKeyView
       android:id="@+id/key"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginEnd="12dp" />
 
-  <androidsamples.java.ManageExpenses.AmountRow
+  <androidsamples.java.ManageExpenses.ui.common.AmountRow
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1">
@@ -52,5 +52,5 @@
         android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
         android:textColor="?attr/colorOnSurface"
         tools:text="1,250.00" />
-  </androidsamples.java.ManageExpenses.AmountRow>
+  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 </LinearLayout>

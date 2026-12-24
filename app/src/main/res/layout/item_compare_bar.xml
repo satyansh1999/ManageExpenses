@@ -11,7 +11,7 @@
     android:paddingHorizontal="16dp"
     android:paddingVertical="6dp">
 
-  <androidsamples.java.ManageExpenses.AmountRow
+  <androidsamples.java.ManageExpenses.ui.common.AmountRow
       android:layout_width="match_parent"
       android:layout_height="wrap_content">
 
@@ -33,9 +33,9 @@
         android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
         android:textColor="?attr/colorOnSurface"
         tools:text="1,250.00" />
-  </androidsamples.java.ManageExpenses.AmountRow>
+  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 
-  <androidsamples.java.ManageExpenses.BarView
+  <androidsamples.java.ManageExpenses.ui.charts.BarView
       android:id="@+id/bar"
       android:layout_width="match_parent"
       android:layout_height="10dp"

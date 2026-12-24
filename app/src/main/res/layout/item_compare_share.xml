@@ -16,7 +16,7 @@
       android:layout_marginEnd="12dp"
       android:background="@drawable/bg_swatch" />
 
-  <androidsamples.java.ManageExpenses.AmountRow
+  <androidsamples.java.ManageExpenses.ui.common.AmountRow
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1">
@@ -36,5 +36,5 @@
         android:layout_marginStart="16dp"
         android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
         tools:text="1,250.00" />
-  </androidsamples.java.ManageExpenses.AmountRow>
+  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 </LinearLayout>

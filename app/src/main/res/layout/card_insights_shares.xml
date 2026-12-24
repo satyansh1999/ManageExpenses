@@ -20,7 +20,7 @@
         tools:targetApi="28" />
 
     <!-- Opens all expenses. -->
-    <androidsamples.java.ManageExpenses.AmountRow
+    <androidsamples.java.ManageExpenses.ui.common.AmountRow
         android:id="@+id/total"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -40,7 +40,7 @@
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="₹198,000.00" />
-    </androidsamples.java.ManageExpenses.AmountRow>
+    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 
     <TextView
         android:id="@+id/nothing"

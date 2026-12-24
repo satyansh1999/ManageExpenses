@@ -40,6 +40,46 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import androidsamples.java.ManageExpenses.data.backup.AutoBackup;
+import androidsamples.java.ManageExpenses.data.database.BuiltInLabels;
+import androidsamples.java.ManageExpenses.data.model.Category;
+import androidsamples.java.ManageExpenses.data.model.Expense;
+import androidsamples.java.ManageExpenses.data.model.RecurringItem;
+import androidsamples.java.ManageExpenses.data.model.RecurringRule;
+import androidsamples.java.ManageExpenses.data.model.SavedSearch;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+import androidsamples.java.ManageExpenses.data.repository.GroupResult;
+import androidsamples.java.ManageExpenses.data.repository.SavedSearchResult;
+import androidsamples.java.ManageExpenses.data.repository.TagChange;
+import androidsamples.java.ManageExpenses.data.repository.TagsChanged;
+import androidsamples.java.ManageExpenses.logic.insights.CompareChoice;
+import androidsamples.java.ManageExpenses.logic.insights.InsightsLayout;
+import androidsamples.java.ManageExpenses.logic.insights.InsightsSection;
+import androidsamples.java.ManageExpenses.logic.search.SearchContent;
+import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
+import androidsamples.java.ManageExpenses.logic.search.SortOrder;
+import androidsamples.java.ManageExpenses.testing.Await;
+import androidsamples.java.ManageExpenses.testing.FakeFolder;
+import androidsamples.java.ManageExpenses.testing.NoWork;
+import androidsamples.java.ManageExpenses.testing.PhotoTests;
+import androidsamples.java.ManageExpenses.testing.RowsData;
+import androidsamples.java.ManageExpenses.testing.RowsScreen;
+import androidsamples.java.ManageExpenses.testing.Screens;
+import androidsamples.java.ManageExpenses.testing.SplitScreen;
+import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.backup.AutoBackupFragment;
+import androidsamples.java.ManageExpenses.ui.backup.TransferViewModel;
+import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.compare.CompareFragment;
+import androidsamples.java.ManageExpenses.ui.editor.ExpenseEditorFragment;
+import androidsamples.java.ManageExpenses.ui.expenses.ExpensesFragment;
+import androidsamples.java.ManageExpenses.ui.groups.GroupsFragment;
+import androidsamples.java.ManageExpenses.ui.insights.CustomiseInsightsFragment;
+import androidsamples.java.ManageExpenses.ui.photos.PhotoSources;
+import androidsamples.java.ManageExpenses.ui.recurring.RecurringFragment;
+import androidsamples.java.ManageExpenses.ui.rows.ExpenseRowsFragment;
+import androidsamples.java.ManageExpenses.ui.search.SearchViewModel;
+
 /** Android closes the app in the background: what was typed or chosen must still be there. */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
