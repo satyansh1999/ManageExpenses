@@ -52,18 +52,28 @@ interface PasswordBox {
             encoded.get(plain);
             Arrays.fill(encoded.array(), (byte) 0);
             try {
-                Cipher cipher = Cipher.getInstance(CIPHER);
-                cipher.init(Cipher.ENCRYPT_MODE, key(true));
-                byte[] secret = cipher.doFinal(plain);
-                byte[] nonce = cipher.getIV(); // chosen by the Keystore, which allows no other
-                byte[] all = Arrays.copyOf(nonce, nonce.length + secret.length);
-                System.arraycopy(secret, 0, all, nonce.length, secret.length);
-                return Base64.encodeToString(all, Base64.NO_WRAP);
+                try {
+                    return seal(plain);
+                } catch (GeneralSecurityException | RuntimeException e) {
+                    // The key may be damaged. Whatever it sealed is being replaced now anyway.
+                    destroy();
+                    return seal(plain);
+                }
             } catch (RuntimeException e) {
                 throw new GeneralSecurityException(e); // some phones throw these for a bad key
             } finally {
                 Arrays.fill(plain, (byte) 0);
             }
+        }
+
+        private static String seal(byte[] plain) throws GeneralSecurityException {
+            Cipher cipher = Cipher.getInstance(CIPHER);
+            cipher.init(Cipher.ENCRYPT_MODE, key(true));
+            byte[] secret = cipher.doFinal(plain);
+            byte[] nonce = cipher.getIV(); // chosen by the Keystore, which allows no other
+            byte[] all = Arrays.copyOf(nonce, nonce.length + secret.length);
+            System.arraycopy(secret, 0, all, nonce.length, secret.length);
+            return Base64.encodeToString(all, Base64.NO_WRAP);
         }
 
         @NonNull

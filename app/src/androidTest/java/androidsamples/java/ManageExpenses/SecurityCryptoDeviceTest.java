@@ -4,6 +4,9 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Test;
@@ -14,7 +17,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.util.Arrays;
+
+import javax.crypto.KeyGenerator;
 
 /**
  * The cryptography of a real Android, which is another implementation than that of the JVM tests
@@ -73,5 +79,31 @@ public class SecurityCryptoDeviceTest {
             changed[i] ^= 1;
             assertThrows("byte " + i, BackupException.class, () -> decrypt(changed));
         }
+    }
+
+    @Test
+    public void passwordBox_opensOnlyWithItsKey() throws GeneralSecurityException {
+        PasswordBox box = new PasswordBox.Keystore();
+        String sealed = box.seal(PASSWORD);
+        assertArrayEquals(PASSWORD, box.open(sealed));
+        assertArrayEquals(PASSWORD, new PasswordBox.Keystore().open(sealed));
+        box.destroy();
+        assertThrows(GeneralSecurityException.class, () -> box.open(sealed));
+    }
+
+    @Test
+    public void passwordBox_replacesAKeyThatCannotBeUsed() throws GeneralSecurityException {
+        PasswordBox box = new PasswordBox.Keystore();
+        box.destroy();
+        KeyGenerator other =
+            KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        other.init(new KeyGenParameterSpec.Builder("auto_backup_password",
+            KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_CBC)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_PKCS7)
+            .build());
+        other.generateKey();
+        assertArrayEquals(PASSWORD, box.open(box.seal(PASSWORD)));
+        box.destroy();
     }
 }
