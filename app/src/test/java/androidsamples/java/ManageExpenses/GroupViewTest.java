@@ -125,6 +125,7 @@ public class GroupViewTest {
         add(trip, "Lunch", MAY.atDay(1), 1_000, FOOD.id, null);
         add(trip, "Refund", MAY.atDay(1), -400, TRAVEL.id, null);
         open(trip, "Trip");
+        row("Lunch"); // the shares come with the rows
         assertEquals("Food\u00A0100%", text(R.id.shares_text));
         view(R.id.shares).performClick();
         assertEquals(List.of("Food · 100%|₹10.00", "Travel|-₹4.00"), rows(R.id.categories));
