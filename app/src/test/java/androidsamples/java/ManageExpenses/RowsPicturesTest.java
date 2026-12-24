@@ -1,0 +1,144 @@
+package androidsamples.java.ManageExpenses;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.GraphicsMode;
+
+import java.util.UUID;
+
+/** Saves pictures of the screen that adds several expenses in {@code app/build/screens/rows_*.png}. */
+@RunWith(AndroidJUnit4.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+public class RowsPicturesTest {
+    /** In dp, of an ordinary keyboard, upright and on its side. */
+    private static final int KEYBOARD = 270;
+    private static final int LOW_KEYBOARD = 190;
+
+    @Rule public final Screens screens = new Screens();
+
+    private RowsScreen mScreen;
+
+    @Before
+    public void prepare() {
+        RowsScreen.prepareCamera();
+    }
+
+    private void open() {
+        UUID may = Screens.addGroup("May 2026");
+        mScreen = RowsScreen.open(Screens.open(), may, "May 2026");
+    }
+
+    private void picture(String name) {
+        Screens.settle();
+        Screens.picture(mScreen.activity, "rows_" + name);
+    }
+
+    /** With a category and a type each, and the second one without a title. */
+    private void typeThree() {
+        mScreen.type("Lunch", "12.50");
+        choose("Groceries", "Need");
+        mScreen.add("", "30");
+        choose("Travel", null);
+        mScreen.add("Coffee and cake at the station", "4+3.20");
+    }
+
+    private void choose(String category, String type) {
+        mScreen.tap(R.id.category);
+        Taps.pick(mScreen.fragment(), category);
+        if (type == null) return;
+        mScreen.tap(R.id.type);
+        Taps.pick(mScreen.fragment(), type);
+    }
+
+    private void allPictures(String look) {
+        open();
+        mScreen.showKeyboard(KEYBOARD);
+        picture(look + "_1_opened");
+        typeThree();
+        picture(look + "_2_three");
+        mScreen.showKeyboard(0);
+        picture(look + "_2_three_without_keyboard");
+        mScreen.tap(R.id.save);
+        Taps.message(mScreen.activity);
+        picture(look + "_3_refused_without_keyboard");
+        mScreen.showKeyboard(KEYBOARD);
+        picture(look + "_3_refused");
+        mScreen.type(R.id.title, "Bus");
+        mScreen.showKeyboard(0);
+        mScreen.tap(R.id.number);
+        picture(look + "_all_closed");
+        mScreen.openRow(1);
+        mScreen.tap(R.id.add_note);
+        mScreen.type(R.id.note, "with Asha and Ravi, who pay their part tomorrow");
+        mScreen.addPhotos(2);
+        mScreen.inStrip(2, R.id.photo);
+        picture(look + "_4_note_and_photos");
+        mScreen.openRow(3);
+        mScreen.addPhotos(5);
+        mScreen.addReceipt();
+        mScreen.inStrip(5, R.id.photo);
+        picture(look + "_5_receipt");
+        mScreen.openRow(1);
+        mScreen.inStrip(3, R.id.photo);
+        picture(look + "_5_receipt_in_row");
+        mScreen.tap(R.id.change_receipt);
+        picture(look + "_5_receipt_removed");
+    }
+
+    @Test
+    public void light() {
+        allPictures("light");
+    }
+
+    @Test
+    public void dark() {
+        Screens.use(ColourTheme.NAVY, ThemePrefs.Mode.DARK);
+        allPictures("dark");
+    }
+
+    @Test
+    public void largestFont() {
+        RuntimeEnvironment.setFontScale(2);
+        allPictures("font");
+    }
+
+    @Test
+    public void onItsSide() {
+        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
+        onSide("side");
+    }
+
+    @Test
+    public void onItsSideInTheLargestFont() {
+        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
+        RuntimeEnvironment.setFontScale(2);
+        onSide("side_font");
+    }
+
+    private void onSide(String look) {
+        open();
+        mScreen.showKeyboard(LOW_KEYBOARD);
+        picture(look + "_1_opened");
+        typeThree();
+        mScreen.view(R.id.amount).requestFocus();
+        picture(look + "_1_amount");
+        mScreen.showKeyboard(0);
+        picture(look + "_2_three");
+        mScreen.tap(R.id.save);
+        mScreen.showKeyboard(LOW_KEYBOARD);
+        picture(look + "_3_refused");
+    }
+
+    @Test
+    public void wideScreen() {
+        RuntimeEnvironment.setQualifiers("w800dp-h1200dp-port-xhdpi");
+        open();
+        typeThree();
+        picture("wide");
+    }
+}

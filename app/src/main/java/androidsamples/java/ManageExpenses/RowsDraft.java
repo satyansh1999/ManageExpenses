@@ -424,7 +424,7 @@ final class RowsDraft {
 
     /** Takes it back from a row that wants it but has no room. */
     private void giveReceipt(Row row) {
-        if (row.mWantsReceipt && !row.knowsPhoto(mReceipt.id())) {
+        if (row.mWantsReceipt && !isOwnReceipt(row)) {
             row.mWantsReceipt = row.photos.count() < PhotoStore.MAX_PER_EXPENSE;
         }
     }
@@ -435,7 +435,7 @@ final class RowsDraft {
     }
 
     private boolean takesPlace(Row row) {
-        return mReceipt.isActive() && row.mWantsReceipt && !row.knowsPhoto(mReceipt.id());
+        return mReceipt.isActive() && row.mWantsReceipt && !isOwnReceipt(row);
     }
 
     /** Whether the expense would be saved with the receipt. */
@@ -444,16 +444,26 @@ final class RowsDraft {
             || (mReceipt.isActive() && row.photos.idsToSave().contains(mReceipt.id()));
     }
 
+    /** Whether the receipt is a photo of the row itself, so that it is among {@link Row#photos}. */
+    private boolean isOwnReceipt(Row row) {
+        return row.knowsPhoto(mReceipt.id());
+    }
+
+    /** How many photos the expense would be saved with. */
+    int countPhotos(@NonNull Row row) {
+        return row.photos.count() + (takesPlace(row) ? 1 : 0);
+    }
+
     /** Whether the row shows it after its own photos, maybe as one that was removed there. */
     boolean showsReceipt(@NonNull Row row) {
-        return takesPlace(row) || (mReceipt.isActive() && !row.knowsPhoto(mReceipt.id())
+        return takesPlace(row) || (mReceipt.isActive() && !isOwnReceipt(row)
             && row.photos.room() > 0);
     }
 
     /** Whether it has five photos of its own, so that the receipt cannot be added. */
     boolean hasNoRoomForReceipt(@NonNull Row row) {
         return mReceipt.isActive() && !hasReceipt(row) && !showsReceipt(row)
-            && !row.knowsPhoto(mReceipt.id());
+            && !isOwnReceipt(row);
     }
 
     /** Takes the receipt away from one row, or puts it back if there is room. */

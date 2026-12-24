@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one expense that is open while several are being added. There is only one of these: it stays
+     where it is, and shows another expense when that one opens. See ExpenseRowsFragment. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.Material3.CardView.Filled"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="3dp"
+    app:cardBackgroundColor="?attr/colorSurfaceContainer"
+    app:strokeColor="?attr/colorOutline"
+    app:strokeWidth="1dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:gravity="center_vertical"
+        android:minHeight="48dp"
+        android:orientation="horizontal">
+
+      <!-- A tap closes the row. -->
+      <TextView
+          android:id="@+id/number"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:accessibilityHeading="true"
+          android:background="?attr/selectableItemBackground"
+          android:gravity="center_vertical"
+          android:minHeight="48dp"
+          android:textAppearance="?attr/textAppearanceTitleSmall"
+          android:textColor="?attr/colorPrimary"
+          tools:ignore="UnusedAttribute"
+          tools:text="Expense 2" />
+
+      <ImageButton
+          android:id="@+id/add_note"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:background="?attr/actionBarItemBackground"
+          android:contentDescription="@string/add_note"
+          android:src="@drawable/ic_note" />
+
+      <ImageButton
+          android:id="@+id/add_photo"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:background="?attr/actionBarItemBackground"
+          android:contentDescription="@string/add_photo"
+          android:src="@drawable/ic_camera" />
+
+      <ImageButton
+          android:id="@+id/remove"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:background="?attr/actionBarItemBackground"
+          android:contentDescription="@string/rows_remove"
+          android:src="@drawable/ic_delete" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/expense"
+        layout="@layout/view_expense_fields" />
+
+    <include
+        android:id="@+id/chips"
+        layout="@layout/view_expense_chips"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp" />
+
+    <TextView
+        android:id="@+id/outside"
+        style="@style/RowDetail"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone"
+        tools:text="Outside May 2026"
+        tools:visibility="visible" />
+
+    <include
+        android:id="@+id/extras"
+        layout="@layout/view_note_photos"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+  </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>

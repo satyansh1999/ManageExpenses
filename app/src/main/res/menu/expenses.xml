@@ -1,15 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
+  <!-- All three always: with "ifRoom", a narrow phone would hide one behind a second menu. -->
+  <item
+      android:id="@+id/add_several"
+      android:icon="@drawable/ic_playlist_add"
+      android:title="@string/rows_add_several"
+      app:showAsAction="always" />
   <item
       android:id="@+id/sort"
       android:icon="@drawable/ic_sort"
       android:title="@string/sort"
-      app:showAsAction="ifRoom" />
+      app:showAsAction="always" />
   <!-- Opens a GroupMenuSheet, the same menu as a long press on the first screen. -->
   <item
       android:id="@+id/more"
       android:icon="@drawable/ic_more"
       android:title="@string/more"
-      app:showAsAction="ifRoom" />
+      app:showAsAction="always" />
 </menu>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The receipt that several expenses share, and which of them have it. See ExpenseRowsFragment. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginBottom="6dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:minHeight="72dp"
+      android:orientation="horizontal"
+      android:paddingVertical="12dp"
+      android:paddingStart="16dp"
+      android:paddingEnd="4dp">
+
+    <FrameLayout
+        android:layout_width="48dp"
+        android:layout_height="48dp">
+
+      <com.google.android.material.imageview.ShapeableImageView
+          android:id="@+id/thumbnail"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:background="?attr/colorSurfaceContainerHighest"
+          android:contentDescription="@string/photo_open"
+          android:foreground="?attr/selectableItemBackground"
+          app:shapeAppearance="?attr/shapeAppearanceCornerSmall"
+          tools:ignore="UnusedAttribute" />
+
+      <com.google.android.material.progressindicator.CircularProgressIndicator
+          android:id="@+id/progress"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_gravity="center"
+          android:importantForAccessibility="no"
+          android:indeterminate="true"
+          android:visibility="gone"
+          app:indicatorSize="28dp" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+      <TextView
+          android:id="@+id/receipt_title"
+          style="@style/RowTitle"
+          android:text="@string/receipt_for_all" />
+
+      <TextView
+          android:id="@+id/where"
+          style="@style/RowDetail"
+          tools:text="On 2 of 3 expenses. One already has 5 photos." />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/change_receipt"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:background="?attr/actionBarItemBackground"
+        android:contentDescription="@string/receipt_remove"
+        android:src="@drawable/ic_close" />
+  </LinearLayout>
+
+</com.google.android.material.card.MaterialCardView>
