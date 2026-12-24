@@ -49,6 +49,14 @@ public final class Entrance {
         if (view.isAttachedToWindow()) view.getViewTreeObserver().addOnPreDrawListener(look);
     }
 
+    /** Content that had to be read first fades in, once for each key; see {@link #onFirstSight}. */
+    public static void fadeIn(@NonNull View content, @NonNull String key) {
+        onFirstSight(content, key, () -> {
+            content.setAlpha(0);
+            content.animate().alpha(1).setDuration(Motion.CHANGE).setInterpolator(Motion.GLIDE);
+        });
+    }
+
     /** As after the start of the app. */
     @VisibleForTesting
     public static void forgetAll() {

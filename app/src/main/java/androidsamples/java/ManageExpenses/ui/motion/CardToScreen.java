@@ -26,8 +26,11 @@ import androidsamples.java.ManageExpenses.R;
  * is not on the screen, for example because its year is closed, the screen fades instead.
  */
 public final class CardToScreen {
-    /** How large a part of the way the screen takes to cover the card. */
-    private static final float COVERS = 0.6f;
+    /**
+     * How large a part of the way the screen takes to cover the card. Short, because the texts of both
+     * are in each other's way meanwhile.
+     */
+    private static final float COVERS = 0.25f;
 
     private final View mScreen;
     private final String mCard;

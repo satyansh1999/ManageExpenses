@@ -1,21 +1,30 @@
 package androidsamples.java.ManageExpenses.ui.common;
 
 import android.animation.ObjectAnimator;
+import android.graphics.drawable.Animatable;
+import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 
 import com.google.android.material.behavior.SwipeDismissBehavior;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.snackbar.BaseTransientBottomBar;
 import com.google.android.material.snackbar.Snackbar;
 
+import java.util.Objects;
+
 import androidsamples.java.ManageExpenses.R;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
 
 /**
  * What the messages of {@link Ui} do beyond a plain {@link Snackbar}: they can be swiped away to both
@@ -46,6 +55,27 @@ final class MessageBar {
         ((FrameLayout.LayoutParams) close.getLayoutParams()).gravity =
             Gravity.END | Gravity.CENTER_VERTICAL;
         bar.addView(close);
+    }
+
+    /** Puts a tick at the start, which draws itself when the message has come. The phone vibrates. */
+    static void addTick(@NonNull Snackbar message) {
+        TextView text = message.getView().findViewById(
+            com.google.android.material.R.id.snackbar_text);
+        boolean moves = Motion.isOn(text.getContext());
+        Drawable tick = Objects.requireNonNull(AppCompatResources.getDrawable(
+            text.getContext(), moves ? R.drawable.anim_tick : R.drawable.ic_check)).mutate();
+        tick.setTint(MaterialColors.getColor(
+            text, com.google.android.material.R.attr.colorPrimaryInverse));
+        text.setCompoundDrawablesRelativeWithIntrinsicBounds(tick, null, null, null);
+        text.setCompoundDrawablePadding(
+            Math.round(12 * text.getResources().getDisplayMetrics().density));
+        message.addCallback(new Snackbar.Callback() {
+            @Override
+            public void onShown(Snackbar bar) {
+                Haptics.saved(text);
+                if (tick instanceof Animatable) ((Animatable) tick).start();
+            }
+        });
     }
 
     /**

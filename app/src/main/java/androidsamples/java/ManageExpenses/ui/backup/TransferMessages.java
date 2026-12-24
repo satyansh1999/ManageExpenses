@@ -52,8 +52,13 @@ public final class TransferMessages {
         });
         transfers.saved.observe(activity, result -> {
             if (result == null) return;
-            show(activity, describeBackup(activity, result), isIncomplete(result),
-                () -> forget(transfers.saved, result));
+            String text = describeBackup(activity, result);
+            if (isIncomplete(result)) {
+                Ui.showLastingMessage(activity, text, () -> forget(transfers.saved, result));
+            } else {
+                forget(transfers.saved, result);
+                Ui.showDone(activity, text);
+            }
         });
         transfers.restored.observe(activity, result -> {
             if (result == null) return;

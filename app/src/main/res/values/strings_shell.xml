@@ -11,6 +11,8 @@
   <string name="home_empty_hint">Tap + to add one. The group of its month is created for you.</string>
   <string name="home_import">Import a backup</string>
   <string name="no_expenses_hint">Tap + to add the first one.</string>
+  <!-- A button on an empty screen, which leads to the tab where expenses are added. -->
+  <string name="empty_open_groups">Go to Groups</string>
   <string name="compare_empty">Nothing to compare yet</string>
   <string name="compare_empty_hint">Add expenses to at least two groups to see them side by side.</string>
   <string name="search_empty">Find an expense</string>

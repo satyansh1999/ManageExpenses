@@ -40,6 +40,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import androidsamples.java.ManageExpenses.R;
@@ -48,6 +49,7 @@ import androidsamples.java.ManageExpenses.lock.ShowsWhileLocked;
 import androidsamples.java.ManageExpenses.logic.money.AppCurrency;
 import androidsamples.java.ManageExpenses.logic.money.Currencies;
 import androidsamples.java.ManageExpenses.logic.money.Money;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 
 /** Small things that several screens need. */
 public final class Ui {
@@ -123,6 +125,12 @@ public final class Ui {
     /** Shows a short message for some seconds. It stays when the screen changes. */
     public static void showMessage(@NonNull Activity activity, @NonNull CharSequence text) {
         showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, null, null, null);
+    }
+
+    /** The same with a tick that draws itself, for the few things worth a small celebration. */
+    public static void showDone(@NonNull Activity activity, @NonNull CharSequence text) {
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, null, null, null,
+            MessageBar::addTick);
     }
 
     /**
@@ -211,6 +219,15 @@ public final class Ui {
             sheet);
     }
 
+    private static void showSnackbar(Activity activity, CharSequence text, int duration,
+                                     @StringRes int button, @Nullable Runnable action,
+                                     @Nullable Runnable onGone, @Nullable Runnable onSheetClosed,
+                                     @Nullable Supplier<? extends BottomSheetDialogFragment> place,
+                                     @Nullable EditorSheet only) {
+        showSnackbar(activity, text, duration, button, action, onGone, onSheetClosed, place, only,
+            message -> {});
+    }
+
     /**
      * @param onGone is called when the message was closed, replaced or shown long enough, but not
      *     when it only goes because the activity is created again, for example after a rotation
@@ -218,12 +235,14 @@ public final class Ui {
      *     before. If not null, a message that goes with its sheet does not count as gone
      * @param place gives the sheet that it is shown in, or null for the screen. Null: the screen
      * @param only the only sheet that it may be shown in, or null
+     * @param extra adds what only this message has
      */
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
                                      @StringRes int button, @Nullable Runnable action,
                                      @Nullable Runnable onGone, @Nullable Runnable onSheetClosed,
                                      @Nullable Supplier<? extends BottomSheetDialogFragment> place,
-                                     @Nullable EditorSheet only) {
+                                     @Nullable EditorSheet only,
+                                     @NonNull Consumer<Snackbar> extra) {
         ViewGroup content = activity.findViewById(R.id.content);
         // Posted, so that a screen that is just being opened or closed is there or gone.
         Runnable show = () -> {
@@ -266,6 +285,7 @@ public final class Ui {
                 if (buttons != null && buttons.isShown()) message.setAnchorView(buttons);
                 message.setAnchorViewLayoutListenerEnabled(true);
             }
+            extra.accept(message);
             content.setTag(message); // for dismissMessage
             message.show();
         };
@@ -380,7 +400,8 @@ public final class Ui {
 
     /**
      * Shows a new version of a list. If the user was at the top, the list stays there: otherwise a
-     * row added at the top would be out of sight above the first visible row.
+     * row added at the top would be out of sight above the first visible row. The first list of its
+     * kind after the start of the app fades in.
      */
     public static <T> void showList(@NonNull RecyclerView view, @NonNull ListAdapter<T, ?> adapter,
                                     @NonNull List<T> list) {
@@ -388,5 +409,6 @@ public final class Ui {
         adapter.submitList(list, () -> {
             if (wasAtTop) view.scrollToPosition(0);
         });
+        if (!list.isEmpty()) Entrance.fadeIn(view, "list " + adapter.getClass().getName());
     }
 }
