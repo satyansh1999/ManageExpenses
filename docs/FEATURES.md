@@ -1,6 +1,6 @@
 # Features
 
-What ManageExpenses 10.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 11.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
@@ -110,7 +110,11 @@ A group that has expenses without a category says how many there are. Tapping th
 
 Shows how all spending changes over time, whatever group it is in. An expense counts in the month and on the day of its own date, so a trip can be in several months, and the numbers can differ from the total of a month group.
 
-The chips at the top choose the time of the first three charts: 6 months, 12 months, this year, or dates of your choice.
+The tab consists of sections. Five are shown at first, and nine more are waiting until you want them; [Customise](#customise) shows, hides and orders them. A section for which there is too little to show says what it needs.
+
+The chips at the top choose the time: 6 months, 12 months, this year, or dates of your choice. They are for all sections except those that name a time of their own, and are only there if one of the others is shown.
+
+The five that are there at first:
 
 - **Spending by month**: a bar for each month. The current one is pale, because it is not over. The dashed line is the average of the full months. It leaves out the current month and those before your first expense; a month in between without expenses counts as zero.
 - **Categories by month**: starts with the category with the largest total. Choose up to five, also "Not set". **Separate** draws a line for each, **Combined** adds them up to one bar per month.
@@ -118,7 +122,31 @@ The chips at the top choose the time of the first three charts: 6 months, 12 mon
 - **Calendar**: one month, with arrows to the others. The more was spent on a day, the darker it is. The five shades go by the order of the days, not by the amount, so that a day with the rent does not make all others look the same.
 - **Days of the week**: what is spent on an average Monday, Tuesday and so on, also counting the days without expenses. It has a time of its own, from the last 4 weeks to all time, and can leave out recurring expenses.
 
-Move your finger across a chart to read a month; its numbers appear above and below. Tap a month, a part of it, a line of the legend or a day to see the expenses, in the same tab; Back returns to the same place. The app remembers what you have chosen, except for the month of the calendar.
+The nine that you can add:
+
+- **Month-end estimate**: what this month will probably cost. It adds up what is spent, what you have entered for later days, what recurring expenses will still add, and the days that are left at your pace. Your pace is what an average day of this month has cost so far, without recurring expenses and without the most expensive day, so that one large purchase does not count for every day to come. The estimate starts on the fifth day.
+- **Year against year**: each month beside the same month a year before, and the difference. It has at most the latest 12 months of the chosen time. Both years always have the same days, so the current month counts only until today in both. A tap on a month asks which of the two you want to see.
+- **Category shares**: how much of the money each category took, the largest first. A long list shows 8 until you tap "Show all". If more came back than was spent in a category, it lowers the total and has no share.
+- **What changed**: the categories that went up or down most in the last full month, against the average of up to 6 months before it. At most three went up and three went down.
+- **Biggest expenses**: the ten largest. Tapping one opens it for editing.
+- **Categories by weekday**: what you spend in each category on an average Monday, Tuesday and so on. The more, the darker the square; each category has its own scale. Tap a square, or move your finger to the side, to read its amount. Tap a name to see the expenses. It has a time of its own, at first the last 3 months. With more than 8 categories, the last row adds up all others.
+- **No-spend days**: on how many days you spent nothing, and the longest run of them. Today does not count, because it is not over. A day on which you only got money back is a no-spend day; a day with an expense and an equal refund is not.
+- **Fixed or flexible**: how much of each month recurring expenses have added, and how much is everything else.
+- **Currencies**: how much you spent in each currency, and what it was worth, each expense at its own rate.
+
+Biggest expenses, Categories by weekday and No-spend days leave out recurring expenses at first, or the rent would be in every list. Each has a switch to count them.
+
+Move your finger across a chart to read a month; its numbers appear above and below. Tap a month, a part of it, a line with an amount or a day to see the expenses, in the same tab; Back returns to the same place. A few numbers cannot be opened; [LIMITATIONS.md](LIMITATIONS.md#insights) says which. The app remembers what you have chosen, except for the month of the calendar.
+
+### Customise
+
+The icon with the sliders at the top of the tab opens it, and so does the last row of the tab, which says how many sections are hidden.
+
+- Drag a section by its handle to move it, or press it for a moment first and then drag. Without dragging: tap it, then tap "Move up" or "Move down" as often as you like.
+- The minus hides a section. A tap on a hidden one shows it again, as the last one. What you have chosen inside a section stays.
+- You can hide all of them. The tab then only has a button that leads back here.
+- "Reset" shows the first five in their original order and hides the others. It asks first.
+- Every change counts at once. A hidden section is not calculated, so it costs no time.
 
 ## Compare
 
@@ -170,11 +198,11 @@ What the lock protects and what it does not is in [SECURITY.md](SECURITY.md#1-wh
 
 ## Backup
 
-There are two kinds of files. Both are in the settings, under "Backup". Without any groups there is nothing to export, and the settings say so.
+There are two kinds of files. Both are in the settings, under "Backup". Without any groups there is nothing to export to CSV, and the settings say so. An encrypted backup can always be made, because it has more than the groups.
 
 | | Encrypted backup (`.mebackup`) | CSV file |
 |---|---|---|
-| Content | Everything except the settings: also photos, recurring expenses, the looks of categories and the trash | Groups and expenses with their categories, types, notes, currencies and rates |
+| Content | Everything: also photos, recurring expenses, the looks of categories, the trash and your settings, but not the app lock | Groups and expenses with their categories, types, notes, currencies and rates |
 | Who can read it | Only someone with the password | Every program, and everyone who has the file |
 | Good for | Keeping, and moving to a new phone | Working with the numbers in a spreadsheet |
 
@@ -184,15 +212,16 @@ There are two kinds of files. Both are in the settings, under "Backup". Without 
 
 - What is already in the app stays as it is. Importing the same file twice adds nothing the second time.
 - What is in the trash now, but was not when the file was made, comes out of it. An encrypted backup also brings back photos that you have removed from an expense since.
-- Afterwards a message says what was added. If something is missing, such as rows that could not be read or photos for which there was no room, it says so and stays until you close it.
-- If an import fails, nothing is changed. If the password was wrong, you can enter it again.
+- An encrypted backup also brings the settings that you have never chosen on this phone: light or dark and the colour theme, the total of the first screen, your Insights, what Compare shows, and how often the automatic backup runs and how many files it keeps. What you have chosen here stays. The app lock and the automatic backup are never turned on by a backup.
+- Afterwards a message says what was added, and whether settings were taken over. If something is missing, such as rows that could not be read or photos for which there was no room, it says so and stays until you close it.
+- If an import fails, nothing is changed, not even a setting. If the password was wrong, you can enter it again.
 
 ### Automatic backup
 
 Off at first. It makes backups by itself, daily, weekly or monthly, in a folder that you choose once.
 
 - It keeps the newest 5 files, or another number up to 100. It deletes only files that it has made itself.
-- The files are encrypted. You choose the password when you turn it on; the phone keeps it, encrypted. After a warning you can have CSV files instead.
+- The files are encrypted. You choose the password when you turn it on; the phone keeps it, encrypted. After a warning you can have CSV files instead, which have no photos, recurring expenses, settings or trash.
 - "Back up now" makes one at once. The screen shows when the last one was made.
 - Android decides the exact time. If a backup is due when you open the app, it is made then.
 - If a backup fails, for example because the folder is gone, a message says so each time you open the app, and the settings show it too, until a backup succeeds.

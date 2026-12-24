@@ -233,6 +233,19 @@ try (BackupCrypto.Verified backup = BackupCrypto.open(source, password);
   with the names it expects, and never uses a name from the file as a path.
 - The size of the file shows about how much is in it.
 
+### What is never in it
+
+A backup has the settings of the app, but not
+
+- the PIN, the security question and its answer, or whether the app lock is on,
+- the password, the folder and the list of files of the automatic backup, or whether it is on or
+  encrypted.
+
+A restore therefore never turns on the lock or the automatic backup, and cannot make a phone write files
+without encryption or delete any. `SettingsBackup` writes only what it names, and checks every value of a
+backup before it takes it over. What it leaves out on purpose is in `SettingsBackup.LEFT_OUT`.
+`StoredSettingsTest` reads the source code and fails if the app stores a new value that is in neither.
+
 ### Reading a backup without the app
 
 Python 3 with the package `cryptography`. Usage: `python3 decrypt.py FILE PASSWORD OUTPUT`
@@ -304,7 +317,10 @@ four that need no consent: `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SE
   (passwords, also that none is in saved state), `AutoBackupScreenTest` (problems are told, also after
   unlocking), `BackupCryptoTest` (every attack listed above),
   `CredentialHasherTest`, `PinRulesTest`, `PinBufferTest`, `BackupTest` (damaged and hostile files),
-  `AutoBackupTest` (lost password, other files in the folder), `PhotoStoreTest` (nothing but pixels).
+  `AutoBackupTest` (lost password, other files in the folder), `PhotoStoreTest` (nothing but pixels),
+  `SettingsBackupTest`, `StoredSettingsTest` and `QaSettingsRestoreTest` (no secret in a backup, and
+  nothing that a backup has for settings harms the phone), `InsightsAcrossTest` (while the app is locked,
+  no section of Insights is visible).
 - On a phone: `SecurityCryptoDeviceTest` runs the encryption with Android's own implementation.
 
 Only on a phone can be seen what the recent apps and screenshots show, whether anything flashes before
