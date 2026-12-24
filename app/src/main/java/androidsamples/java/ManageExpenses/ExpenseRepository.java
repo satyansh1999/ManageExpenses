@@ -230,13 +230,6 @@ public class ExpenseRepository {
         deliver(callback, result);
     }
 
-    /** For methods of v13 that other packages write. Remove it with the last of them. */
-    private <T> void notWritten(Callback<T> callback) {
-        mExecutor.execute(() -> run(callback, () -> {
-            throw new UnsupportedOperationException("Not written yet");
-        }));
-    }
-
     private <T> void deliver(Callback<T> callback, T result) {
         mMainThread.post(() -> callback.onResult(result));
     }

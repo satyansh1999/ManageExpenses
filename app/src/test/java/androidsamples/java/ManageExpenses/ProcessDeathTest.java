@@ -323,6 +323,65 @@ public class ProcessDeathTest {
     }
 
     @Test
+    public void openFilterByTag_stillFilters() {
+        tag(add(mTrip, "Lunch", null, null), "Goa", "Work");
+        tag(add(mTrip, "Taxi", null, null), "Goa");
+        openSearch("");
+        Taps.filter(mActivity, R.id.filter_tag);
+        Taps.pick(screen(), "Goa");
+        Taps.pick(screen(), "Work");
+        Taps.dialogOf(screen()).requireView().findViewById(R.id.all).performClick();
+        restart();
+        View picker = Taps.dialogOf(screen()).requireView();
+        Taps.rowIn(picker, R.id.choices, "Goa");
+        assertTrue(picker.<Chip>findViewById(R.id.all).isChecked());
+        picker.findViewById(R.id.done).performClick();
+        Screens.settle();
+        SearchFilter filter =
+            new ViewModelProvider(screen()).get(SearchViewModel.class).getFilter();
+        assertEquals(2, filter.tagIds().size());
+        assertTrue(filter.needsAllTags());
+        row("Lunch");
+    }
+
+    @Test
+    public void nameOfASavedSearch() {
+        add(mTrip, "Lunch", null, null);
+        openSearch("lunch");
+        Screens.waitUntil(() -> view(R.id.save_search).isShown());
+        click(R.id.save_search);
+        Taps.dialogOf(screen()).requireView().<TextView>findViewById(R.id.name).setText("Food out");
+        restart();
+        View sheet = Taps.dialogOf(screen()).requireView();
+        assertEquals("Food out", sheet.<TextView>findViewById(R.id.name).getText().toString());
+        assertTrue(savedSearches().isEmpty());
+        sheet.findViewById(R.id.save).performClick();
+        Screens.waitUntil(() -> savedSearches().size() == 1);
+        assertEquals("Food out", savedSearches().get(0).name);
+        assertEquals("lunch", SearchContent.read(savedSearches().get(0).content).filter.text());
+    }
+
+    @Test
+    public void openQuestionOfASavedSearch_stillDeletes() {
+        for (String name : new String[] {"First", "Second"}) {
+            Await.<SavedSearchResult>result(done -> ExpenseRepository.getInstance().addSavedSearch(
+                name, SearchFilter.ALL.withText(name), SortOrder.NEWEST_FIRST, false, done));
+        }
+        openSearch("lunch");
+        Screens.waitUntil(() -> view(R.id.open_saved).isShown());
+        click(R.id.open_saved);
+        row("Second").findViewById(R.id.more).performClick();
+        Screens.settle();
+        row("Second").findViewById(R.id.delete).performClick();
+        assertTrue(Taps.hasDialog(screen()));
+        restart();
+        assertEquals(2, savedSearches().size());
+        Taps.confirm(screen());
+        Screens.waitUntil(() -> savedSearches().size() == 1);
+        assertEquals("First", savedSearches().get(0).name);
+    }
+
+    @Test
     public void sheetOfASelection() {
         add(mTrip, "Lunch", null, null);
         openTrip();
@@ -667,6 +726,22 @@ public class ProcessDeathTest {
         Await.<Boolean>result(done -> ExpenseRepository.getInstance().addExpense(
             new Expense(id, group, title, DATE, 1_250, category, type), done));
         return id;
+    }
+
+    private static void tag(UUID expense, String... tags) {
+        Await.<TagsChanged>result(done -> ExpenseRepository.getInstance().changeTags(
+            List.of(expense), new TagChange(RowsData.named(tags), List.of()), done));
+    }
+
+    private static List<SavedSearch> savedSearches() {
+        return Await.value(ExpenseRepository.getInstance().getSavedSearches());
+    }
+
+    private void openSearch(String text) {
+        Ui.openTab(screen(), R.id.nav_search, null);
+        Screens.settle();
+        ((TextView) mActivity.findViewById(R.id.text)).setText(text);
+        Screens.settle();
     }
 
     private static List<Expense> expenses(UUID group) {

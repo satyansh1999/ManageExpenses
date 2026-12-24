@@ -575,6 +575,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `CsvTagsTest`, `BackupTagsTest` | Tags and saved searches in files, also damaged ones. `FilesWithTags` is their app |
 | `TagFieldTest`, `TagEditorTest`, `RecurringTagsScreenTest`, `TagsScreenTest` | The field for tags, the editors with it and the list in the settings, with Robolectric. `TagSheet` and `TagsData` help them |
 | `TagLineTest`, `TagRowsTest`, `TagsSheetTest` | The line with tags in a list, and changing the tags of selected expenses |
+| `TagScanTest`, `TagSpeedTest` | The measurements of `ScreenScanTest` for tags and saved searches; and that a search among 20,000 expenses with three tags each takes at most 100 ms more than without tags |
 | `TagsPicturesTest`, `ImportRowTagsPicturesTest` | How the tags in the settings, and in a row to fix, look |
 | `FilterPeriodTest`, `FilterAmountTest`, `FilterBarTest`, `TodayTest` | Filters over midnight and in another main currency, what their chips say, and the date that moves on |
 | `TagFilterTest`, `TagFilterScreenTest` | The filter by tag and the search in tags, without and with the screen |

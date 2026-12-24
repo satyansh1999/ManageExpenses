@@ -49,7 +49,7 @@ import java.util.UUID;
  * {@link ScreenScan}. Those of the lock, the backup, recurring expenses, notes and photos are in
  * {@link SecondScreenScanTest}; the screen for several expenses is in {@link RowsScanTest} and, for
  * the parts of one, in {@link SplitScanTest}. Here are the lists that open above it, and the parts
- * in the list and the editor.
+ * in the list and the editor. Tags and saved searches are in {@link TagScanTest}.
  */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
