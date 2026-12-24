@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 12.0.0.
+Known limitations of version 13.0.0.
 
 ## Expenses
 
@@ -29,7 +29,7 @@ Known limitations of version 12.0.0.
 - Every amount has two decimals, also in currencies that have none, such as the yen, or three.
 - What an expense is worth is rounded to two decimals. The sum can therefore differ by a few hundredths from converting the sum.
 - After an update, all amounts are in rupees. If they were in something else, their currency has to be changed one by one.
-- Filters by amount compare what an expense is worth in the main currency.
+- Filters by amount compare what an expense is worth in the main currency. If you change the main currency, the limits are converted at the latest rate. Without a rate for their currency nothing is found, and the app says so.
 - "Exchange rates" lists every currency; one that has been used cannot be removed from the top of the list.
 
 ## Recurring expenses
@@ -47,7 +47,7 @@ Known limitations of version 12.0.0.
 
 - The widget always has the colours of the theme Navy, and is light or dark like the home screen, not like the app.
 - It changes to the new month up to 15 minutes after midnight, or later if the phone is asleep.
-- The sheet for a new expense has no note and no photos.
+- The sheet for a new expense has no note, no photos and no tags.
 - Choosing "New expense" from the app icon while such a sheet is still open starts an empty one; what was typed is lost. The button of the widget keeps it.
 - While the app lock is on, categories, types and groups of your own cannot be chosen there.
 
@@ -58,13 +58,31 @@ Known limitations of version 12.0.0.
 - CSV files contain only the names. After an import on another phone, categories that you added or changed have to get their icon, colour and usual type again.
 - The names that the app starts with are English in every language, and so are the names of month groups.
 
+## Tags
+
+- A tag has at most 30 characters and no comma or semicolon, and an expense at most 10 tags. One from a file can have more: it keeps them all, but gets no further ones.
+- Capital letters make no difference, but accents do: "Goa" and "goa" are the same tag, "Cafe" and "Café" are two.
+- Merging and deleting a tag cannot be undone. This also affects expenses in the trash and recurring expenses.
+- A tag stays in the list when no expense has it any more, until you delete it.
+- There are no totals, charts or shares by tag, and Insights, Compare and the total of the first screen cannot be filtered by one. The first screen, the trash and the list of recurring expenses do not show tags.
+- Choosing a suggested title does not fill in the tags of the last time. It only puts them first among the suggestions.
+- An expense that the app has keeps its tags in every import and restore, even if it has none. Only a restore into an empty app brings back a tag that was deleted or merged.
+
 ## Groups and comparison
 
 - An older version could have two groups for the same month, such as "Mar 2026" and "March 2026". Both become month groups and stay separate. Moving all expenses to one of them joins them.
 - A comparison has at most 12 groups, and the view by day is only for months.
 - Categories and types whose amounts in a group, or in search results, are below zero in sum have no share in the bar.
 - "Latest 3 months" means the latest months that have a group, without those still to come.
-- The search looks at titles and notes, not at the names of groups or categories; those are filters.
+
+## Search
+
+- The search looks at titles, notes and tags, not at the names of groups or categories; those are filters. The whole text has to be in one of them.
+- There is no filter for expenses that do not have a certain tag, only for those that have none at all.
+- What the total of the first screen, Insights and Compare open has fixed days, also if it is this month. Only a period that you choose with the chip moves on with the calendar.
+- There can be up to 50 saved searches; a restore can bring more. Only the tab Search can save one, not a group.
+- Deleting a saved search cannot be undone.
+- If a tag, category, type or group that a saved search looks for is deleted, that part finds nothing. The app marks the search and never leaves the part out by itself, because that would show more than you asked for.
 
 ## Insights
 
@@ -94,7 +112,7 @@ Known limitations of version 12.0.0.
 - The automatic backup deletes only files that it remembers making. After you reinstall the app or choose another folder, the older files stay where they are until you delete them.
 - These are not in an encrypted backup: the app lock, the list of rows to fix, which years are open on the first screen, and of the automatic backup whether it is on, its folder, its password and whether it makes CSV files.
 - A restore only fills in settings that were never chosen on the phone. To get all of them, import the backup before you choose any.
-- CSV files have no settings.
+- CSV files have no settings, no saved searches, no tags of recurring expenses and no tags that no expense has.
 - If Android closes the app while it asks for the password of a new encrypted backup, an empty file can stay behind in the place you chose.
 - The trash relies on the clock of the phone. If the clock goes back by more than a day or forward by more than 30 days, also because you did not open the app for so long, everything in the trash is kept for 30 more days. A clock that is wrong by less than 30 days, or for several days, can shorten or extend the time.
 - What has left the trash can come back only from a backup or an exported file. CSV files do not contain the trash.
@@ -109,10 +127,10 @@ Known limitations of version 12.0.0.
 
 ## Updating
 
-- There is no way back from version 12 to an older version. Version 12 changes the database, which no older version can read then, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
-- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 12 without its settings, and versions 7 to 11 without the links between the parts of a split; they do not say so. Files exported by versions 8 to 12 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
+- There is no way back from version 13 to an older version. Version 13 changes the database, which no older version can read then, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
+- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 13 without its settings, versions 7 to 11 without the links between the parts of a split, and versions 7 to 12 without tags and saved searches; they do not say so. Files exported by versions 8 to 13 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
 - Version 1 cannot be updated. It has another application id and no export.
-- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 12 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
+- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 13 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
 
 ## Builds and devices
 

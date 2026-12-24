@@ -5,17 +5,17 @@ The files that ManageExpenses writes and reads:
 - **CSV**, which every spreadsheet program can open. It has the groups and the expenses with their notes. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
 - **The encrypted backup**, `.mebackup`, which has everything, also the settings. See [below](#the-encrypted-backup).
 
-## The CSV file version 12 writes
+## The CSV file version 13 writes
 
-A CSV file in UTF-8 with a header row and fifteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
+A CSV file in UTF-8 with a header row and sixteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
 
 ```csv
-Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,Currency,Rate,Rate currency,Split
-Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31,,,,,
-Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,,With Anna,INR,,,
-Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f0a5f2e77,Bills,Need,,,,,USD,84.5,INR,
-Mar 2026,"Wed, Mar 04, 2026 18:20:00",800.00,BigBasket,c2a1f6b8-0e4d-4b7a-9f16-5d3e8a7b1c90,Groceries,Need,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3
-Mar 2026,"Wed, Mar 04, 2026 18:20:01",400.00,Birthday present,e84b7d15-3c92-4e6f-a0d8-71f2c5b9e604,Gifts,Want,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3
+Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,Currency,Rate,Rate currency,Split,Tags
+Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31,,,,,,
+Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,,With Anna,INR,,,,Work
+Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f0a5f2e77,Bills,Need,,,,,USD,84.5,INR,,
+Mar 2026,"Wed, Mar 04, 2026 18:20:00",800.00,BigBasket,c2a1f6b8-0e4d-4b7a-9f16-5d3e8a7b1c90,Groceries,Need,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3,
+Mar 2026,"Wed, Mar 04, 2026 18:20:01",400.00,Birthday present,e84b7d15-3c92-4e6f-a0d8-71f2c5b9e604,Gifts,Want,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3,"Birthday, Family"
 ```
 
 | Column | Content |
@@ -32,8 +32,9 @@ Mar 2026,"Wed, Mar 04, 2026 18:20:01",400.00,Birthday present,e84b7d15-3c92-4e6f
 | `Currency` | Of an expense: the three letters of its currency, as in ISO 4217 |
 | `Rate`, `Rate currency` | Of an expense in another currency than that of the app: what one unit was worth, and in which currency. `84.5` and `INR` mean 1 USD = 84.5 INR. Else empty |
 | `Split` | Of an expense that is part of a split: 32 hexadecimal digits, the same for all of its parts. Without hyphens, unlike `ID`. Else empty |
+| `Tags` | Of an expense: the names of its tags in alphabetical order, with a comma and a space between them. Empty if it has none. A name contains no comma, so nothing has to be escaped |
 
-Not in the file: the icons and colours of categories and types, photos, the rules for recurring expenses, and the settings of the app. The expenses that a rule has added are in it like all others.
+Not in the file: the icons and colours of categories and types, photos, the rules for recurring expenses and their tags, tags that no expense has, saved searches, and the settings of the app. The expenses that a rule has added are in it like all others.
 
 A group is written as a row of its own with the description `_` and the amount `0.00`. Its date is the date the group was created. This keeps empty groups and the order of the groups. All versions wrote groups in this way; only versions from 6 on add `Kind`, `From` and `To`.
 
@@ -50,6 +51,7 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 | 7.0.0, 7.1.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 8.0.0 to 11.0.0 | As 7.0.0, then `Currency,Rate,Rate currency` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 12.0.0 | As 8.0.0, then `Split` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 13.0.0 | As 12.0.0, then `Tags` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 
@@ -62,6 +64,7 @@ Files exported by older versions stay importable in later versions. `OldExportsT
 - An amount without a currency is in rupees, as in all files from before version 8. This is so whatever the main currency is.
 - A currency with a rate brings the rate along. Without one, the app takes its own latest rate. If it has none, the import adds nothing and says which rate is missing; enter it under "Exchange rates" and try again.
 - A value in `Split` that is not 32 hexadecimal digits, with or without the hyphens of an identifier, is ignored. The expense is then imported as part of no split.
+- `Tags` is split at commas and semicolons. Number signs at the start of a name and unneeded spaces are left out, and so are empty names and those that are there twice. A name of more than 30 characters is cut off there. An expense can get more than 10 tags in this way, but no more than 1,000.
 - The columns after `Description` are found by their names in the header. They may be missing, and unknown ones are ignored.
 - A file that has neither one of the headers above nor any row that can be read is refused.
 - A note longer than 2,000 characters is cut off there. The rest of the row is imported as usual.
@@ -76,9 +79,11 @@ It adds to the data in the app. It does not change or delete what is there.
 
 **Categories and types** are matched by name; capital letters make no difference. One that is missing in the app is created.
 
-**Expenses with an ID** (files from version 5 on) are matched by that ID. If the app already has the expense, the app's version stays, even if it was edited after the export. This includes its note, its currency, its rate and whether it is part of a split. So if the app has an expense that was split only before the export, it stays undivided, and the other parts are added beside it.
+**Tags** are matched in the same way. A missing one is created only if an expense that is added has it, spelled as it first appears in the file.
 
-**Expenses without an ID** (files from versions 2 to 4) are matched by group, date with time, amount and title. The note is not compared, and the one in the app stays. Equal expenses are counted: if the file has three and the app has two, one is added.
+**Expenses with an ID** (files from version 5 on) are matched by that ID. If the app already has the expense, the app's version stays, even if it was edited after the export. This includes its note, its currency, its rate, its tags and whether it is part of a split. So if the app has an expense that was split only before the export, it stays undivided, and the other parts are added beside it.
+
+**Expenses without an ID** (files from versions 2 to 4) are matched by group, date with time, amount and title. The note and the tags are not compared, and those in the app stay. Equal expenses are counted: if the file has three and the app has two, one is added.
 
 Files from versions 2 and 3 have only the day. Their rows match an expense of the same day whatever its time, but expenses with exactly equal dates are used up first. The other way round, a row with a time does not match an expense at 00:00:00, because it may be a second, equal expense of that day.
 
@@ -91,7 +96,7 @@ It follows that:
 - An expense that was edited or split, or whose group was renamed, since an old export without IDs is added again as a second expense. After a split, that is the undivided amount.
 - An expense that was deleted in the app comes back, with or without an ID.
 
-**Rows that cannot be read**, for example because the date or the amount is missing or wrong, are counted and kept in the app, and the rest is imported. Each can then be corrected and added, or removed. Importing the file again does not list a row a second time, nor one that has been corrected. A row with an ID leaves the list by itself when the expense with this ID is in the app again, for example out of the trash. A corrected row is added without its `Split`, so as an expense like any other; only if the app had the expense in the trash as a part of a split, it still is one. Correcting a row never changes an expense that is not in the trash.
+**Rows that cannot be read**, for example because the date or the amount is missing or wrong, are counted and kept in the app, and the rest is imported. Each can then be corrected and added, or removed. Importing the file again does not list a row a second time, nor one that has been corrected. A row with an ID leaves the list by itself when the expense with this ID is in the app again, for example out of the trash. A corrected row is added with its `Tags`, unless the app had the expense in the trash; then it keeps those it had there. It is added without its `Split`, so as an expense like any other; only if the app had the expense in the trash as a part of a split, it still is one. Correcting a row never changes an expense that is not in the trash.
 
 **If the import fails**, for example because the file cannot be opened, nothing is imported.
 
@@ -103,7 +108,7 @@ When version 4 replaced a longer file, the end of the old content stayed in the 
 
 Use a text editor. A spreadsheet program may change the dates when it saves the file. Keep a copy of the original.
 
-Older versions are not made for files from newer ones. Versions 8 to 11 ignore `Split` and read the rest of a file from version 12. Version 7 reads a file from version 8 or later but takes every amount for the same currency. Version 6 also leaves out the notes. Version 5 reads a file from version 6, 7 or 8 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
+Older versions are not made for files from newer ones. Versions 8 to 11 ignore `Split` and `Tags`, and version 12 ignores `Tags`; they read the rest of a file from version 13. Version 7 reads a file from version 8 or later but takes every amount for the same currency. Version 6 also leaves out the notes. Version 5 reads a file from version 6, 7 or 8 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
 
 ## The encrypted backup
 
@@ -132,6 +137,10 @@ A ZIP stream:
 | `photos` | `id`, `expense`, `position` |
 | `rules` | `id`, `title`, `amount`, `category`, `type`, `note`, `group`, `unit`, `every`, `start`, `end`, `activeFrom`, `paused`, `created`, `currency` |
 | `occurrences` | `rule`, `day`, `expense`: the days for which a rule has added an expense, also if that was deleted later |
+| `tags` | `id`, `name`: all tags, also unused ones. This and the next three are written since version 13 |
+| `expenseTags` | `expense`, `tag`: which expense has which tag, also in the trash |
+| `ruleTags` | `rule`, `tag`: the same for the recurring expenses |
+| `searches` | `id`, `name`, `content`: the saved searches in their order; see [Saved searches](#saved-searches) |
 | `settings` | What the user has chosen in the app; see [Settings](#settings). Written since version 11. Left out if nothing was ever chosen |
 
 `split` is the same for all parts of a split, 32 hexadecimal digits as in the CSV file, also for a part in the trash. Written since version 12; a value that is something else is ignored.
@@ -140,9 +149,26 @@ A ZIP stream:
 
 Unknown names and entries are skipped, so a later version can add some without changing `format`. It must raise `format` only if an older app would lose something important without noticing; older apps then refuse the file. Version 8 did so for currencies, because version 7 would add up dollars and rupees; it still writes format 1 if there are only rupees. An amount without a currency is in rupees.
 
-Versions 7 to 10 skip `settings` and restore everything else, without a message about it. The settings are therefore no reason to raise `format`. Neither is `split`: versions 7 to 11 skip it, and only the link between the parts is lost, no amount.
+Versions 7 to 10 skip `settings` and restore everything else, without a message about it. The settings are therefore no reason to raise `format`. Neither is `split`: versions 7 to 11 skip it, and only the link between the parts is lost, no amount. Nor are the tags and saved searches, which versions 7 to 12 skip. They are lists of their own, so no damaged tag can make an expense unreadable.
 
-A backup counts as damaged if an amount is larger than the app can store (9,223,372,036,854 in hundredths), if a rule starts before 1970 or after 2099, or if `activeFrom` is outside the years 0 to 9999. Texts of more than 100,000 characters are cut. A number of more than 1,024 digits makes the whole backup unreadable, wherever it is, also in a place that is skipped; this was so in earlier versions as well. The app never writes any of this.
+A backup counts as damaged if an amount is larger than the app can store (9,223,372,036,854 in hundredths), if a rule starts before 1970 or after 2099, or if `activeFrom` is outside the years 0 to 9999. Texts of more than 100,000 characters are cut. A number of more than 1,024 digits makes the whole backup unreadable, wherever it is, also in a place that is skipped; this was so in earlier versions as well. The app never writes any of this. In `tags`, `expenseTags`, `ruleTags` and `searches`, a damaged entry is only left out, and the rest is restored: a tag of an unknown expense, an unknown tag, one that is there twice, or a value of another kind.
+
+### Saved searches
+
+`content` is a JSON object as text, the same as in the database. It has only what the search has set:
+
+| Name | Value |
+|---|---|
+| `text` | The text that is searched |
+| `period` | `THIS_MONTH`, `LAST_MONTH` or `THIS_YEAR`: moves on with the calendar |
+| `from`, `to` | Instead of `period`: the first and the last day, each optional |
+| `min`, `max`, `currency` | Lowest and highest amount in hundredths, and the currency in which they were typed |
+| `categories`, `types`, `groups`, `tags` | Lists of ids. `none` stands for "Not set" and "No tag" |
+| `tagMode` | `any` or `all` of the tags; only there with `tags` |
+| `currencies` | A list of codes |
+| `order` | `NEWEST_FIRST`, `OLDEST_FIRST` or `LARGEST_FIRST` |
+
+An unknown name is ignored. A value that cannot be read finds nothing, as if what it names had been deleted; leaving it out would find more than was asked for.
 
 ### Settings
 
@@ -177,12 +203,14 @@ A value that is unknown or wrong loses only that setting, never any data. `insig
 
 It adds what the app does not have. It changes or deletes nothing, so restoring the same file twice adds nothing the second time.
 
-- **Everything is matched by its id.** Groups outside the trash are also matched by exact name, categories and types also by name without regard to capital letters. Expenses then go to the group, category and type that the app has.
-- **What the app has stays as it is**, even if it was edited after the backup. A note that was removed does not come back. An expense that the app has does not become part of a split. If it was split only before the backup was made, it stays undivided, and the other parts are added beside it.
+- **Everything is matched by its id.** Groups outside the trash are also matched by exact name, categories, types and tags also by name without regard to capital letters. Expenses then go to the group, category and type that the app has, and get its tags.
+- **What the app has stays as it is**, even if it was edited after the backup. A note that was removed does not come back. An expense or a recurring expense that the app has keeps its tags, also if it has none. An expense that the app has does not become part of a split. If it was split only before the backup was made, it stays undivided, and the other parts are added beside it.
 - **What is in the trash in the app** but was not in the backup is taken out of it. What was in the trash in the backup goes to the trash. If its 30 days are over, or its date is in the future because a clock was wrong, it gets 30 new ones.
 - **Currencies**: rates that the app has stay. Missing ones are taken from the backup. The app keeps its own currency, and what each expense is worth is worked out in it. An empty app takes over the currency of the backup. If nothing connects the two currencies, nothing is restored, and the app says to enter a rate.
 - **Photos** that an expense lacks are added, up to 5. This also brings back photos that were removed from an expense since the backup. A photo whose file the app has lost gets it back, for example after Android's own restore, which leaves the photos out.
 - **Recurring expenses** go on where they were. Days for which one has been added are never added again, whether the backup or the app knows of them. Afterwards the app adds what has become due since the backup.
+- **Tags** that the app does not have are added only if something new uses them: an expense, a recurring expense or a saved search. An empty app gets all of them.
+- **Saved searches** go to the end of the list. One with the same name and the same content as one in the app is not added; with other content it gets a number, such as "Trip (2)". The categories, types, groups and tags in them become those that the app has; what is missing stays missing.
 - **Settings** that were never chosen in the app are taken over, each by itself. What was chosen in the app stays. The categories and groups in them become those that the app has; missing ones are left out, and fewer than two groups to compare are no choice. How often the automatic backup runs, and how many files it keeps, are not taken over while it is on. The colours of the wallpaper need Android 12. A restore never turns on the app lock or the automatic backup.
 - **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup. If one has the name of another that the user had deleted, the deleted one, which every new app has again, takes the free name.
 

@@ -48,6 +48,10 @@ import java.util.UUID;
  * a method that is no longer here stored {@link #withCurrencies} and an expense of 100 dollars with
  * one photo, split that and added two others with {@code saveRows}, moved and deleted a part, stored
  * {@link #SETTINGS_OF_V12} and called {@code createBackup}. {@link #contentOfV12} has the result.
+ *
+ * <p>{@code backup-v13.mebackup} was made by the code of v13.0.0 in the same way, with tags on all that
+ * can have them, and two saved searches: {@link #contentOfV13}, {@link #TAGS}, {@link #TAGS_OF_EXPENSES},
+ * {@link #TAGS_OF_RULES} and {@link #searchesOfV13}.
  */
 @RunWith(AndroidJUnit4.class)
 public class OldBackupsTest {
@@ -92,6 +96,26 @@ public class OldBackupsTest {
         checkWithSettings("backup-v12.mebackup", contentOfV12(), SETTINGS_OF_V12);
         assertEquals(3, mDatabase.expenseDao().allExpenses().stream()
             .filter(e -> SPLIT.equals(e.splitId)).count());
+    }
+
+    /** With tags, also in the trash and of recurring expenses, one unused tag, and saved searches. */
+    @Test
+    public void v13() throws IOException {
+        checkWithSettings("backup-v13.mebackup", contentOfV13(), SETTINGS_OF_V13);
+        assertSame(TAGS, mDatabase.tagDao().all());
+        assertSame(TAGS_OF_EXPENSES, mDatabase.tagDao().allOfExpenses());
+        assertSame(TAGS_OF_RULES, mDatabase.tagDao().allOfRules());
+        List<SavedSearch> searches = mDatabase.savedSearchDao().all();
+        assertEquals(2, searches.size());
+        for (int i = 0; i < searches.size(); i++) {
+            SavedSearch expected = searchesOfV13().get(i);
+            assertEquals(expected.id, searches.get(i).id);
+            assertEquals(expected.name, searches.get(i).name);
+            // A later version may write the same search in another way.
+            SearchContent content = SearchContent.read(searches.get(i).content);
+            assertFalse(content.isDamaged);
+            assertEquals(SearchContent.read(expected.content), content);
+        }
     }
 
     /** Also brings the settings to a phone where nothing was set. */
@@ -328,8 +352,59 @@ public class OldBackupsTest {
         return content;
     }
 
+    /** Also has an expense of 100 dollars that was split into two. */
+    private static Content contentOfV13() {
+        Content content = withCurrencies(13);
+        UUID trip = content.groups.get(1).id;
+        LocalDateTime day = LocalDateTime.of(2026, 2, 6, 19, 30);
+        content.expenses.add(new Expense(id(13, 28), trip, "Harbour tour", day, 6_000,
+            content.category.id, null, null, null, "USD", "83.25", "INR", 499_500, id(13, 60)));
+        content.expenses.add(new Expense(id(13, 29), trip, "Dinner on board", day.plusSeconds(1),
+            4_000, null, null, null, null, "USD", "83.25", "INR", 333_000, id(13, 60)));
+        return content;
+    }
+
+    private static final List<Tag> TAGS = Arrays.asList(new Tag(id(13, 70), "Goa 2026"),
+        new Tag(id(13, 71), "Caf\u00e9"), new Tag(id(13, 72), "exactly thirty characters long"),
+        new Tag(id(13, 73), "Unused \ud83c\udf55"));
+
+    /** Among them one in the trash (22), one in a group in the trash (24), and both parts. */
+    private static final List<ExpenseTag> TAGS_OF_EXPENSES = Arrays.asList(
+        tagged(20, 70), tagged(20, 71), tagged(20, 72), tagged(22, 71), tagged(24, 72),
+        tagged(25, 70), tagged(26, 70), tagged(28, 70), tagged(29, 70), tagged(29, 71));
+
+    /** One that has ended, and one that is paused. */
+    private static final List<RuleTag> TAGS_OF_RULES = Arrays.asList(
+        new RuleTag(id(13, 40), id(13, 70)), new RuleTag(id(13, 41), id(13, 71)),
+        new RuleTag(id(13, 41), id(13, 72)));
+
+    private static ExpenseTag tagged(int expense, int tag) {
+        return new ExpenseTag(id(13, expense), id(13, tag));
+    }
+
+    /** In the order of the user. */
+    private static List<SavedSearch> searchesOfV13() {
+        return Arrays.asList(
+            new SavedSearch(id(13, 81), "Goa this month", 0, SearchContent.write(
+                goaThisMonth(), SortOrder.LARGEST_FIRST)),
+            new SavedSearch(id(13, 80), "All else, \"2026\"", 1, SearchContent.write(SearchFilter.ALL
+                .withText("caf\u00e9").withDates(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))
+                .withTypes(Arrays.asList(id(13, 1), SearchFilter.NOT_SET))
+                .withCurrencies(Arrays.asList("INR", "USD"))
+                .withTags(Arrays.asList(id(13, 71), SearchFilter.NOT_SET), false),
+                SortOrder.NEWEST_FIRST)));
+    }
+
+    private static SearchFilter goaThisMonth() {
+        return SearchFilter.ALL.withPeriod(Period.THIS_MONTH).withAmounts(100_000L, null, "INR")
+            .withGroups(Collections.singleton(id(13, 11)))
+            .withCategories(Collections.singleton(id(13, 2)))
+            .withTags(Arrays.asList(id(13, 70), id(13, 71)), true);
+    }
+
     private static final Map<String, Object> SETTINGS_OF_V11 = settingsOf(11);
     private static final Map<String, Object> SETTINGS_OF_V12 = settingsOf(12);
+    private static final Map<String, Object> SETTINGS_OF_V13 = settingsOf(13);
 
     /** As the app stores them: with its own category and two of its groups. */
     private static Map<String, Object> settingsOf(int version) {
