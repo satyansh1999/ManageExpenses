@@ -5,15 +5,17 @@ The files that ManageExpenses writes and reads:
 - **CSV**, which every spreadsheet program can open. It has the groups and the expenses with their notes. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
 - **The encrypted backup**, `.mebackup`, which has everything, also the settings. See [below](#the-encrypted-backup).
 
-## The CSV file version 11 writes
+## The CSV file version 12 writes
 
-A CSV file in UTF-8 with a header row and fourteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
+A CSV file in UTF-8 with a header row and fifteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
 
 ```csv
-Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,Currency,Rate,Rate currency
-Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31,,,,
-Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,,With Anna,INR,,
-Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f0a5f2e77,Bills,Need,,,,,USD,84.5,INR
+Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,Currency,Rate,Rate currency,Split
+Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31,,,,,
+Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,,With Anna,INR,,,
+Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f0a5f2e77,Bills,Need,,,,,USD,84.5,INR,
+Mar 2026,"Wed, Mar 04, 2026 18:20:00",800.00,BigBasket,c2a1f6b8-0e4d-4b7a-9f16-5d3e8a7b1c90,Groceries,Need,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3
+Mar 2026,"Wed, Mar 04, 2026 18:20:01",400.00,Birthday present,e84b7d15-3c92-4e6f-a0d8-71f2c5b9e604,Gifts,Want,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3
 ```
 
 | Column | Content |
@@ -29,6 +31,7 @@ Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f
 | `Note` | Of an expense: its note, which can have several lines. Empty if there is none |
 | `Currency` | Of an expense: the three letters of its currency, as in ISO 4217 |
 | `Rate`, `Rate currency` | Of an expense in another currency than that of the app: what one unit was worth, and in which currency. `84.5` and `INR` mean 1 USD = 84.5 INR. Else empty |
+| `Split` | Of an expense that is part of a split: 32 hexadecimal digits, the same for all of its parts. Without hyphens, unlike `ID`. Else empty |
 
 Not in the file: the icons and colours of categories and types, photos, the rules for recurring expenses, and the settings of the app. The expenses that a rule has added are in it like all others.
 
@@ -46,6 +49,7 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 | 6.0.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 7.0.0, 7.1.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 8.0.0 to 11.0.0 | As 7.0.0, then `Currency,Rate,Rate currency` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 12.0.0 | As 8.0.0, then `Split` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 
@@ -57,6 +61,7 @@ Files exported by older versions stay importable in later versions. `OldExportsT
 - Empty titles and amounts of zero are imported, although the app does not accept them as input. Negative amounts are imported as they are. A blank group name becomes "Ungrouped".
 - An amount without a currency is in rupees, as in all files from before version 8. This is so whatever the main currency is.
 - A currency with a rate brings the rate along. Without one, the app takes its own latest rate. If it has none, the import adds nothing and says which rate is missing; enter it under "Exchange rates" and try again.
+- A value in `Split` that is not 32 hexadecimal digits, with or without the hyphens of an identifier, is ignored. The expense is then imported as part of no split.
 - The columns after `Description` are found by their names in the header. They may be missing, and unknown ones are ignored.
 - A file that has neither one of the headers above nor any row that can be read is refused.
 - A note longer than 2,000 characters is cut off there. The rest of the row is imported as usual.
@@ -71,7 +76,7 @@ It adds to the data in the app. It does not change or delete what is there.
 
 **Categories and types** are matched by name; capital letters make no difference. One that is missing in the app is created.
 
-**Expenses with an ID** (files from version 5 on) are matched by that ID. If the app already has the expense, the app's version stays, even if it was edited after the export. This includes its note, its currency and its rate.
+**Expenses with an ID** (files from version 5 on) are matched by that ID. If the app already has the expense, the app's version stays, even if it was edited after the export. This includes its note, its currency, its rate and whether it is part of a split. So if the app has an expense that was split only before the export, it stays undivided, and the other parts are added beside it.
 
 **Expenses without an ID** (files from versions 2 to 4) are matched by group, date with time, amount and title. The note is not compared, and the one in the app stays. Equal expenses are counted: if the file has three and the app has two, one is added.
 
@@ -83,10 +88,10 @@ It follows that:
 
 - Importing the same file twice adds nothing the second time.
 - If you import the same data first without and then with times, expenses that have a time are added a second time. An update from version 3 to 4 does not cause this: it stores 00:00:00, which version 4 then exports.
-- An expense that was edited, or whose group was renamed, since an old export without IDs is added again as a second expense.
+- An expense that was edited or split, or whose group was renamed, since an old export without IDs is added again as a second expense. After a split, that is the undivided amount.
 - An expense that was deleted in the app comes back, with or without an ID.
 
-**Rows that cannot be read**, for example because the date or the amount is missing or wrong, are counted and kept in the app, and the rest is imported. Each can then be corrected and added, or removed. Importing the file again does not list a row a second time, nor one that has been corrected. A row with an ID leaves the list by itself when the expense with this ID is in the app again, for example out of the trash. Correcting a row never changes an expense that is not in the trash.
+**Rows that cannot be read**, for example because the date or the amount is missing or wrong, are counted and kept in the app, and the rest is imported. Each can then be corrected and added, or removed. Importing the file again does not list a row a second time, nor one that has been corrected. A row with an ID leaves the list by itself when the expense with this ID is in the app again, for example out of the trash. A corrected row is added without its `Split`, so as an expense like any other; only if the app had the expense in the trash as a part of a split, it still is one. Correcting a row never changes an expense that is not in the trash.
 
 **If the import fails**, for example because the file cannot be opened, nothing is imported.
 
@@ -98,7 +103,7 @@ When version 4 replaced a longer file, the end of the old content stayed in the 
 
 Use a text editor. A spreadsheet program may change the dates when it saves the file. Keep a copy of the original.
 
-Older versions are not made for files from newer ones. Version 7 reads a file from version 8 but takes every amount for the same currency. Version 6 also leaves out the notes. Version 5 reads a file from version 6, 7 or 8 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
+Older versions are not made for files from newer ones. Versions 8 to 11 ignore `Split` and read the rest of a file from version 12. Version 7 reads a file from version 8 or later but takes every amount for the same currency. Version 6 also leaves out the notes. Version 5 reads a file from version 6, 7 or 8 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
 
 ## The encrypted backup
 
@@ -123,17 +128,19 @@ A ZIP stream:
 | `types` | `id`, `name`, `colour`, `position` |
 | `categories` | `id`, `name`, `icon`, `colour`, `usualType`, `position` |
 | `groups` | `id`, `name`, `created`, `kind`, `month`, `from`, `to`, `trashed` |
-| `expenses` | `id`, `group`, `title`, `date`, `amount`, `category`, `type`, `note`, `trashed`, `currency`, `rate`, `rateCurrency` |
+| `expenses` | `id`, `group`, `title`, `date`, `amount`, `category`, `type`, `note`, `trashed`, `currency`, `rate`, `rateCurrency`, `split` |
 | `photos` | `id`, `expense`, `position` |
 | `rules` | `id`, `title`, `amount`, `category`, `type`, `note`, `group`, `unit`, `every`, `start`, `end`, `activeFrom`, `paused`, `created`, `currency` |
 | `occurrences` | `rule`, `day`, `expense`: the days for which a rule has added an expense, also if that was deleted later |
 | `settings` | What the user has chosen in the app; see [Settings](#settings). Written since version 11. Left out if nothing was ever chosen |
 
+`split` is the same for all parts of a split, 32 hexadecimal digits as in the CSV file, also for a part in the trash. Written since version 12; a value that is something else is ignored.
+
 `format` is a number, `created` a date and `settings` an object. All others are lists. What is in the trash is included, with the time in `trashed`. The app lock, the folder and the password of the automatic backup, which years are open on the first screen, and the rows of imported files that could not be read are not in the backup.
 
 Unknown names and entries are skipped, so a later version can add some without changing `format`. It must raise `format` only if an older app would lose something important without noticing; older apps then refuse the file. Version 8 did so for currencies, because version 7 would add up dollars and rupees; it still writes format 1 if there are only rupees. An amount without a currency is in rupees.
 
-Versions 7 to 10 skip `settings` and restore everything else, without a message about it. The settings are therefore no reason to raise `format`.
+Versions 7 to 10 skip `settings` and restore everything else, without a message about it. The settings are therefore no reason to raise `format`. Neither is `split`: versions 7 to 11 skip it, and only the link between the parts is lost, no amount.
 
 A backup counts as damaged if an amount is larger than the app can store (9,223,372,036,854 in hundredths), if a rule starts before 1970 or after 2099, or if `activeFrom` is outside the years 0 to 9999. Texts of more than 100,000 characters are cut. A number of more than 1,024 digits makes the whole backup unreadable, wherever it is, also in a place that is skipped; this was so in earlier versions as well. The app never writes any of this.
 
@@ -171,7 +178,7 @@ A value that is unknown or wrong loses only that setting, never any data. `insig
 It adds what the app does not have. It changes or deletes nothing, so restoring the same file twice adds nothing the second time.
 
 - **Everything is matched by its id.** Groups outside the trash are also matched by exact name, categories and types also by name without regard to capital letters. Expenses then go to the group, category and type that the app has.
-- **What the app has stays as it is**, even if it was edited after the backup. A note that was removed does not come back.
+- **What the app has stays as it is**, even if it was edited after the backup. A note that was removed does not come back. An expense that the app has does not become part of a split. If it was split only before the backup was made, it stays undivided, and the other parts are added beside it.
 - **What is in the trash in the app** but was not in the backup is taken out of it. What was in the trash in the backup goes to the trash. If its 30 days are over, or its date is in the future because a clock was wrong, it gets 30 new ones.
 - **Currencies**: rates that the app has stay. Missing ones are taken from the backup. The app keeps its own currency, and what each expense is worth is worked out in it. An empty app takes over the currency of the backup. If nothing connects the two currencies, nothing is restored, and the app says to enter a rate.
 - **Photos** that an expense lacks are added, up to 5. This also brings back photos that were removed from an expense since the backup. A photo whose file the app has lost gets it back, for example after Android's own restore, which leaves the photos out.

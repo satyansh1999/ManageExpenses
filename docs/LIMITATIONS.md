@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 11.0.0.
+Known limitations of version 12.0.0.
 
 ## Expenses
 
@@ -10,6 +10,17 @@ Known limitations of version 11.0.0.
 - The time of an expense cannot be seen or edited.
 - An expense has at most 5 photos and a note of at most 2,000 characters. Photos are made smaller, so the original is worth keeping if every detail matters.
 - An expense in a month group can have a date outside that month. The comparison by day counts it on the first or last day of the month.
+
+## Several expenses and splitting
+
+- Rows that are not saved are lost if you swipe the app away or restart the phone. The expense that is being split stays as it was.
+- There are at most 30 rows, and their order cannot be changed.
+- A receipt on 30 expenses is stored 30 times, and is 30 times in every encrypted backup.
+- Parts cannot be joined again, except with "Undo" right after splitting. By hand: put the whole amount into one part and delete the others.
+- The total, the currency and the rate of a saved expense are fixed while you split it. Change them in the expense first. Photos that it already had can only be removed there, too.
+- What a part is worth in the main currency is rounded for each part. The total of a group can therefore change by a few hundredths when a foreign expense is split.
+- "Undo" after splitting deletes the photos that the first part got during the split.
+- An expense that was split and is then restored from a file can count twice. If you restore a backup or import a CSV file from after the split on a phone that still has the expense undivided, it stays undivided there, and the other parts are added to it. Delete them, or change the amount of the first one. The same happens if you have joined the parts by hand and then import a file that still has them.
 
 ## Currencies
 
@@ -42,7 +53,7 @@ Known limitations of version 11.0.0.
 
 ## Categories and types
 
-- An expense has at most one category and one type, and cannot be split between two.
+- An expense has at most one category and one type. To divide an amount between several, [split the expense](FEATURES.md#splitting-an-expense).
 - Deleting a category or a type cannot be undone. This also affects expenses in the trash.
 - CSV files contain only the names. After an import on another phone, categories that you added or changed have to get their icon, colour and usual type again.
 - The names that the app starts with are English in every language, and so are the names of month groups.
@@ -91,16 +102,17 @@ Known limitations of version 11.0.0.
 - If an export fails while it replaces an existing file, that file can be lost. Save every export under a new name; the suggested name is always new.
 - There is no synchronisation between devices. Data moves only through a file or Android's own backup and transfer.
 - A row of an imported file that could not be read is kept with at most 5,000 characters.
-- Files without IDs, from versions 2 to 4, can add expenses twice if something was edited in the app since; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
+- Files without IDs, from versions 2 to 4, can add expenses twice if something was edited in the app since. Splitting is such an edit: a file from before the split adds the undivided amount again. See [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 - Files from versions 2 and 3 have no times. Importing such a file first and then one from version 4 with the same data adds expenses twice; the other way round adds nothing.
+- A row of a file that was corrected by hand is no longer linked to the other parts of its split, unless the app still had the expense in the trash as a part.
 - If two rows to fix have the same ID, they stand for the same expense. Once you have added one, the other leaves the list.
 
 ## Updating
 
-- There is no way back from version 11 to an older version. Versions before 8 cannot read the converted database, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
-- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 11 without its settings, and do not say so. Files exported by versions 8 to 11 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
+- There is no way back from version 12 to an older version. Version 12 changes the database, which no older version can read then, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
+- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 12 without its settings, and versions 7 to 11 without the links between the parts of a split; they do not say so. Files exported by versions 8 to 12 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
 - Version 1 cannot be updated. It has another application id and no export.
-- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 11 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
+- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 12 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
 
 ## Builds and devices
 

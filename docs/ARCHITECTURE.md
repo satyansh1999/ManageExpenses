@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 11.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 12.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -26,9 +26,15 @@ The data layer:
 | `CategoriesMigration` | From database 4 to 5: adds categories, types, months, the trash and unreadable rows |
 | `NotesMigration` | From database 5 to 6: adds notes, photos and recurring expenses |
 | `CurrencyMigration` | From database 6 to 7: adds currencies |
+| `SplitMigration` | From database 7 to 8: adds the link between the parts of a split |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
 | `GroupResult`, `LabelResult`, `RestoreResult`, `UndoToken` | What a change returns |
+| `RowsSaver` | Saves several expenses in one step, splits one, and takes both back. For the repository, inside its transactions |
+| `RowsRequest`, `RowsResult`, `RowsUndo`, `StoredExpense` | What is to be saved, what came of it, what Undo needs for it, and an expense exactly as the database has it |
+| `SplitBill` | What is left to assign of a bill |
+| `SplitLink`, `PartCount` | How files name a split; how many of its parts are outside the trash |
+| `ExpenseCheck` | What is wrong with a title, an amount or a rate that was typed |
 | `GroupSummary`, `ExpenseItem`, `TrashItem` | A group with its total, an expense with the names and looks of its labels, an entry of the trash |
 | `LabelChange` | Which of category and type to set, for one or many expenses |
 | `Months` | Names of months, the next free month, the date of a new expense |
@@ -69,7 +75,7 @@ The data layer:
 | `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
 | `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `Comparison`, `Insights`, `InsightsTime`, `SpendingHistory`, the classes with the numbers of the other sections, and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `SplitBill`, `SplitLink`, `ExpenseCheck`, `Comparison`, `Insights`, `InsightsTime`, `SpendingHistory`, the classes with the numbers of the other sections, and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -125,6 +131,13 @@ The screens:
 | `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense. Without the argument `groupId`, a new expense goes to the group of the month of its date |
+| `ExpenseRowsFragment`, `ExpenseRowsViewModel` | The screen that adds several expenses, or splits one, over the whole screen. It has one set of fields, which shows the row that is open. The view model loads what is split and saves |
+| `RowsDraft` | All that is typed there, and the rules for new, removed and empty rows. Knows no views; the view model keeps it in saved state |
+| `RowsColumn`, `RowsScrollView` | The closed rows around the open one, which never leaves its place, so that the keyboard stays; the list around them, which keeps a height for the same reason |
+| `SharedReceipt`, `ReceiptCard`, `PhotoChoiceSheet` | The one receipt of all rows, the card that shows it, and choosing one of the photos of the expense for it |
+| `BillDraft`, `SplitBand`, `BillSheet` | The total, currency and rate of what is split; the band at the top with what is left; the sheet that asks for the total of a new expense |
+| `SplitStart` | A new expense as its editor has left it, for the split that goes on with it |
+| `PartsLine`, `PartsSheet` | The line in the editor of a part, and all parts of a split with their sum. `PartsSheet` itself ignores the second tap of a double tap, because `Ui.navigate` cannot tell the editor below it from the one above |
 | `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
 | `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
 | `Currencies` | Names, signs and the list of all currencies, from Android |
@@ -138,11 +151,11 @@ The screens:
 | `MonthWidget` | The widget |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
 | `PickerSheet`, `DatePicker` | Choosing categories, types, groups, currencies or a date |
-| `Undo` | Offers Undo after something was moved to the trash. Belongs to the activity, so the message outlives the screen and a rotation |
-| `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident |
+| `Undo` | Offers Undo after something was moved to the trash, added in several rows or split. Belongs to the activity, so the message outlives the screen and a rotation. It comes in the sheet that is still open after the change, if there is one, and moves on when that closes |
+| `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident. One that says `fillsScreen` covers the whole screen |
 | `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing; lets the user choose one of a few options |
 | `MessageBar` | What messages do beyond a plain snackbar: closing them, and moving the + button up meanwhile |
-| `Ui` | Safe navigation on double taps, opening a tab, messages, date format, updating lists |
+| `Ui` | Safe navigation on double taps, also in place of a sheet (`navigateInstead`), opening a tab, messages, date format, updating lists |
 
 The shared views are listed under [Design](#design).
 
@@ -153,6 +166,7 @@ Tab Groups                               Tab Insights        Tab Compare        
 GroupsFragment --tap--> ExpensesFragment InsightsFragment    CompareFragment    SearchFragment
       |                   | bar --> SharesSheet  \-- tap on a bar or day --/
       |                   | arrows --> ExpensesFragment of another month        bar --> SharesSheet
+      |                   | Add several --> ExpenseRowsFragment (sheet over the whole screen)
       | total --> FoundExpensesFragment            FoundExpensesFragment
       | folder, or long press or the group's menu --> GroupMenuSheet --Edit-->
       v
@@ -172,6 +186,8 @@ SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragmen
                  --> ImportRowsFragment --> ImportRowEditorFragment (sheet)
 
 ExpenseEditorFragment --Repeat--> RecurringEditorFragment (sheet over the sheet)
+ExpenseEditorFragment --Split---> ExpenseRowsFragment (in its place)
+ExpenseEditorFragment --Parts---> PartsSheet --> ExpenseEditorFragment (over the first one)
 Widget, shortcut ---------------> QuickAddActivity (task of its own)
 ```
 
@@ -181,6 +197,8 @@ Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `
 Ui.navigate(this, NavGraphDirections.editExpense(groupId).setExpenseId(expenseId)); // without id: a new one
 Ui.navigate(this, NavGraphDirections.editExpense(null)); // a new one, in the group of its month
 Ui.navigate(this, NavGraphDirections.editExpense(groupId).setCopyOf(expenseId)); // a duplicate
+Ui.navigate(this, NavGraphDirections.openRows(groupId)); // several new ones
+Ui.navigateInstead(this, NavGraphDirections.openRows(groupId).setSplit(expenseId)); // splits a saved one
 Ui.navigate(this, NavGraphDirections.openSettings());
 Ui.openTab(this, R.id.nav_search, args); // another tab, starting afresh with arguments
 ```
@@ -281,6 +299,7 @@ The app never adds up amounts of different currencies. Every expense has `amount
 - `Rates` holds the main currency and what one unit of every other one is worth in it. It is built from the table `currencies`, in which exactly one row is the main one. Every currency that an expense or a rule uses has a row there.
 - Rates are decimal text such as "84.5" and are multiplied as `BigDecimal`, so nothing depends on how a `double` rounds. Each expense is rounded once, half up.
 - `rate` and `rate_currency` of an expense say what the user entered: one unit was worth so much, in the currency that the app had then. They never change afterwards. `Expense.settled` decides which rate an expense gets when it is saved, and `ExpenseRepository.settle` remembers a new one as the latest.
+- Several expenses that are saved together do not go through `settle`, or a rate typed in one row could change the next. Each keeps its own, and the last typed one becomes the latest. The parts of an expense that was saved before get its rate and leave the latest one alone.
 - Changing the currency of the app calculates `main_minor` of every expense anew, also in the trash, in one transaction. It starts from `rate` again and not from the last result, so changing there and back gives the same totals.
 - If there is no way from one currency to another, `Rates.MissingException` stops the change and nothing is saved.
 - The widget and the lists read the main currency from `AppCurrency`. The table has the last word: the copy is set in the same step and checked at each start.
@@ -297,6 +316,7 @@ Deleting sets `trashed_at`. After 30 days, a start of the app removes the row fo
 - A restored group whose name has been taken in the meantime gets a new name with a number.
 - The clock of a phone can be wrong. `checkClock` in `ExpenseRepository` remembers its time in the preferences file `trash`. An item goes only if it was already due at an earlier start, at least a day before. If the clock went back, or forward by more than 30 days, everything in the trash is dated anew. A run of the background work counts as a start. The first check on a day uses up that day, so `purgeTrash` has to come before anything else that checks the clock.
 - `UndoToken` holds the ids of one deletion. Undo restores exactly these.
+- `RowsUndo` is for what `RowsSaver` has added. Undo moves the new expenses to the trash. The expense that was split is written back as it was before, but only if the database still has it as the split has left it and the main currency is the same. Otherwise nothing changes, and the message says why.
 - Exports leave the trash out. Imports take it into account; see [DATA_FORMAT.md](DATA_FORMAT.md#what-an-import-does).
 
 Photos stay as long as their expense is in the trash. Their files are deleted after the transaction that deletes the expense for good.
@@ -314,6 +334,8 @@ A photo is copied before its expense is saved. Until then no row in the database
 In the editor, `EditedPhotos` holds the list of photos. Adding stores a file at once, removing only marks the photo, and nothing else happens until Save hands the ids to the repository. The new files are deleted when the user closes the sheet without saving. That is decided in `onDestroy` of the fragment and not in `onCleared` of the view model: Android also clears view models when it closes the activity behind the camera to get memory, and then the editor comes back and needs its files. A copy that was interrupted by this starts again with the same id, so it cannot leave a second file.
 
 `PhotoSources` opens the camera and the photo picker, always through `AppLock.openExternal`. Neither needs a permission: the camera app writes into one file that it is given access to, and the picker gives access to the chosen pictures only. `<queries>` in the manifest is there to find out whether there is a camera app.
+
+A receipt for several expenses has one file while they are typed. When they are saved, `PhotoStore.copyExactly` first makes a copy for each, with an id worked out from those of the expense and the receipt, so a second try makes no second file. Then one transaction saves all rows. If a copy or the transaction fails, all copies are deleted. Afterwards the file of the receipt goes, unless it is a photo of one of the expenses. `EditedPhotos.handOver` and `takeOver` move photos from an editor to the split, or from one row to another, without a copy.
 
 Whoever changes both files and rows takes `PhotoStore.filesLock` first and starts the transaction inside it, never the other way round. Otherwise two threads could wait for each other.
 
@@ -390,6 +412,7 @@ Version 8 of the database, used by version 12 of the app. The file is called `di
 | `currency` | TEXT | Code of the currency, such as `INR` |
 | `rate`, `rate_currency` | TEXT or null | What one unit was worth, and in which currency. Null for an expense in the currency of the app |
 | `main_minor` | INTEGER | What the amount is worth in the currency of the app, in hundredths |
+| `split_id` | TEXT or null, index | UUID, the same for all parts of a split; null for all other expenses. There is no table of splits: the parts are what have the same one, also in the trash. If only one is left outside it, the app shows no split |
 
 `categories`
 
@@ -443,8 +466,9 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
 | 6 | 7.0.0, 7.1.0 | Notes, photos, recurring expenses |
 | 7 | 8.0.0 to 11.0.0 | Currencies. All amounts that are there are in rupees |
+| 8 | 12.0.0 | The column `split_id` of `expenses`, with an index. Every expense that is there is part of no split |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6 and 7.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6, 7 and 8.
 
 Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
 
@@ -463,19 +487,21 @@ Never change a migration or a schema file that has been released, and never use 
 
 Files exported by versions 2 to 4 may be the only copy of someone's expenses. Every later version must be able to import them.
 
-`OldExportsTest` guards this promise. It imports five files in `app/src/test/resources/` and checks the number of expenses and their total:
+`OldExportsTest` guards this promise. It imports seven files in `app/src/test/resources/` and checks the number of expenses and their total:
 
 - `export-v4.csv` was exported by the real version 4.
 - `export-v3.csv` has the same data in the format of versions 2 and 3.
 - `export-v5.csv` was written by the export code of version 5.0.0, before version 6 changed it.
 - `export-v6.csv` was written by the export code of version 6.0.0, before version 7 changed it.
 - `export-v7.csv` was written by the export code of version 7.1.0, before version 8 changed it.
+- `export-v10.csv` was written by version 10.0.0, whose format is that of versions 8 to 11.
+- `export-v12.csv` was written by version 12.0.0 and has parts of splits.
 
 Never change these files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
 
 `MigrationTest` checks the other half: it updates databases of all older versions with difficult rows, and checks that their old exports add nothing afterwards.
 
-`OldBackupsTest` does the same for encrypted backups. `backup-v7.mebackup` was written by the code of version 7.1.0 and `backup-v10.mebackup` by that of 10.0.0. Never change these files either.
+`OldBackupsTest` does the same for encrypted backups. `backup-v7.mebackup` was written by the code of version 7.1.0, `backup-v10.mebackup` by that of 10.0.0, `backup-v11.mebackup` by that of 11.0.0, with settings, and `backup-v12.mebackup` by that of 12.0.0, with parts of a split and a shared receipt. Never change these files either.
 
 ## Tests
 
@@ -497,6 +523,15 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `NoteExcerptTest`, `PhotoZoomTest` | What a search shows of a note, and where a zoomed photo is |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |
 | `HomeScreenTest`, `CurrencyScreensTest` | The first screen with its total, years and menu; entering currencies, their settings, and the filters of a group, with Robolectric |
+| `SaveRowsTest`, `SplitSaveTest`, `ReceiptCopyTest`, `UndoRowsTest`, `SplitRandomTest` | Several expenses in one step, a split, the copies of a receipt and taking all of it back, in the real database; and random use compared with a simple model. `RowsData` is their app |
+| `QaSplitAmountsTest`, `QaSplitLifeTest` | Splits once more: random amounts against a second calculation, and what happens to the parts afterwards |
+| `PartsTest`, `SplitLinkTest`, `LinkKeptTest` | Finding the parts of a split, how files name it, and that nothing that saves a part loses its link |
+| `SplitBillTest`, `ExpenseCheckTest`, `CurrencyChoiceTest`, `RowsDraftTest` | What is left of a bill, what is wrong with a row, and the rules for rows, without a screen |
+| `RowsScreenTest`, `RowsStateTest`, `ReceiptScreenTest`, `RowsDestinationTest` | The screen that adds several expenses, what it keeps, and the receipt, with Robolectric. `RowsScreen` types and taps there |
+| `SplitScreenTest`, `SplitBandTest`, `SplitFromEditorTest`, `PartsScreenTest`, `UndoRowsMessageTest` | Splitting on the screen, the ways to it from the editor, the parts in lists and in their sheet, and the message with Undo, with Robolectric. `SplitScreen` opens it |
+| `SwitchedFieldsTest`, `EditedPhotosTest`, `FullSheetTest` | What these screens need from the editors: one set of fields for several expenses (`RowsSheet`), photos that change hands, and a sheet over the whole screen |
+| `RowsPicturesTest`, `RowsScanTest`, `SplitPicturesTest`, `SplitScanTest` | How these screens look, and the measurements of `ScreenScanTest` for them |
+| `PartsSpeedTest` | That a group with 200 parts among 2,000 expenses opens and scrolls as fast as one without |
 | `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
 | `AddFromHomeTest`, `DiscardChangesTest`, `HideOnScrollTest` | "+" on the first screen, the question before changes are discarded, and "+" making way, with Robolectric |
 | `GroupViewTest` | The screen of a group: shares, month arrows, order and menu, with Robolectric |
