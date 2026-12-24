@@ -27,8 +27,8 @@ import androidsamples.java.ManageExpenses.R;
  */
 public final class CardToScreen {
     /**
-     * How large a part of the way the screen takes to cover the card. Short, because the texts of both
-     * are in each other's way meanwhile.
+     * How large a part of the way the screen takes to cover the card. Short, because the texts of
+     * both are in each other's way meanwhile.
      */
     private static final float COVERS = 0.25f;
 

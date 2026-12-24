@@ -252,7 +252,7 @@ public class FoundExpensesTest {
         Taps.rowIn(root(), R.id.list, "Changed").performLongClick();
         Screens.settle();
         mActivity = Screens.recreate();
-        Taps.rowIn(root(), R.id.list, "2024-12 1").performClick();
+        Taps.rowIn(root(), R.id.list, "2024-12 2").performClick();
         assertEquals("2", String.valueOf(bar().getTitle()));
         action(R.id.selection_delete);
         Taps.confirm(screen());

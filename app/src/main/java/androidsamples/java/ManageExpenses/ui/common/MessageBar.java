@@ -57,7 +57,7 @@ final class MessageBar {
         bar.addView(close);
     }
 
-    /** Puts a tick at the start, which draws itself when the message has come. The phone vibrates. */
+    /** Puts a tick at the start, which draws itself once the message is there. The phone vibrates. */
     static void addTick(@NonNull Snackbar message) {
         TextView text = message.getView().findViewById(
             com.google.android.material.R.id.snackbar_text);

@@ -22,8 +22,8 @@ import androidsamples.java.ManageExpenses.ui.motion.Motion;
 
 /**
  * Shown in place of an empty list: an icon, what is missing, and what to do about it, also with
- * buttons if there are other ways. Scrolls if the window is too low for it. The first time after the
- * start of the app it comes gently.
+ * buttons if there are other ways. Scrolls if the window is too low for it. The first time after
+ * the start of the app it comes gently.
  */
 public class EmptyStateView extends NestedScrollView {
     /** Below this height of the window, in dp, the buttons matter more than the icon above them. */

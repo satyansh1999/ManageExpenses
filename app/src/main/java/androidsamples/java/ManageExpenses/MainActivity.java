@@ -271,8 +271,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * A back gesture can still be going on when a call or the lock comes in between, or the phone is
-     * turned. The navigation has then left the screen by half and fails when its state is saved.
+     * A back gesture can still be going on when a call or the lock comes in between, or the phone
+     * is turned. The navigation has then left the screen by half and fails when its state is saved.
      */
     @Override
     protected void onPause() {
