@@ -187,6 +187,14 @@ final class EditedPhotos {
         return false;
     }
 
+    /** Which photos the user has added or taken away; empty if saving would change none. */
+    @NonNull
+    String changes() {
+        StringBuilder changed = new StringBuilder();
+        for (Item item : list()) if (item.isNew != item.isRemoved) changed.append(item.id).append(' ');
+        return changed.toString();
+    }
+
     /** Whether this is a duplicate of an expense with photos, which are not copied. */
     boolean originalHasPhotos() {
         return mOriginalHasPhotos;

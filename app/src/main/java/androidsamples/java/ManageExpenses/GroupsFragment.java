@@ -2,12 +2,18 @@ package androidsamples.java.ManageExpenses;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDate;
@@ -17,13 +23,14 @@ import java.util.UUID;
 import androidsamples.java.ManageExpenses.databinding.FragmentGroupsBinding;
 
 /** The first screen: a total that the user can choose, and all groups with theirs. */
-public class GroupsFragment extends Fragment {
+public class GroupsFragment extends Fragment implements MenuProvider {
     private static final String CONFIRM_DELETE = "delete_group";
     private static final String CHOOSE_COMPARED = "compare_with";
 
     private GroupsViewModel mViewModel;
     private FragmentGroupsBinding mBinding;
     private GroupAdapter mAdapter;
+    private final FileImport mImport = new FileImport(this, new ExternalPicker(this));
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -47,7 +54,9 @@ public class GroupsFragment extends Fragment {
             header -> OpenSections.setOpen(requireContext(), header.year, !header.isOpen));
         mBinding.list.setAdapter(mAdapter);
         mBinding.add.setOnClickListener(
-            v -> Ui.navigate(this, GroupsFragmentDirections.editGroup()));
+            v -> Ui.navigate(this, NavGraphDirections.editExpense(null)));
+        requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+        setUpEmpty();
         setUpMenu();
 
         HomeTotalChooser chooser = new HomeTotalChooser(this, this::showTotal);
@@ -93,6 +102,32 @@ public class GroupsFragment extends Fragment {
         Integer latest = groups.isEmpty() ? null : OpenSections.yearOf(groups.get(0).group);
         Ui.showList(mBinding.list, mAdapter, GroupAdapter.withHeaders(
             groups, year -> OpenSections.isOpen(requireContext(), year, latest)));
+    }
+
+    // A new group, and what can be done while there is nothing
+
+    private void addGroup() {
+        Ui.navigate(this, GroupsFragmentDirections.editGroup());
+    }
+
+    private void setUpEmpty() {
+        mBinding.empty.addButton(R.string.new_group, this::addGroup);
+        Button importing = mBinding.empty.addButton(R.string.home_import, mImport::start);
+        mImport.onViewCreated();
+        new ViewModelProvider(requireActivity()).get(TransferViewModel.class).busy.observe(
+            getViewLifecycleOwner(), busy -> importing.setEnabled(!busy));
+    }
+
+    @Override
+    public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        inflater.inflate(R.menu.groups, menu);
+    }
+
+    @Override
+    public boolean onMenuItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() != R.id.new_group) return false;
+        addGroup();
+        return true;
     }
 
     // The menu of a group

@@ -82,6 +82,11 @@
           android:layout_height="wrap_content"
           android:layout_marginTop="8dp" />
 
+      <TextView
+          android:id="@+id/group_error"
+          style="@style/FieldError"
+          tools:text="@string/quick_add_group_gone" />
+
       <include
           android:id="@+id/extras"
           layout="@layout/view_note_photos"

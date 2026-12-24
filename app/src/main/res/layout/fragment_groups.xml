@@ -39,10 +39,10 @@
       android:layout_width="match_parent"
       android:layout_height="match_parent"
       android:visibility="gone"
-      app:hint="@string/no_groups_hint"
-      app:icon="@drawable/ic_groups"
+      app:hint="@string/home_empty_hint"
+      app:icon="@drawable/ic_expense"
       app:layout_behavior="@string/appbar_scrolling_view_behavior"
-      app:title="@string/no_groups" />
+      app:title="@string/home_empty" />
 
   <com.google.android.material.floatingactionbutton.FloatingActionButton
       android:id="@+id/add"
@@ -50,7 +50,8 @@
       android:layout_height="wrap_content"
       android:layout_gravity="bottom|end"
       android:layout_margin="16dp"
-      android:contentDescription="@string/new_group"
+      android:contentDescription="@string/new_expense"
+      app:layout_behavior="androidsamples.java.ManageExpenses.HideOnScrollBehavior"
       app:srcCompat="@drawable/ic_add" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

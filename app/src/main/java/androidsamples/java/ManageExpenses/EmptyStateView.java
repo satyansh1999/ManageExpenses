@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
+import android.view.View;
+import android.widget.Button;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -11,13 +13,18 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.core.widget.NestedScrollView;
 
+import com.google.android.material.button.MaterialButton;
+
 import androidsamples.java.ManageExpenses.databinding.ViewEmptyStateBinding;
 
 /**
- * Shown in place of an empty list: an icon, what is missing, and what to do about it. Scrolls if
- * the window is too low for it.
+ * Shown in place of an empty list: an icon, what is missing, and what to do about it, also with
+ * buttons if there are other ways. Scrolls if the window is too low for it.
  */
 public class EmptyStateView extends NestedScrollView {
+    /** Below this height of the window, in dp, the buttons matter more than the icon above them. */
+    private static final int LOW_WINDOW = 480;
+
     private final ViewEmptyStateBinding mBinding;
 
     public EmptyStateView(@NonNull Context context, @Nullable AttributeSet attrs) {
@@ -36,5 +43,20 @@ public class EmptyStateView extends NestedScrollView {
         mBinding.emptyIcon.setImageResource(icon);
         mBinding.emptyTitle.setText(title);
         mBinding.emptyHint.setText(hint);
+    }
+
+    /** Adds a text button below the hint, and below those added before. */
+    @NonNull
+    Button addButton(@StringRes int text, @NonNull Runnable action) {
+        Button button = new MaterialButton(
+            getContext(), null, androidx.appcompat.R.attr.borderlessButtonStyle);
+        button.setText(text);
+        button.setOnClickListener(v -> action.run());
+        mBinding.emptyButtons.addView(button);
+        mBinding.emptyButtons.setVisibility(View.VISIBLE);
+        if (getResources().getConfiguration().screenHeightDp < LOW_WINDOW) {
+            mBinding.emptyIcon.setVisibility(View.GONE);
+        }
+        return button;
     }
 }

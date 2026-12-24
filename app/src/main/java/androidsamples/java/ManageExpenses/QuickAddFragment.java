@@ -13,6 +13,9 @@ import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import androidsamples.java.ManageExpenses.databinding.FragmentQuickAddBinding;
 
 /**
@@ -38,6 +41,25 @@ public class QuickAddFragment extends EditorSheet {
     @Override
     boolean opensKeyboard() {
         return true;
+    }
+
+    /** Also while the app lock is on: the question tells nothing about the expense. */
+    @Override
+    boolean guardsChanges() {
+        return true;
+    }
+
+    @NonNull
+    @Override
+    List<String> content() {
+        List<String> content = new ArrayList<>(mFields.content());
+        content.add(mViewModel.choices());
+        return content;
+    }
+
+    @Override
+    boolean isSaving() {
+        return mViewModel.isBusy();
     }
 
     @NonNull
@@ -69,6 +91,7 @@ public class QuickAddFragment extends EditorSheet {
                 : getString(R.string.quick_added_to, group.name), Toast.LENGTH_SHORT).show();
             dismiss();
         });
+        if (savedInstanceState == null) rememberContent();
     }
 
     @Override
@@ -122,6 +145,13 @@ public class QuickAddFragment extends EditorSheet {
             else if (mViewModel.getGroupId() != null && !mViewModel.isBusy()) mViewModel.onGroupGone();
             showDateAndGroup();
         });
+        if (mHidesData) return;
+        mBinding.chips.trip.setOnClickListener(v -> {
+            ExpenseGroup trip = mViewModel.getTrip();
+            if (trip != null) mViewModel.chooseGroup(trip.id);
+            showDateAndGroup();
+        });
+        mViewModel.groups.observe(getViewLifecycleOwner(), groups -> showDateAndGroup());
     }
 
     private String month() {
@@ -132,6 +162,7 @@ public class QuickAddFragment extends EditorSheet {
         ExpenseFields.showDate(mBinding.chips.date, mViewModel.getDateTime());
         ExpenseGroup group = mViewModel.group.getValue();
         ExpenseFields.showGroup(mBinding.chips.group, group == null ? month() : group.name);
+        ExpenseFields.showTrip(mBinding.chips.trip, mHidesData ? null : mViewModel.getTrip());
         mBinding.groupHint.setText(getString(R.string.group_of_date_hint, month()));
     }
 

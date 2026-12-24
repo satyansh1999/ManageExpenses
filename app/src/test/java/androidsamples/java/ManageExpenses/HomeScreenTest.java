@@ -130,7 +130,7 @@ public class HomeScreenTest {
         OpenSections.setOpen(mActivity, null, false);
         assertRows(String.valueOf(YEAR + 1), "Jan " + (YEAR + 1), YEAR + " · 1 group",
             YEAR - 1 + " · 2 groups", "Custom · 1 group");
-        mActivity.findViewById(R.id.add).performClick();
+        mActivity.findViewById(R.id.new_group).performClick();
         Screens.waitUntil(() -> sheetView(R.id.save).isEnabled());
         sheetView(R.id.kind_custom).performClick();
         ((TextView) sheetView(R.id.name)).setText("Flat");

@@ -12,6 +12,7 @@ import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.WindowCompat;
@@ -26,18 +27,28 @@ import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
  * A sheet with text fields. The sheet pads itself for the keyboard, which is why the window must
  * stay on "adjust resize".
+ *
+ * <p>An editor can have Back ask before it throws changes away: override {@link #guardsChanges} and
+ * {@link #content}, and call {@link #rememberContent} once the fields show what there was at first.
  */
 abstract class EditorSheet extends BottomSheetDialogFragment {
     /** What {@link Calculator} understands. */
     private static final String AMOUNT_CHARACTERS = "0123456789.,+-*/()\u00D7\u00F7\u2212 ";
     private static final String FOCUSED = "focused_field";
+    private static final String CONTENT_AT_START = "content_at_start";
+    private static final String DISCARD_CHANGES = "discard_changes";
 
     private int mFocused = View.NO_ID;
+    /** Null until there is anything to compare with. */
+    @Nullable private ArrayList<String> mContentAtStart;
 
     /** Whether the user will certainly type, so that the keyboard may open with the sheet. */
     abstract boolean opensKeyboard();
@@ -51,6 +62,14 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         dialog.getBehavior().setDraggable(false);
         dialog.getBehavior().setSkipCollapsed(true);
         dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        if (guardsChanges()) {
+            dialog.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    onBack();
+                }
+            });
+        }
         if (savedInstanceState == null) {
             Objects.requireNonNull(dialog.getWindow()).setSoftInputMode(
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | (opensKeyboard()
@@ -66,8 +85,55 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState != null) mFocused = savedInstanceState.getInt(FOCUSED, View.NO_ID);
+        if (savedInstanceState != null) {
+            mFocused = savedInstanceState.getInt(FOCUSED, View.NO_ID);
+            mContentAtStart = savedInstanceState.getStringArrayList(CONTENT_AT_START);
+        }
+        if (!guardsChanges()) return;
+        // Else the sheet would close by itself on the gesture of Android 13 and on "dismiss" of
+        // TalkBack, without asking.
+        setCancelable(false);
+        getChildFragmentManager().setFragmentResultListener(
+            DISCARD_CHANGES, this, (key, result) -> dismiss());
     }
+
+    // Back
+
+    /** Whether Back asks before it closes a sheet in which something has been changed. */
+    boolean guardsChanges() {
+        return false;
+    }
+
+    /**
+     * All that the user can type and choose, as it is now. What changes by itself, such as a date that
+     * follows the group, must be left out until the user has touched it.
+     */
+    @NonNull
+    List<String> content() {
+        return Collections.emptyList();
+    }
+
+    /** Whether a change is on its way to the database, after which the sheet closes by itself. */
+    boolean isSaving() {
+        return false;
+    }
+
+    /** From now on, anything else in {@link #content} is a change of the user. */
+    final void rememberContent() {
+        mContentAtStart = new ArrayList<>(content());
+    }
+
+    final boolean isChanged() {
+        return mContentAtStart != null && !mContentAtStart.equals(content());
+    }
+
+    private void onBack() {
+        if (isSaving()) return; // if that fails, what is typed must still be there
+        if (isChanged()) ConfirmDialog.askToDiscard(this, DISCARD_CHANGES);
+        else dismiss();
+    }
+
+    // Focus
 
     @Override
     public void onStart() {
@@ -90,6 +156,7 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         // dialog by now, and while a physical keyboard is used the first field then has the focus.
         if (mFocused == View.NO_ID) rememberFocus();
         outState.putInt(FOCUSED, mFocused);
+        outState.putStringArrayList(CONTENT_AT_START, mContentAtStart);
     }
 
     private void rememberFocus() {

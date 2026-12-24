@@ -72,6 +72,7 @@
       android:layout_gravity="bottom|end"
       android:layout_margin="16dp"
       android:contentDescription="@string/new_expense"
+      app:layout_behavior="androidsamples.java.ManageExpenses.HideOnScrollBehavior"
       app:srcCompat="@drawable/ic_add" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
