@@ -36,7 +36,7 @@
           android:layout_marginTop="0dp"
           tools:text="@plurals/insights_total" />
 
-      <TextView
+      <androidsamples.java.ManageExpenses.ui.motion.RollingTextView
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="₹198,000.00" />

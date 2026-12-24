@@ -20,6 +20,7 @@ import androidsamples.java.ManageExpenses.data.model.CurrencySum;
 import androidsamples.java.ManageExpenses.databinding.CardInsightsCurrenciesBinding;
 import androidsamples.java.ManageExpenses.logic.insights.CurrencyTotals;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsData;
+import androidsamples.java.ManageExpenses.logic.insights.InsightsSection;
 import androidsamples.java.ManageExpenses.logic.money.Rates;
 import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
@@ -28,7 +29,8 @@ import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
 /** What was spent in each currency. */
 final class CurrenciesCard extends InsightsCard<CurrencyTotals> {
     private CardInsightsCurrenciesBinding mCard;
-    private final List<InsightsLine> mLines = new ArrayList<>();
+    private InsightsLine.Lines mLines;
+    private RollingAmount mTotal;
 
     CurrenciesCard(@NonNull InsightsFragment screen) {
         super(screen);
@@ -51,6 +53,8 @@ final class CurrenciesCard extends InsightsCard<CurrencyTotals> {
     @Override
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         mCard = CardInsightsCurrenciesBinding.inflate(inflater, parent, false);
+        mLines = new InsightsLine.Lines(mCard.lines, InsightsSection.CURRENCIES.key);
+        mTotal = new RollingAmount(mCard.amount);
         return mCard.getRoot();
     }
 
@@ -65,14 +69,16 @@ final class CurrenciesCard extends InsightsCard<CurrencyTotals> {
             : context.getString(R.string.insights_currencies_only_main, totals.main));
         mCard.note.setVisibility(hasLines && totals.hasBelowZero() ? View.VISIBLE : View.GONE);
         mCard.time.setText(describeTotal(context, totals.time));
-        mCard.amount.setText(Ui.formatAmount(context, totals.total));
+        mTotal.show(totals.total, false);
 
-        InsightsLine.setCount(mCard.lines, mLines, hasLines ? totals.currencies.size() : 0);
+        List<String> keys = new ArrayList<>();
+        if (hasLines) for (CurrencySum sum : totals.currencies) keys.add(sum.currency);
+        List<InsightsLine> lines = mLines.show(keys);
         int colour =
             MaterialColors.getColor(mCard.getRoot(), androidx.appcompat.R.attr.colorPrimary);
-        for (int i = 0; i < mLines.size(); i++) {
+        for (int i = 0; i < lines.size(); i++) {
             CurrencySum sum = totals.currencies.get(i);
-            InsightsLine line = mLines.get(i);
+            InsightsLine line = lines.get(i);
             String count = context.getResources().getQuantityString(
                 R.plurals.expense_count, sum.expenseCount, sum.expenseCount);
             line.showTexts(sum.worthMinor <= 0 ? sum.currency : context.getString(
