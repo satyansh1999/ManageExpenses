@@ -54,7 +54,7 @@
       android:layout_height="wrap_content"
       android:visibility="gone" />
 
-  <androidx.core.widget.NestedScrollView
+  <androidsamples.java.ManageExpenses.RowsScrollView
       android:id="@+id/scroll"
       android:layout_width="match_parent"
       android:layout_height="0dp"
@@ -121,7 +121,7 @@
             layout="@layout/view_open_row" />
       </LinearLayout>
     </LinearLayout>
-  </androidx.core.widget.NestedScrollView>
+  </androidsamples.java.ManageExpenses.RowsScrollView>
 
   <TextView
       android:id="@+id/status"

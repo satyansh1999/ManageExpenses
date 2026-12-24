@@ -278,6 +278,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         mBinding.bottom.addRow.setEnabled(mViewModel.canType() && mDraft.canAdd());
         if (mDraft.receipt().isActive()) mReceipt.show(mViewModel.canType());
         if (mBand == null) return;
+        mViewModel.forgetOldRefusal();
         showBand();
         showKeyActions();
     }
@@ -353,6 +354,10 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             boolean isShort = hide && mDraft.bill().totalMinor() != 0;
             mBinding.bottom.leftShort.setVisibility(isShort ? View.VISIBLE : View.GONE);
         }
+        if (hide && mBinding.topBar.getVisibility() == View.VISIBLE) {
+            // Until now there was hardly a place for the field.
+            OneShotPreDrawListener.add(mBinding.rows, this::showWholeRow);
+        }
         mBinding.topBar.setVisibility(hide ? View.GONE : View.VISIBLE);
         mBinding.status.setVisibility(
             hide || mBinding.status.length() == 0 ? View.GONE : View.VISIBLE);
@@ -381,7 +386,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             || mRow.expense.rate.hasFocus());
     }
 
-    /** Scrolls until all of the open row is there, or its top, but at least the field with the cursor. */
+    /** Scrolls until all of the open row is there, or its top, but at least the focused field. */
     private void showWholeRow() {
         if (mBinding == null || mDraft.open() == null) return;
         View row = mRow.getRoot();
@@ -397,7 +402,6 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             // error is then there as well, and a message does not cover it.
             Rect place = new Rect(0, 0, field.getWidth(), field.getHeight());
             mBinding.scroll.offsetDescendantRectToMyCoords(field, place);
-            place.offset(0, mBinding.scroll.getScrollY());
             if (place.bottom > target + height) target = place.top - margin;
         }
         if (field == null && ValueAnimator.areAnimatorsEnabled()) {

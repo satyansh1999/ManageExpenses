@@ -5,10 +5,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.content.DialogInterface;
 import android.graphics.Bitmap;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +23,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.exifinterface.media.ExifInterface;
 import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -31,6 +34,7 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.time.LocalDateTime;
@@ -217,6 +221,47 @@ public class SplitScreenTest {
         assertEquals(1_200_00, sum);
     }
 
+    /** From the editor on top of the list of all parts, which stays open and has to tell of it. */
+    @Test
+    public void aPart_splitOnTopOfTheParts_isUndoneThere() {
+        UUID id = split("BigBasket", 1_200_00);
+        mScreen.type(R.id.amount, "800");
+        mScreen.tap(R.id.add_row);
+        mScreen.type(R.id.title, "Shampoo");
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        Taps.message(mActivity);
+        StoredExpense before = stored(id);
+        Ui.navigate(Screens.screen(mActivity),
+            NavGraphDirections.editExpense(mHome).setExpenseId(id));
+        Fragment editor = Screens.screen(mActivity);
+        Screens.settle();
+        PartsSheet.show(editor, before.expense.splitId, id);
+        View parts = Taps.dialogOf(editor).requireView();
+        Taps.rowIn(parts, R.id.parts, "Shampoo").performClick();
+        Screens.waitUntil(() -> Screens.screen(mActivity) != editor);
+        mScreen = SplitScreen.fromEditor(mActivity);
+        assertEquals("₹400.00", mScreen.text(R.id.bill_total));
+        mScreen.type(R.id.amount, "300");
+        mScreen.tap(R.id.add_row);
+        mScreen.type(R.id.title, "Soap");
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+
+        assertSame("back where the user was", editor, Screens.screen(mActivity));
+        View window = parts.getRootView();
+        String saved = string(R.string.split_saved, 2);
+        Screens.waitUntil(() -> Taps.find(window, saved) != null);
+        assertNull(Taps.find(mActivity.getWindow().getDecorView(), saved));
+        assertNull(Taps.find(editor.requireView().getRootView(), saved));
+        Taps.rowIn(parts, R.id.parts, "Soap");
+        window.findViewById(com.google.android.material.R.id.snackbar_action).performClick();
+        Screens.waitUntil(() -> Taps.find(window, string(R.string.split_undone)) != null);
+        Screens.waitUntil(() -> Taps.find(parts, "Soap") == null);
+        assertEquals(2, RowsScreen.stored(mHome).size());
+        assertEquals(before, stored(id));
+    }
+
     @Test
     public void onePart_isNoSplit() {
         UUID id = split("Dinner", 500_00);
@@ -298,7 +343,45 @@ public class SplitScreenTest {
         assertEquals(HEALTH, mScreen.draft().open().labels.category());
     }
 
+    @Test
+    public void theRefusal_goesOnceItIsNoLongerTrue() {
+        split("Dinner", 500_00);
+        mScreen.type(R.id.amount, "300");
+        mScreen.tap(R.id.save);
+        String refused = mActivity.getString(R.string.split_refused_left, "₹200.00");
+        View window = mScreen.fragment().requireView().getRootView();
+        Screens.waitUntil(() -> Taps.find(window, refused) != null);
+        mScreen.type(R.id.title, "Supper");
+        assertNotNull("still true", Taps.find(window, refused));
+        mScreen.tap(R.id.add_row);
+        assertLeft("All assigned");
+        Screens.waitUntil(() -> Taps.find(window, refused) == null);
+    }
+
     // The keyboard and the title
+
+    /** The bars make way, and the field keeps the focus, without which the keyboard would close. */
+    @Test
+    public void onItsSide_theAmountIsThere_aboveTheKeyboard() {
+        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
+        mActivity = Screens.recreate();
+        Screens.settle();
+        split("Dinner", 500_00);
+        assertTrue(mScreen.view(R.id.amount).hasFocus());
+        // What the keyboard leaves. Robolectric does not keep one open.
+        View screen = mScreen.fragment().requireView();
+        screen.getLayoutParams().height = 292;
+        screen.requestLayout();
+        Screens.settle();
+        assertTrue(mScreen.view(R.id.amount).hasFocus());
+        assertFalse(mScreen.isShown(R.id.bill_total));
+        assertEquals("All assigned", mScreen.text(R.id.left_short));
+        View amount = mScreen.view(R.id.amount_layout);
+        Rect seen = new Rect();
+        assertTrue(amount.getGlobalVisibleRect(seen));
+        assertEquals(amount.getHeight(), seen.height());
+        Screens.picture(mActivity, "split_in_low");
+    }
 
     @Test
     public void theKey_goesOnAsLongAsSomethingIsLeft() {

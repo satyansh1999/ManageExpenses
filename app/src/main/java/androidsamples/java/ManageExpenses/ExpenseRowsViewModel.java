@@ -201,6 +201,15 @@ public class ExpenseRowsViewModel extends ViewModel {
         if (draft.isFull() && shown != null && shown.removed > 0) message.setValue(null);
     }
 
+    /** Of a split: takes away the message why it was not saved once that is no longer so. */
+    void forgetOldRefusal() {
+        Message shown = message.getValue();
+        if (shown == null || shown.refusal == null) return;
+        if (shown.refusal == draft.refusal()
+            && shown.differenceMinor == draft.divided().differenceMinor()) return;
+        message.setValue(null);
+    }
+
     /** The message has gone, or its button was tapped. */
     void onMessageGone(@NonNull Message gone) {
         if (message.getValue() != gone) return;

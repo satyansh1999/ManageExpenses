@@ -140,13 +140,13 @@ final class Ui {
         if (message instanceof Snackbar) ((Snackbar) message).dismiss();
     }
 
-    /** As above, but only if it is the message with this text. */
+    /** As above, but only if it is the message with this text, on the screen or in a sheet. */
     static void dismissMessage(@NonNull Activity activity, @NonNull CharSequence text) {
-        TextView shown =
-            activity.findViewById(com.google.android.material.R.id.snackbar_text);
-        if (shown != null && text.toString().contentEquals(shown.getText())) {
-            dismissMessage(activity);
-        }
+        Object message = activity.findViewById(R.id.content).getTag();
+        if (!(message instanceof Snackbar)) return;
+        TextView shown = ((Snackbar) message).getView()
+            .findViewById(com.google.android.material.R.id.snackbar_text);
+        if (text.toString().contentEquals(shown.getText())) ((Snackbar) message).dismiss();
     }
 
     /** Shows a message with a button, for example to undo what it tells, and a cross to close it. */

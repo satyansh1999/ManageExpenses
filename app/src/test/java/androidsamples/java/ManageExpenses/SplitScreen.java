@@ -22,8 +22,13 @@ final class SplitScreen {
     static RowsScreen open(@NonNull MainActivity activity, @NonNull UUID group, @NonNull UUID id) {
         Ui.navigate(Screens.screen(activity),
             NavGraphDirections.editExpense(group).setExpenseId(id));
-        Screens.waitUntil(() -> inEditor(activity, R.id.split).isShown()
-            && inEditor(activity, R.id.split).isEnabled());
+        return fromEditor(activity);
+    }
+
+    /** From the editor that is open. */
+    @NonNull
+    static RowsScreen fromEditor(@NonNull MainActivity activity) {
+        waitForEditor(activity);
         inEditor(activity, R.id.split).performClick();
         return waitFor(activity);
     }
@@ -33,8 +38,7 @@ final class SplitScreen {
     static RowsScreen openNew(@NonNull MainActivity activity, @NonNull UUID group,
                               @NonNull String title, @NonNull String amount) {
         Ui.navigate(Screens.screen(activity), NavGraphDirections.editExpense(group));
-        Screens.waitUntil(() -> inEditor(activity, R.id.split).isShown()
-            && inEditor(activity, R.id.split).isEnabled());
+        waitForEditor(activity);
         ((TextView) inEditor(activity, R.id.title)).setText(title);
         ((TextView) inEditor(activity, R.id.amount)).setText(amount);
         inEditor(activity, R.id.split).performClick();
@@ -48,6 +52,15 @@ final class SplitScreen {
             && screen.draft().rates() != null && screen.view(R.id.date).isEnabled());
         Screens.settle();
         return screen;
+    }
+
+    private static void waitForEditor(MainActivity activity) {
+        Screens.waitUntil(() -> {
+            Fragment editor = Screens.screen(activity);
+            if (!(editor instanceof ExpenseEditorFragment) || editor.getView() == null) return false;
+            View split = editor.getView().findViewById(R.id.split);
+            return split.isShown() && split.isEnabled();
+        });
     }
 
     private static View inEditor(MainActivity activity, @IdRes int id) {

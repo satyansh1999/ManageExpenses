@@ -31,13 +31,14 @@ public class SplitPicturesTest {
 
     @Rule public final Screens screens = new Screens();
 
-    private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
+    private ExpenseRepository mRepository;
     private RowsScreen mScreen;
     private UUID mGroup;
 
     @Before
     public void prepare() {
         RowsScreen.prepareCamera();
+        mRepository = ExpenseRepository.getInstance();
     }
 
     /** Opens the split of a bill that has two photos. */
@@ -56,7 +57,11 @@ public class SplitPicturesTest {
 
     private void open(Expense expense, List<UUID> photos) {
         Await.<Boolean>result(d -> mRepository.addExpense(expense, photos, d));
-        mScreen = SplitScreen.open(Screens.open(), mGroup, expense.id);
+        MainActivity activity = Screens.open();
+        Ui.navigate(Screens.screen(activity),
+            GroupsFragmentDirections.openGroup(mGroup, "May 2026"));
+        Screens.settle();
+        mScreen = SplitScreen.open(activity, mGroup, expense.id);
     }
 
     private void picture(String name) {
