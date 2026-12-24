@@ -62,7 +62,7 @@ import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.SplitScreen;
 import androidsamples.java.ManageExpenses.testing.TagSheet;
 import androidsamples.java.ManageExpenses.testing.Taps;
-import androidsamples.java.ManageExpenses.ui.common.JustSaved;
+import androidsamples.java.ManageExpenses.ui.common.AddTick;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.editor.ExpenseEditorFragment;
 import androidsamples.java.ManageExpenses.ui.editor.PartsSheet;
@@ -852,30 +852,35 @@ public class SplitScreenTest {
         mScreen.type(R.id.amount, amount);
     }
 
-    /** The list below shows where new expenses went, but a saved one is where it was. */
+    /** The list below shows where new expenses went. */
     @Test
-    public void onlyThePartsOfANewExpense_areNewToTheListBelow() {
-        List<Set<UUID>> told = new ArrayList<>();
-        JustSaved.of(Screens.screen(mActivity)).ids().observeForever(told::add);
-        split("Dinner", 500_00);
-        mScreen.type(R.id.amount, "300");
-        mScreen.tap(R.id.add_row);
-        mScreen.tap(R.id.save);
-        mScreen.waitUntilClosed();
-        assertTrue(told.stream().allMatch(Set::isEmpty));
-
-        for (Expense part : RowsScreen.stored(mHome)) {
-            Await.<UndoToken>result(d ->
-                mRepository.deleteExpenses(Collections.singletonList(part.id), d));
-        }
-        mScreen = SplitScreen.openNew(mActivity, mHome, "Dinner", "500");
-        mScreen.type(R.id.amount, "300");
-        mScreen.tap(R.id.add_row);
-        mScreen.tap(R.id.save);
-        mScreen.waitUntilClosed();
+    public void thePartsOfANewExpense_areNewToTheListBelow() {
+        splitNew("Dinner", "500");
+        ExpenseRowsViewModel viewModel = mScreen.viewModel();
+        saveInTwo();
         List<Expense> parts = RowsScreen.stored(mHome);
         assertEquals(2, parts.size());
-        assertTrue(told.contains(Set.of(parts.get(0).id, parts.get(1).id)));
+        assertEquals(Set.of(parts.get(0).id, parts.get(1).id), viewModel.newIds());
+        assertTrue(AddTick.isShownOn(mActivity.findViewById(R.id.add)));
+    }
+
+    @Test
+    public void thePartsOfASavedExpense_areWhereItWas() {
+        split("Dinner", 500_00);
+        saveInTwo();
+        assertEquals(2, RowsScreen.stored(mHome).size());
+        assertFalse(AddTick.isShownOn(mActivity.findViewById(R.id.add)));
+    }
+
+    private void saveInTwo() {
+        mScreen.type(R.id.amount, "300");
+        mScreen.tap(R.id.add_row);
+        Screens.watchFrames(); // else the second in which "+" is a tick is over at once
+        mScreen.tap(R.id.save);
+        Screens.waitUntil(() -> {
+            Screens.pass(16);
+            return mScreen.isClosed();
+        });
     }
 
     // Tags

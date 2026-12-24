@@ -30,7 +30,6 @@ import org.junit.runner.RunWith;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -50,7 +49,6 @@ import androidsamples.java.ManageExpenses.testing.RowsScreen;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.Taps;
 import androidsamples.java.ManageExpenses.ui.common.ConfirmDialog;
-import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpensesFragment;
 import androidsamples.java.ManageExpenses.ui.groups.GroupsFragment;
@@ -159,15 +157,14 @@ public class RowsScreenTest {
         assertEquals(plural(R.plurals.rows_save_spoken, 2),
             mScreen.view(R.id.save).getContentDescription());
         LocalDateTime first = rows().get(0).date();
-        List<Set<UUID>> told = new ArrayList<>();
-        JustSaved.of(mScreen.fragment()).ids().observeForever(told::add);
+        ExpenseRowsViewModel viewModel = mScreen.viewModel();
 
         Taps.twice(mScreen.view(R.id.save));
         mScreen.waitUntilClosed();
         assertEquals(plural(R.plurals.rule_expenses_added, 2), Taps.message(mScreen.activity));
         RowsScreen.assertStored(mTrip, "Bus", "Milk");
         List<Expense> stored = RowsScreen.stored(mTrip);
-        assertTrue(told.contains(Set.of(stored.get(0).id, stored.get(1).id)));
+        assertEquals(Set.of(stored.get(0).id, stored.get(1).id), viewModel.newIds());
         assertEquals(5_750, stored.get(1).amountMinor);
         assertEquals(first, stored.get(1).date);
         assertEquals(first.plusSeconds(1), stored.get(0).date);

@@ -38,7 +38,6 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.MainActivity;
@@ -55,7 +54,7 @@ import androidsamples.java.ManageExpenses.logic.time.Months;
 import androidsamples.java.ManageExpenses.testing.Await;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.Taps;
-import androidsamples.java.ManageExpenses.ui.common.JustSaved;
+import androidsamples.java.ManageExpenses.ui.common.AddTick;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 
 /** Adding, editing, duplicating, moving and deleting one expense. */
@@ -376,27 +375,31 @@ public class ExpenseEditorTest {
 
     @Test
     public void onlyNewExpenses_areToldToTheListBelow() {
-        List<Set<UUID>> told = new ArrayList<>();
-        JustSaved.of(screen()).ids().observeForever(told::add);
         openNew(mTrip);
         type(R.id.title, "Bus");
         type(R.id.amount, "3");
         save();
         assertClosed();
         UUID bus = only().id;
-        assertTrue(told.contains(Set.of(bus)));
-        told.clear();
+        assertTrue(isTickShown());
+        Screens.pass(1_100);
+        assertFalse(isTickShown());
         openExisting(bus);
         type(R.id.amount, "4");
         save();
         assertClosed();
-        assertFalse(told.contains(Set.of(bus)));
+        assertFalse(isTickShown());
         openExisting(bus);
         view(R.id.duplicate).performClick();
         save();
         assertClosed();
         assertNotEquals(bus, expenses(mTrip).get(0).id);
-        assertTrue(told.contains(Set.of(expenses(mTrip).get(0).id)));
+        assertTrue(isTickShown());
+    }
+
+    /** With which the screen below says that it was told. */
+    private boolean isTickShown() {
+        return AddTick.isShownOn(mActivity.findViewById(R.id.add));
     }
 
     @Test
