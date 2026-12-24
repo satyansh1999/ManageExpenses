@@ -60,7 +60,7 @@ public class ExpensesViewModel extends ViewModel {
     @NonNull
     SearchFilter getFilter() {
         SearchFilter filter = mState.get(FILTER);
-        return filter == null ? SearchFilter.ALL : filter;
+        return filter == null ? SearchFilter.ALL : mRepository.withMergedTags(filter);
     }
 
     void setFilter(@NonNull SearchFilter filter) {

@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 
@@ -19,6 +20,7 @@ public class SearchViewModel extends ViewModel {
     /** The id of the saved search that is open. */
     private static final String OPEN = "open";
 
+    private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
     private final MutableLiveData<SearchFilter> mFilter;
     private final MediatorLiveData<List<SavedSearch>> mSaved = new MediatorLiveData<>();
@@ -32,11 +34,22 @@ public class SearchViewModel extends ViewModel {
         mState = state;
         mFilter = state.getLiveData(FILTER);
         if (mFilter.getValue() == null) mFilter.setValue(SearchFilter.ALL);
-        ExpenseRepository repository = ExpenseRepository.getInstance();
-        result = repository.search(mFilter);
-        mSaved.addSource(repository.getSavedSearches(), this::onSavedSearches);
+        result = mRepository.search(filterNow());
+        mSaved.addSource(mRepository.getSavedSearches(), this::onSavedSearches);
     }
 
+    /** What {@link #getFilter} returns, also after a merge of tags. */
+    private LiveData<SearchFilter> filterNow() {
+        MediatorLiveData<SearchFilter> now = new MediatorLiveData<>();
+        Observer<Object> emit = changed -> {
+            if (!getFilter().equals(now.getValue())) now.setValue(getFilter());
+        };
+        now.addSource(mFilter, emit);
+        now.addSource(mRepository.getTags(), emit);
+        return now;
+    }
+
+    /** Emits when the user has changed it. Use {@link #getFilter} for its value. */
     @NonNull
     LiveData<SearchFilter> filter() {
         return mFilter;
@@ -44,7 +57,7 @@ public class SearchViewModel extends ViewModel {
 
     @NonNull
     SearchFilter getFilter() {
-        return Objects.requireNonNull(mFilter.getValue());
+        return mRepository.withMergedTags(Objects.requireNonNull(mFilter.getValue()));
     }
 
     @NonNull
@@ -127,8 +140,10 @@ public class SearchViewModel extends ViewModel {
         SavedSearch open = getOpen();
         if (open == null) return false;
         SearchContent stored = SearchContent.read(open.content);
+        // The list may still have it as it was before a merge.
+        SearchFilter filter = mRepository.withMergedTags(stored.filter);
         return stored.order != getOrder()
-            || !normal(stored.filter, currency).equals(normal(getFilter(), currency));
+            || !normal(filter, currency).equals(normal(getFilter(), currency));
     }
 
     /** What is searched now, as it should be saved. */

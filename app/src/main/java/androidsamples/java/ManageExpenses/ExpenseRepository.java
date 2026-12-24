@@ -122,6 +122,7 @@ public class ExpenseRepository {
     private final MutableLiveData<Exception> mFailure = new MutableLiveData<>();
     private final PhotoStore mPhotos;
     private final TagStore mTags;
+    private final MergedTags mMerged;
     private final RecurringExpenses mRecurring;
     private final RowsSaver mRows;
     private final BackupJob mBackupJob;
@@ -139,6 +140,7 @@ public class ExpenseRepository {
         mClock = clock;
         mPhotos = new PhotoStore(context, database.photoDao());
         mTags = new TagStore(database);
+        mMerged = new MergedTags(context);
         mRecurring = new RecurringExpenses(database, mTags);
         mRows = new RowsSaver(database, mPhotos, mTags, this::withExistingLabels);
         mBackupJob = new BackupJob(context, database, mPhotos);
@@ -151,6 +153,8 @@ public class ExpenseRepository {
         sInstance = new ExpenseRepository(app,
             ExpenseDatabase.builder(app, ExpenseDatabase.FILE_NAME).build(), LocalDateTime::now);
         sInstance.mOnRulesChanged = () -> Upkeep.schedule(app);
+        // If the process has ended in the middle of a merge.
+        sInstance.mExecutor.execute(sInstance::forgetMergesOfExistingTags);
         sInstance.syncCurrency();
         sInstance.purgeTrash();
         sInstance.mPhotos.cleanUp();
@@ -1333,7 +1337,31 @@ public class ExpenseRepository {
      */
     public void mergeTags(@NonNull UUID from, @NonNull UUID into,
                           @NonNull Callback<Boolean> callback) {
-        change(callback, () -> mTags.merge(from, into));
+        mExecutor.execute(() -> run(callback, () -> {
+            try {
+                return inTransaction(() -> {
+                    boolean isMerged = mTags.merge(from, into);
+                    if (isMerged) mMerged.add(from, into);
+                    return isMerged;
+                });
+            } catch (Exception e) {
+                forgetMergesOfExistingTags();
+                throw e;
+            }
+        }));
+    }
+
+    private void forgetMergesOfExistingTags() {
+        mMerged.forget(mDatabase.tagDao().all());
+    }
+
+    /**
+     * The filter with the tags that others were merged into since it was made. Every filter that is
+     * kept for longer has to go through this when it is used.
+     */
+    @NonNull
+    SearchFilter withMergedTags(@NonNull SearchFilter filter) {
+        return mMerged.applyTo(filter);
     }
 
     /** Counts what uses a tag, to tell the user before {@link #deleteTag} or {@link #mergeTags}. */
@@ -1368,14 +1396,16 @@ public class ExpenseRepository {
                                @NonNull SortOrder order, boolean replaces,
                                @NonNull Callback<SavedSearchResult> callback) {
         change(callback, () ->
-            new SearchStore(mDatabase).add(name, filter, order, replaces));
+            new SearchStore(mDatabase).add(
+                name, withMergedTags(filter), order, replaces));
     }
 
     /** Makes a saved search look for something else. */
     public void updateSavedSearch(@NonNull UUID id, @NonNull SearchFilter filter,
                                   @NonNull SortOrder order,
                                   @NonNull Callback<SavedSearchResult> callback) {
-        change(callback, () -> new SearchStore(mDatabase).update(id, filter, order));
+        change(callback, () ->
+            new SearchStore(mDatabase).update(id, withMergedTags(filter), order));
     }
 
     public void renameSavedSearch(@NonNull UUID id, @NonNull String name,
@@ -1708,7 +1738,10 @@ public class ExpenseRepository {
                 return mBackupJob.restore(new UriFile(mContext, file), copy, now());
             });
             Arrays.fill(copy, '\0');
-            if (result.error == null) addDueAfterRestore();
+            if (result.error == null) {
+                forgetMergesOfExistingTags();
+                addDueAfterRestore();
+            }
             deliver(callback, result, result.settings);
         });
     }

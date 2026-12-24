@@ -1,12 +1,15 @@
 package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Bundle;
 import android.text.Spanned;
 import android.text.style.StyleSpan;
 import android.view.View;
@@ -22,7 +25,6 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -175,7 +177,6 @@ public class QaTagsAndSearchesTest {
     // Tests
 
     /** SAVE-25: nobody has changed the search, and an update must not make it find nothing. */
-    @Ignore("QA finding: after a merge, the open saved search looks for the deleted tag")
     @Test
     public void tagMergedWhileASavedSearchWithItIsOpen() {
         add("Flight", 5000, 3, "Goa");
@@ -202,6 +203,92 @@ public class QaTagsAndSearchesTest {
         }
         assertEquals("Trip | Work | [Taxi, Flight] | [Flight, Taxi] 5400",
             shown + " | " + found(stored("Trip")));
+    }
+
+    private void merge(String from, String into) {
+        UUID old = tag(from);
+        UUID left = tag(into);
+        assertTrue(Await.<Boolean>result(c -> mRepository.mergeTags(old, left, c)));
+    }
+
+    /** Only the tag is replaced, also twice in a row, and "Update" stores the other change. */
+    @Test
+    public void tagsMerged_whileASearchWithAnotherChangeIsOpen() {
+        add("Flight", 5000, 3, "Goa", "Work");
+        add("Taxi", 400, 5, "Work");
+        add("Bus", 90, 6, "Trip");
+        store("Trips", by(true, "Goa", "Work"));
+        openSearch();
+        row("Trips").performClick();
+        waitForTitles("Flight");
+        type("fl");
+        assertEquals("Trips · Changed", line());
+        Ui.openTab(screen(), R.id.nav_groups, null);
+        Screens.settle();
+        merge("Goa", "Work");
+        merge("Work", "Trip");
+        Ui.openTab(screen(), R.id.nav_search, null);
+        waitForTitles("Flight");
+        assertEquals("Trips · Changed | Trip", line() + " | " + chip());
+        view(R.id.save_search).performClick();
+        Taps.choose(screen(), 0);
+        Screens.waitUntil(() -> line().equals("Trips"));
+        assertEquals(by(false, "Trip").withText("fl"), stored("Trips"));
+        type("");
+        waitForTitles("Bus", "Taxi", "Flight");
+    }
+
+    /** The saved state still has the old tag then, and the app has forgotten all but its files. */
+    @Test
+    public void tagMerged_andTheProcessEnded_beforeTheReturnToTheSearch() {
+        add("Flight", 5000, 3, "Goa");
+        add("Taxi", 400, 5, "Work");
+        store("Trip", by(false, "Goa"));
+        openSearch();
+        row("Trip").performClick();
+        waitForTitles("Flight");
+        SearchFilter old = viewModel().getFilter();
+        Bundle state = Screens.leaveAndSaveState();
+        merge("Goa", "Work");
+        mRepository = new ExpenseRepository(
+            ApplicationProvider.getApplicationContext(), mDatabase, () -> mNow);
+        ExpenseRepository.setInstance(mRepository);
+        mActivity = Screens.restartFrom(state);
+        waitForTitles("Taxi", "Flight");
+        Screens.waitUntil(() -> line().equals("Trip"));
+        assertEquals("Work", chip());
+        assertFalse(view(R.id.save_search).isShown());
+        // Whoever stores the old filter, for example a sheet that was open all the time.
+        SavedSearch trip = mDatabase.savedSearchDao().all().get(0);
+        Await.<SavedSearchResult>result(
+            c -> mRepository.updateSavedSearch(trip.id, old, SortOrder.NEWEST_FIRST, c));
+        assertEquals(by(false, "Work"), stored("Trip"));
+        assertEquals(by(false, "Work"), stored(store("Another", old).name));
+    }
+
+    @Test
+    public void tagMerged_whileAGroupIsFilteredByIt() {
+        add("Flight", 5000, 3, "Goa");
+        add("Taxi", 400, 5, "Work");
+        add("Lunch", 250, 10);
+        SearchFilter goa = by(false, "Goa");
+        mActivity = Screens.open();
+        Ui.navigate(screen(), GroupsFragmentDirections.openGroup(mHome, "Home"));
+        waitForTitles("Lunch", "Taxi", "Flight");
+        new ViewModelProvider(screen()).get(ExpensesViewModel.class).setFilter(goa);
+        mActivity = Screens.recreate();
+        waitForTitles("Flight");
+        assertEquals("Goa", chip());
+        merge("Goa", "Work");
+        waitForTitles("Taxi", "Flight");
+        assertEquals("Work", chip());
+        assertNotNull(Taps.find(screen().requireView(), "₹5,400.00"));
+        mActivity = Screens.restart();
+        waitForTitles("Taxi", "Flight");
+        // What is deleted for good still finds nothing.
+        Await.<Boolean>result(c -> mRepository.deleteTag(tag("Work"), c));
+        Screens.waitUntil(() -> chip().equals("Deleted tag"));
+        Screens.waitUntil(() -> titles().isEmpty());
     }
 
     /** All ways to give tags end in the same search, once and with the right total. */
