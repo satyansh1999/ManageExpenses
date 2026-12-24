@@ -26,8 +26,10 @@ import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -299,10 +301,35 @@ final class ExpenseSelection implements DefaultLifecycleObserver {
     }
 
     private void askToDelete() {
+        Map<UUID, Integer> selectedParts = new HashMap<>();
+        for (ExpenseItem item : selectedItems()) {
+            if (item.isSplit) selectedParts.merge(item.expense.splitId, 1, Integer::sum);
+        }
+        if (selectedParts.isEmpty()) {
+            askToDelete(false);
+            return;
+        }
+        // The other parts may be in another group, or hidden by a filter.
+        Set<UUID> asked = mState.ids();
+        ExpenseRepository.getInstance().countParts(selectedParts.keySet(), counts -> {
+            // In the meantime the user may have left, or selected something else.
+            if (!mScreen.isAdded() || mScreen.isStateSaved() || !asked.equals(mState.ids())) return;
+            boolean othersStay = false;
+            for (Map.Entry<UUID, Integer> selected : selectedParts.entrySet()) {
+                Integer all = counts.get(selected.getKey());
+                othersStay |= all != null && all > selected.getValue();
+            }
+            askToDelete(othersStay);
+        });
+    }
+
+    /** @param othersStay whether a split has parts that are not selected */
+    private void askToDelete(boolean othersStay) {
         int count = mState.ids().size();
+        String message = mScreen.getResources().getQuantityString(
+            R.plurals.delete_expenses_message, count, TrashItem.DAYS_KEPT);
         ConfirmDialog.askToDelete(mScreen, DELETE, plural(R.plurals.delete_expenses_title, count),
-            mScreen.getResources().getQuantityString(
-                R.plurals.delete_expenses_message, count, TrashItem.DAYS_KEPT),
+            othersStay ? message + " " + string(R.string.parts_others_stay) : message,
             string(R.string.delete));
     }
 

@@ -24,11 +24,11 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.color.MaterialColors;
-import com.google.android.material.color.MaterialColors;
 
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.ItemExpenseBinding;
@@ -63,6 +63,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
     private final Consumer<ExpenseItem> mOnOpen;
     private final Lines mLines;
     @Nullable private ExpenseSelection mSelection;
+    @Nullable private UUID mThisExpense;
     private String mSearchedText = "";
 
     /**
@@ -80,6 +81,11 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
 
     void setSelection(@NonNull ExpenseSelection selection) {
         mSelection = selection;
+    }
+
+    /** The row of this expense says "This expense". Call before the first {@code submitList}. */
+    void setThisExpense(@NonNull UUID expenseId) {
+        mThisExpense = expenseId;
     }
 
     void onSelectionChanged() {
@@ -112,6 +118,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         ItemExpenseBinding row = holder.binding;
         Context context = row.getRoot().getContext();
         showContent(row, item, mLines, mSearchedText);
+        if (item.expense.id.equals(mThisExpense)) markAsThisExpense(row, item);
 
         boolean selecting = mSelection != null && mSelection.isActive();
         boolean selected = selecting && mSelection.isSelected(item.expense.id);
@@ -143,6 +150,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         Context context = row.getRoot().getContext();
         row.title.setText(titleOf(context, item.expense.title));
         row.recurringIcon.setVisibility(item.isRecurring ? View.VISIBLE : View.GONE);
+        row.splitIcon.setVisibility(item.isSplit ? View.VISIBLE : View.GONE);
         row.amount.setText(describeAmount(context, item.expense));
         showDateAndLabels(row, item, lines);
         showNoteAndPhotos(row, item, searchedText);
@@ -251,6 +259,25 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
                 row.foundInNote, com.google.android.material.R.attr.colorOnSurface)),
             start, start + found.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         row.foundInNote.setText(marked);
+    }
+
+    /** Before the category and type: "This expense · Food · ● Need". */
+    private static void markAsThisExpense(ItemExpenseBinding row, ExpenseItem item) {
+        Context context = row.getRoot().getContext();
+        String mark = context.getString(R.string.part_this_expense);
+        SpannableStringBuilder text = new SpannableStringBuilder(mark);
+        text.setSpan(new StyleSpan(Typeface.BOLD), 0, mark.length(),
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(MaterialColors.getColor(
+                row.labels, com.google.android.material.R.attr.colorOnSurface)),
+            0, mark.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        SpannableStringBuilder labels = describeLabels(context, item);
+        if (labels.length() > 0) text.append(" · ").append(labels);
+        row.labels.setText(text);
+        String spokenLabels = speakLabels(context, item);
+        row.labels.setContentDescription(spokenLabels.isEmpty() ? mark
+            : mark + context.getString(R.string.list_separator) + spokenLabels);
+        row.labels.setVisibility(View.VISIBLE);
     }
 
     /** The title to show for an expense; old versions of the app allowed it to be empty. */

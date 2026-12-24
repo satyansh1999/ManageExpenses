@@ -180,6 +180,98 @@ public class SelectionTest {
         assertEquals(before, Await.value(mRepository.getExpenseItems(mTrip), l -> l.size() == 3));
     }
 
+    /** Two parts of a split in this group, and one in the other. */
+    private Expense[] addParts() {
+        UUID split = UUID.randomUUID();
+        LocalDateTime day = LocalDateTime.of(2026, 2, 10, 9, 0);
+        Expense[] parts = {
+            new Expense(UUID.randomUUID(), mTrip, "Food", day, 800_00).withSplit(split),
+            new Expense(UUID.randomUUID(), mTrip, "Soap", day, 250_00).withSplit(split),
+            new Expense(UUID.randomUUID(), mOther, "Gift", day, 150_00).withSplit(split)};
+        for (Expense part : parts) {
+            Await.<Boolean>result(done -> mRepository.addExpense(part, done));
+        }
+        Screens.waitUntil(() -> row("Food").findViewById(R.id.split_icon).isShown());
+        return parts;
+    }
+
+    private String question(int count) {
+        return mActivity.getResources().getQuantityString(
+            R.plurals.delete_expenses_message, count, TrashItem.DAYS_KEPT);
+    }
+
+    /** What the question before deleting says, once it is there. */
+    private String askToDelete() {
+        tap(R.id.selection_delete);
+        Screens.waitUntil(() -> Taps.hasDialog(screen()));
+        return ((TextView) Taps.dialogOf(screen()).requireDialog()
+            .findViewById(android.R.id.message)).getText().toString();
+    }
+
+    private void cancelQuestion() {
+        Taps.dialogOf(screen()).dismiss();
+        Screens.settle();
+    }
+
+    @Test
+    public void delete_saysThatOtherPartsStay_alsoThoseInAnotherGroup() {
+        Expense[] parts = addParts();
+        String othersStay = " " + mActivity.getString(R.string.parts_others_stay);
+        row("Lunch").performLongClick();
+        assertEquals("no part", question(1), askToDelete());
+        cancelQuestion();
+        row("Food").performClick();
+        assertEquals(question(2) + othersStay, askToDelete());
+        Screens.picture(mActivity, "parts_delete");
+        cancelQuestion();
+        row("Soap").performClick();
+        assertEquals("the third is in the other group", question(3) + othersStay, askToDelete());
+        cancelQuestion();
+        Await.<UndoToken>result(
+            done -> mRepository.deleteExpenses(List.of(parts[2].id), done));
+        assertEquals("all parts are selected", question(3), askToDelete());
+    }
+
+    @Test
+    public void deleteParts_deletesOnlyThem_andUndoBringsTheLinkBack() {
+        Expense[] parts = addParts();
+        row("Food").performLongClick();
+        assertEquals("the others are not selected with it", "1", barTitle());
+        askToDelete();
+        Taps.confirm(screen());
+        assertEquals("1 expense deleted", Taps.message(mActivity));
+        assertEquals(4, items(mTrip).size());
+        assertEquals(1, items(mOther).size());
+        Taps.messageButton(mActivity).performClick();
+        Await.value(mRepository.getParts(parts[0].splitId), list -> list.size() == 3);
+    }
+
+    @Test
+    public void delete_doubleTap_asksOnce() {
+        addParts();
+        row("Food").performLongClick();
+        MenuItem delete = action(R.id.selection_delete);
+        ((androidx.appcompat.view.menu.MenuItemImpl) delete).invoke();
+        ((androidx.appcompat.view.menu.MenuItemImpl) delete).invoke();
+        Screens.waitUntil(() -> Taps.hasDialog(screen()));
+        Await.<Boolean>result(done -> mRepository.updateExpense(expense("Lunch"), done));
+        assertEquals(1, screen().getChildFragmentManager().getFragments().size());
+    }
+
+    @Test
+    public void delete_doesNotAsk_ifTheSelectionHasChangedMeanwhile() {
+        addParts();
+        View lunch = row("Lunch");
+        row("Food").performLongClick();
+        // Both before the answer about the parts can arrive.
+        ((androidx.appcompat.view.menu.MenuItemImpl) action(R.id.selection_delete)).invoke();
+        lunch.performClick();
+        Await.<Boolean>result(done -> mRepository.updateExpense(expense("Lunch"), done));
+        assertFalse(Taps.hasDialog(screen()));
+        assertEquals("2", barTitle());
+        assertTrue(askToDelete().startsWith(question(2)));
+    }
+
     @Test
     public void undo_isStillOfferedAfterARotation() {
         row("Lunch").performLongClick();
