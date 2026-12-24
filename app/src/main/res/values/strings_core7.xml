@@ -10,7 +10,7 @@
     <string name="backup_check_failed">The backup was written, but checking the file failed. Try again, or choose another place.</string>
 
     <string name="restore_failed">The backup could not be read. Nothing was changed.</string>
-    <string name="restore_storage_full">There is not enough free storage to restore this backup. Nothing was changed.</string>
+    <string name="restore_storage_full">There is not enough free storage to import this backup. Nothing was changed.</string>
     <string name="restore_not_a_backup">This file is not an encrypted backup of this app. Nothing was changed.</string>
     <string name="restore_wrong_password">Wrong password.</string>
     <string name="restore_newer_version">This backup was made by a newer version of the app. Update the app first. Nothing was changed.</string>

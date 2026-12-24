@@ -19,11 +19,11 @@
   <string name="import_rate_missing">The file has amounts in %1$s, and the app does not know what that is worth. Enter the rate under Settings › Exchange rates, then try again. Nothing has been added.</string>
 
   <string name="settings_money">Money</string>
-  <string name="settings_currency">Currency of the app</string>
+  <string name="settings_currency">Main currency</string>
   <!-- Name and code -->
   <string name="settings_currency_summary">%1$s (%2$s)</string>
   <string name="settings_rates">Exchange rates</string>
-  <string name="settings_rates_hint">What other currencies are worth. You enter them; the app never goes online.</string>
+  <string name="settings_rates_hint">What other currencies are worth, entered by you</string>
   <string name="rate_change_hint">Used for expenses you add from now on. Expenses in %1$s that are there keep their own rate.</string>
   <string name="currency_change_hint">All totals will be shown in %1$s. The amounts stay as you entered them.</string>
   <plurals name="converted_count">

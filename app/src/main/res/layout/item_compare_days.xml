@@ -34,7 +34,9 @@
       <TextView
           android:id="@+id/title"
           style="@style/RowTitle"
+          android:accessibilityHeading="true"
           android:maxLines="4"
+          tools:ignore="UnusedAttribute"
           tools:text="@string/compare_days_until" />
 
       <com.google.android.material.button.MaterialButton

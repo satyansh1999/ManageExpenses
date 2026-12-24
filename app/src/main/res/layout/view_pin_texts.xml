@@ -9,8 +9,10 @@
       android:id="@+id/pin_entry_title"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
+      android:accessibilityHeading="true"
       android:textAppearance="?attr/textAppearanceHeadlineSmall"
       android:textColor="?attr/colorOnSurface"
+      tools:ignore="UnusedAttribute"
       tools:text="@string/security_choose_pin" />
 
   <!-- Always two lines, so that the keypad does not move under the finger between two steps. -->

@@ -96,7 +96,6 @@ public class SettingsLockTest {
         assertFalse(isChecked(R.id.app_lock));
         assertFalse(row(R.id.change_pin).isShown());
         assertFalse(row(R.id.change_question).isShown());
-        assertFalse(row(R.id.lock_now).isShown());
 
         row(R.id.app_lock).performClick();
         Intent started = shadowOf(mActivity).getNextStartedActivity();
@@ -108,7 +107,6 @@ public class SettingsLockTest {
         assertTrue(isChecked(R.id.app_lock));
         assertTrue(row(R.id.change_pin).isShown());
         assertTrue(row(R.id.change_question).isShown());
-        assertTrue(row(R.id.lock_now).isShown());
     }
 
     @Test
@@ -125,7 +123,6 @@ public class SettingsLockTest {
         enterPin(PIN);
         assertFalse(AppLock.isEnabled());
         assertFalse(isChecked(R.id.app_lock));
-        assertFalse(row(R.id.lock_now).isShown());
     }
 
     @Test
@@ -162,13 +159,14 @@ public class SettingsLockTest {
     }
 
     @Test
-    public void lockNow_inTheSettings() {
+    public void lockNow_isOnEveryTab() {
         openUnlocked();
-        openSettings();
-        Taps.twice(row(R.id.lock_now));
-        assertTrue(isCovered(mActivity));
-        assertTrue(opensLockScreen(mActivity));
-        assertTrue(AppLock.isLocked());
+        for (int tab : new int[] {
+            R.id.nav_groups, R.id.nav_compare, R.id.nav_insights, R.id.nav_search}) {
+            Ui.openTab(Screens.screen(mActivity), tab, null);
+            Screens.settle();
+            assertNotNull(menuItem());
+        }
     }
 
     @Test

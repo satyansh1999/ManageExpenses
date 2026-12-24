@@ -48,7 +48,7 @@ final class AutoBackupMessages {
         if (problem == null || isOnScreen(navController)) return;
         model.openProblem = problem;
         Ui.showLastingMessage(activity, activity.getString(problem.text),
-            R.string.auto_backup_show, () -> {
+            R.string.import_rows_show, () -> {
                 if (!isOnScreen(navController)) {
                     TransferMessages.openFromSettings(
                         navController, NavSettingsDirections.openAutoBackup());

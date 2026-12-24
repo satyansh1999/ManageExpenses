@@ -93,7 +93,7 @@ public class ImportRowsScreenTest {
         assertFalse(row.isShown());
         importRows("Food,someday,12.50,Tea,,,,,,\nx\n");
         Screens.waitUntil(row::isShown);
-        assertEquals("2 rows of imported files wait to be corrected",
+        assertEquals(mActivity.getResources().getQuantityString(R.plurals.import_rows_summary, 2, 2),
             row.<TextView>findViewById(R.id.setting_summary).getText().toString());
         Screens.waitUntil(() -> message() != null);
         row.performClick();
@@ -134,7 +134,8 @@ public class ImportRowsScreenTest {
         view(R.id.save).performClick();
         view(R.id.save).performClick();
         waitUntilEmpty();
-        assertEquals("“Green tea” is added to “Mar 2026”.", message().getText().toString());
+        assertEquals(mActivity.getString(R.string.import_row_added, "Green tea", "Mar 2026"),
+            message().getText().toString());
 
         ExpenseGroup group = groups().get(0);
         assertEquals(1, groups().size());

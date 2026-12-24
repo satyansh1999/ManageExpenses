@@ -85,7 +85,7 @@ public class HomeScreenTest {
         Ui.openTab(screen(), R.id.nav_settings, null);
         Screens.settle();
         SettingRow row = mActivity.findViewById(R.id.home_total);
-        assertTrue(Taps.find(row, "Do not show") != null);
+        assertTrue(Taps.find(row, mActivity.getString(R.string.home_total_off)) != null);
         Taps.choose(screen(), row, 2);
         assertTrue(Taps.find(row, "This year") != null);
         Ui.openTab(screen(), R.id.nav_groups, null);

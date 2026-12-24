@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Texts of the screens opened from the settings: categories, types, trash, unreadable rows. -->
+<!-- Texts of the screens opened from the settings: categories, types, trash, rows to fix. -->
 <resources>
   <!-- Categories and types: the lists -->
   <string name="labels_no_categories">No categories</string>
@@ -16,10 +16,6 @@
   <string name="labels_name">Name</string>
   <string name="labels_category_taken">There is already a category with this name</string>
   <string name="labels_type_taken">There is already a type with this name</string>
-  <plurals name="labels_name_too_long">
-    <item quantity="one">Use at most %1$d character</item>
-    <item quantity="other">Use at most %1$d characters</item>
-  </plurals>
   <string name="labels_choose_usual_type">Usual type</string>
   <string name="labels_usual_type_hint">Filled in when you choose this category for an expense.</string>
   <string name="labels_colour">Colour: %1$s</string>
@@ -58,7 +54,7 @@
   <string name="trash_empty_group">Group without expenses</string>
   <string name="trash_expense">From “%1$s”</string>
   <string name="trash_expense_of_trashed_group">From “%1$s”, which is in the trash too</string>
-  <string name="trash_removed_after">Removed for good after %1$s</string>
+  <string name="trash_removed_after">Kept until %1$s</string>
   <string name="trash_restore">Restore</string>
   <string name="trash_restore_named">Restore %1$s</string>
   <string name="trash_delete_named">Delete %1$s for good</string>
@@ -74,23 +70,23 @@
   <string name="trash_empty_action">Empty trash</string>
   <string name="trash_empty_title">Empty the trash?</string>
   <plurals name="trash_empty_message">
-    <item quantity="one">%1$d entry and all it contains will be deleted for good. This cannot be undone.</item>
-    <item quantity="other">%1$d entries and all they contain will be deleted for good. This cannot be undone.</item>
+    <item quantity="one">%1$d item and all it contains will be deleted for good. This cannot be undone.</item>
+    <item quantity="other">%1$d items and all they contain will be deleted for good. This cannot be undone.</item>
   </plurals>
 
   <!-- Rows of an imported file that could not be read -->
-  <string name="import_rows">Unreadable rows</string>
+  <string name="import_rows">Rows to fix</string>
   <!-- The title of their screen: short, to fit in the toolbar in a large font -->
-  <string name="import_rows_screen">Unreadable</string>
+  <string name="import_rows_screen">Rows to fix</string>
   <plurals name="import_rows_summary">
-    <item quantity="one">%1$d row of an imported file waits to be corrected</item>
-    <item quantity="other">%1$d rows of imported files wait to be corrected</item>
+    <item quantity="one">%1$d row of an imported file could not be read</item>
+    <item quantity="other">%1$d rows of imported files could not be read</item>
   </plurals>
   <string name="import_rows_show">Show</string>
-  <string name="import_rows_none">No unreadable rows</string>
-  <string name="import_rows_none_hint">If a row of an imported file cannot be read, you can correct it here.</string>
+  <string name="import_rows_none">No rows to fix</string>
+  <string name="import_rows_none_hint">If a row of an imported file cannot be read, you can fix it here.</string>
   <string name="import_row_line">Line %1$d</string>
-  <string name="import_row_correct">Correct</string>
+  <string name="import_row_correct">Fix</string>
   <string name="import_row_dismiss">Dismiss</string>
   <string name="import_row_dismiss_line">Dismiss line %1$d</string>
   <string name="import_row_dismiss_title">Dismiss line %1$d?</string>
@@ -103,7 +99,7 @@
   </plurals>
 
   <!-- Correcting such a row -->
-  <string name="import_row_title">Correct line %1$d</string>
+  <string name="import_row_title">Fix line %1$d</string>
   <string name="import_row_raw">The row in the file: %1$s</string>
   <string name="import_row_is_group">The row stands for a group and not for an expense. The group is created together with its first expense, so you can dismiss this row.</string>
   <string name="import_row_in_file">In the file: %1$s</string>
@@ -112,6 +108,5 @@
   <string name="import_row_choose_group">Choose a group</string>
   <string name="import_row_group_missing">Enter or choose a group</string>
   <string name="import_row_new_group">This group will be created.</string>
-  <string name="import_row_add">Add</string>
-  <string name="import_row_added">“%1$s” is added to “%2$s”.</string>
+  <string name="import_row_added">“%1$s” is added to “%2$s”</string>
 </resources>

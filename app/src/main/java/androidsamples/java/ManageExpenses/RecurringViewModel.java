@@ -11,6 +11,7 @@ public class RecurringViewModel extends ViewModel {
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
 
     final LiveData<List<RecurringItem>> rules = mRepository.getRules();
+    final LiveData<Rates> rates = mRepository.getRates();
     /** How many expenses going on after a pause has added; set back to null once told. */
     final MutableLiveData<Integer> added = new MutableLiveData<>();
 

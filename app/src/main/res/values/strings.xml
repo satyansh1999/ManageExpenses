@@ -15,8 +15,8 @@
   <string name="delete_all">Delete all</string>
   <string name="delete_all_title">Delete all groups?</string>
   <plurals name="delete_all_message">
-    <item quantity="one">%1$d group and all its expenses will be moved to the trash. You can restore it from there for %2$d days.</item>
-    <item quantity="other">%1$d groups and all their expenses will be moved to the trash. You can restore them from there for %2$d days.</item>
+    <item quantity="one">%1$d group and all its expenses go to the trash, where you can restore them for %2$d days.</item>
+    <item quantity="other">%1$d groups and all their expenses go to the trash, where you can restore them for %2$d days.</item>
   </plurals>
 
   <!-- Export and import -->

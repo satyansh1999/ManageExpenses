@@ -127,6 +127,8 @@ class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> {
         card.bar.setVisibility(View.GONE);
         card.note.setVisibility(View.GONE);
         ViewCompat.setScreenReaderFocusable(card.getRoot(), false);
+        ViewCompat.setAccessibilityHeading(card.getRoot(), false);
+        ViewCompat.setAccessibilityHeading(card.heading, true);
         if (!mHasExpenses) {
             holder.rows(card.rows, 0, inflater -> card);
             card.note.setText(R.string.compare_no_expenses);
@@ -222,6 +224,8 @@ class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> {
         Context context = card.getRoot().getContext();
         // Read aloud as one thing: "Jan 2026, 1,250.00, Need 52%, 650.00" and so on.
         ViewCompat.setScreenReaderFocusable(card.getRoot(), true);
+        ViewCompat.setAccessibilityHeading(card.getRoot(), true);
+        ViewCompat.setAccessibilityHeading(card.heading, false);
         showHeading(card, comparison.groups.get(index).name,
             Ui.formatAmount(context, comparison.totals[index]));
         card.heading.setContentDescription(null);

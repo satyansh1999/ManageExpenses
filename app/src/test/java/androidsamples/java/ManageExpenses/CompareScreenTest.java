@@ -13,6 +13,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -61,6 +62,23 @@ public class CompareScreenTest {
         assertEquals("₹400.00", Taps.find(bar(1), "₹400.00").getText().toString());
         assertEquals("Compared groups: Feb 2025, Mar 2025, Apr 2025",
             mActivity.findViewById(R.id.groups).getContentDescription().toString());
+    }
+
+    @Test
+    public void cards_startWithAHeadingForScreenReaders() {
+        CompareChoice.setGroups(app(), List.of(mFeb, mMar));
+        openCompare();
+        tap(R.id.view_categories);
+        View card = list().findViewHolderForAdapterPosition(1).itemView;
+        assertTrue(ViewCompat.isAccessibilityHeading(card.findViewById(R.id.heading)));
+        assertFalse(ViewCompat.isAccessibilityHeading(card));
+        // The types of a group are read as one item, bars and all.
+        tap(R.id.view_types);
+        card = list().findViewHolderForAdapterPosition(1).itemView;
+        assertTrue(ViewCompat.isAccessibilityHeading(card));
+        assertFalse(ViewCompat.isAccessibilityHeading(card.findViewById(R.id.heading)));
+        tap(R.id.view_days);
+        assertTrue(ViewCompat.isAccessibilityHeading(mActivity.findViewById(R.id.title)));
     }
 
     @Test
@@ -147,12 +165,13 @@ public class CompareScreenTest {
         assertEquals("Spent in the whole month, Feb 2025: ₹150.00, Mar 2025: ₹400.00", state(chart));
         assertEquals(View.INVISIBLE, mActivity.findViewById(R.id.reset).getVisibility());
         chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
-        assertEquals("Spent until day 30, Feb 2025: ₹150.00, Mar 2025: ₹400.00", state(chart));
+        assertEquals(mActivity.getString(R.string.compare_days_until, 30)
+            + ", Feb 2025: ₹150.00, Mar 2025: ₹400.00", state(chart));
 
         touch(chart, chart.getWidth() / 6f);
         TextView title = mActivity.findViewById(R.id.title);
         String chosen = title.getText().toString();
-        assertTrue(chosen, chosen.matches("Spent until day [3-9]"));
+        assertTrue(chosen, chosen.matches("Spent up to day [3-9]"));
         assertEquals(chosen + ", Feb 2025: ₹100.00, Mar 2025: ₹0.00", state(chart));
 
         mActivity = Screens.recreate();
