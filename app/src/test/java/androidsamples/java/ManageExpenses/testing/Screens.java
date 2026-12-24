@@ -13,6 +13,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcel;
 import android.view.View;
@@ -37,6 +38,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowChoreographer;
+import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
@@ -198,6 +200,12 @@ public final class Screens extends ExternalResource {
     /** Does what a rotation does. The view models stay. */
     @NonNull
     public static MainActivity recreate() {
+        // Robolectric needs a frame for the new activity. In the middle of a movement one is due
+        // already, and only a later time makes it come.
+        if (ShadowChoreographer.isPaused()) {
+            new Handler(Looper.getMainLooper()).post(
+                () -> ShadowSystemClock.advanceBy(Duration.ofMillis(2 * FRAME)));
+        }
         sOpen.recreate();
         showBars(sOpen.get(), 0);
         return sOpen.get();

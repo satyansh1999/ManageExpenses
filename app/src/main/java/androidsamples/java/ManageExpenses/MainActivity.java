@@ -21,6 +21,7 @@ import androidx.core.view.MenuProvider;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.FloatingWindow;
 import androidx.navigation.NavBackStackEntry;
@@ -46,6 +47,7 @@ import androidsamples.java.ManageExpenses.ui.backup.TransferViewModel;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
 import androidsamples.java.ManageExpenses.ui.editor.ExpenseFields;
+import androidsamples.java.ManageExpenses.ui.motion.CardToScreen;
 import androidsamples.java.ManageExpenses.ui.search.SearchFragment;
 import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
 import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
@@ -96,6 +98,10 @@ public class MainActivity extends AppCompatActivity {
         mAppBarConfiguration = new AppBarConfiguration.Builder(TOP_LEVEL).build();
         NavigationUI.setupActionBarWithNavController(this, mNavController, mAppBarConfiguration);
         NavigationUI.setupWithNavController(mBinding.tabs, mNavController);
+        mBinding.tabs.setOnItemSelectedListener(tab -> {
+            Ui.openTab(mNavController, tab.getItemId(), null);
+            return true;
+        });
         mBinding.tabs.setOnItemReselectedListener(this::onTabReselected);
         addMenuProvider(new MainMenu());
         // Back from another tab leads to the first one the way a tap on it does. The navigation
@@ -114,6 +120,20 @@ public class MainActivity extends AppCompatActivity {
             if (!(destination instanceof FloatingWindow)) onScreenChanged(destination);
         });
         restoreScreenBelowDialog();
+        FragmentManager screens = mBinding.navHost.<NavHostFragment>getFragment()
+            .getChildFragmentManager();
+        screens.addOnBackStackChangedListener(new FragmentManager.OnBackStackChangedListener() {
+            @Override
+            public void onBackStackChanged() {}
+
+            @Override
+            public void onBackStackChangeCancelled() {
+                Fragment screen = screens.getPrimaryNavigationFragment();
+                if (screen != null && screen.getView() != null) {
+                    CardToScreen.putAtRest(screen.getView());
+                }
+            }
+        });
 
         TransferMessages.observe(
             this, new ViewModelProvider(this).get(TransferViewModel.class), mNavController);
@@ -248,6 +268,16 @@ public class MainActivity extends AppCompatActivity {
     public boolean onSupportNavigateUp() {
         return NavigationUI.navigateUp(mNavController, mAppBarConfiguration)
             || super.onSupportNavigateUp();
+    }
+
+    /**
+     * A back gesture can still be going on when a call or the lock comes in between, or the phone is
+     * turned. The navigation has then left the screen by half and fails when its state is saved.
+     */
+    @Override
+    protected void onPause() {
+        getOnBackPressedDispatcher().dispatchOnBackCancelled();
+        super.onPause();
     }
 
     /** The way to the settings and "Lock now", on the first screen of every tab. */

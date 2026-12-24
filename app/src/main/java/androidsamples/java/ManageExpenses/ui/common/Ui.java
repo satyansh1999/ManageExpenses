@@ -87,12 +87,22 @@ public final class Ui {
         if (!isInFront(from, navController)) return;
         // Else the next tap on the tab would bring back what was there before.
         if (args != null) navController.clearBackStack(tab);
+        openTab(navController, tab, args);
+    }
+
+    /** As above, for the bar with the tabs, which is always in front. */
+    public static void openTab(@NonNull NavController navController, @IdRes int tab,
+                               @Nullable Bundle args) {
         int start = NavGraph.findStartDestination(navController.getGraph()).getId();
-        // The same as NavigationUI does for a tap on the tab.
+        // The same as NavigationUI does for a tap on the tab, with another fade.
         navController.navigate(tab, args, new NavOptions.Builder()
             .setPopUpTo(start, false, true)
             .setLaunchSingleTop(true)
             .setRestoreState(args == null)
+            .setEnterAnim(R.animator.fade_enter)
+            .setExitAnim(R.animator.fade_exit)
+            .setPopEnterAnim(R.animator.fade_enter)
+            .setPopExitAnim(R.animator.fade_exit)
             .build());
     }
 

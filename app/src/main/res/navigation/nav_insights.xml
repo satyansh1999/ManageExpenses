@@ -13,17 +13,17 @@
     <action
         android:id="@+id/open_found"
         app:destination="@id/found_expenses"
-        app:enterAnim="@anim/slide_in_right"
-        app:exitAnim="@anim/slide_out_left"
-        app:popEnterAnim="@anim/slide_in_left"
-        app:popExitAnim="@anim/slide_out_right" />
+        app:enterAnim="@animator/screen_open_enter"
+        app:exitAnim="@animator/screen_open_exit"
+        app:popEnterAnim="@animator/screen_close_enter"
+        app:popExitAnim="@animator/screen_close_exit" />
     <action
         android:id="@+id/open_customise"
         app:destination="@id/customise_insights"
-        app:enterAnim="@anim/slide_in_right"
-        app:exitAnim="@anim/slide_out_left"
-        app:popEnterAnim="@anim/slide_in_left"
-        app:popExitAnim="@anim/slide_out_right" />
+        app:enterAnim="@animator/screen_open_enter"
+        app:exitAnim="@animator/screen_open_exit"
+        app:popEnterAnim="@animator/screen_close_enter"
+        app:popExitAnim="@animator/screen_close_exit" />
   </fragment>
 
   <fragment

@@ -13,17 +13,17 @@
     <action
         android:id="@+id/open_group"
         app:destination="@id/expenses"
-        app:enterAnim="@anim/slide_in_right"
-        app:exitAnim="@anim/slide_out_left"
-        app:popEnterAnim="@anim/slide_in_left"
-        app:popExitAnim="@anim/slide_out_right" />
+        app:enterAnim="@animator/card_open"
+        app:exitAnim="@animator/stay"
+        app:popEnterAnim="@animator/stay"
+        app:popExitAnim="@animator/card_close" />
     <action
         android:id="@+id/open_found"
         app:destination="@id/found_expenses"
-        app:enterAnim="@anim/slide_in_right"
-        app:exitAnim="@anim/slide_out_left"
-        app:popEnterAnim="@anim/slide_in_left"
-        app:popExitAnim="@anim/slide_out_right" />
+        app:enterAnim="@animator/screen_open_enter"
+        app:exitAnim="@animator/screen_open_exit"
+        app:popEnterAnim="@animator/screen_close_enter"
+        app:popExitAnim="@animator/screen_close_exit" />
   </fragment>
 
   <action
@@ -53,23 +53,24 @@
     <argument
         android:name="groupName"
         app:argType="string" />
-    <!-- Take the place of this month, so that Back still leads to the groups. -->
+    <!-- Take the place of this month, so that Back still leads to the groups,
+         then without a movement into a card. -->
     <action
         android:id="@+id/open_previous_month"
         app:destination="@id/expenses"
-        app:enterAnim="@anim/slide_in_left"
-        app:exitAnim="@anim/slide_out_right"
-        app:popEnterAnim="@anim/slide_in_left"
-        app:popExitAnim="@anim/slide_out_right"
+        app:enterAnim="@animator/screen_close_enter"
+        app:exitAnim="@animator/screen_close_exit"
+        app:popEnterAnim="@animator/fade_enter"
+        app:popExitAnim="@animator/fade_exit"
         app:popUpTo="@id/expenses"
         app:popUpToInclusive="true" />
     <action
         android:id="@+id/open_next_month"
         app:destination="@id/expenses"
-        app:enterAnim="@anim/slide_in_right"
-        app:exitAnim="@anim/slide_out_left"
-        app:popEnterAnim="@anim/slide_in_left"
-        app:popExitAnim="@anim/slide_out_right"
+        app:enterAnim="@animator/screen_open_enter"
+        app:exitAnim="@animator/screen_open_exit"
+        app:popEnterAnim="@animator/fade_enter"
+        app:popExitAnim="@animator/fade_exit"
         app:popUpTo="@id/expenses"
         app:popUpToInclusive="true" />
   </fragment>
