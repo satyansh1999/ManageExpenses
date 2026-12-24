@@ -55,6 +55,7 @@ final class ExpenseFields {
     /** Null if there are none. */
     @Nullable private TitleSuggestions mSuggestions;
     private boolean mIsPart;
+    private Runnable mOnLabelPicked = () -> {};
 
     ExpenseFields(@NonNull EditorSheet screen, @NonNull View root, @NonNull LabelChoice labelChoice,
                   @NonNull CurrencyChoice currencyChoice) {
@@ -85,7 +86,7 @@ final class ExpenseFields {
         EditorSheet.prepareForErrors(mTitleLayout);
         EditorSheet.prepareForErrors(mAmountLayout);
         labels = new LabelFields(screen, root.findViewById(R.id.category),
-            root.findViewById(R.id.type), true, labelChoice, () -> {});
+            root.findViewById(R.id.type), true, labelChoice, () -> mOnLabelPicked.run());
         currency = new CurrencyFields(screen, root, currencyChoice,
             () -> Calculator.evaluate(amount()), () -> showResult(amount()));
         setUpAmount(keys, besideKeys);
@@ -121,6 +122,11 @@ final class ExpenseFields {
         put(mAmountLayout, amount);
         labels.show(labelChoice);
         currency.show(currencyChoice, rate);
+    }
+
+    /** @param listener runs whenever the user has picked a category or a type from the list */
+    void setOnLabelPicked(@NonNull Runnable listener) {
+        mOnLabelPicked = listener;
     }
 
     /** Replaces the text of a field, and with it the error that belonged to the old one. */
