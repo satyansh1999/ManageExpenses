@@ -4,14 +4,19 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.MenuProvider;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDate;
@@ -23,7 +28,7 @@ import androidsamples.java.ManageExpenses.databinding.FragmentSearchBinding;
  * Finds expenses in all groups. Shows the latest ones as long as nothing is searched. Its subclass
  * {@link FoundExpensesFragment} shows what another tab has found.
  */
-public class SearchFragment extends Fragment {
+public class SearchFragment extends Fragment implements MenuProvider {
     /** How many expenses to show as long as nothing is searched. */
     private static final int LATEST = 20;
 
@@ -59,6 +64,16 @@ public class SearchFragment extends Fragment {
             mViewModel.setFilter(filter);
             mBinding.list.scrollToPosition(0);
         });
+
+        SortOrder.onChosen(this, order -> {
+            mViewModel.setOrder(order);
+            SearchResult result = mViewModel.result.getValue();
+            if (result == null || showsOnlyLatest(result)) return;
+            mAdapter.submitList(order.sort(result.items), () -> {
+                if (mBinding != null) mBinding.list.scrollToPosition(0);
+            });
+        });
+        requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
 
         mViewModel.filter().observe(getViewLifecycleOwner(), filter -> mFilterBar.show());
         mViewModel.result.observe(getViewLifecycleOwner(), result -> showState());
@@ -115,8 +130,9 @@ public class SearchFragment extends Fragment {
     private void showState() {
         SearchResult result = mViewModel.result.getValue();
         if (result == null) return;
-        boolean onlyLatest = isSearch() && result.filter.isEmpty();
-        List<ExpenseItem> items = onlyLatest ? result.latest(LocalDate.now(), LATEST) : result.items;
+        boolean onlyLatest = showsOnlyLatest(result);
+        List<ExpenseItem> items = onlyLatest
+            ? result.latest(LocalDate.now(), LATEST) : mViewModel.getOrder().sort(result.items);
         boolean empty = items.isEmpty();
         mBinding.latest.setVisibility(onlyLatest && !empty ? View.VISIBLE : View.GONE);
         mBinding.resultLine.setVisibility(onlyLatest || empty ? View.GONE : View.VISIBLE);
@@ -134,5 +150,30 @@ public class SearchFragment extends Fragment {
         }
         mAdapter.setSearchedText(result.filter.text());
         Ui.showList(mBinding.list, mAdapter, items);
+        requireActivity().invalidateMenu();
+    }
+
+    private boolean showsOnlyLatest(SearchResult result) {
+        return isSearch() && result.filter.isEmpty();
+    }
+
+    @Override
+    public void onCreateMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        inflater.inflate(R.menu.search, menu);
+    }
+
+    /** The latest expenses have an order of their own, and nothing found has none. */
+    @Override
+    public void onPrepareMenu(@NonNull Menu menu) {
+        SearchResult result = mViewModel.result.getValue();
+        menu.findItem(R.id.sort).setVisible(
+            result != null && !showsOnlyLatest(result) && !result.items.isEmpty());
+    }
+
+    @Override
+    public boolean onMenuItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() != R.id.sort) return false;
+        SortOrder.ask(this, mViewModel.getOrder());
+        return true;
     }
 }

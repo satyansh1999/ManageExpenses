@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.appcompat.view.menu.MenuItemImpl;
 import androidx.appcompat.widget.ActionBarContextView;
 import androidx.appcompat.widget.ActionMenuView;
+import androidx.appcompat.widget.Toolbar;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -81,6 +82,30 @@ public class SearchScreenTest {
         waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
         assertTrue(shows(mActivity.getString(R.string.search_latest)));
         assertFalse(mActivity.findViewById(R.id.result_line).isShown());
+    }
+
+    @Test
+    public void results_canBeSorted_butNotTheLatest() {
+        Toolbar toolbar = mActivity.findViewById(R.id.toolbar);
+        assertFalse(toolbar.getMenu().findItem(R.id.sort).isVisible());
+        type("e");
+        waitForTitles("Rent", "Café lunch");
+        assertTrue(toolbar.getMenu().findItem(R.id.sort).isVisible());
+        toolbar.getMenu().performIdentifierAction(R.id.sort, 0);
+        Screens.settle();
+        Taps.choose(screen(), SortOrder.OLDEST_FIRST.ordinal());
+        waitForTitles("Café lunch", "Rent");
+        mActivity = Screens.recreate();
+        waitForTitles("Café lunch", "Rent");
+        type("lunch");
+        waitForTitles("Café lunch", "Lunch box");
+        type("");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        toolbar = mActivity.findViewById(R.id.toolbar);
+        assertFalse(toolbar.getMenu().findItem(R.id.sort).isVisible());
+        type("nothing like it");
+        waitForTitles();
+        assertFalse(toolbar.getMenu().findItem(R.id.sort).isVisible());
     }
 
     @Test
