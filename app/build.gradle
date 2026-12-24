@@ -57,8 +57,8 @@ android {
       // How many test classes run at the same time, for example -PtestForks=6.
       all {
         maxParallelForks = (findProperty('testForks') ?: '1') as int
-        // Robolectric keeps memory from class to class. A process for all of them runs out of it.
-        forkEvery = 20
+        // Robolectric frees the themes of its screens late. More classes in one process run out of memory.
+        forkEvery = 8
       }
     }
   }

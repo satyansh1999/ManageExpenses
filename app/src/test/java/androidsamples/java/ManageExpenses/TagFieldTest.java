@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -162,6 +163,19 @@ public class TagFieldTest {
         TagSheet.pressEnter(root());
         assertTrue("the field stays", isShown(R.id.tags_layout));
         assertEquals("nothing is stored yet", "[]", mData.all());
+    }
+
+    /** Its Enter goes down and up, and each is reported. */
+    @Test
+    public void enterOnARealKeyboard_keepsTheFocus() {
+        openField();
+        EditText field = view(R.id.tags_text);
+        TagSheet.type(root(), "Goa");
+        field.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+        field.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+        Screens.settle();
+        assertEquals(Collections.singletonList("Goa"), chosen());
+        assertTrue(field.hasFocus());
     }
 
     @Test

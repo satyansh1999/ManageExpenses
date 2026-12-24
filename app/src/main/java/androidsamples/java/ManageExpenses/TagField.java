@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Rect;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -235,6 +236,9 @@ final class TagField {
             }
         });
         mBinding.tagsText.setOnEditorActionListener((v, action, event) -> {
+            // A real keyboard also reports that Enter goes up again, but only if this has used it
+            // before. Otherwise the focus would move on.
+            if (event != null && event.getAction() == KeyEvent.ACTION_UP) return true;
             if (mEdited.text().isEmpty()) return false; // closes the keyboard
             showProblem(add(mEdited.text(), ""));
             return true;

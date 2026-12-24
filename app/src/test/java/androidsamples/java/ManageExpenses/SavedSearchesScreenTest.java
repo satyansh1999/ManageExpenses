@@ -875,6 +875,7 @@ public class SavedSearchesScreenTest {
         Screens.waitUntil(() -> view(R.id.open_saved).isShown());
         view(R.id.open_saved).performClick();
         Screens.waitUntil(() -> screen() instanceof SavedSearchesFragment);
+        Screens.waitUntil(() -> !shownNames().isEmpty());
     }
 
     private void openListFromStart() {
