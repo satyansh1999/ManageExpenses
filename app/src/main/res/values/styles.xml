@@ -238,6 +238,13 @@
     <item name="android:minHeight">48dp</item>
   </style>
 
+  <!-- An action of the toolbar that is a word, not an icon: written as everywhere else, not in
+       capitals. -->
+  <style name="TextAppearance.ManageExpenses.ToolbarAction"
+      parent="TextAppearance.AppCompat.Widget.ActionBar.Menu">
+    <item name="textAllCaps">false</item>
+  </style>
+
   <!-- The bar that covers the toolbar while rows are selected. -->
   <style name="Widget.ManageExpenses.ActionMode" parent="Widget.Material3.ActionMode">
     <item name="background">?attr/colorSurfaceContainerHigh</item>
