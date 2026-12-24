@@ -38,6 +38,7 @@ public class InsightsTimeTest {
         InsightsTime time = InsightsTime.of(new InsightsChoice(), TODAY);
         assertEquals(new Days(day("2025-11-01"), day("2026-04-30")), time.days);
         assertEquals(6, time.months.size());
+        assertTrue(time.isWholeMonths());
         assertEquals(YearMonth.of(2025, 11), time.months.get(0));
         assertEquals(5, time.currentMonth());
         assertFalse(time.isShortened);
@@ -57,6 +58,9 @@ public class InsightsTimeTest {
         assertEquals("not in it", -1, time.currentMonth());
         assertTrue(time.contains(day("2025-11-15")) && time.contains(day("2026-02-10")));
         assertFalse(time.contains(day("2025-11-14")) || time.contains(day("2026-02-11")));
+        assertFalse(time.isWholeMonths() || dates("2025-11-01", "2026-02-27").isWholeMonths()
+            || dates("2025-11-02", "2026-02-28").isWholeMonths());
+        assertTrue(dates("2025-11-01", "2026-02-28").isWholeMonths());
     }
 
     @Test

@@ -54,6 +54,15 @@ abstract class InsightsCard<T> {
         return mScreen.model();
     }
 
+    /** What stands before the total of a time: its number of months, or its dates if one is cut. */
+    @NonNull
+    static String describeTotal(@NonNull Context context, @NonNull InsightsTime time) {
+        int months = time.months.size();
+        return time.isWholeMonths()
+            ? context.getResources().getQuantityString(R.plurals.insights_total, months, months)
+            : Ui.formatDateRange(context, time.days.from, time.days.until);
+    }
+
     /** A chip that opens choices and says what is chosen. */
     static void showChip(@NonNull Chip chip, @NonNull String name, @NonNull String value) {
         Context context = chip.getContext();

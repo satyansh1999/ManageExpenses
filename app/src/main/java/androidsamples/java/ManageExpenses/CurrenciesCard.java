@@ -56,9 +56,7 @@ final class CurrenciesCard extends InsightsCard<CurrencyTotals> {
             ? context.getString(R.string.insights_no_expenses)
             : context.getString(R.string.insights_currencies_only_main, totals.main));
         mCard.note.setVisibility(hasLines && totals.hasBelowZero() ? View.VISIBLE : View.GONE);
-        int months = totals.time.months.size();
-        mCard.time.setText(context.getResources().getQuantityString(
-            R.plurals.insights_total, months, months));
+        mCard.time.setText(describeTotal(context, totals.time));
         mCard.amount.setText(Ui.formatAmount(context, totals.total));
 
         InsightsLine.setCount(mCard.lines, mLines, hasLines ? totals.currencies.size() : 0);

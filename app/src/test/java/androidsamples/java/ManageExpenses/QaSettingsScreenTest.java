@@ -408,13 +408,12 @@ public class QaSettingsScreenTest {
         assertEquals(20, beyond(R.id.calendar));
 
         // A card that was made while the tab was open works as any other.
-        // (The year can have more expenses, so the cards above the calendar can become higher.)
         mActivity.findViewById(R.id.span_this_year).performClick();
-        int year = LocalDate.now().getYear();
-        String range = Ui.formatDateRange(
-            mActivity, LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31));
-        TextView shown = mActivity.findViewById(R.id.insights_biggest).findViewById(R.id.range);
-        Screens.waitUntil(() -> range.contentEquals(shown.getText()));
+        int months = LocalDate.now().getMonthValue();
+        String total = mApp.getResources().getQuantityString(
+            R.plurals.insights_total, months, months);
+        Screens.waitUntil(() -> total.contentEquals(mActivity.findViewById(R.id.types)
+            .<TextView>findViewById(R.id.time).getText()));
         assertEquals(restored, InsightsLayout.load(mApp).write());
         mActivity = Screens.recreate();
         assertEquals(restored, cards());
