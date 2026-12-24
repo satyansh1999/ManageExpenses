@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Rect;
@@ -402,12 +403,11 @@ public class RowsStateTest {
         mScreen.type("Milk", "1");
         Screens.leaveAndReturn(() -> clock.advance(60_000));
         assertTrue(AppLock.isLocked());
-        View window = Objects.requireNonNull(
-            mScreen.fragment().requireDialog().getWindow()).getDecorView();
-        assertEquals(View.INVISIBLE, window.getVisibility());
+        Dialog rows = mScreen.fragment().requireDialog();
+        LockTests.assertCovered(rows);
         AppLock.unlock();
         Screens.settle();
-        assertEquals(View.VISIBLE, window.getVisibility());
+        LockTests.assertUncovered(rows);
         assertEquals("Milk", mScreen.text(R.id.title));
         assertEquals("1", mScreen.text(R.id.amount));
     }

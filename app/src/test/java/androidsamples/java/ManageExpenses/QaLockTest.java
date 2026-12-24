@@ -11,7 +11,6 @@ import androidx.fragment.app.Fragment;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -102,7 +101,6 @@ public class QaLockTest {
         return Screens.screen(mActivity).requireView().findViewById(id);
     }
 
-    @Ignore("QA finding: after the lock the chip opens nothing and blocks the editor")
     @Test
     public void split_afterLeaving() {
         openEditor();
@@ -129,7 +127,6 @@ public class QaLockTest {
         assertTrue(Screens.screen(mActivity) instanceof ExpenseEditorFragment);
     }
 
-    @Ignore("QA finding: after the lock a tap on another part does nothing")
     @Test
     public void anotherPart_opensAfterLeaving() {
         UUID split = UUID.randomUUID();

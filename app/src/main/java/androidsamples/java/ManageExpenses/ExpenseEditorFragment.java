@@ -335,7 +335,10 @@ public class ExpenseEditorFragment extends EditorSheet {
     }
 
     private void openSplit() {
-        if (!Ui.isInFront(this)) return;
+        if (!Ui.isInFront(this)) {
+            mViewModel.stayOpen();
+            return;
+        }
         NavDirections split = mViewModel.toSplit(textOf(mBinding.expense.title),
             textOf(mBinding.expense.amount), textOf(mBinding.expense.rate),
             textOf(mBinding.extras.note));

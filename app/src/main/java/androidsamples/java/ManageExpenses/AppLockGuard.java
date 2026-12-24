@@ -6,19 +6,26 @@ import android.app.Dialog;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.EditText;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
-import androidx.lifecycle.Lifecycle;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Watches all activities of the app. While the app is locked, it makes their content invisible
@@ -27,7 +34,9 @@ import java.util.Set;
  *
  * <p>Dialogs and sheets have windows of their own, above the activity. Android opens them again
  * together with the activity after the process was killed, so they are covered separately. This
- * works for {@link DialogFragment}s, which all dialogs of the app should be.
+ * works for {@link DialogFragment}s, which all dialogs of the app should be. A covered dialog is
+ * still open: only what is inside its window is invisible. If the window itself were, the
+ * navigation would take the dialog for closed and forget it when the app is left.
  *
  * <p>While the lock is off, the guard only counts activities and changes nothing.
  */
@@ -37,6 +46,10 @@ final class AppLockGuard implements Application.ActivityLifecycleCallbacks {
     private final List<Activity> mCreated = new ArrayList<>();
     private final Set<Activity> mStarted = new HashSet<>();
     private final Set<Activity> mCovered = new HashSet<>();
+    /** Keeps Back from closing what is covered. */
+    private final Map<Activity, OnBackPressedCallback> mBackHolders = new HashMap<>();
+    /** The covered dialogs, with the flags that their windows did not have before. */
+    private final Map<Dialog, Integer> mCoveredDialogs = new WeakHashMap<>();
     /** The activities whose window this class has protected, and may therefore unprotect. */
     private final Set<Activity> mProtected = new HashSet<>();
 
@@ -47,9 +60,10 @@ final class AppLockGuard implements Application.ActivityLifecycleCallbacks {
                                           @NonNull Fragment fragment) {
                 // The dialog has just been shown, but is drawn only with the next frame.
                 Dialog dialog = dialogOf(fragment);
-                if (dialog == null || !AppLock.isEnabled()) return;
-                SecureWindows.protect(dialog.getWindow());
-                if (mCovered.contains(fragment.requireActivity())) setVisible(dialog, false);
+                if (dialog == null) return;
+                if (AppLock.isEnabled()) SecureWindows.protect(dialog.getWindow());
+                if (mCovered.contains(fragment.requireActivity())) cover(dialog);
+                else uncover(dialog);
             }
         };
 
@@ -102,6 +116,8 @@ final class AppLockGuard implements Application.ActivityLifecycleCallbacks {
     @Override
     public void onActivityResumed(@NonNull Activity activity) {
         if (isInside(activity)) mState.resumed();
+        // Again, to be before those of the screens, which have been added when they started.
+        if (mCovered.contains(activity)) holdBack(activity);
     }
 
     @Override
@@ -126,6 +142,7 @@ final class AppLockGuard implements Application.ActivityLifecycleCallbacks {
         mCreated.remove(activity);
         mStarted.remove(activity);
         mCovered.remove(activity);
+        letBackGo(activity);
         mProtected.remove(activity);
     }
 
@@ -181,36 +198,61 @@ final class AppLockGuard implements Application.ActivityLifecycleCallbacks {
 
     private void cover(Activity activity) {
         mCovered.add(activity);
+        holdBack(activity);
         setVisible(activity, false);
     }
 
     private void uncover(Activity activity) {
-        if (mCovered.remove(activity)) setVisible(activity, true);
+        if (!mCovered.remove(activity)) return;
+        letBackGo(activity);
+        setVisible(activity, true);
     }
 
-    private static void setVisible(Activity activity, boolean visible) {
-        int visibility = visible ? View.VISIBLE : View.INVISIBLE;
+    /** Until the lock screen is there, Back would come here. It then does what it does there. */
+    private void holdBack(Activity activity) {
+        if (!(activity instanceof ComponentActivity)) return;
+        letBackGo(activity);
+        OnBackPressedCallback holder = new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                activity.moveTaskToBack(true);
+            }
+        };
+        mBackHolders.put(activity, holder);
+        ((ComponentActivity) activity).getOnBackPressedDispatcher().addCallback(holder);
+    }
+
+    private void letBackGo(Activity activity) {
+        OnBackPressedCallback holder = mBackHolders.remove(activity);
+        if (holder != null) holder.remove();
+    }
+
+    private void setVisible(Activity activity, boolean visible) {
         View content = activity.findViewById(android.R.id.content);
-        content.setVisibility(visibility);
+        content.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
         // The bar for selected rows is beside the content, inside the same outermost view.
-        View decor = activity.getWindow().getDecorView();
-        View outermost = content;
-        while (outermost.getParent() instanceof View && outermost.getParent() != decor) {
-            outermost = (View) outermost.getParent();
-        }
-        outermost.setVisibility(visibility);
+        outermost(activity.getWindow().getDecorView(), content)
+            .setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
         if (activity instanceof FragmentActivity) {
             setDialogsVisible(((FragmentActivity) activity).getSupportFragmentManager(), visible);
         }
     }
 
-    private static void setDialogsVisible(FragmentManager fragments, boolean visible) {
+    /** What is right below the decor and has everything in it that an app can show in a window. */
+    private static View outermost(View decor, View content) {
+        View outermost = content;
+        while (outermost.getParent() instanceof View && outermost.getParent() != decor) {
+            outermost = (View) outermost.getParent();
+        }
+        return outermost;
+    }
+
+    private void setDialogsVisible(FragmentManager fragments, boolean visible) {
         for (Fragment fragment : fragments.getFragments()) {
             Dialog dialog = dialogOf(fragment);
-            // A stopped fragment has hidden its dialog and shows it again when it starts.
-            if (dialog != null
-                && fragment.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-                setVisible(dialog, visible);
+            if (dialog != null) {
+                if (visible) uncover(dialog);
+                else cover(dialog);
             }
             if (fragment.getHost() != null) {
                 setDialogsVisible(fragment.getChildFragmentManager(), visible);
@@ -218,9 +260,38 @@ final class AppLockGuard implements Application.ActivityLifecycleCallbacks {
         }
     }
 
-    private static void setVisible(Dialog dialog, boolean visible) {
-        if (dialog.getWindow() == null) return;
-        dialog.getWindow().getDecorView().setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+    /**
+     * Makes everything in the window invisible, and lets neither a tap nor a key reach it: a tap
+     * beside a dialog, or Back, would close it. Such a window is also none for the screen reader.
+     */
+    private void cover(Dialog dialog) {
+        Window window = dialog.getWindow();
+        View decor = window == null ? null : window.peekDecorView();
+        // One that has not been shown yet is covered as soon as it starts.
+        if (decor == null || decor.findViewById(android.R.id.content) == null) return;
+        if (!mCoveredDialogs.containsKey(dialog)) {
+            int added = (WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) & ~window.getAttributes().flags;
+            mCoveredDialogs.put(dialog, added);
+            window.addFlags(added);
+        }
+        // An invisible view cannot keep the cursor, but the field in it can have it back at once.
+        View focused = decor.findFocus();
+        EditText field = focused instanceof EditText ? (EditText) focused : null;
+        int start = field == null ? 0 : field.getSelectionStart();
+        int end = field == null ? 0 : field.getSelectionEnd();
+        outermost(decor, decor.findViewById(android.R.id.content)).setVisibility(View.INVISIBLE);
+        if (focused != null && !focused.hasFocus()) focused.requestFocus();
+        if (field != null && start >= 0 && end >= 0) field.setSelection(start, end);
+    }
+
+    private void uncover(Dialog dialog) {
+        Integer added = mCoveredDialogs.remove(dialog);
+        if (added == null) return;
+        Window window = dialog.getWindow();
+        View decor = window.getDecorView();
+        window.clearFlags(added);
+        outermost(decor, decor.findViewById(android.R.id.content)).setVisibility(View.VISIBLE);
     }
 
     @Nullable

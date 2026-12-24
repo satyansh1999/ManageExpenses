@@ -1,10 +1,13 @@
 package androidsamples.java.ManageExpenses;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.Application;
+import android.app.Dialog;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -12,6 +15,7 @@ import android.os.Bundle;
 import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.TextView;
@@ -93,6 +97,43 @@ final class LockTests {
 
     static boolean isCovered(Activity activity) {
         return activity.findViewById(android.R.id.content).getVisibility() != View.VISIBLE;
+    }
+
+    private static final int UNREACHABLE = WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+        | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+
+    /**
+     * Nothing of the dialog can be seen or read, and neither a tap nor a key reaches it. It is still
+     * open, though: the navigation forgets a dialog whose window is invisible.
+     */
+    static void assertCovered(Dialog dialog) {
+        assertTrue("closed", dialog.isShowing());
+        Window window = dialog.getWindow();
+        assertTrue("in screenshots", isSecure(window));
+        assertEquals("can be reached", UNREACHABLE, window.getAttributes().flags & UNREACHABLE);
+        ViewGroup decor = (ViewGroup) window.getDecorView();
+        assertEquals(null, decor.getContentDescription());
+        int covered = 0;
+        for (int i = 0; i < decor.getChildCount(); i++) {
+            View child = decor.getChildAt(i);
+            if (child.getVisibility() != View.VISIBLE) {
+                covered++;
+                continue;
+            }
+            // Only the plain colours behind the bars of the phone.
+            assertEquals(View.class, child.getClass());
+            assertEquals(null, child.getContentDescription());
+        }
+        assertTrue("without content", covered > 0);
+        assertFalse(window.findViewById(android.R.id.content).isShown());
+    }
+
+    /** The dialog is there as if it had never been covered. */
+    static void assertUncovered(Dialog dialog) {
+        assertTrue("closed", dialog.isShowing());
+        Window window = dialog.getWindow();
+        assertEquals("cannot be reached", 0, window.getAttributes().flags & UNREACHABLE);
+        assertTrue("covered", window.findViewById(android.R.id.content).isShown());
     }
 
     /** Whether the activity has just started the lock screen. */

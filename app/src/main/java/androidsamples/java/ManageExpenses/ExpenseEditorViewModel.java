@@ -456,6 +456,12 @@ public class ExpenseEditorViewModel extends ViewModel {
         }));
     }
 
+    /** Instead of {@link #toSplit}, if nothing can be opened now: the user can go on in the editor. */
+    void stayOpen() {
+        outcome.setValue(null);
+        saving.setValue(false);
+    }
+
     /**
      * Where to go after {@link Outcome#SPLIT}. Go there at once: the photos belong to the split from
      * now on.

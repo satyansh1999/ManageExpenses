@@ -25,7 +25,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.RuntimeEnvironment;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -439,17 +438,17 @@ public class QaInsightsTabTest {
             Screens.settle();
             int place = tab.getScrollY();
             in(InsightsSection.YEAR_AGO, R.id.chart).performClick(); // its choices have amounts
-            android.view.Window question =
-                Taps.dialogOf(Screens.screen(mActivity)).requireDialog().getWindow();
-            assertTrue(LockTests.isSecure(question));
+            android.app.Dialog question =
+                Taps.dialogOf(Screens.screen(mActivity)).requireDialog();
+            assertTrue(LockTests.isSecure(question.getWindow()));
             AppLock.lockNow();
             Screens.settle();
             assertFalse(tab.isShown());
-            assertNotEquals(View.VISIBLE, question.getDecorView().getVisibility());
+            LockTests.assertCovered(question);
             AppLock.unlock();
             Screens.settle();
             assertTrue(tab.isShown());
-            assertEquals(View.VISIBLE, question.getDecorView().getVisibility());
+            LockTests.assertUncovered(question);
             assertEquals(place, tab.getScrollY());
             Taps.dialogOf(Screens.screen(mActivity)).dismiss();
             Screens.settle();
