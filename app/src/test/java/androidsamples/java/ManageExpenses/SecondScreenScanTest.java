@@ -152,8 +152,6 @@ public class SecondScreenScanTest {
         RuntimeEnvironment.setFontScale(2);
         mScan.setTheme("font 2");
         mPictures = "font2";
-        // Known: next to the padlock and the gear there is no room for all of the name of the app.
-        mScan.ignoreCutOff("ManageExpenses");
         allScreens();
         mScan.assertNoProblems();
     }

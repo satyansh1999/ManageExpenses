@@ -12,7 +12,11 @@ import androidx.lifecycle.ViewModel;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -28,6 +32,7 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** Fixed from the start, so that saving twice adds one expense. */
     private static final String NEW_ID = "new_id";
     private static final String IS_COPY = "is_copy";
+    /** Null for the group of the month of the date. */
     private static final String GROUP = "group";
     /** Date and time as ISO text. */
     private static final String DATE = "date";
@@ -39,12 +44,15 @@ public class ExpenseEditorViewModel extends ViewModel {
     private static final String PHOTOS = "photos";
     /** Whether the user has opened the field for the note. */
     private static final String NOTE_OPEN = "note_open";
+    /** Whether the amount has had the focus, and with it the cursor. */
+    private static final String AMOUNT_FOCUSED = "amount_focused";
     /** What the fields were filled with; missing until then. */
     private static final String FILLED_TITLE = "filled_title";
     private static final String FILLED_AMOUNT = "filled_amount";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
+    private final boolean mWithoutGroup;
     private final MutableLiveData<Expense> mLoaded = new MutableLiveData<>();
     private final LabelChoice mLabels;
     private final CurrencyChoice mCurrency;
@@ -54,21 +62,33 @@ public class ExpenseEditorViewModel extends ViewModel {
     private boolean mClosed;
 
     final TitleSuggestions suggestions;
-    /** The group that the expense is or will be in. Null if it has been deleted. */
+    /**
+     * The group that the expense is or will be in. Null if it has been deleted, and for the group of
+     * the month.
+     */
     final LiveData<ExpenseGroup> group;
+    /** To find a {@link TripOffer} in. */
+    final LiveData<List<ExpenseGroup>> groups = mRepository.getGroups();
+    /** Whether the group that the user had chosen has been deleted and given way to the month. */
+    final MutableLiveData<Boolean> groupGone = new MutableLiveData<>(false);
     /** True while a change is being saved, and once it has been: ignore further taps. */
     final MutableLiveData<Boolean> saving = new MutableLiveData<>(false);
     /** Set once there is no more to do here. */
     final MutableLiveData<Outcome> outcome = new MutableLiveData<>();
+    /** Where a new expense went, if the editor was opened without a group. */
+    @Nullable private ExpenseGroup mSavedTo;
 
     public ExpenseEditorViewModel(@NonNull SavedStateHandle state) {
         mState = state;
         suggestions = new TitleSuggestions(state);
         ExpenseEditorFragmentArgs args = ExpenseEditorFragmentArgs.fromSavedStateHandle(state);
+        mWithoutGroup = args.getGroupId() == null && args.getExpenseId() == null
+            && args.getCopyOf() == null;
         boolean restored = state.contains(NEW_ID); // after process death
         if (!restored) {
             state.set(NEW_ID, UUID.randomUUID().toString());
-            state.set(GROUP, args.getGroupId().toString());
+            state.set(GROUP, args.getGroupId() == null ? null : args.getGroupId().toString());
+            if (mWithoutGroup) state.set(DATE, now().toString());
             state.set(IS_COPY, args.getCopyOf() != null);
             if (args.getExpenseId() != null) state.set(STORED_ID, args.getExpenseId().toString());
         }
@@ -82,8 +102,8 @@ public class ExpenseEditorViewModel extends ViewModel {
         mPhotos = photos == null ? new EditedPhotos(store) : new EditedPhotos(store, photos);
         state.setSavedStateProvider(PHOTOS, () -> mPhotos.toBundle());
         if (!mPhotos.isLoaded()) loadPhotos(args);
-        group = Transformations.switchMap(state.<String>getLiveData(GROUP),
-            id -> mRepository.getGroup(UUID.fromString(id)));
+        group = Transformations.switchMap(state.<String>getLiveData(GROUP), id ->
+            id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
         if (isFilled()) return;
         if (args.getCopyOf() != null) mRepository.loadDuplicate(args.getCopyOf(), mLoaded::setValue);
         else if (!isNew()) mRepository.loadExpense(args.getExpenseId(), mLoaded::setValue);
@@ -100,6 +120,18 @@ public class ExpenseEditorViewModel extends ViewModel {
             if (isNew()) mPhotos.startCopy(ids);
             else mPhotos.start(ids);
         });
+    }
+
+    private static LocalDateTime now() {
+        return LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS); // as the database stores it
+    }
+
+    /**
+     * Whether this is a new expense that was not added to a certain group. It goes to the group of the
+     * month of its date, which need not exist yet, until the user chooses one.
+     */
+    boolean startedWithoutGroup() {
+        return mWithoutGroup;
     }
 
     boolean isNew() {
@@ -128,13 +160,24 @@ public class ExpenseEditorViewModel extends ViewModel {
 
     /** Whether there is everything it takes to save, apart from what the user types. */
     boolean canSave() {
-        return canType() && getDateTime() != null && !Boolean.TRUE.equals(saving.getValue())
-            && !mPhotos.isAdding();
+        return canType() && getDateTime() != null && !isSaving() && !mPhotos.isAdding()
+            && isGroupSettled();
+    }
+
+    /** Not while a group that was just chosen is loaded: it may move the date. */
+    private boolean isGroupSettled() {
+        if (!mWithoutGroup) return getGroupId() != null;
+        ExpenseGroup loaded = group.getValue();
+        return getGroupId() == null || (loaded != null && loaded.id.equals(getGroupId()));
+    }
+
+    boolean isSaving() {
+        return Boolean.TRUE.equals(saving.getValue());
     }
 
     /** Whether photos may be added or removed. */
     boolean canChangePhotos() {
-        return canType() && mPhotos.isLoaded() && !Boolean.TRUE.equals(saving.getValue());
+        return canType() && mPhotos.isLoaded() && !isSaving();
     }
 
     /** The expense to put in the fields, or null if it no longer exists. */
@@ -230,14 +273,68 @@ public class ExpenseEditorViewModel extends ViewModel {
         mState.set(DATE, Months.dateForNewExpense(loaded, now).toString());
     }
 
-    void setGroup(@NonNull UUID id) {
-        mState.set(GROUP, id.toString());
+    /** @param id null for the group of the month, if the editor {@link #startedWithoutGroup} */
+    void setGroup(@Nullable UUID id) {
+        if (id == null && !mWithoutGroup) return;
+        groupGone.setValue(false);
+        if (id == null && !Boolean.TRUE.equals(mState.get(DATE_BY_HAND))) {
+            // The group of another month may have moved it.
+            mState.remove(DATE_FOR_GROUP);
+            mState.set(DATE, now().toString());
+        }
+        mState.set(GROUP, id == null ? null : id.toString());
     }
 
-    @NonNull
+    /** Chooses the group that was offered for the date, which therefore stays as it is. */
+    void chooseTrip(@NonNull ExpenseGroup trip) {
+        mState.set(DATE_FOR_GROUP, trip.id.toString());
+        setGroup(trip.id);
+    }
+
+    /** The group that the user had chosen has been deleted. What is typed must not go with it. */
+    void onGroupGone() {
+        setGroup(null);
+        groupGone.setValue(true);
+    }
+
+    /** Null for the group of the month of the date. */
+    @Nullable
     UUID getGroupId() {
         String id = mState.get(GROUP);
-        return UUID.fromString(id);
+        return id == null ? null : UUID.fromString(id);
+    }
+
+    /** The month whose group the expense goes to if no group is chosen. */
+    @NonNull
+    YearMonth getMonth() {
+        LocalDateTime date = getDateTime();
+        return YearMonth.from(date == null ? now() : date);
+    }
+
+    /** The trip that the date lies in, to offer it. */
+    @Nullable
+    ExpenseGroup getTrip() {
+        LocalDateTime date = getDateTime();
+        return !mWithoutGroup || date == null ? null
+            : TripOffer.find(groups.getValue(), date.toLocalDate(), getGroupId());
+    }
+
+    /** Whether the whole amount should be selected when the user goes there. */
+    boolean selectsAmount() {
+        return !isNew() && !mState.contains(AMOUNT_FOCUSED);
+    }
+
+    void onAmountFocused() {
+        mState.set(AMOUNT_FOCUSED, true);
+    }
+
+    /** The user's part of {@link EditorSheet#content}, without what is typed. */
+    @NonNull
+    List<String> choices() {
+        // The date of a new expense follows its group until the user chooses one.
+        boolean ownDate = !isNew() || Boolean.TRUE.equals(mState.get(DATE_BY_HAND));
+        return Arrays.asList(String.valueOf(getGroupId()),
+            ownDate ? String.valueOf(getDateTime()) : "", mPhotos.changes());
     }
 
     /** Turns the editor of an expense into one for a copy of it, with everything typed so far. */
@@ -257,14 +354,34 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (!canSave()) return;
         startChange();
         UUID id = UUID.fromString(mState.get(isNew() ? NEW_ID : STORED_ID));
-        Expense expense = mCurrency.applyTo(new Expense(id, getGroupId(), title, getDateTime(),
-            amountMinor, mLabels.category(), mLabels.type()).withNote(note));
-        ExpenseRepository.Callback<Boolean> callback =
-            closing(saved -> saved ? Outcome.SAVED : Outcome.GONE);
+        UUID groupId = getGroupId();
+        // Without a group, the repository finds or adds the one of the month and ignores this id.
+        Expense expense = mCurrency.applyTo(new Expense(id, groupId == null ? id : groupId, title,
+            getDateTime(), amountMinor, mLabels.category(), mLabels.type()).withNote(note));
+        if (groupId == null) {
+            mRepository.addExpenseToMonth(expense, mPhotos.idsToSave(), closing(month -> {
+                mSavedTo = month;
+                return Outcome.SAVED;
+            }));
+            return;
+        }
+        ExpenseGroup chosen = group.getValue();
+        ExpenseRepository.Callback<Boolean> callback = closing(saved -> {
+            if (saved && mWithoutGroup) mSavedTo = chosen;
+            if (saved || !mWithoutGroup) return saved ? Outcome.SAVED : Outcome.GONE;
+            onGroupGone();
+            return null;
+        });
         if (isNew()) mRepository.addExpense(expense, mPhotos.idsToSave(), callback);
         else if (mPhotos.isLoaded()) {
             mRepository.updateExpense(expense, mPhotos.idsToSave(), callback);
         } else mRepository.updateExpense(expense, callback); // keeps the photos, whatever they are
+    }
+
+    /** Null unless the user should be told where the expense went. */
+    @Nullable
+    ExpenseGroup getSavedTo() {
+        return mSavedTo;
     }
 
     /** @param undo of the activity, which shows the message once the editor has closed */
@@ -298,6 +415,8 @@ public class ExpenseEditorViewModel extends ViewModel {
     }
 
     private interface ToOutcome<T> {
+        /** Null to stay open. */
+        @Nullable
         Outcome of(T result);
     }
 
@@ -307,7 +426,9 @@ public class ExpenseEditorViewModel extends ViewModel {
             @Override
             public void onResult(T result) {
                 onChanged();
-                outcome.setValue(toOutcome.of(result));
+                Outcome reached = toOutcome.of(result);
+                if (reached == null) saving.setValue(false);
+                else outcome.setValue(reached);
             }
 
             @Override

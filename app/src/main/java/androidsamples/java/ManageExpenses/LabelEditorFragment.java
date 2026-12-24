@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -34,6 +35,24 @@ public class LabelEditorFragment extends EditorSheet {
     @Override
     boolean opensKeyboard() {
         return mViewModel.isNew();
+    }
+
+    @Override
+    boolean guardsChanges() {
+        return true;
+    }
+
+    @NonNull
+    @Override
+    List<String> content() {
+        return Arrays.asList(Objects.requireNonNull(mBinding.name.getText()).toString().trim(),
+            mViewModel.getColour().key, mViewModel.isCategory() ? mViewModel.getIcon().key : "",
+            String.valueOf(mViewModel.getUsualType()));
+    }
+
+    @Override
+    boolean isSaving() {
+        return mViewModel.isBusy();
     }
 
     @NonNull
@@ -100,6 +119,7 @@ public class LabelEditorFragment extends EditorSheet {
         });
         mViewModel.deleted.observe(getViewLifecycleOwner(), deleted -> dismiss());
         showLook();
+        if (isNew && savedInstanceState == null) rememberContent();
     }
 
     @Override
@@ -117,6 +137,7 @@ public class LabelEditorFragment extends EditorSheet {
             if (stored instanceof Category) mViewModel.onFieldsFilled((Category) stored);
             else mViewModel.onFieldsFilled((SpendType) stored);
             mBinding.name.setText(mViewModel.getStoredName());
+            rememberContent();
             showLook();
             showUsualType();
             showReady();

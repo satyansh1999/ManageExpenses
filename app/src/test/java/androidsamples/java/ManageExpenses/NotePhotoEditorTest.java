@@ -400,6 +400,7 @@ public class NotePhotoEditorTest {
         pick(picture());
         waitForPhotos(2);
         ((DialogFragment) screen()).requireDialog().onBackPressed();
+        Taps.confirm(screen()); // that the new photo may go
         assertClosed();
         Screens.waitUntil(() -> files().size() == 1);
     }

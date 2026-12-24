@@ -120,6 +120,15 @@ final class CurrencyFields {
             R.string.currency_button, Currencies.name(context, currency)));
     }
 
+    /** What the user has chosen and typed, without what the app has filled in. */
+    @NonNull
+    String content() {
+        String chosen = mChoice.chosen();
+        String currency = chosen == null || chosen.equals(AppCurrency.get(context())) ? "" : chosen;
+        return mRateLayout.getVisibility() == View.VISIBLE && mChoice.isRateByHand(typedRate())
+            ? currency + " " + typedRate() : currency;
+    }
+
     private String typedRate() {
         return mRate.getText().toString().trim();
     }

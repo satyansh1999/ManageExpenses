@@ -192,7 +192,7 @@ public class ProcessDeathTest {
 
     @Test
     public void newMonthGroup() {
-        mActivity.findViewById(R.id.add).performClick();
+        mActivity.findViewById(R.id.new_group).performClick();
         waitUntilReady();
         click(R.id.previous_year);
         Taps.find(view(R.id.month), "Mar").performClick();

@@ -210,7 +210,7 @@ public class ScreensTest {
     @Test
     public void groupNames_mustBeUniqueAndNotEmpty() {
         waitFor(withText("Trip"));
-        onView(withId(R.id.add)).perform(tap(1));
+        onView(withId(R.id.new_group)).perform(tap(1));
         waitFor(withText(R.string.new_group));
         waitFor(allOf(withId(R.id.save), isEnabled()));
         onView(withId(R.id.kind_custom)).perform(tap(1)); // it starts with a month
@@ -263,7 +263,7 @@ public class ScreensTest {
         openTrip();
         openNewExpense();
         mRepository.deleteGroup(mTrip, undo -> {});
-        waitFor(withText(R.string.no_groups));
+        waitFor(withText(R.string.home_empty));
     }
 
     // Insights

@@ -1,7 +1,5 @@
 package androidsamples.java.ManageExpenses;
 
-import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -31,7 +29,6 @@ public class SettingsFragment extends Fragment {
     private static final String CHOOSE_MODE = "mode";
     private static final String CHOOSE_CURRENCY = "currency";
     private static final String CHOOSE_RATE = "rate_of";
-    private static final String CONFIRM_IMPORT = "import";
     private static final String CONFIRM_DELETE_ALL = "delete_all";
     private static final DateTimeFormatter FILE_NAME_DATE =
         DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss", Locale.US);
@@ -56,18 +53,7 @@ public class SettingsFragment extends Fragment {
             if (file != null) mTransfers.exportCsv(file);
         });
 
-    private final ActivityResultLauncher<String[]> mPickImportFile = registerForActivityResult(
-        new ActivityResultContracts.OpenDocument() {
-            @NonNull
-            @Override
-            public Intent createIntent(@NonNull Context context, @NonNull String[] types) {
-                // Leaves out online documents that cannot be read as a file.
-                return super.createIntent(context, types).addCategory(Intent.CATEGORY_OPENABLE);
-            }
-        },
-        file -> {
-            if (file != null) mTransfers.importFile(file);
-        });
+    private final FileImport mImport = new FileImport(this, mPicker);
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -206,17 +192,8 @@ public class SettingsFragment extends Fragment {
 
         mBinding.exportCsv.setOnClickListener(v -> mPicker.open(
             () -> mPickExportFile.launch(fileName(".csv"))));
-        mBinding.importCsv.setOnClickListener(v -> ConfirmDialog.ask(this, CONFIRM_IMPORT,
-            getString(R.string.import_file), getString(R.string.import_file_message),
-            getString(R.string.choose_file)));
-        // Files are not filtered by type: many phones do not recognise CSV files as such.
-        ConfirmDialog.onConfirmed(this, CONFIRM_IMPORT, () -> mPicker.open(
-            () -> mPickImportFile.launch(new String[] {"*/*"})));
-        mTransfers.encryptedFile.observe(getViewLifecycleOwner(), file -> {
-            if (file == null) return;
-            mTransfers.encryptedFile.setValue(null);
-            BackupPasswordSheet.show(this, BackupPasswordSheet.Purpose.RESTORE, file);
-        });
+        mBinding.importCsv.setOnClickListener(v -> mImport.start());
+        mImport.onViewCreated();
 
         mBinding.unreadableRows.setOnClickListener(v -> Ui.navigate(this,
             NavSettingsDirections.openImportRows()));

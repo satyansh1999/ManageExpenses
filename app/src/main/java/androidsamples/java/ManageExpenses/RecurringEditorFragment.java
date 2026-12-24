@@ -17,6 +17,8 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentRecurringEditorBinding;
@@ -60,6 +62,26 @@ public class RecurringEditorFragment extends EditorSheet {
     @Override
     boolean opensKeyboard() {
         return mViewModel.isNew() && !mViewModel.isFromExpense();
+    }
+
+    @Override
+    boolean guardsChanges() {
+        return true;
+    }
+
+    @NonNull
+    @Override
+    List<String> content() {
+        List<String> content = new ArrayList<>(mFields.content());
+        content.add(textOf(mBinding.every));
+        content.add(textOf(mBinding.note));
+        content.add(mViewModel.choices());
+        return content;
+    }
+
+    @Override
+    boolean isSaving() {
+        return Boolean.TRUE.equals(mViewModel.busy.getValue());
     }
 
     @NonNull
@@ -112,6 +134,7 @@ public class RecurringEditorFragment extends EditorSheet {
         });
         mViewModel.deleted.observe(getViewLifecycleOwner(), deleted -> dismiss());
         showReady();
+        if (savedInstanceState == null && mViewModel.isReady()) rememberContent();
     }
 
     /** The text of an error is saved with the views, but not that it was visible. */
@@ -138,6 +161,7 @@ public class RecurringEditorFragment extends EditorSheet {
         mFields.currency.show();
         showInterval();
         showReady();
+        rememberContent();
     }
 
     private void close(int message) {

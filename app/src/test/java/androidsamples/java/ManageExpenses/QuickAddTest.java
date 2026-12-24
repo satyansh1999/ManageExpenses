@@ -146,6 +146,31 @@ public class QuickAddTest {
     }
 
     @Test
+    public void theCurrentTrip_isOffered() {
+        UUID trip = addTrip("Goa trip");
+        open();
+        Screens.waitUntil(() -> view(R.id.trip).isShown());
+        assertEquals("Group: " + Months.format(mMonth), text(R.id.group));
+        assertEquals("Goa trip", ((TextView) view(R.id.trip)).getText().toString());
+        type(R.id.title, "Boat");
+        type(R.id.amount, "2");
+        view(R.id.trip).performClick();
+        // At once, while the group is still being read.
+        view(R.id.save).performClick();
+        Screens.waitUntil(() -> text(R.id.group).equals("Group: Goa trip"));
+        assertFalse(view(R.id.trip).isShown());
+        if (!mActivity.get().isFinishing()) view(R.id.save).performClick();
+        waitForTheEnd();
+        assertEquals("Boat", only(trip).title);
+        assertEquals(1, groups().size());
+    }
+
+    private UUID addTrip(String name) {
+        return Await.<GroupResult>result(done -> mRepository.addCustomGroup(
+            name, mToday.minusDays(2), mToday.plusDays(2), done)).group.id;
+    }
+
+    @Test
     public void earlierTitles_areSuggested() {
         addExpense("Lunch at the beach", 12_500);
         open();
@@ -191,7 +216,7 @@ public class QuickAddTest {
         view(R.id.cancel).performClick();
         waitForTheEnd();
         open();
-        sheetDialog().requireDialog().cancel(); // what "back" does
+        sheetDialog().requireDialog().onBackPressed();
         waitForTheEnd();
         assertTrue(groups().isEmpty());
     }
@@ -216,7 +241,7 @@ public class QuickAddTest {
         addExpense("Lunch at the beach", 12_500);
         Await.<LabelResult>result(done -> mRepository.addCategory(
             own.name, own.icon, own.colour, null, done));
-        Screens.addGroup("Goa trip");
+        addTrip("Goa trip"); // the user is on it
         LockTests.turnOn();
         open();
         assertFalse(LockTests.isCovered(mActivity.get()));
@@ -230,6 +255,7 @@ public class QuickAddTest {
         assertEquals(0, ((ViewGroup) view(R.id.suggestions)).getChildCount());
         assertEquals(View.GONE, view(R.id.suggestions_card).getVisibility());
         assertEquals(View.GONE, view(R.id.group).getVisibility());
+        assertEquals(View.GONE, view(R.id.trip).getVisibility());
         assertEquals(mActivity.get().getString(R.string.group_of_date_hint, Months.format(mMonth)),
             text(R.id.group_hint));
 

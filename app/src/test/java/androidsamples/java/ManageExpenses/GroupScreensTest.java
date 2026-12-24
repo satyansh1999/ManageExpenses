@@ -384,7 +384,7 @@ public class GroupScreensTest {
     }
 
     private void openNewGroup() {
-        Taps.twice(mActivity.findViewById(R.id.add));
+        Taps.twice(mActivity.findViewById(R.id.new_group));
         Screens.waitUntil(() -> view(R.id.save).isEnabled());
     }
 

@@ -107,6 +107,8 @@
 
   <!-- Adding an expense from the launcher or the widget -->
   <string name="group_of_date">The month it falls in (%1$s)</string>
+  <!-- What a button with only the name of a trip does, read aloud -->
+  <string name="use_trip">Use the group %1$s</string>
   <string name="group_of_date_hint">Goes to %1$s</string>
   <string name="quick_add_group_gone">The group was deleted. The expense now goes to the group of its month.</string>
   <string name="quick_added">Expense added</string>

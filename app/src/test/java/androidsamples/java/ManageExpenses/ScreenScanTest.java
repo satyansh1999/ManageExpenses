@@ -178,7 +178,7 @@ public class ScreenScanTest {
         mActivity = Screens.open();
         waitForRow("Jan 2025");
         scan("groups");
-        mActivity.findViewById(R.id.add).performClick();
+        mActivity.findViewById(R.id.new_group).performClick();
         waitUntilReady();
         scan("month group");
         view(R.id.kind_custom).performClick();

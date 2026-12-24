@@ -117,7 +117,7 @@ public class MessagesAndTabsTest {
             ExpenseRepository.getInstance().deleteGroup(mTrip, done));
         tapTab(R.id.nav_groups);
         Screens.waitUntil(() -> screen() instanceof GroupsFragment);
-        assertEquals("ManageExpenses", toolbar().getTitle().toString());
+        assertEquals(mActivity.getString(R.string.tab_groups), toolbar().getTitle().toString());
         assertNull(toolbar().getNavigationIcon());
     }
 

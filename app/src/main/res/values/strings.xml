@@ -5,9 +5,11 @@
   <string name="cancel">Cancel</string>
   <string name="delete">Delete</string>
   <string name="save">Save</string>
+  <string name="discard_changes">Discard changes?</string>
+  <string name="keep_editing">Keep editing</string>
+  <string name="discard">Discard</string>
 
   <!-- Groups -->
-  <string name="no_groups">No groups yet</string>
   <string name="new_group">New group</string>
   <string name="group_name">Group name</string>
   <string name="name_missing">Enter a name</string>
