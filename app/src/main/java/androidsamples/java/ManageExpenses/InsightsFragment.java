@@ -33,7 +33,7 @@ import androidsamples.java.ManageExpenses.databinding.ItemInsightsMoreBinding;
  * InsightsLayout}. Each section is an {@link InsightsCard}.
  *
  * <p>{@link CustomiseInsightsFragment} changes that order. It covers the tab, so the cards are made
- * anew afterwards and never have to be rearranged on the screen.
+ * anew afterwards. Only a backup can change it while the tab is open, see {@link #showRestored}.
  */
 public class InsightsFragment extends Fragment implements MenuProvider {
     private InsightsViewModel mViewModel;
@@ -72,6 +72,7 @@ public class InsightsFragment extends Fragment implements MenuProvider {
         });
         mViewModel.choice.observe(getViewLifecycleOwner(), choice -> show());
         mViewModel.time.observe(getViewLifecycleOwner(), time -> show());
+        SettingsBackup.restored().observe(getViewLifecycleOwner(), count -> showRestored());
     }
 
     @Override
@@ -104,6 +105,8 @@ public class InsightsFragment extends Fragment implements MenuProvider {
 
     private void addCards() {
         mWaitingFor.clear();
+        // All of them first: numbers that are already there come while the cards are being added.
+        mWaitingFor.addAll(mViewModel.getLayout().shown());
         boolean needsHint = true;
         for (InsightsSection section : mViewModel.getLayout().shown()) {
             InsightsCard<?> card = InsightsCards.create(section, this);
@@ -112,7 +115,6 @@ public class InsightsFragment extends Fragment implements MenuProvider {
             mBinding.column.addView(view, mBinding.column.indexOfChild(mBinding.insightsNote));
             card.showHint(needsHint && section.monthChart);
             if (section.monthChart) needsHint = false;
-            mWaitingFor.add(section);
             observe(section, card);
         }
     }
@@ -125,6 +127,33 @@ public class InsightsFragment extends Fragment implements MenuProvider {
             if (mWaitingFor.remove(section)) show();
         };
         mViewModel.numbers(section).observe(getViewLifecycleOwner(), observer);
+    }
+
+    /**
+     * Shows the settings of a backup that has been restored while the tab was open. Without this the
+     * next change would write the old choices over them. If other sections are shown now, or in
+     * another order, all cards are made anew.
+     */
+    private void showRestored() {
+        InsightsLayout restored = InsightsLayout.load(requireContext());
+        if (restored.equals(mViewModel.getLayout())) {
+            mViewModel.reload();
+            return;
+        }
+        rememberPlace(); // while the old cards are there
+        mBinding.charts.setVisibility(View.GONE); // until all new ones have their numbers
+        for (InsightsSection section : mViewModel.getLayout().shown()) {
+            mViewModel.numbers(section).removeObservers(getViewLifecycleOwner());
+        }
+        int first = mBinding.column.indexOfChild(mBinding.shortened) + 1;
+        int note = mBinding.column.indexOfChild(mBinding.insightsNote);
+        mBinding.column.removeViews(note + 1, mBinding.column.getChildCount() - note - 1);
+        mBinding.column.removeViews(first, note - first);
+        mWaitingFor.addAll(restored.shown()); // nothing appears before the cards are there
+        mViewModel.reload();
+        addMoreSections();
+        addCards();
+        show(); // in case there are none
     }
 
     /**

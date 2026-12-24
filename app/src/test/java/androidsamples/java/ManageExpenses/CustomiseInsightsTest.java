@@ -35,6 +35,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -152,6 +153,53 @@ public class CustomiseInsightsTest {
         assertEquals("months,categories,types,weekdays", stored());
         Taps.twice(row(BIGGEST));
         assertEquals("months,categories,types,weekdays,biggest", stored());
+    }
+
+    // A backup that is restored while the screen is open
+
+    private static void restore(String layout) {
+        assertTrue(SettingsBackup.prepare(Collections.singletonMap("insights_sections", layout),
+            Collections.emptyMap(), Collections.emptyMap(), 34).takeOver(app()));
+        Screens.settle();
+    }
+
+    private List<String> shownRows() {
+        return rows().subList(1, 5);
+    }
+
+    @Test
+    public void restoredLayout_isShown_andTheNextChangeStartsFromIt() {
+        open(null);
+        openLine(MONTHS);
+        assertFalse(reset().isEnabled());
+        restore("biggest,calendar");
+        assertEquals(Arrays.asList("Shown · 2", "Biggest expenses, 1 of 2", "Calendar, 2 of 2",
+            "Hidden · 12"), shownRows());
+        assertTrue(reset().isEnabled());
+        openLine(CALENDAR).findViewById(R.id.move_up).performClick();
+        Screens.settle();
+        assertEquals("calendar,biggest", stored());
+        back();
+        assertTrue(top(CALENDAR) < top(BIGGEST));
+        assertEquals(null, mActivity.findViewById(R.id.months));
+    }
+
+    /** What is dragged is the old layout, so the restored one wins, whether or not the row moved. */
+    @Test
+    public void restoredLayout_duringADrag_isShownAtItsEnd() {
+        for (int places : new int[] {0, 1}) {
+            app().getSharedPreferences(ThemePrefs.FILE, Context.MODE_PRIVATE).edit()
+                .remove("insights_sections").commit();
+            open(null);
+            dragDown(MONTHS, places);
+            restore("biggest,calendar");
+            touch(MotionEvent.ACTION_UP);
+            settleAnimations();
+            assertEquals("biggest,calendar", stored());
+            assertEquals(Arrays.asList("Shown · 2", "Biggest expenses, 1 of 2", "Calendar, 2 of 2",
+                "Hidden · 12"), shownRows());
+            Screens.close();
+        }
     }
 
     // Moving without dragging
