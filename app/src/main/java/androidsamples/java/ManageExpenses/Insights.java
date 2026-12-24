@@ -291,7 +291,8 @@ public final class Insights {
     @Nullable
     private static Weekdays weekdays(List<Spending> spending, InsightsChoice choice,
                                      Set<DayOfWeek> weekend, LocalDate first, LocalDate today) {
-        InsightsChoice.Days days = choice.weekDays(today);
+        InsightsChoice.Days days =
+            InsightsChoice.daysOf(choice.weekSpan, choice.weekDates, today);
         LocalDate from = days.from.isBefore(first) ? first : days.from;
         LocalDate until = days.until.isAfter(today) ? today : days.until;
         long length = ChronoUnit.DAYS.between(from, until) + 1;

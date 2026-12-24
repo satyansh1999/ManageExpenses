@@ -58,4 +58,37 @@
   <string name="insights_weekdays_summary">On average %1$s on a weekday and %2$s on a day of the weekend.</string>
   <string name="insights_without_recurring">Leave out recurring expenses</string>
   <string name="insights_weekdays_short">Needs at least 7 days since the first expense.</string>
+
+  <!-- The names of the other sections. Those of the first five are above. -->
+  <string name="insights_estimate">Month-end estimate</string>
+  <string name="insights_year_ago">Year against year</string>
+  <string name="insights_shares">Category shares</string>
+  <string name="insights_changes">What changed</string>
+  <string name="insights_biggest">Biggest expenses</string>
+  <string name="insights_category_weekdays">Categories by weekday</string>
+  <string name="insights_no_spend">No-spend days</string>
+  <string name="insights_fixed">Fixed or flexible</string>
+  <string name="insights_currencies">Currencies</string>
+
+  <!-- What each section shows, for choosing them. At most about 45 characters, to fit into a line. -->
+  <string name="insights_months_about">A bar for each month, with the average</string>
+  <string name="insights_categories_about">How up to five categories change</string>
+  <string name="insights_types_about">Needs, wants and so on in each month</string>
+  <string name="insights_calendar_about">Which days of a month were expensive</string>
+  <string name="insights_weekdays_about">An average Monday, Tuesday and so on</string>
+  <string name="insights_estimate_about">What this month will probably cost</string>
+  <string name="insights_year_ago_about">Each month beside the same one a year before</string>
+  <string name="insights_shares_about">How much of the money each category took</string>
+  <string name="insights_changes_about">Categories that went up or down most</string>
+  <string name="insights_biggest_about">The ten largest</string>
+  <string name="insights_category_weekdays_about">What you spend on which day of the week</string>
+  <string name="insights_no_spend_about">How many, and the longest run</string>
+  <string name="insights_fixed_about">Recurring expenses against everything else</string>
+  <string name="insights_currencies_about">How much was spent in each currency</string>
+
+  <!-- Sentences that several sections use -->
+  <string name="insights_only_recurring">Only recurring expenses in this time.</string>
+  <string name="insights_none_above_zero">No expense above zero in this time.</string>
+  <!-- When a section leaves out recurring expenses, but the expenses that it opens cannot -->
+  <string name="insights_list_has_recurring">The list behind a name also has recurring expenses.</string>
 </resources>
