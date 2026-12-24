@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import android.app.Dialog;
+import android.content.res.ColorStateList;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
@@ -8,6 +9,7 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.text.method.DigitsKeyListener;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -15,6 +17,7 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -25,6 +28,7 @@ import androidx.fragment.app.FragmentManager;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.util.ArrayList;
@@ -50,6 +54,14 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
     /** Null until there is anything to compare with. */
     @Nullable private ArrayList<String> mContentAtStart;
 
+    /**
+     * Whether the sheet covers the whole screen, at its full width and with its background, however
+     * little is in it. The layout gets all the room between the status bar and the keyboard.
+     */
+    boolean fillsScreen() {
+        return false;
+    }
+
     /** Whether the user will certainly type, so that the keyboard may open with the sheet. */
     abstract boolean opensKeyboard();
 
@@ -62,6 +74,7 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         dialog.getBehavior().setDraggable(false);
         dialog.getBehavior().setSkipCollapsed(true);
         dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        if (fillsScreen()) dialog.getBehavior().setMaxWidth(-1); // no limit
         if (guardsChanges()) {
             dialog.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
                 @Override
@@ -77,6 +90,16 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
                     : WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN));
         }
         return dialog;
+    }
+
+    /** Only now the dialog has its view. */
+    private void fillScreen() {
+        View sheet = requireDialog().findViewById(com.google.android.material.R.id.design_bottom_sheet);
+        ViewGroup.LayoutParams size = sheet.getLayoutParams();
+        size.height = ViewGroup.LayoutParams.MATCH_PARENT;
+        sheet.setLayoutParams(size);
+        ViewCompat.setBackgroundTintList(sheet, ColorStateList.valueOf(
+            MaterialColors.getColor(sheet, com.google.android.material.R.attr.colorSurface)));
     }
 
     // The dialog is hidden before its state is saved, and hiding takes the focus away. Without this
@@ -138,6 +161,7 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
     @Override
     public void onStart() {
         super.onStart();
+        if (fillsScreen()) fillScreen();
         View field = mFocused == View.NO_ID ? null : requireView().findViewById(mFocused);
         if (field != null) field.requestFocus();
         mFocused = View.NO_ID;

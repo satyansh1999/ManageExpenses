@@ -29,7 +29,7 @@ final class LabelFields {
     private final MaterialButton mType;
     private final boolean mChips;
     private final Runnable mOnChanged;
-    private final LabelChoice mChoice;
+    private LabelChoice mChoice;
     private final boolean mHidesData;
     private Runnable mOnLoaded = () -> {};
     private List<Category> mCategories = new ArrayList<>();
@@ -120,6 +120,12 @@ final class LabelFields {
     private SpendType type(@Nullable UUID id) {
         for (SpendType type : mTypes) if (type.id.equals(id)) return type;
         return null;
+    }
+
+    /** Changes to the labels of another expense. What the user picks from now on goes there. */
+    void show(@NonNull LabelChoice choice) {
+        mChoice = choice;
+        show();
     }
 
     /** Call this after changing the {@link LabelChoice} from outside. */

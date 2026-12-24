@@ -35,6 +35,7 @@ final class EditedPhotos {
     private static final String SOURCES = "sources";
     private static final String CAMERA = "camera";
     private static final String ORIGINAL_HAS_PHOTOS = "original_has_photos";
+    private static final String RESERVED = "reserved";
 
     /** One photo in the editor. Immutable. */
     static final class Item {
@@ -94,10 +95,15 @@ final class EditedPhotos {
     private int mFailures;
     /** Small pictures, so that a rotation does not load them again. Null for a missing file. */
     private final Map<UUID, Bitmap> mThumbnails = new HashMap<>();
+    /** Counts how often they were forgotten, for those that are still being loaded. */
+    private int mForgotten;
     /** Where the camera app writes to while it is open. */
     @Nullable private Uri mCameraFile;
     private boolean mLoaded;
     private boolean mOriginalHasPhotos;
+    /** Places taken by pictures that are not in the list. */
+    private int mReserved;
+    private boolean mHandedOver;
 
     EditedPhotos(@NonNull PhotoStore store) {
         mStore = store;
@@ -108,6 +114,7 @@ final class EditedPhotos {
         this(store);
         mLoaded = saved.getBoolean(LOADED);
         mOriginalHasPhotos = saved.getBoolean(ORIGINAL_HAS_PHOTOS);
+        mReserved = saved.getInt(RESERVED);
         mCameraFile = toUri(saved.getString(CAMERA));
         String[] ids = saved.getStringArray(IDS);
         boolean[] isNew = saved.getBooleanArray(NEW);
@@ -140,6 +147,7 @@ final class EditedPhotos {
         Bundle bundle = new Bundle();
         bundle.putBoolean(LOADED, mLoaded);
         bundle.putBoolean(ORIGINAL_HAS_PHOTOS, mOriginalHasPhotos);
+        bundle.putInt(RESERVED, mReserved);
         bundle.putString(CAMERA, mCameraFile == null ? null : mCameraFile.toString());
         bundle.putStringArray(IDS, ids);
         bundle.putBooleanArray(NEW, isNew);
@@ -200,6 +208,7 @@ final class EditedPhotos {
         return mOriginalHasPhotos;
     }
 
+    /** Without the removed ones, and without those of {@link #setReserved}. */
     int count() {
         int count = 0;
         for (Item item : list()) if (!item.isRemoved) count++;
@@ -208,7 +217,15 @@ final class EditedPhotos {
 
     /** How many more there is room for. */
     int room() {
-        return PhotoStore.MAX_PER_EXPENSE - count();
+        return PhotoStore.MAX_PER_EXPENSE - mReserved - count();
+    }
+
+    /**
+     * Keeps places free for pictures that the expense gets as well but that are not in this list, such
+     * as a receipt that several expenses share. Nothing is taken away if there are too many already.
+     */
+    void setReserved(int places) {
+        mReserved = places;
     }
 
     /** What the expense should have once it is saved. */
@@ -344,9 +361,21 @@ final class EditedPhotos {
         return true;
     }
 
-    /** Deletes the new photos, unless an expense has them by now. */
+    /** Deletes the new photos, unless an expense or another screen has them by now. */
     void discardNew() {
-        mStore.discard(newIds());
+        if (!mHandedOver) mStore.discard(newIds());
+    }
+
+    /**
+     * Gives the photos to another screen, which goes on with them in place of this one. Call it just
+     * before that screen opens: from now on only it can delete the new ones.
+     *
+     * @return for the constructor there
+     */
+    @NonNull
+    Bundle handOver() {
+        mHandedOver = true;
+        return toBundle();
     }
 
     private List<UUID> newIds() {
@@ -404,9 +433,17 @@ final class EditedPhotos {
 
     /** @param size longest side in pixels */
     void loadThumbnail(@NonNull UUID id, int size, @NonNull Runnable onLoaded) {
+        int forgotten = mForgotten;
         mStore.load(id, size, bitmap -> {
+            if (forgotten != mForgotten) return; // nobody shows it any more
             mThumbnails.put(id, bitmap);
             onLoaded.run();
         });
+    }
+
+    /** Frees the memory while the photos are not shown. They are loaded again when they are. */
+    void forgetThumbnails() {
+        mForgotten++;
+        mThumbnails.clear();
     }
 }

@@ -87,7 +87,7 @@ final class Ui {
 
     /** Shows a short message for some seconds. It stays when the screen changes. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text) {
-        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, false);
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, false, null);
     }
 
     /**
@@ -105,14 +105,14 @@ final class Ui {
     static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text,
                                    @StringRes int button, @NonNull Runnable action,
                                    @NonNull Runnable onGone) {
-        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, button, action, onGone, false);
+        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, button, action, onGone, false, null);
     }
 
     /** A lasting message about what the user has just tried, inside the open sheet if there is one. */
     static void showFailure(@NonNull FragmentActivity activity, @NonNull CharSequence text,
                             @NonNull Runnable onGone) {
         showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, android.R.string.ok, () -> {},
-            onGone, true);
+            onGone, true, null);
     }
 
     /** Takes away the message that is shown, if any, because it no longer matters. */
@@ -133,28 +133,43 @@ final class Ui {
     /** Shows a message with a button, for example to undo what it tells, and a cross to close it. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
-        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action, null, false);
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action, null, false, null);
     }
 
     /** The same for a given time. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text, int millis,
                             @StringRes int button, @NonNull Runnable action,
                             @Nullable Runnable onGone) {
-        showSnackbar(activity, text, millis, button, action, onGone, false);
+        showSnackbar(activity, text, millis, button, action, onGone, false, null);
+    }
+
+    /**
+     * The same inside a sheet, above its view {@code buttons}, for what matters only there. It goes
+     * with the sheet, and does not come at all if the sheet has closed while the app was locked.
+     */
+    static void showMessage(@NonNull EditorSheet sheet, @NonNull CharSequence text, int millis,
+                            @StringRes int button, @NonNull Runnable action,
+                            @Nullable Runnable onGone) {
+        showSnackbar(sheet.requireActivity(), text, millis, button, action, onGone, true, sheet);
     }
 
     /**
      * @param onGone is called when the message was closed, replaced or shown long enough, but not
      *     when it only goes because the activity is created again, for example after a rotation
+     * @param inSheet whether it is shown in the open sheet, if there is one
+     * @param only the only sheet that it may be shown in, or null
      */
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
                                      @StringRes int button, @Nullable Runnable action,
-                                     @Nullable Runnable onGone, boolean inSheet) {
+                                     @Nullable Runnable onGone, boolean inSheet,
+                                     @Nullable EditorSheet only) {
         ViewGroup content = activity.findViewById(R.id.content);
         // Posted, so that a screen that is just being opened or closed is there or gone.
         Runnable show = () -> {
             if (activity.isDestroyed()) return; // while it waited for the PIN
-            EditorSheet sheet = inSheet ? EditorSheet.inFront((FragmentActivity) activity) : null;
+            if (only != null && only.getView() == null) return;
+            EditorSheet sheet = only != null ? only
+                : inSheet ? EditorSheet.inFront((FragmentActivity) activity) : null;
             Snackbar message = Snackbar.make(
                 sheet == null ? content : sheet.requireView(), text, duration);
             // The default of two lines cuts off an import result in a large font.

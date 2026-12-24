@@ -28,6 +28,21 @@
       android:visibility="gone"
       app:indicatorSize="32dp" />
 
+  <!-- Only on a receipt that other expenses have too: what it is. -->
+  <ImageView
+      android:id="@+id/mark"
+      android:layout_width="28dp"
+      android:layout_height="28dp"
+      android:layout_gravity="bottom|start"
+      android:layout_margin="4dp"
+      android:background="@drawable/bg_photo_mark"
+      android:importantForAccessibility="no"
+      android:padding="5dp"
+      android:visibility="gone"
+      app:tint="?attr/colorOnSecondaryContainer"
+      tools:src="@drawable/ic_note"
+      tools:visibility="visible" />
+
   <!-- The insets leave a small circle in the corner; all 48dp can be tapped. The button adds them to
        its padding: 10 + 5 + 18 + 5 + 10. -->
   <Button

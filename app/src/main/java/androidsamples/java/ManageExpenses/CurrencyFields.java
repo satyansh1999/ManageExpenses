@@ -10,7 +10,6 @@ import androidx.annotation.Nullable;
 
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -21,7 +20,7 @@ final class CurrencyFields {
     private static final String PICKER = "currency_picker";
 
     private final EditorSheet mScreen;
-    private final CurrencyChoice mChoice;
+    private CurrencyChoice mChoice;
     private final TextInputLayout mAmountLayout;
     private final TextInputLayout mRateLayout;
     private final EditText mRate;
@@ -29,6 +28,8 @@ final class CurrencyFields {
     private final Runnable mOnChanged;
     /** Null until the database has answered. */
     @Nullable private Rates mRates;
+    /** Whether the currency and the rate are those of a bill, which are chosen elsewhere. */
+    private boolean mIsHidden;
 
     /**
      * @param amount what is typed as the amount
@@ -54,7 +55,7 @@ final class CurrencyFields {
         });
         PickerSheet.onPicked(screen, PICKER, picked -> {
             if (picked.codes.isEmpty()) return;
-            choice.choose(picked.codes.get(0));
+            mChoice.choose(picked.codes.get(0));
             show();
             if (mRateLayout.getVisibility() == View.VISIBLE && mRate.length() == 0) {
                 mRate.requestFocus();
@@ -93,9 +94,32 @@ final class CurrencyFields {
         show();
     }
 
+    /** From now on neither the currency nor the rate is shown here; see {@link ExpenseFields}. */
+    void hide() {
+        mIsHidden = true;
+        mAmountLayout.setStartIconDrawable(null);
+        mRateLayout.setVisibility(View.GONE);
+    }
+
+    /**
+     * Changes to the currency of another expense.
+     *
+     * @param rate the text for the field, as it was left; empty if it has never been shown
+     */
+    void show(@NonNull CurrencyChoice choice, @NonNull String rate) {
+        mChoice = choice;
+        // First, because the choice compares it with what it has filled in.
+        if (!mIsHidden) ExpenseFields.put(mRateLayout, rate);
+        show();
+    }
+
     /** Shows what has been chosen. Call this when something else has changed the choice. */
     void show() {
         if (mRates == null) return;
+        if (mIsHidden) {
+            mOnChanged.run();
+            return;
+        }
         String currency = currency();
         showSymbol(currency);
         boolean foreign = !currency.equals(mRates.main);
@@ -123,6 +147,7 @@ final class CurrencyFields {
     /** What the user has chosen and typed, without what the app has filled in. */
     @NonNull
     String content() {
+        if (mIsHidden) return "";
         String chosen = mChoice.chosen();
         String currency = chosen == null || chosen.equals(AppCurrency.get(context())) ? "" : chosen;
         return mRateLayout.getVisibility() == View.VISIBLE && mChoice.isRateByHand(typedRate())
@@ -144,28 +169,41 @@ final class CurrencyFields {
             : context().getString(R.string.sum_result, Ui.formatAmount(context(), worth)));
     }
 
-    /**
-     * Shows what is wrong with the rate, or prepares the choice for saving.
-     *
-     * @param amountMinor null if it is wrong
-     * @return whether it can be saved
-     */
-    boolean check(@Nullable Long amountMinor) {
-        if (mRates == null) return false;
-        if (!currency().equals(mRates.main)) {
-            String rate = Rates.parseTyped(typedRate());
-            if (rate == null) {
-                EditorSheet.showError(mRateLayout, context().getString(typedRate().isEmpty()
-                    ? R.string.rate_needed : R.string.rate_invalid));
-                return false;
-            }
-            if (amountMinor != null && Rates.convert(amountMinor, rate) == null) {
-                EditorSheet.showError(mRateLayout, context().getString(R.string.amount_too_large,
+    /** What is typed as the rate; null if there is no field for it. */
+    @Nullable
+    String neededRate() {
+        return mIsHidden || mRates == null || currency().equals(mRates.main) ? null : typedRate();
+    }
+
+    void showError(@NonNull ExpenseCheck.Rate problem) {
+        switch (problem) {
+            case MISSING:
+                showError(context().getString(R.string.rate_needed));
+                break;
+            case INVALID:
+                showError(context().getString(R.string.rate_invalid));
+                break;
+            case WORTH_TOO_LARGE:
+                showError(context().getString(R.string.amount_too_large,
                     Ui.formatAmount(context(), Money.MAX_MINOR)));
-                return false;
-            }
+                break;
+            default:
         }
-        mChoice.settle(Objects.requireNonNull(mRates), typedRate());
+    }
+
+    private void showError(String error) {
+        EditorSheet.showError(mRateLayout, error);
+    }
+
+    /**
+     * Prepares the choice for saving, once nothing is wrong. Leaves the choice of a bill alone.
+     *
+     * @return false if the database has not answered yet
+     */
+    boolean settle() {
+        if (mIsHidden) return true;
+        if (mRates == null) return false;
+        mChoice.settle(mRates, typedRate());
         return true;
     }
 }

@@ -35,7 +35,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mViewModel = new ViewModelProvider(this).get(ExpenseEditorViewModel.class);
-        mPhotoSources = new PhotoSources(this, mViewModel.photos());
+        mPhotoSources = new PhotoSources(this, mViewModel::photos);
     }
 
     @Override
@@ -92,9 +92,8 @@ public class ExpenseEditorFragment extends EditorSheet {
         if (mViewModel.selectsAmount()) {
             mFields.selectAmountOnFirstFocus(mViewModel::onAmountFocused);
         }
-        mNotePhotoFields =
-            new NotePhotoFields(this, mBinding.extras, mBinding.bottom, mViewModel, mPhotoSources,
-                this::showReady);
+        mNotePhotoFields = new NotePhotoFields(this, mBinding.extras, mBinding.bottom.addNote,
+            mBinding.bottom.addPhoto, notePhotos(), mPhotoSources, this::showReady);
         setUpDateAndGroup();
         if (savedInstanceState == null && opensKeyboard()) mBinding.expense.title.requestFocus();
 
@@ -127,6 +126,36 @@ public class ExpenseEditorFragment extends EditorSheet {
     public void onDestroyView() {
         super.onDestroyView();
         mBinding = null;
+    }
+
+    private NotePhotoFields.Content notePhotos() {
+        return new NotePhotoFields.Content() {
+            @Override
+            public boolean isNoteOpen() {
+                return mViewModel.isNoteOpen();
+            }
+
+            @Override
+            public void openNote() {
+                mViewModel.openNote();
+            }
+
+            @Override
+            public boolean canType() {
+                return mViewModel.canType();
+            }
+
+            @Override
+            public boolean canChangePhotos() {
+                return mViewModel.canChangePhotos();
+            }
+
+            @NonNull
+            @Override
+            public EditedPhotos photos() {
+                return mViewModel.photos();
+            }
+        };
     }
 
     private void fill(Expense expense) {
