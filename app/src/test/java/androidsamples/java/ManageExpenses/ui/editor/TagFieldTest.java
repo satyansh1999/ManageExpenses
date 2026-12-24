@@ -23,7 +23,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.time.LocalDateTime;
@@ -41,8 +40,6 @@ import androidsamples.java.ManageExpenses.logic.tags.Tags;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.TagSheet;
 import androidsamples.java.ManageExpenses.testing.TagsData;
-import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
-import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /** The field for tags by itself: typing, pasting, suggestions, limits. See {@link TagSheet}. */
 @RunWith(AndroidJUnit4.class)
@@ -397,34 +394,5 @@ public class TagFieldTest {
                 .getContentDescription());
         TextView help = view(com.google.android.material.R.id.textinput_helper_text);
         assertEquals(View.ACCESSIBILITY_LIVE_REGION_POLITE, help.getAccessibilityLiveRegion());
-    }
-
-    // Pictures
-
-    @Test
-    public void pictures() {
-        String[] looks = {"light", "dark", "font", "side", "side_font"};
-        for (String look : looks) {
-            Screens.use(ColourTheme.NAVY, look.equals("dark")
-                ? ThemePrefs.Mode.DARK : ThemePrefs.Mode.LIGHT);
-            RuntimeEnvironment.setFontScale(look.endsWith("font") ? 2 : 1);
-            RuntimeEnvironment.setQualifiers(
-                look.startsWith("side") ? Screens.LANDSCAPE : Screens.PHONE);
-            if (look.equals("light")) {
-                for (String tag : new String[] {"Goa 2026", "Work", "Office party", "Paid back"}) {
-                    mData.expense(mGroup, "x", LocalDateTime.now().minusDays(1), tag);
-                }
-            }
-            openField("Goa 2026", "Reimbursed by the insurance");
-            waitForSuggestions("Office party", "Paid back", "Work");
-            picture(look + "_open");
-            TagSheet.type(root(), LONG);
-            picture(look + "_error");
-            Screens.close();
-        }
-    }
-
-    private void picture(String name) {
-        Screens.picture((MainActivity) mSheet.requireActivity(), "tag_field_" + name);
     }
 }

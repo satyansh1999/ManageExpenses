@@ -22,7 +22,7 @@ The build finds the Android SDK through `local.properties` (a line `sdk.dir=/pat
 |---|---|
 | `./gradlew assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` |
 | `./gradlew installDebug` | Builds the debug app and installs it on the connected device |
-| `./gradlew testDebugUnitTest` | Tests that run on the computer, including those of the database and the screens. Report: `app/build/reports/tests/testDebugUnitTest/index.html`. Pictures of the screens: `app/build/screens` |
+| `./gradlew testDebugUnitTest` | Tests that run on the computer, including those of the database and the screens. Report: `app/build/reports/tests/testDebugUnitTest/index.html`. Pictures that some tests save: `app/build/screens` |
 | `./gradlew testDebugUnitTest -PtestForks=6` | The same, with 6 test classes at a time instead of one. Each takes a processor core and memory of its own. If tests say "Waited too long", use fewer |
 | `./gradlew testDebugUnitTest --tests '*.MoneyTest'` | Only one test class. `--tests` can be there several times |
 | `./gradlew connectedDebugAndroidTest` | Tests that run on the connected device. Report: `app/build/reports/androidTests/connected/debug/index.html` |

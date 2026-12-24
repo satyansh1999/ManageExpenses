@@ -27,7 +27,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -526,36 +525,6 @@ public class QaInsightsNumbersTest {
         assertFalse(data.categories.hasActiveObservers());
         assertFalse(data.types.hasActiveObservers());
         assertTrue(data.hasExpenses.hasActiveObservers());
-    }
-
-    /** INS-10: the time until the opened tab shows its sections, with 20,000 expenses. */
-    @Test
-    public void theTabOpensInTime_with20000Expenses() {
-        fill(4);
-        ExpenseDatabase database = mWorld.database;
-        inBackground(() -> {
-            Expense like = database.expenseDao().allExpenses().get(0);
-            List<Expense> many = new ArrayList<>();
-            for (int i = 0; i < 20_000; i++) {
-                many.add(new Expense(UUID.randomUUID(), like.groupId, "x",
-                    LocalDate.now().minusDays(i % 3_650).atTime(LocalTime.NOON), 100 + i,
-                    mWorld.slow.categories.get(i % 12).id, null));
-            }
-            database.expenseDao().insertExpenses(many);
-        });
-        openAll(new InsightsChoice()); // the classes of the tab are loaded now
-        Screens.close();
-        mActivity = Screens.open();
-        long start = System.nanoTime();
-        Ui.openTab(Screens.screen(mActivity), R.id.nav_insights, null);
-        Screens.waitUntil(() -> {
-            Screens.settle();
-            View charts = mActivity.findViewById(R.id.charts);
-            return charts != null && charts.isShown();
-        });
-        long all = (System.nanoTime() - start) / 1_000_000;
-        System.out.println("QA tab with 20,000: shown after " + all + " ms");
-        assertTrue(all + " ms", all < 5_000);
     }
 
     /** The section must say its time in words "or its dates" (design, section 1). */

@@ -26,7 +26,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
@@ -52,8 +51,6 @@ import androidsamples.java.ManageExpenses.testing.Taps;
 import androidsamples.java.ManageExpenses.ui.editor.CurrencyChoice;
 import androidsamples.java.ManageExpenses.ui.photos.EditedPhotos;
 import androidsamples.java.ManageExpenses.ui.photos.PhotoStrip;
-import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
-import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /** One set of fields that shows one expense after the other; see {@link RowsSheet}. */
 @RunWith(AndroidJUnit4.class)
@@ -430,38 +427,6 @@ public class SwitchedFieldsTest {
         assertEquals(View.VISIBLE, photoAt(0, R.id.change).getVisibility());
     }
 
-    // Pictures to look at
-
-    @Test
-    public void pictures() throws Exception {
-        for (String name : new String[] {"light", "dark", "large_font", "landscape"}) {
-            Screens.close();
-            RuntimeEnvironment.setQualifiers(
-                name.equals("landscape") ? Screens.LANDSCAPE : Screens.PHONE);
-            RuntimeEnvironment.setFontScale(name.equals("large_font") ? 2 : 1);
-            Screens.use(ColourTheme.NAVY,
-                name.equals("dark") ? ThemePrefs.Mode.DARK : ThemePrefs.Mode.LIGHT);
-            mActivity = Screens.open();
-            RowsSheet.open(mActivity, 1);
-            RowsSheet.Row row = RowsSheet.row(0);
-            row.photos.start(List.of());
-            row.photos.add(List.of(picture()));
-            row.title = "Hotel";
-            row.amount = "10+2";
-            row.hint = "Photos saved earlier can be removed in the expense itself.";
-            row.currency.choose("USD");
-            sheet().openRow(0);
-            waitForPhotos(1);
-            showReceipt(false, new AtomicInteger());
-            waitForThumbnails();
-            Screens.picture(mActivity, "rows_receipt_" + name);
-            sheet().scroll.scrollTo(0, 100_000);
-            Screens.picture(mActivity, "rows_receipt_end_" + name);
-            showReceipt(true, new AtomicInteger());
-            Screens.picture(mActivity, "rows_receipt_removed_" + name);
-        }
-    }
-
     // Helpers
 
     /** The receipt is a file like any photo; here that of the first one. */
@@ -595,16 +560,5 @@ public class SwitchedFieldsTest {
         Screens.waitUntil(() -> strip().getAdapter().getItemCount() >= count
             && !RowsSheet.row(RowsSheet.sOpen).photos.isAdding()
             && photoAt(0, R.id.photo) != null);
-    }
-
-    private void waitForThumbnails() {
-        Screens.waitUntil(() -> {
-            for (int i = 0; i < strip().getChildCount(); i++) {
-                if (((android.widget.ImageView) photoAt(i, R.id.photo)).getDrawable() == null) {
-                    return false;
-                }
-            }
-            return true;
-        });
     }
 }

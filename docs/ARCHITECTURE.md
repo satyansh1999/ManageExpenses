@@ -474,7 +474,7 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 
 **Icons** are from Material Icons by Google (Apache License 2.0): outlined for the interface, rounded for categories. To add one for categories, add `ic_cat_<key>.xml`, a text and a line in `CategoryLook`. Existing keys never change.
 
-**Looking at the result.** The tests with `Pictures` in their name draw the screens on the computer, in several themes, sideways and with the largest font, to `app/build/screens`. New screens belong there too. The rule `Screens` opens the app for a test.
+**Looking at the result.** The rule `Screens` opens the app for a test on the computer, and `Screens.picture` saves what it looks like in `app/build/screens`, in any theme, sideways or with the largest font. Use it while you work on a screen. What must hold for every look belongs in a test that measures it, such as `ScreenScanTest`; a test that only draws finds nothing by itself.
 
 ## Data flow
 
@@ -738,6 +738,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 ## Tests
 
+A test belongs here if it protects data, a calculation, the app lock or what a screen does, or if it repeats an error that was once found. Tests that only draw, that measure time on the computer, or that repeat another one do not.
+
 | Test | What it checks |
 |---|---|
 | `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `InsightsTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest`, `RecurringCostTest`, `RatesTest`, `GroupSharesTest`, `TripOfferTest` | The logic without Android |
@@ -758,8 +760,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `CsvTagsTest`, `BackupTagsTest` | Tags and saved searches in files, also damaged ones. `FilesWithTags` is their app |
 | `TagFieldTest`, `TagEditorTest`, `RecurringTagsScreenTest`, `TagsScreenTest` | The field for tags, the editors with it and the list in the settings, with Robolectric. `TagSheet` and `TagsData` help them |
 | `TagLineTest`, `TagRowsTest`, `TagsSheetTest` | The line with tags in a list, and changing the tags of selected expenses |
-| `TagScanTest`, `TagSpeedTest` | The measurements of `ScreenScanTest` for tags and saved searches; and that a search among 20,000 expenses with three tags each takes at most 100 ms more than without tags |
-| `TagsPicturesTest`, `ImportRowTagsPicturesTest` | How the tags in the settings, and in a row to fix, look |
+| `TagScanTest` | The measurements of `ScreenScanTest` for tags and saved searches |
 | `FilterPeriodTest`, `FilterAmountTest`, `FilterBarTest`, `TodayTest` | Filters over midnight and in another main currency, what their chips say, and the date that moves on |
 | `TagFilterTest`, `TagFilterScreenTest` | The filter by tag and the search in tags, without and with the screen |
 | `SearchStoreTest`, `SavedSearchesScreenTest` | Saved searches in the database and on the screen |
@@ -773,30 +774,29 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `RowsScreenTest`, `RowsStateTest`, `ReceiptScreenTest`, `RowsDestinationTest` | The screen that adds several expenses, what it keeps, and the receipt, with Robolectric. `RowsScreen` types and taps there |
 | `SplitScreenTest`, `SplitBandTest`, `SplitFromEditorTest`, `PartsScreenTest`, `UndoRowsMessageTest` | Splitting on the screen, the ways to it from the editor, the parts in lists and in their sheet, and the message with Undo, with Robolectric. `SplitScreen` opens it |
 | `SwitchedFieldsTest`, `EditedPhotosTest`, `FullSheetTest` | What these screens need from the editors: one set of fields for several expenses (`RowsSheet`), photos that change hands, and a sheet over the whole screen |
-| `RowsPicturesTest`, `RowsScanTest`, `SplitPicturesTest`, `SplitScanTest` | How these screens look, and the measurements of `ScreenScanTest` for them |
-| `PartsSpeedTest` | That a group with 200 parts among 2,000 expenses opens and scrolls as fast as one without |
+| `RowsScanTest`, `SplitScanTest` | The measurements of `ScreenScanTest` for these screens |
 | `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
 | `AddFromHomeTest`, `DiscardChangesTest`, `HideOnScrollTest` | "+" on the first screen, the question before changes are discarded, and "+" making way, with Robolectric |
 | `GroupViewTest` | The screen of a group: shares, month arrows, order and menu, with Robolectric |
-| `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
+| `CompareScreenTest`, `SearchScreenTest` | The tabs Compare and Search, with Robolectric |
 | `FoundExpensesTest`, `GroupPickerTest` | The expenses behind a chart and the way back; choosing groups, with Robolectric |
-| `InsightsScreenTest`, `InsightsPicturesTest` | The tab Insights and the five sections that are shown at first, with Robolectric |
+| `InsightsScreenTest` | The tab Insights and the five sections that are shown at first, with Robolectric |
 | `InsightsLayoutTest`, `InsightsChoiceTest`, `InsightsTimeTest` | Which sections are shown, what is chosen in them, and the time they share |
 | `InsightsQueriesTest`, `InsightsLazyTest`, `InsightsCardsTest` | What the sections read, that hidden ones read nothing, and how the tab is put together, with Robolectric |
 | `MonthEstimateTest`, `YearAgoTest`, `FixedSpendingTest`, `CategorySharesTest`, `CategoryChangesTest`, `CurrencyTotalsTest`, `CategoryWeekdaysTest`, `NoSpendDaysTest` | The numbers of the other nine sections, without Android |
-| `MonthSectionsScreenTest`, `ListSectionsScreenTest`, `DaySectionsScreenTest`, and the same with `Pictures` | These sections on the screen, with Robolectric. `MonthSections` has examples |
+| `MonthSectionsScreenTest`, `ListSectionsScreenTest`, `DaySectionsScreenTest` | These sections on the screen, with Robolectric. `MonthSections` has examples |
 | `InsightsAcrossTest`, `InsightsSpeedTest` | What holds for all 14 sections: their time, what a tap opens, the way back, the app lock; and that 20,000 expenses take less than a second |
-| `QaExamplesTest`, `QaRandomNumbersTest`, `QaLiveNumbersTest` | The nine later sections once more: the examples of their specification; random expenses against `QaSlowNumbers`, a second and simple calculation; and numbers that change while the tab is open |
-| `QaInsightsNumbersTest`, `QaHiddenSectionsTest`, `QaSpeedTest` | The tab with random expenses, what is read for each single section, and 20,000 expenses |
+| `QaRandomNumbersTest`, `QaLiveNumbersTest` | The nine later sections once more: random expenses against `QaSlowNumbers`, a second and simple calculation; and numbers that change while the tab is open |
+| `QaInsightsNumbersTest` | The tab with random expenses |
 | `QaInsightsTabTest`, `QaInsightsTextsTest`, `QaInsightsLooksTest` | The tab as a whole: all sections together and what each keeps, whether every sentence is true where it appears, and how it looks |
-| `CustomiseInsightsTest`, `CustomisePicturesTest` | The screen Customise, with Robolectric |
-| `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
-| `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
+| `CustomiseInsightsTest` | The screen Customise, with Robolectric |
+| `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ComponentsTest` | The frame of the app, the themes and the parts that screens share, with Robolectric |
+| `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest` | The screens opened from the settings, with Robolectric |
 | `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |
 | `MessageBarTest` | Where a message is, closing it, and the + button above it, with Robolectric |
 | `ProcessDeathTest`, `ScreenScanTest`, `SecondScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
 | `DocumentsTest` | Claims of the documents: of `LIMITATIONS.md`, and the version of the database |
-| `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
+| `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
 | `SettingsScreenTest`, `HeadingsTest` | The order of the settings and why some are off; headings for screen readers, with Robolectric |
 | `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all", with Robolectric |
 | `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on, with Robolectric |

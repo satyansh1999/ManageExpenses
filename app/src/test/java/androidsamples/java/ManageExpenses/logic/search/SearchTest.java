@@ -9,8 +9,10 @@ import org.junit.Test;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.io.ObjectStreamClass;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -191,9 +193,20 @@ public class SearchTest {
         assertTrue("saved before there were tags", read("filter-v10.ser").tagIds().isEmpty());
     }
 
+    /**
+     * The files have the names that the classes had until v13.0, when all were in one folder. The app
+     * does not have to know them: an update closes the open screens, and nothing else is stored so.
+     */
     private static SearchFilter read(String file) throws Exception {
         try (ObjectInputStream in = new ObjectInputStream(
-                SearchTest.class.getResourceAsStream("/" + file))) {
+                SearchTest.class.getResourceAsStream("/" + file)) {
+            @Override
+            protected Class<?> resolveClass(ObjectStreamClass type)
+                throws IOException, ClassNotFoundException {
+                return type.getName().equals("androidsamples.java.ManageExpenses.SearchFilter")
+                    ? SearchFilter.class : super.resolveClass(type);
+            }
+        }) {
             return (SearchFilter) in.readObject();
         }
     }

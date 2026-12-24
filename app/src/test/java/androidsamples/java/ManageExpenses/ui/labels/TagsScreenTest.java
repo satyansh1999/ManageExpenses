@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.DialogInterface;
+import android.text.Layout;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -28,6 +29,8 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.GraphicsMode;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -348,6 +351,27 @@ public class TagsScreenTest {
         UUID rule = Await.value(mRepository.getRules()).get(0).rule.id;
         Await.<Boolean>result(c -> mRepository.deleteRule(rule, c));
         assertEquals("No expense has this tag." + end, deleteQuestion("Rule"));
+    }
+
+    /** The name is what matters in the question. It was cut off after two lines. */
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // measures text as a phone does
+    public void aLongName_isWholeInTheQuestion_alsoInTheLargestFont() {
+        String name = "Trip to the mountains in 2026";
+        add("Hotel", 800_000, name);
+        Screens.close();
+        RuntimeEnvironment.setFontScale(2);
+        mActivity = Screens.open();
+        Ui.navigate(Screens.screen(mActivity), NavGraphDirections.openSettings());
+        Screens.settle();
+        open(name + ", 1 expense");
+        edit(name);
+        view(R.id.delete).performClick();
+        waitForQuestion();
+        Screens.picture(mActivity, "tags_long_name"); // the title gets its lines before it is drawn
+        Layout title = question()
+            .<TextView>findViewById(androidx.appcompat.R.id.alertTitle).getLayout();
+        assertEquals(0, title.getEllipsisCount(title.getLineCount() - 1));
     }
 
     private String deleteQuestion(String tag) {

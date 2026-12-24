@@ -57,7 +57,7 @@ import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /**
  * The parts of a split in the lists, and the sheet with all of them. Draws both to
- * app/build/screens/parts_*.png; see ScreenPicturesTest.
+ * app/build/screens/parts_*.png.
  */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

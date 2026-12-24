@@ -55,8 +55,6 @@ import androidsamples.java.ManageExpenses.testing.Taps;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpensesFragment;
 import androidsamples.java.ManageExpenses.ui.groups.GroupsFragmentDirections;
-import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
-import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /** The list and the editor of recurring expenses, "Repeat" and "Delete all". */
 @RunWith(AndroidJUnit4.class)
@@ -498,52 +496,6 @@ public class RecurringScreenTest {
         Taps.messageButton(mActivity).performClick();
         Screens.waitUntil(() -> !stored(running).paused);
         assertTrue(stored(paused).paused);
-    }
-
-    // Pictures
-
-    @Test
-    public void pictures() {
-        add(rule("Rent", Unit.MONTH, 1, mToday.plusDays(3), null, null));
-        add(rule("A subscription with quite a long name", Unit.YEAR, 2, mToday.plusDays(9), null,
-            mTrip));
-        RecurringRule paused = rule("Gym", Unit.WEEK, 1, mToday.plusDays(1), null, null);
-        add(paused);
-        Await.<RecurringResult>result(done -> mRepository.setRulePaused(paused.id, true, done));
-        add(rule("Course", Unit.DAY, 10, mToday.minusDays(20), mToday, mTrip));
-        add(rule("Magazine", Unit.MONTH, 1, mToday.plusDays(20), null, null).withCurrency("EUR"));
-        for (ThemePrefs.Mode mode : new ThemePrefs.Mode[] {
-            ThemePrefs.Mode.LIGHT, ThemePrefs.Mode.DARK}) {
-            Screens.close();
-            Screens.use(ColourTheme.NAVY, mode);
-            pictures("recurring_" + mode.key);
-        }
-        Screens.close();
-        Screens.use(ColourTheme.NAVY, ThemePrefs.Mode.LIGHT);
-        RuntimeEnvironment.setFontScale(2);
-        pictures("recurring_font2");
-        Screens.close();
-        mActivity = Screens.open();
-        openExpense(addExpense(YearMonth.from(mToday), "Rent", mToday)); // three buttons on top
-        Screens.picture(mActivity, "recurring_font2_expense_editor");
-        Screens.close();
-        RuntimeEnvironment.setFontScale(1);
-        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
-        pictures("recurring_land");
-    }
-
-    private void pictures(String name) {
-        mActivity = Screens.open();
-        Ui.navigate(screen(), NavGraphDirections.openSettings());
-        Screens.settle();
-        openList(5);
-        Screens.waitUntil(() -> view(R.id.cost).isShown());
-        Screens.picture(mActivity, name + "_list");
-        openRow(0);
-        Screens.picture(mActivity, name + "_editor");
-        View fields = view(R.id.fields);
-        fields.scrollTo(0, 10_000);
-        Screens.picture(mActivity, name + "_editor_end");
     }
 
     // Helpers

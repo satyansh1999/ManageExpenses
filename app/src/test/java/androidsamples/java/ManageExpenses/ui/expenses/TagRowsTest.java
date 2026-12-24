@@ -15,7 +15,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.time.LocalDateTime;
@@ -33,8 +32,6 @@ import androidsamples.java.ManageExpenses.testing.TagsData;
 import androidsamples.java.ManageExpenses.testing.Taps;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.groups.GroupsFragmentDirections;
-import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
-import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /** The tags in the rows of a group and of Search. */
 @RunWith(AndroidJUnit4.class)
@@ -65,14 +62,6 @@ public class TagRowsTest {
         Screens.waitUntil(() -> mActivity.findViewById(R.id.list) != null
             && Screens.screen(mActivity) instanceof ExpensesFragment);
         Screens.waitUntil(() -> tagsOf("Taxi").isShown());
-    }
-
-    private void openSearch(String text) {
-        mActivity = Screens.open();
-        Ui.openTab(Screens.screen(mActivity), R.id.nav_search, null);
-        Screens.settle();
-        ((TextView) mActivity.findViewById(R.id.text)).setText(text);
-        Screens.settle();
     }
 
     private View row(String title) {
@@ -131,24 +120,5 @@ public class TagRowsTest {
         assertEquals(Typeface.BOLD, bold[0].getStyle());
         assertEquals(0, text.getSpanStart(bold[0]));
         assertEquals(3, text.getSpanEnd(bold[0]));
-    }
-
-    @Test
-    public void pictures() {
-        for (String look : new String[] {"light", "dark", "font", "side"}) {
-            Screens.close();
-            RuntimeEnvironment.setFontScale(look.equals("font") ? 2 : 1);
-            RuntimeEnvironment.setQualifiers(
-                look.equals("side") ? Screens.LANDSCAPE : Screens.PHONE);
-            Screens.use(ColourTheme.NAVY,
-                look.equals("dark") ? ThemePrefs.Mode.DARK : ThemePrefs.Mode.LIGHT);
-            openGroup();
-            row("Taxi").performLongClick();
-            Screens.settle();
-            Screens.picture(mActivity, "tag_rows_" + look + "_group");
-            Screens.close();
-            openSearch("");
-            Screens.picture(mActivity, "tag_rows_" + look + "_search");
-        }
     }
 }

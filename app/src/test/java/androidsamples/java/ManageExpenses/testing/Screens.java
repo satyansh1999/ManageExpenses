@@ -378,12 +378,17 @@ public final class Screens extends ExternalResource {
         }
     }
 
-    /** Saves a view that is not on a screen, laid out in the given width. */
-    public static void picture(@NonNull View view, int widthDp, @NonNull String name) {
+    /** Lays out a view that is not on a screen. */
+    public static void layOut(@NonNull View view, int widthDp) {
         float dp = view.getResources().getDisplayMetrics().density;
         view.measure(View.MeasureSpec.makeMeasureSpec(
             Math.round(widthDp * dp), View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
         view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
+    }
+
+    /** Saves a view that is not on a screen, laid out in the given width. */
+    public static void picture(@NonNull View view, int widthDp, @NonNull String name) {
+        layOut(view, widthDp);
         Bitmap bitmap = Bitmap.createBitmap(
             view.getWidth(), view.getHeight(), Bitmap.Config.ARGB_8888);
         view.draw(new Canvas(bitmap));

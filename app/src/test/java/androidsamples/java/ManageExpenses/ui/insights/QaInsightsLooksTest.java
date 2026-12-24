@@ -14,8 +14,6 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.google.android.material.color.MaterialColors;
-
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -54,7 +52,7 @@ import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /**
  * QA of INS-11: all 14 sections and Customise in every theme, in a large font, on its side, from
- * right to left, and as a screen reader finds them. Pictures: app/build/screens/qa_*.png.
+ * right to left, and as a screen reader finds them.
  */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -122,69 +120,9 @@ public class QaInsightsLooksTest {
         Screens.settle();
     }
 
-    private void picture(String name) {
-        View all = mActivity.findViewById(R.id.column);
-        all.setBackgroundColor(MaterialColors.getColor(
-            all, com.google.android.material.R.attr.colorSurface));
-        Screens.picture(all, Math.round(all.getWidth()
-            / all.getResources().getDisplayMetrics().density), "qa_" + name);
-    }
-
     private void openCustomise() {
         Ui.navigate(Screens.screen(mActivity), InsightsFragmentDirections.openCustomise());
         Screens.settle();
-    }
-
-    // Pictures
-
-    private void pictures(String name) {
-        open(choice -> {});
-        picture(name);
-        Screens.close();
-    }
-
-    private void picturesOfCustomise(String name) {
-        for (String layout : new String[] {"months,categories,types,calendar,weekdays", "",
-            "months,calendar"}) {
-            open(layout, choice -> {});
-            openCustomise();
-            Screens.picture(mActivity, "qa_customise_" + name + "_" + layout.split(",").length);
-            Screens.close();
-        }
-    }
-
-    @Test
-    public void pictures_light() {
-        pictures("light");
-        picturesOfCustomise("light");
-    }
-
-    @Test
-    public void pictures_dark() {
-        Screens.use(ColourTheme.GRUVBOX, ThemePrefs.Mode.DARK);
-        pictures("dark");
-        picturesOfCustomise("dark");
-    }
-
-    @Test
-    public void pictures_largestFont() {
-        RuntimeEnvironment.setFontScale(2);
-        pictures("font");
-        picturesOfCustomise("font");
-    }
-
-    @Test
-    public void pictures_landscape() {
-        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
-        pictures("landscape");
-        picturesOfCustomise("landscape");
-    }
-
-    @Test
-    public void pictures_rightToLeft() {
-        RuntimeEnvironment.setQualifiers("+ar-ldrtl");
-        pictures("rtl");
-        picturesOfCustomise("rtl");
     }
 
     // Measured

@@ -8,15 +8,12 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.AlarmManager;
 import android.app.Application;
-import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -255,29 +252,6 @@ public class MonthWidgetTest {
             View.MeasureSpec.makeMeasureSpec(Math.round(height * dp), View.MeasureSpec.EXACTLY));
         view.layout(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight());
         return view;
-    }
-
-    @Test
-    public void pictures() {
-        for (String night : new String[] {"notnight", "night"}) {
-            RuntimeEnvironment.setQualifiers("+" + night);
-            LinearLayout all = new LinearLayout(mContext);
-            all.setOrientation(LinearLayout.VERTICAL);
-            all.setBackgroundColor(Color.GRAY);
-            float dp = mContext.getResources().getDisplayMetrics().density;
-            int[][] sizes = {{110, 40}, {180, 40}, {250, 60}, {320, 110}, {180, 60}};
-            for (int i = 0; i < sizes.length; i++) {
-                Long total = i == 4 ? null : Long.valueOf(123_456_750);
-                View view = MonthWidget.views(mContext, MARCH, total, sizes[i][0], sizes[i][1])
-                    .apply(mContext, all);
-                LinearLayout.LayoutParams params =
-                    new LinearLayout.LayoutParams(
-                        Math.round(sizes[i][0] * dp), Math.round(sizes[i][1] * dp));
-                params.setMargins(20, 20, 20, 20);
-                all.addView(view, params);
-            }
-            Screens.picture(all, 340, "widget_" + night);
-        }
     }
 
     // Helpers

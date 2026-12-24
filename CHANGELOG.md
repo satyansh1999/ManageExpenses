@@ -10,6 +10,8 @@ Project:
 
 - The code is sorted into folders by layer (`data`, `logic`, `lock`, `ui`) and feature, and the tests into the same ones. Before, all 309 classes were in one folder. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#structure) says what is where.
 - The classes that Android remembers by name stay where they were, so the icon, the widget, the shortcut and the background work survive the update. A new test checks this.
+- The tests are fewer: 172 classes instead of 190. Those that only drew pictures, that measured time on the computer or that repeated others are gone. What protects data, calculations, the app lock and the screens is still there, and the tests run as much of the code as before, 97.8 % of its lines.
+- Each test process now runs 5 classes instead of 8, because the tests of the screens sometimes ran out of memory.
 
 ## 13.0.0 (version code 14) - 2026-12-24
 

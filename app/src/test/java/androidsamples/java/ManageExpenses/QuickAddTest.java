@@ -30,7 +30,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowToast;
@@ -60,8 +59,6 @@ import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.Taps;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.editor.QuickAddFragment;
-import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
-import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /** Adding an expense over the launcher, with the app lock off and on. */
 @RunWith(AndroidJUnit4.class)
@@ -405,35 +402,6 @@ public class QuickAddTest {
         }
         assertEquals(ApplicationProvider.getApplicationContext().getPackageName() + " "
             + QuickAddActivity.class.getName(), target);
-    }
-
-    // Pictures
-
-    @Test
-    public void pictures() {
-        for (ThemePrefs.Mode mode : new ThemePrefs.Mode[] {
-            ThemePrefs.Mode.LIGHT, ThemePrefs.Mode.DARK}) {
-            Screens.use(ColourTheme.NAVY, mode);
-            picture("quick_add_" + mode.key);
-        }
-        Screens.use(ColourTheme.NAVY, ThemePrefs.Mode.LIGHT);
-        RuntimeEnvironment.setFontScale(2);
-        picture("quick_add_font2");
-        RuntimeEnvironment.setFontScale(1);
-        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
-        picture("quick_add_land");
-        RuntimeEnvironment.setQualifiers(Screens.PHONE);
-        LockTests.turnOn();
-        picture("quick_add_locked");
-    }
-
-    private void picture(String name) {
-        open();
-        view(R.id.amount).requestFocus();
-        type(R.id.amount, "12+3");
-        Screens.picture(mActivity.get(), name);
-        mActivity.close();
-        mActivity = null;
     }
 
     // Helpers

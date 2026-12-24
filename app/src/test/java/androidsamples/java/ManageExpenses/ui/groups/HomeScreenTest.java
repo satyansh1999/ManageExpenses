@@ -16,7 +16,6 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.time.LocalDate;
@@ -272,15 +271,6 @@ public class HomeScreenTest {
         assertEquals(2, CompareChoice.groups(mActivity).size());
         assertTrue(CompareChoice.groups(mActivity).containsAll(List.of(mOld, mTrip)));
         assertNull("picked by hand", CompareChoice.rule(mActivity));
-    }
-
-    @Test
-    public void largeFont() {
-        RuntimeEnvironment.setFontScale(2);
-        open();
-        Screens.picture(mActivity, "large_font_home");
-        longPress(Months.format(YearMonth.from(TODAY)));
-        Screens.picture(mActivity, "large_font_group_menu");
     }
 
     // Helpers
