@@ -251,8 +251,7 @@ final class MonthCard {
         int month = mCard.chart.mPlace - 1; // -1 for all
         String time;
         if (month < 0) {
-            int count = mTime.months.size();
-            time = mContext.getResources().getQuantityString(R.plurals.insights_total, count, count);
+            time = InsightsCard.describeTotal(mContext, mTime);
         } else {
             YearMonth shown = mTime.months.get(month);
             time = Ui.formatMonth(shown);

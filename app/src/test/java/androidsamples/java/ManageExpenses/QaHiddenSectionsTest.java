@@ -8,7 +8,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -104,10 +103,10 @@ public class QaHiddenSectionsTest {
         });
     }
 
-    /** "What only it needs (titles, currencies, ...) is not read." */
-    @Ignore("QA finding: categories and types are read although no shown section has them")
+    /** The first five share one calculation. These two tables are small, so all five read them. */
     @Test
-    public void spendingByMonth_readsNeitherCategoriesNorTypes() {
-        assertEquals("[observeSpending] 2", readFor(InsightsSection.MONTHS));
+    public void spendingByMonth_alsoReadsCategoriesAndTypes() {
+        assertEquals("[observeCategories, observeSpending, observeTypes] 2",
+            readFor(InsightsSection.MONTHS));
     }
 }

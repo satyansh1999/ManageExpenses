@@ -73,9 +73,7 @@ final class SharesCard extends InsightsCard<CategoryShares> {
         // The sentence above says it already if there are no shares at all.
         mCard.note.setVisibility(
             shares.hasBelowZero && shares.largest > 0 ? View.VISIBLE : View.GONE);
-        int months = shares.time.months.size();
-        mCard.time.setText(context.getResources().getQuantityString(
-            R.plurals.insights_total, months, months));
+        mCard.time.setText(describeTotal(context, shares.time));
         mCard.amount.setText(Ui.formatAmount(context, shares.total));
         showLines(shares);
     }

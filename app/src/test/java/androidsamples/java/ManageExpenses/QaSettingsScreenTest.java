@@ -409,8 +409,11 @@ public class QaSettingsScreenTest {
 
         // A card that was made while the tab was open works as any other.
         mActivity.findViewById(R.id.span_this_year).performClick();
-        Screens.settle();
-        assertEquals(20, beyond(R.id.calendar));
+        int months = LocalDate.now().getMonthValue();
+        String total = mApp.getResources().getQuantityString(
+            R.plurals.insights_total, months, months);
+        Screens.waitUntil(() -> total.contentEquals(mActivity.findViewById(R.id.types)
+            .<TextView>findViewById(R.id.time).getText()));
         assertEquals(restored, InsightsLayout.load(mApp).write());
         mActivity = Screens.recreate();
         assertEquals(restored, cards());

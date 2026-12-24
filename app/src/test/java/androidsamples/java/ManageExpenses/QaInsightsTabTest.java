@@ -18,7 +18,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -541,7 +540,6 @@ public class QaInsightsTabTest {
     }
 
     /** The section must say its time in words "or its dates" (design, section 1). */
-    @Ignore("QA finding: 11 days are called \"Total of 1 month\"")
     @Test
     public void chosenDatesInsideAMonth_areNotCalledAMonth() {
         fill(4);
@@ -550,6 +548,13 @@ public class QaInsightsTabTest {
             c.span = InsightsChoice.Span.DATES;
             c.dates = new InsightsChoice.Days(day, day.plusDays(10));
         }));
-        assertFalse(texts().get("shares"), texts().get("shares").contains("Total of 1 month"));
+        String dates = Ui.formatDateRange(
+            ApplicationProvider.getApplicationContext(), day, day.plusDays(10));
+        Map<String, String> texts = texts();
+        for (String section : new String[] {"months", "categories", "types", "shares",
+                "fixed"}) {
+            assertFalse(section, texts.get(section).contains("Total of"));
+            assertTrue(section + ": " + texts.get(section), texts.get(section).contains(dates));
+        }
     }
 }
