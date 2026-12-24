@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A screen comes from the end, in place of the one that opens it. That one has faded by the time this
+     one appears, because screens have no background. Not with startOffset, which would show this one
+     before its start. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:ordering="together">
+
+  <objectAnimator
+      android:duration="350"
+      android:interpolator="@interpolator/glide"
+      android:propertyName="translationX"
+      android:valueFrom="@dimen/screen_shift"
+      android:valueTo="0dp"
+      android:valueType="floatType" />
+
+  <objectAnimator
+      android:duration="350"
+      android:interpolator="@android:interpolator/linear">
+    <propertyValuesHolder
+        android:propertyName="alpha"
+        android:valueType="floatType">
+      <keyframe
+          android:fraction="0"
+          android:value="0" />
+      <keyframe
+          android:fraction="0.25"
+          android:value="0" />
+      <keyframe
+          android:fraction="0.75"
+          android:value="1" />
+      <keyframe
+          android:fraction="1"
+          android:value="1" />
+    </propertyValuesHolder>
+  </objectAnimator>
+</set>

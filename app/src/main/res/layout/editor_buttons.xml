@@ -19,7 +19,7 @@
 
   <Button
       android:id="@+id/save"
-      style="@style/Widget.Material3.Button"
+      style="@style/Widget.ManageExpenses.Button"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginStart="8dp"

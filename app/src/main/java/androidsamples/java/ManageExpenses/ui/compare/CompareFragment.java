@@ -69,6 +69,8 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
             mBinding.getRoot().findViewById(each.chip).setOnClickListener(v -> openView(each));
         }
         mBinding.groups.setOnClickListener(v -> chooseGroups());
+        mBinding.empty.addButton(
+            R.string.empty_open_groups, () -> Ui.openTab(this, R.id.nav_groups, null));
         PickerSheet.onPicked(this, CHOOSE_GROUPS, picked -> {
             CompareChoice.Rule rule = CompareChoice.Rule.of(picked.shortcut);
             if (rule != null) mViewModel.setRule(rule);

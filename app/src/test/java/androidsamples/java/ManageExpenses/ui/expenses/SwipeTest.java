@@ -234,7 +234,7 @@ public class SwipeTest {
     @Test
     public void aTap_stillOpensTheExpense() {
         Finger.on(list(), row("Expense 3")).lift();
-        Screens.waitUntil(() -> screen() instanceof ExpenseEditorFragment);
+        waitUntil(() -> screen() instanceof ExpenseEditorFragment);
     }
 
     @Test

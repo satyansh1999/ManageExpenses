@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The card of a group becomes its screen. This is only the name of that movement and what it lasts;
+     CardToScreen takes its place. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:ordering="together">
+
+  <objectAnimator
+      android:duration="350"
+      android:interpolator="@android:interpolator/linear">
+    <propertyValuesHolder
+        android:propertyName="alpha"
+        android:valueType="floatType">
+      <keyframe
+          android:fraction="0"
+          android:value="0" />
+      <keyframe
+          android:fraction="1"
+          android:value="1" />
+    </propertyValuesHolder>
+  </objectAnimator>
+</set>

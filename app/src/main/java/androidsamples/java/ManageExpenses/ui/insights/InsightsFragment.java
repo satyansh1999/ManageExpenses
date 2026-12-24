@@ -82,6 +82,8 @@ public class InsightsFragment extends Fragment implements MenuProvider {
         addCards();
         addMoreSections();
         mBinding.noneShown.addButton(R.string.customise, this::customise);
+        mBinding.empty.addButton(
+            R.string.empty_open_groups, () -> Ui.openTab(this, R.id.nav_groups, null));
         requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
         mViewModel.hasExpenses.observe(getViewLifecycleOwner(), any -> {
             requireActivity().invalidateMenu();

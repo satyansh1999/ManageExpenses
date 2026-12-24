@@ -33,7 +33,8 @@ public final class AutoBackupMessages {
                 });
             } else {
                 model.message.setValue(null);
-                Ui.showMessage(activity, text);
+                if (message.text == R.string.auto_backup_made) Ui.showDone(activity, text);
+                else Ui.showMessage(activity, text);
             }
         });
         if (model.openProblem != null) model.toldProblem = null; // after a rotation

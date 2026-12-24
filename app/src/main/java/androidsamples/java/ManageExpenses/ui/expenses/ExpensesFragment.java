@@ -1,5 +1,6 @@
 package androidsamples.java.ManageExpenses.ui.expenses;
 
+import android.animation.Animator;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
@@ -51,6 +52,7 @@ import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
 import androidsamples.java.ManageExpenses.ui.groups.GroupMenuSheet;
 import androidsamples.java.ManageExpenses.ui.groups.GroupsFragment;
+import androidsamples.java.ManageExpenses.ui.motion.CardToScreen;
 import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 import androidsamples.java.ManageExpenses.ui.search.FilterBar;
 
@@ -139,6 +141,14 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE,
             () -> mViewModel.deleteGroup(groupName(), Undo.of(this)));
         requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
+    }
+
+    /** Opened from the card of the group, and back into it. */
+    @Nullable
+    @Override
+    public Animator onCreateAnimator(int transit, boolean enter, int nextAnim) {
+        return CardToScreen.create(
+            requireView(), nextAnim, mGroupGone ? null : mArgs.getGroupId().toString());
     }
 
     @Override

@@ -34,6 +34,12 @@ public final class Motion {
      */
     public static final TimeInterpolator SPRING = new PathInterpolator(0.3f, 1.45f, 0.5f, 1);
 
+    /**
+     * For a screen that is left. The back gesture can drive that, so it starts slowly: GLIDE would
+     * be most of the way when the finger has just begun.
+     */
+    static final TimeInterpolator FOLLOW = new PathInterpolator(0.4f, 0, 0.2f, 1);
+
     private Motion() {}
 
     /** False if the user has turned animations off in the settings of the phone. */

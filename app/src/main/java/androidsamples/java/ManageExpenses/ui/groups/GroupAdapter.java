@@ -192,6 +192,7 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
     private void bind(ItemGroupBinding row, GroupSummary summary) {
         Context context = row.getRoot().getContext();
         ExpenseGroup group = summary.group;
+        row.getRoot().setTransitionName(group.id.toString()); // for CardToScreen
         row.name.setText(group.name);
         String dates = describeDates(context, group.startDate, group.endDate);
         row.dates.setText(dates);
