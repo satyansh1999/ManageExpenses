@@ -212,14 +212,14 @@ public class GroupViewTest {
     }
 
     @Test
-    public void theToolbar_hasOnlySortAndTheMenu() {
+    public void theToolbar_hasAddSeveralSortAndTheMenu() {
         openMay();
         Menu menu = toolbar().getMenu();
         List<String> visible = new ArrayList<>();
         for (int i = 0; i < menu.size(); i++) {
             if (menu.getItem(i).isVisible()) visible.add(menu.getItem(i).getTitle().toString());
         }
-        assertEquals(List.of("Sort", "More"), visible);
+        assertEquals(List.of("Add several", "Sort", "More"), visible);
         action(R.id.more);
         action(R.id.more);
         assertEquals(1, screen().getChildFragmentManager().getFragments().size());

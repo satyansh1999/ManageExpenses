@@ -13,6 +13,7 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.OneShotPreDrawListener;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
@@ -120,6 +121,8 @@ final class ExpenseFields {
         if (mSuggestions != null) mSuggestions.expectTitle(title);
         put(mTitleLayout, title);
         put(mAmountLayout, amount);
+        showStart(mTitle);
+        showStart(mAmount);
         labels.show(labelChoice);
         currency.show(currencyChoice, rate);
     }
@@ -135,6 +138,14 @@ final class ExpenseFields {
         field.setText(text);
         field.setSelection(field.length());
         layout.setError(null);
+    }
+
+    /** Of a text that is longer than its field. While it is being typed, the end is there. */
+    private static void showStart(EditText field) {
+        // After the field itself has scrolled to its cursor, which stays where it is.
+        OneShotPreDrawListener.add(field, () -> {
+            if (!field.hasFocus()) field.bringPointIntoView(0);
+        });
     }
 
     /** Whether two things next to each other would have too little room. */
@@ -226,6 +237,7 @@ final class ExpenseFields {
             if (shareRow) besideKeys.setVisibility(focused ? View.GONE : View.VISIBLE);
             if (!focused) {
                 mAmount.setSelectAllOnFocus(false); // only the first time
+                showStart(mAmount);
             } else if (mOnAmountFocused != null) {
                 mOnAmountFocused.run();
                 mOnAmountFocused = null;
@@ -286,7 +298,10 @@ final class ExpenseFields {
         onTextChanged(mTitle, text -> {
             if (canType.getAsBoolean()) suggestions.onTitleChanged(text);
         });
-        mTitle.setOnFocusChangeListener((v, focused) -> showSuggestions(suggestions));
+        mTitle.setOnFocusChangeListener((v, focused) -> {
+            showSuggestions(suggestions);
+            if (!focused) showStart(mTitle);
+        });
         suggestions.found().observe(
             mScreen.getViewLifecycleOwner(), list -> showSuggestions(suggestions));
         // For their icons.

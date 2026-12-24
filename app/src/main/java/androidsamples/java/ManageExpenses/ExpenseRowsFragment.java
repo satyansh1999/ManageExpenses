@@ -24,6 +24,8 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.Accessibilit
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.textfield.TextInputLayout;
+
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -264,6 +266,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             || (oneLine && screen.screenWidthDp / screen.fontScale < MIN_WIDTH_FOR_ONE_LINE)) {
             mBinding.bottom.addRow.setText(null);
             mBinding.bottom.addRow.setIconPadding(0);
+            mBinding.bottom.addRow.setIconSize(toPixels(24));
             mBinding.bottom.addRow.setContentDescription(getString(R.string.rows_add));
         }
         if (screen.orientation == Configuration.ORIENTATION_PORTRAIT
@@ -319,14 +322,27 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         int bottom = mBinding.rows.getTop() + row.getBottom() + margin;
         int now = mBinding.scroll.getScrollY();
         int target = bottom - top > height || top < now ? top : Math.max(now, bottom - height);
-        if (ValueAnimator.areAnimatorsEnabled() && !isTypingInRow()) {
-            mBinding.scroll.smoothScrollBy(0, target - now, OPEN_MILLIS);
-            return;
+        View field = isTypingInRow() ? findField(row.findFocus()) : null;
+        if (field != null) {
+            // If it does not fit below the top of the row, it comes to the top itself. Its result or
+            // error is then there as well, and a message does not cover it.
+            Rect place = new Rect(0, 0, field.getWidth(), field.getHeight());
+            mBinding.scroll.offsetDescendantRectToMyCoords(field, place);
+            place.offset(0, mBinding.scroll.getScrollY());
+            if (place.bottom > target + height) target = place.top - margin;
         }
-        mBinding.scroll.scrollTo(0, target);
-        if (!isTypingInRow()) return;
-        View field = row.findFocus();
-        field.requestRectangleOnScreen(new Rect(0, 0, field.getWidth(), field.getHeight()), true);
+        if (field == null && ValueAnimator.areAnimatorsEnabled()) {
+            mBinding.scroll.smoothScrollBy(0, target - now, OPEN_MILLIS);
+        } else {
+            mBinding.scroll.scrollTo(0, target);
+        }
+    }
+
+    /** The whole field around the text, with its name and its error. */
+    private static View findField(View text) {
+        View field = text;
+        while (!(field instanceof TextInputLayout)) field = (View) field.getParent();
+        return field;
     }
 
     // The open row

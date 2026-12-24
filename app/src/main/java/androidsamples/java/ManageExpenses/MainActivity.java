@@ -3,6 +3,7 @@ package androidsamples.java.ManageExpenses;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
@@ -31,6 +32,7 @@ import androidx.navigation.ui.AppBarConfiguration;
 import androidx.navigation.ui.NavigationUI;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.Objects;
 
@@ -183,6 +185,18 @@ public class MainActivity extends AppCompatActivity {
         }
         arrange();
         invalidateMenu();
+        if (ExpenseFields.isTextLarge(this)) shrinkTitle(screen.getId() == R.id.expenses);
+    }
+
+    /** Three buttons leave little room for the name of a group, and that of a month ends in its year. */
+    private void shrinkTitle(boolean small) {
+        TypedValue appearance = new TypedValue();
+        getTheme().resolveAttribute(small
+            ? com.google.android.material.R.attr.textAppearanceTitleMedium
+            : com.google.android.material.R.attr.textAppearanceTitleLarge, appearance, true);
+        mBinding.toolbar.setTitleTextAppearance(this, appearance.resourceId);
+        mBinding.toolbar.setTitleTextColor(MaterialColors.getColor(
+            mBinding.toolbar, com.google.android.material.R.attr.colorOnSurface));
     }
 
     /** Leads back to the first screen of the tab. In the search it also starts typing. */
