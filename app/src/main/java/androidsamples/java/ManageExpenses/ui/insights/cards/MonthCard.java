@@ -54,7 +54,7 @@ final class MonthCard {
     private final CardInsightsMonthsBinding mCard;
     private final Context mContext;
     private final OnOpen mOnOpen;
-    private final RollingAmount mAmount;
+    private final CardAmount mAmount;
     private final MovingRows<ItemInsightsPartBinding> mMovingRows;
     private List<ItemInsightsPartBinding> mRows = new ArrayList<>();
     @Nullable private InsightsTime mTime;
@@ -73,7 +73,7 @@ final class MonthCard {
         mCard = card;
         mContext = card.getRoot().getContext();
         mOnOpen = onOpen;
-        mAmount = new RollingAmount(card.amount);
+        mAmount = new CardAmount(card.amount);
         mMovingRows = new MovingRows<>(card.rows, row -> new View[] {row.getRoot()});
         card.title.setText(title);
         card.chart.setContentDescription(mContext.getString(description));

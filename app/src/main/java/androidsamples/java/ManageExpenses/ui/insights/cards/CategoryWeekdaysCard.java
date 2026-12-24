@@ -40,7 +40,7 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
 
     private CardInsightsCategoryWeekdaysBinding mCard;
     private WeekTimeChooser mTime;
-    private RollingAmount mAmount;
+    private CardAmount mAmount;
     @Nullable private CategoryWeekdays mNumbers;
     /** Of the rows. */
     private final List<String> mNames = new ArrayList<>();
@@ -82,7 +82,7 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
             showCell(cell);
         });
         mCard.cells.setOnOpen(this::open);
-        mAmount = new RollingAmount(mCard.amount);
+        mAmount = new CardAmount(mCard.amount);
         Entrance.onFirstSight(
             mCard.cells, InsightsSection.CATEGORY_WEEKDAYS.key, mCard.cells::darken);
         CalendarCard.addLevels(mCard.levels);

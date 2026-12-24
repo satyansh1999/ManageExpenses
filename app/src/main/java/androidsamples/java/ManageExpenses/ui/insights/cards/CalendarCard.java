@@ -38,7 +38,7 @@ final class CalendarCard extends InsightsCard<Insights> {
     private static final String DAY = InsightsSection.CALENDAR.key + "_day";
 
     private CardInsightsCalendarBinding mCard;
-    private RollingAmount mAmount;
+    private CardAmount mAmount;
     private Insights mInsights;
     /** On the screen: that of {@link #mInsights}, or one beside it that the user has moved to. */
     private Insights.CalendarMonth mMonth;
@@ -81,7 +81,7 @@ final class CalendarCard extends InsightsCard<Insights> {
                 move(months);
             }
         });
-        mAmount = new RollingAmount(mCard.total);
+        mAmount = new CardAmount(mCard.total);
         Entrance.onFirstSight(mCard.days, InsightsSection.CALENDAR.key, mCard.days::darken);
         addLevels(mCard.levels);
         return mCard.getRoot();

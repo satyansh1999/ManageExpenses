@@ -30,7 +30,7 @@ import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
 final class CurrenciesCard extends InsightsCard<CurrencyTotals> {
     private CardInsightsCurrenciesBinding mCard;
     private InsightsLine.Lines mLines;
-    private RollingAmount mTotal;
+    private CardAmount mTotal;
 
     CurrenciesCard(@NonNull InsightsFragment screen) {
         super(screen);
@@ -54,7 +54,7 @@ final class CurrenciesCard extends InsightsCard<CurrencyTotals> {
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         mCard = CardInsightsCurrenciesBinding.inflate(inflater, parent, false);
         mLines = new InsightsLine.Lines(mCard.lines, InsightsSection.CURRENCIES.key);
-        mTotal = new RollingAmount(mCard.amount);
+        mTotal = new CardAmount(mCard.amount);
         return mCard.getRoot();
     }
 

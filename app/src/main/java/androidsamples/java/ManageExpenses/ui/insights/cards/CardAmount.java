@@ -6,11 +6,11 @@ import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.motion.RollingTextView;
 
 /** An amount in a section whose digits roll up for more and down for less. */
-final class RollingAmount {
+final class CardAmount {
     private final RollingTextView mView;
     private long mAmount;
 
-    RollingAmount(@NonNull RollingTextView view) {
+    CardAmount(@NonNull RollingTextView view) {
         mView = view;
     }
 

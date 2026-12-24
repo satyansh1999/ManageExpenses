@@ -45,7 +45,7 @@ final class SharesCard extends InsightsCard<CategoryShares> {
 
     private CardInsightsSharesBinding mCard;
     private InsightsLine.Lines mLines;
-    private RollingAmount mTotal;
+    private CardAmount mTotal;
     @Nullable private CategoryShares mShares;
 
     SharesCard(@NonNull InsightsFragment screen) {
@@ -68,7 +68,7 @@ final class SharesCard extends InsightsCard<CategoryShares> {
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         mCard = CardInsightsSharesBinding.inflate(inflater, parent, false);
         mLines = new InsightsLine.Lines(mCard.lines, InsightsSection.SHARES.key);
-        mTotal = new RollingAmount(mCard.amount);
+        mTotal = new CardAmount(mCard.amount);
         mCard.total.setOnClickListener(v -> {
             if (mShares != null) mScreen.open(mShares.time.during(-1, SearchFilter.ALL));
         });
