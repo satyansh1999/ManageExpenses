@@ -50,6 +50,8 @@ public class Undo extends ViewModel {
          * the user opens later do not count: there the message would be in the way.
          */
         @Nullable Boolean inSheet;
+        /** Not null if it is about single expenses in the trash. */
+        @Nullable UndoToken expenses;
 
         Offer(Function<Resources, String> text, Runnable undo) {
             this.text = text;
@@ -69,9 +71,18 @@ public class Undo extends ViewModel {
         return new ViewModelProvider(screen.requireActivity()).get(Undo.class);
     }
 
-    /** Shows how much has been deleted, with the button Undo. Does nothing if it was nothing. */
+    /**
+     * Shows how much has been deleted, with the button Undo. Does nothing if it was nothing. While
+     * the message about other expenses is still there, the new one is about them all: swiping away
+     * several rows must not leave only the last of them with a way back.
+     */
     public void offer(@NonNull UndoToken token) {
-        offer(token, resources -> describe(resources, token));
+        Offer before = mOffer.getValue();
+        boolean addsUp = token.hasOnlyExpenses() && before != null && before.expenses != null
+            && before.until > SystemClock.elapsedRealtime();
+        UndoToken all = addsUp ? before.expenses.and(token) : token;
+        offer(all, resources -> describe(resources, all));
+        if (all.hasOnlyExpenses()) mOffer.getValue().expenses = all;
     }
 
     /** The same for a single group, by name. */

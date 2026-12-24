@@ -28,6 +28,19 @@ public final class UndoToken {
         this.pausedRuleIds = new ArrayList<>(pausedRuleIds);
     }
 
+    /** Whether nothing but single expenses was moved to the trash. */
+    public boolean hasOnlyExpenses() {
+        return !expenseIds.isEmpty() && groupIds.isEmpty() && pausedRuleIds.isEmpty();
+    }
+
+    /** One for the expenses of both. */
+    @NonNull
+    public UndoToken and(@NonNull UndoToken other) {
+        List<UUID> expenses = new ArrayList<>(expenseIds);
+        expenses.addAll(other.expenseIds);
+        return new UndoToken(Collections.emptyList(), expenses);
+    }
+
     /** Groups moved to the trash. */
     public int groupCount() {
         return groupIds.size();

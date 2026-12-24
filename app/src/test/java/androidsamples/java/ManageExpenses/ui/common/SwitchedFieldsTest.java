@@ -179,7 +179,7 @@ public class SwitchedFieldsTest {
         assertEquals(mActivity.getString(R.string.title_missing), error(R.id.title_layout));
         assertEquals(mActivity.getString(R.string.amount_missing), error(R.id.amount_layout));
         assertEquals(mActivity.getString(R.string.rate_needed), error(R.id.rate_layout));
-        assertTrue(view(R.id.title).hasFocus());
+        assertTrue("the first one", view(R.id.amount).hasFocus());
         sheet().openRow(1);
         for (int id : new int[] {R.id.title_layout, R.id.amount_layout, R.id.rate_layout}) {
             assertNull(error(id));

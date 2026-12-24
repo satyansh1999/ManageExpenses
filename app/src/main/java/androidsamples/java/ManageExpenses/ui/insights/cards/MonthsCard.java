@@ -39,7 +39,7 @@ final class MonthsCard extends InsightsCard<Insights> {
             (month, part) -> {
                 if (mInsights != null) mScreen.open(mInsights.time.during(month, SearchFilter.ALL));
             });
-        mCard.keepPlace(model(), InsightsSection.MONTHS);
+        mCard.keepChosen(model(), InsightsSection.MONTHS);
         return card.getRoot();
     }
 

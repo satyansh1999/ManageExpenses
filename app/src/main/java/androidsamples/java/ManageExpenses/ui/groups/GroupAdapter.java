@@ -27,6 +27,7 @@ import androidsamples.java.ManageExpenses.data.model.GroupSummary;
 import androidsamples.java.ManageExpenses.databinding.ItemGroupBinding;
 import androidsamples.java.ManageExpenses.databinding.ItemSectionHeaderBinding;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
 
 /** The groups with their totals: the months below a header for each year, then the custom groups. */
 class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
@@ -153,13 +154,15 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         Row row = getItem(position);
         if (row.group == null) {
-            bind((ItemSectionHeaderBinding) holder.binding, row);
+            bind((ItemSectionHeaderBinding) holder.binding, row, holder.shown);
         } else {
             bind((ItemGroupBinding) holder.binding, row.group);
         }
+        holder.shown = row;
     }
 
-    private void bind(ItemSectionHeaderBinding header, Row row) {
+    /** @param before what this view has shown until now, if anything */
+    private void bind(ItemSectionHeaderBinding header, Row row, @Nullable Row before) {
         View view = header.getRoot();
         Context context = view.getContext();
         String name = row.year == null
@@ -171,7 +174,15 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
         // Down, or in the direction of reading.
         boolean leftToRight = context.getResources().getConfiguration().getLayoutDirection()
             == View.LAYOUT_DIRECTION_LTR;
-        header.sectionArrow.setRotation(row.isOpen ? 0 : leftToRight ? -90 : 90);
+        float turn = row.isOpen ? 0 : leftToRight ? -90 : 90;
+        header.sectionArrow.animate().cancel();
+        if (before != null && DIFF.areItemsTheSame(before, row) && before.isOpen != row.isOpen
+            && Motion.canBeSeen(header.sectionArrow)) {
+            header.sectionArrow.animate().rotation(turn).setDuration(Motion.CHANGE)
+                .setInterpolator(Motion.SPRING);
+        } else if (before == null || !DIFF.areContentsTheSame(before, row)) {
+            header.sectionArrow.setRotation(turn);
+        }
         ViewCompat.setAccessibilityHeading(view, true);
         ViewCompat.setStateDescription(view, context.getString(
             row.isOpen ? R.string.section_is_open : R.string.section_is_closed));
@@ -181,6 +192,7 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
     private void bind(ItemGroupBinding row, GroupSummary summary) {
         Context context = row.getRoot().getContext();
         ExpenseGroup group = summary.group;
+        row.getRoot().setTransitionName(group.id.toString()); // for CardToScreen
         row.name.setText(group.name);
         String dates = describeDates(context, group.startDate, group.endDate);
         row.dates.setText(dates);
@@ -210,6 +222,8 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
 
     static class Holder extends RecyclerView.ViewHolder {
         final ViewBinding binding;
+        /** Null before the first time. */
+        @Nullable Row shown;
 
         Holder(@NonNull ViewBinding binding) {
             super(binding.getRoot());

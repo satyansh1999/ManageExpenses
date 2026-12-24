@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A chip of the FilterBar is selected while it filters. -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-  <item android:color="?attr/colorSecondaryContainer" android:state_selected="true" />
+  <item android:color="?attr/colorPrimary" android:state_selected="true" />
   <item android:color="@android:color/transparent" />
 </selector>

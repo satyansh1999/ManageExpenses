@@ -60,6 +60,18 @@
         android:layout_height="wrap_content"
         android:orientation="vertical" />
 
+    <!-- Once a bar is chosen. -->
+    <Button
+        android:id="@+id/see_expenses"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:minHeight="48dp"
+        android:text="@string/see_expenses"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
     <TextView
         android:id="@+id/note"
         style="@style/RowDetail"

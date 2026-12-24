@@ -79,6 +79,12 @@ public class RecurringEditorFragment extends EditorSheet {
         return mViewModel.isNew() && !mViewModel.isFromExpense();
     }
 
+    @Nullable
+    @Override
+    protected View opener() {
+        return opensKeyboard() ? addButton() : null;
+    }
+
     @Override
     protected boolean guardsChanges() {
         return true;
@@ -121,7 +127,7 @@ public class RecurringEditorFragment extends EditorSheet {
         NoteLimit.setUp(mBinding.noteLayout, mBinding.note);
         if (savedInstanceState == null) {
             mBinding.every.setText("1");
-            if (opensKeyboard()) mBinding.expense.title.requestFocus();
+            if (opensKeyboard()) mBinding.expense.amount.requestFocus();
         }
         setUpInterval();
         setUpDates();

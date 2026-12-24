@@ -56,7 +56,7 @@ final class CategoryMonthsCard extends InsightsCard<Insights> {
             if (picked.notSet) ids.add(SearchFilter.NOT_SET);
             model().change(choice -> choice.categories = ids);
         });
-        mCard.keepPlace(model(), InsightsSection.CATEGORIES);
+        mCard.keepChosen(model(), InsightsSection.CATEGORIES);
         return mBinding.getRoot();
     }
 

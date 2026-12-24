@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
 import androidx.appcompat.view.menu.MenuItemImpl;
@@ -279,6 +280,7 @@ public class ScreenScanTest {
         scan("insights");
         for (InsightsSection section : InsightsSection.values()) {
             if (section == InsightsSection.CATEGORY_WEEKDAYS) tapSquare();
+            if (section == InsightsSection.CALENDAR) chooseDay();
             scanSection(section, "insights, " + section.key);
         }
         card(InsightsSection.TYPES).findViewById(R.id.second_way).performClick();
@@ -317,6 +319,15 @@ public class ScreenScanTest {
         }
         Screens.settle();
         assertTrue(card.findViewById(R.id.amount).isShown());
+    }
+
+    /** The first of the month, which then has a button for its expenses. */
+    private void chooseDay() {
+        View card = card(InsightsSection.CALENDAR);
+        card.findViewById(R.id.days).getAccessibilityNodeProvider()
+            .performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
+        Screens.settle();
+        assertTrue(card.findViewById(R.id.see_expenses).isShown());
     }
 
     private void customise() {
@@ -368,10 +379,6 @@ public class ScreenScanTest {
         Screens.settle();
         Taps.rowIn(Taps.dialogOf(screen()).requireView(), R.id.parts, "Candles");
         scan("parts sheet");
-        Taps.dialogOf(screen()).dismiss();
-        Screens.settle();
-        view(R.id.delete).performClick();
-        scan("delete question of a part");
         Taps.dialogOf(screen()).dismiss();
         Screens.settle();
         ((TextView) view(R.id.title)).setText("Big cake");
@@ -445,6 +452,7 @@ public class ScreenScanTest {
         row("Expense 1").performClick();
         waitUntilReady();
         scan("existing expense");
+        ((TextView) view(R.id.title)).setText("Changed");
         view(R.id.delete).performClick();
         scan("delete question");
         back();
@@ -466,6 +474,14 @@ public class ScreenScanTest {
             mActivity.findViewById(kind.chip).performClick();
             Screens.settle();
             scan("compare " + kind);
+            if (kind == CompareChoice.View.TOTALS) {
+                RecyclerView cards = Screens.screen(mActivity).requireView().findViewById(R.id.list);
+                View card = cards.getChildAt(0);
+                card.<ViewGroup>findViewById(R.id.rows).getChildAt(0).performClick();
+                Screens.settle();
+                assertTrue(card.findViewById(R.id.see_expenses).isShown());
+                scan("compare, a chosen group");
+            }
         }
 
         insights();

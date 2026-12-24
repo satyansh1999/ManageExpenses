@@ -3,6 +3,7 @@ package androidsamples.java.ManageExpenses.testing;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
@@ -12,6 +13,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.Looper;
 import android.os.Parcel;
 import android.view.View;
@@ -35,12 +37,15 @@ import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowActivity;
+import org.robolectric.shadows.ShadowChoreographer;
+import org.robolectric.shadows.ShadowSystemClock;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -55,6 +60,7 @@ import androidsamples.java.ManageExpenses.data.backup.AutoBackup;
 import androidsamples.java.ManageExpenses.data.model.Expense;
 import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
 import androidsamples.java.ManageExpenses.data.repository.GroupResult;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
 import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
@@ -86,6 +92,8 @@ public final class Screens extends ExternalResource {
     /** The same phone on its side. */
     public static final String LANDSCAPE = "w740dp-h360dp-land-xhdpi";
 
+    /** In milliseconds. */
+    private static final int FRAME = 16;
     private static final int STATUS_BAR = 24;
     private static final int NAVIGATION_BAR = 24;
 
@@ -95,6 +103,7 @@ public final class Screens extends ExternalResource {
     protected void before() {
         RuntimeEnvironment.setQualifiers(PHONE);
         RuntimeEnvironment.setFontScale(1);
+        Entrance.forgetAll();
         Application app = ApplicationProvider.getApplicationContext();
         forgetActivitiesOfOtherTests();
         // Every test has its own files, but the repository of the test before may still be there.
@@ -118,6 +127,34 @@ public final class Screens extends ExternalResource {
     @Override
     protected void after() {
         close();
+        setFrames(false);
+        setAnimations(true);
+    }
+
+    /**
+     * For a test that looks at a movement while it lasts; {@link #pass} then lets the time pass. In
+     * all others each frame moves the clock itself, so a movement is over when {@link #settle} is.
+     */
+    public static void watchFrames() {
+        setFrames(true);
+    }
+
+    private static void setFrames(boolean slow) {
+        ShadowChoreographer.setPaused(slow);
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(slow ? FRAME : 1));
+    }
+
+    /** As with "Remove animations" in the settings of the phone if false. */
+    public static void setAnimations(boolean on) {
+        ReflectionHelpers.callStaticMethod(ValueAnimator.class, "setDurationScale",
+            ReflectionHelpers.ClassParameter.from(float.class, on ? 1f : 0f));
+    }
+
+    /** Lets time pass, frame by frame. */
+    public static void pass(int millis) {
+        for (int passed = 0; passed < millis; passed += FRAME) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(FRAME));
+        }
     }
 
     public static void close() {
@@ -145,9 +182,13 @@ public final class Screens extends ExternalResource {
             ResourcesCompat.class, "sColorStateCaches").clear();
     }
 
-    /** Opens the app, with a status bar and a navigation bar. */
+    /**
+     * Opens the app, with a status bar and a navigation bar. One that is still open is closed first:
+     * it would stay in memory until the last test of the process.
+     */
     @NonNull
     public static MainActivity open() {
+        close();
         sOpen = Robolectric.buildActivity(MainActivity.class).setup();
         showBars(sOpen.get(), 0);
         return sOpen.get();
@@ -163,6 +204,12 @@ public final class Screens extends ExternalResource {
     /** Does what a rotation does. The view models stay. */
     @NonNull
     public static MainActivity recreate() {
+        // Robolectric needs a frame for the new activity. In the middle of a movement one is due
+        // already, and only a later time makes it come.
+        if (ShadowChoreographer.isPaused()) {
+            new Handler(Looper.getMainLooper()).post(
+                () -> ShadowSystemClock.advanceBy(Duration.ofMillis(2 * FRAME)));
+        }
         sOpen.recreate();
         showBars(sOpen.get(), 0);
         return sOpen.get();

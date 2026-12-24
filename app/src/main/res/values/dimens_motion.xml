@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- How far a screen moves sideways while it comes or goes; the other way in values-ldrtl. -->
+  <dimen name="screen_shift">40dp</dimen>
+  <dimen name="screen_shift_back">-40dp</dimen>
+  <!-- The same as that of Widget.ManageExpenses.RowCard. -->
+  <dimen name="card_corner">16dp</dimen>
+</resources>

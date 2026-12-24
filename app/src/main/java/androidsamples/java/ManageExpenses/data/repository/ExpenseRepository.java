@@ -149,6 +149,9 @@ public class ExpenseRepository {
     /** SQLite on old Android versions allows no more than 999 values in one statement. */
     private static final int MAX_IDS = 500;
 
+    /** Of how many expenses the categories count for {@link #loadUsualCategories}. */
+    private static final int LATEST_FOR_USUAL = 100;
+
     /** The file and key of what {@link #checkClock} remembers. */
     private static final String TRASH_PREFS = "trash";
     private static final String KEY_CLOCK = "clock";
@@ -562,6 +565,11 @@ public class ExpenseRepository {
     @NonNull
     public LiveData<List<ExpenseItem>> getExpenseItems(@NonNull UUID groupId) {
         return mDao.observeItems(groupId);
+    }
+
+    /** Counts all expenses once, with those in the trash. */
+    public void countAllExpenses(@NonNull Callback<Integer> callback) {
+        mReadExecutor.execute(() -> run(callback, mDao::countExpenses));
     }
 
     /** Loads an expense once; the result is null if it does not exist or is in the trash. */
@@ -1168,6 +1176,15 @@ public class ExpenseRepository {
     @NonNull
     public LiveData<List<Category>> getCategories() {
         return mDao.observeCategories();
+    }
+
+    /**
+     * Finds the categories that the user needs most often, the most frequent first. Only the latest
+     * expenses count, so that the answer follows the habits of the user.
+     */
+    public void loadUsualCategories(int limit, @NonNull Callback<List<UUID>> callback) {
+        mReadExecutor.execute(() ->
+            run(callback, () -> mDao.usualCategories(LATEST_FOR_USUAL, limit)));
     }
 
     /** Adds a category at the end of the list. */

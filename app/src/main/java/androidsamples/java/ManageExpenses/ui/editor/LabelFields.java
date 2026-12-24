@@ -3,12 +3,16 @@ package androidsamples.java.ManageExpenses.ui.editor;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.view.View;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
@@ -41,6 +45,8 @@ public final class LabelFields {
     private final Runnable mOnChanged;
     private LabelChoice mChoice;
     private final boolean mHidesData;
+    /** Null if there is none, or if it must not be shown. */
+    @Nullable private CategoryRow mUsual;
     private Runnable mOnLoaded = () -> {};
     private List<Category> mCategories = new ArrayList<>();
     private List<SpendType> mTypes = new ArrayList<>();
@@ -77,6 +83,19 @@ public final class LabelFields {
         show();
     }
 
+    /**
+     * Also offers the usual categories. The field for the category then opens the list of all. Does
+     * nothing while the app is locked: they tell what the user spends money on.
+     *
+     * @param root has the views of view_category_row.xml
+     */
+    void offerUsual(@NonNull Fragment screen, @NonNull View root) {
+        if (mHidesData) return;
+        UsualCategories usual = new ViewModelProvider(screen).get(UsualCategories.class);
+        mUsual = new CategoryRow(root, usual, this::choose);
+        usual.loaded().observe(screen.getViewLifecycleOwner(), loaded -> show());
+    }
+
     /** @param listener runs whenever the categories have been loaded */
     void setOnLoaded(@NonNull Runnable listener) {
         mOnLoaded = listener;
@@ -85,6 +104,7 @@ public final class LabelFields {
     void setEnabled(boolean enabled) {
         mCategory.setEnabled(enabled);
         mType.setEnabled(enabled);
+        if (mUsual != null) mUsual.setEnabled(enabled);
     }
 
     private void pick(PickerSheet.Request request, boolean changes, @Nullable UUID id,
@@ -98,9 +118,17 @@ public final class LabelFields {
     }
 
     private void onCategoryPicked(PickerSheet.Picked picked) {
-        Category before = category(mChoice.category());
-        if (picked.noChange) mChoice.leaveCategory(before);
-        else mChoice.chooseCategory(withKnownType(category(picked.id())), before);
+        if (!picked.noChange) {
+            choose(category(picked.id()));
+            return;
+        }
+        mChoice.leaveCategory(category(mChoice.category()));
+        show();
+        mOnChanged.run();
+    }
+
+    private void choose(@Nullable Category category) {
+        mChoice.chooseCategory(withKnownType(category), category(mChoice.category()));
         show();
         mOnChanged.run();
     }
@@ -145,10 +173,25 @@ public final class LabelFields {
             category == null ? null : category.name,
             category == null ? 0 : CategoryLook.Icon.of(category.icon).drawable,
             category == null ? null : CategoryLook.Colour.of(category.colour));
+        showUsual(category);
         SpendType type = type(mChoice.type());
         show(mType, R.string.type, R.string.type_field, mChoice.changesType(),
             type == null ? null : type.name, R.drawable.ic_dot,
             type == null ? null : CategoryLook.Colour.of(type.colour));
+    }
+
+    /** With the usual categories, the chosen one is among them, and the field leads to the others. */
+    private void showUsual(@Nullable Category chosen) {
+        if (mUsual == null) return;
+        mUsual.show(mCategories, chosen);
+        boolean isThere = mUsual.isThere();
+        ViewCompat.replaceAccessibilityAction(mCategory, AccessibilityActionCompat.ACTION_CLICK,
+            isThere ? mCategory.getContext().getString(R.string.show_all_categories) : null, null);
+        if (!isThere) return;
+        // A screen reader still hears what is chosen.
+        mCategory.setText(R.string.all_categories);
+        mCategory.setIcon(null);
+        mCategory.setBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
     }
 
     private void show(MaterialButton field, @StringRes int fieldName, @StringRes int text,

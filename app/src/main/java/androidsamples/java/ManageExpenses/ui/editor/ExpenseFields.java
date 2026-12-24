@@ -7,6 +7,8 @@ import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -14,6 +16,7 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.widget.TextViewCompat;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
@@ -39,9 +42,10 @@ import androidsamples.java.ManageExpenses.ui.common.EditorSheet;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 
 /**
- * What all editors of an expense have in common: the title and its suggestions, the amount, in which
- * a sum can be typed, and category and type. Create it in {@code onViewCreated}. The layout must have
- * the views of view_expense_fields.xml and expense_editor_bottom.xml, and chips for category and type.
+ * What all editors of an expense have in common: the amount, in which a sum can be typed, the
+ * category, the title and its suggestions, and the type. Create it in {@code onViewCreated}. The
+ * layout must have the views of view_expense_fields.xml and expense_editor_bottom.xml, and a chip for
+ * the type.
  *
  * <p>A screen with several expenses needs only one of these, for the one that is open: {@link #show}
  * changes to another. With one for each, every pick in a list would reach all of them.
@@ -59,6 +63,8 @@ public final class ExpenseFields {
     private final EditText mTitle;
     private final TextInputLayout mAmountLayout;
     private final EditText mAmount;
+    private final View mRateLayout;
+    private final EditText mRate;
     private final View mSuggestionsCard;
     private final ViewGroup mSuggestionRows;
     /** Null once the amount has had the focus, or if that means nothing. */
@@ -92,16 +98,23 @@ public final class ExpenseFields {
         mTitle = root.findViewById(R.id.title);
         mAmountLayout = root.findViewById(R.id.amount_layout);
         mAmount = root.findViewById(R.id.amount);
+        mRateLayout = root.findViewById(R.id.rate_layout);
+        mRate = root.findViewById(R.id.rate);
         mSuggestionsCard = root.findViewById(R.id.suggestions_card);
         mSuggestionRows = root.findViewById(R.id.suggestions);
         EditorSheet.prepareForErrors(mTitleLayout);
         EditorSheet.prepareForErrors(mAmountLayout);
         labels = new LabelFields(screen, root.findViewById(R.id.category),
             root.findViewById(R.id.type), true, labelChoice, () -> mOnLabelPicked.run());
+        labels.offerUsual(screen, root);
         currency = new CurrencyFields(screen, root, currencyChoice,
             () -> Calculator.evaluate(amount()), () -> showResult(amount()));
         setUpAmount(keys, besideKeys);
-        if (isTextLarge(context())) stack(root.findViewById(R.id.title_and_amount));
+        setUpKeyboard();
+        if (isTextLarge(context())) {
+            TextViewCompat.setTextAppearance(
+                mAmount, R.style.TextAppearance_ManageExpenses_Amount_Medium);
+        }
     }
 
     /**
@@ -303,6 +316,36 @@ public final class ExpenseFields {
         mAmount.setSelection(mAmount.length() - after);
     }
 
+    // From the keyboard
+
+    /**
+     * "Next" goes from the amount to the title, and to the rate if there is one. With nextFocusForward
+     * the Tab key would pass over the categories as well.
+     */
+    private void setUpKeyboard() {
+        mAmount.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_NEXT) return false;
+            if (mRateLayout.getVisibility() == View.VISIBLE) {
+                moveTo(mRate);
+                mRate.selectAll(); // or a new rate would be typed in front of the old one
+            } else {
+                moveTo(mTitle);
+            }
+            return true;
+        });
+        mRate.setOnEditorActionListener((v, action, event) -> {
+            if (action != EditorInfo.IME_ACTION_NEXT) return false;
+            moveTo(mTitle);
+            return true;
+        });
+    }
+
+    private void moveTo(EditText field) {
+        field.requestFocus();
+        // A keyboard is there already, but Android does not always bring the one for the new field.
+        context().getSystemService(InputMethodManager.class).showSoftInput(field, 0);
+    }
+
     // Suggestions
 
     /** @param canType whether the user is typing, and not the app filling the fields */
@@ -352,7 +395,11 @@ public final class ExpenseFields {
         mLabelChoice.fill(suggestion.categoryId, suggestion.typeId);
         labels.show();
         mOnLabelPicked.run();
-        if (!mIsPart && amount().isEmpty()) {
+        if (!amount().isEmpty()) { // what has been typed counts, also if it is a sum
+            mTitle.setSelection(mTitle.length());
+            return;
+        }
+        if (!mIsPart) {
             currency.choose(suggestion.currency);
             mAmount.setText(Money.format(suggestion.amountMinor));
             mAmount.selectAll(); // to be replaced by the first digit, or kept
@@ -363,7 +410,7 @@ public final class ExpenseFields {
     // Check
 
     /**
-     * Shows what is wrong with the title, the amount and the rate. If nothing is, the currency is
+     * Shows what is wrong with the amount, the rate and the title. If nothing is, the currency is
      * settled as well.
      *
      * @param allowedTitle a title that is right in any case, or null
@@ -374,16 +421,16 @@ public final class ExpenseFields {
     public Long check(@Nullable String allowedTitle, @Nullable Long allowedAmount) {
         ExpenseCheck check = ExpenseCheck.of(
             title(), allowedTitle, amount(), allowedAmount, currency.neededRate());
-        // The title comes last, so that it gets the focus if several are wrong.
-        currency.showError(check.rate);
-        if (check.amount != ExpenseCheck.Amount.RIGHT) {
-            EditorSheet.showError(mAmountLayout, describe(check));
-        }
+        // From the last to the first, so that the first one that is wrong gets the focus.
         if (check.title != ExpenseCheck.Title.RIGHT) {
             EditorSheet.showError(mTitleLayout, check.title == ExpenseCheck.Title.MISSING
                 ? context().getString(R.string.title_missing)
                 : context().getResources().getQuantityString(R.plurals.title_too_long,
                     ExpenseCheck.MAX_TITLE_LENGTH, ExpenseCheck.MAX_TITLE_LENGTH));
+        }
+        currency.showError(check.rate);
+        if (check.amount != ExpenseCheck.Amount.RIGHT) {
+            EditorSheet.showError(mAmountLayout, describe(check));
         }
         return check.isRight() && currency.settle() ? check.amountMinor : null;
     }

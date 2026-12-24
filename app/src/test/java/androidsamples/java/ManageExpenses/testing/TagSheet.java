@@ -65,7 +65,6 @@ public class TagSheet extends EditorSheet {
         content.setPadding(padding, padding, padding, 0);
         content.addView(ViewExpenseFieldsBinding.inflate(inflater, content, false).getRoot());
         ViewExpenseChipsBinding chips = ViewExpenseChipsBinding.inflate(inflater, content, false);
-        chips.category.setText(R.string.category);
         chips.type.setText(R.string.type);
         chips.date.setText(R.string.today);
         chips.group.setText("Dec 2026");
@@ -83,7 +82,7 @@ public class TagSheet extends EditorSheet {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        View chips = (View) view.findViewById(R.id.category).getParent();
+        View chips = (View) view.findViewById(R.id.type).getParent();
         View tags = (View) view.findViewById(R.id.tags_chosen).getParent();
         field = new TagField(this, ViewTagsBinding.bind(tags), sForSeveral ? null : (ViewGroup) chips,
             sTags, () -> title().getText().toString(), () -> changes++);

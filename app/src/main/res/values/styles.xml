@@ -13,14 +13,18 @@
     <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
   </style>
 
-  <!-- The total of a screen. -->
+  <!-- The total of a screen: the strongest thing on it. -->
   <style name="TextAppearance.ManageExpenses.Amount.Large" parent="TextAppearance.Material3.DisplaySmall">
+    <item name="fontFamily">sans-serif-medium</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
     <item name="android:fontFeatureSettings">tnum</item>
     <item name="android:textColor">?attr/colorOnSurface</item>
   </style>
 
   <!-- The same where there is little height. -->
   <style name="TextAppearance.ManageExpenses.Amount.Medium" parent="TextAppearance.Material3.HeadlineSmall">
+    <item name="fontFamily">sans-serif-medium</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
     <item name="android:fontFeatureSettings">tnum</item>
     <item name="android:textColor">?attr/colorOnSurface</item>
   </style>
@@ -30,9 +34,9 @@
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:layout_marginStart">16dp</item>
-    <item name="android:layout_marginTop">3dp</item>
+    <item name="android:layout_marginTop">4dp</item>
     <item name="android:layout_marginEnd">16dp</item>
-    <item name="android:layout_marginBottom">3dp</item>
+    <item name="android:layout_marginBottom">4dp</item>
     <item name="android:clickable">true</item>
     <item name="android:focusable">true</item>
     <item name="android:checkable">true</item>
@@ -42,6 +46,7 @@
     <item name="shapeAppearance">?attr/shapeAppearanceCornerLarge</item>
     <item name="strokeColor">@color/row_stroke</item>
     <item name="strokeWidth">2dp</item>
+    <item name="android:stateListAnimator">@animator/press_card</item>
   </style>
 
   <!-- Groups things that belong together, such as the rows of a section in the settings. -->
@@ -131,18 +136,22 @@
     <item name="android:visibility">gone</item>
   </style>
 
-  <!-- Chips to choose from, such as categories or types. The height is in sp, here and below, so that
-       a large text does not touch the border. -->
+  <!-- Chips to choose from, such as categories or types. The chosen one is filled with the main colour,
+       as the chosen month in a picker is. The height is in sp, here and below, so that a large text
+       does not touch the border. -->
   <style name="Widget.ManageExpenses.Chip.Choice" parent="Widget.Material3.Chip.Filter">
-    <item name="chipMinHeight">32sp</item>
+    <item name="chipMinHeight">36sp</item>
     <item name="ensureMinTouchTargetSize">true</item>
+    <item name="chipBackgroundColor">@color/chip_background</item>
     <item name="chipIconTint">@color/chip_content</item>
+    <item name="checkedIconTint">@color/chip_content</item>
+    <item name="android:stateListAnimator">@animator/press_button</item>
     <item name="android:textColor">@color/chip_content</item>
   </style>
 
   <!-- Chips of a FilterBar. Selected while they filter, never checked. -->
   <style name="Widget.ManageExpenses.Chip.Filter" parent="Widget.Material3.Chip.Filter">
-    <item name="chipMinHeight">32sp</item>
+    <item name="chipMinHeight">36sp</item>
     <item name="ensureMinTouchTargetSize">true</item>
     <item name="android:checkable">false</item>
     <item name="android:ellipsize">end</item>
@@ -152,6 +161,7 @@
     <item name="closeIcon">@drawable/ic_drop_down</item>
     <item name="closeIconTint">@color/filter_chip_content</item>
     <item name="closeIconVisible">true</item>
+    <item name="android:stateListAnimator">@animator/press_button</item>
     <item name="android:textColor">@color/filter_chip_content</item>
   </style>
 
@@ -172,6 +182,20 @@
     <item name="drawableTint">?attr/colorOnSurfaceVariant</item>
   </style>
 
+  <!-- The main button of a screen or sheet. -->
+  <style name="Widget.ManageExpenses.Button" parent="Widget.Material3.Button">
+    <item name="android:stateListAnimator">@animator/press_button</item>
+  </style>
+
+  <!-- The next most important one. -->
+  <style name="Widget.ManageExpenses.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+    <item name="android:stateListAnimator">@animator/press_button</item>
+  </style>
+
+  <style name="Widget.ManageExpenses.Button.Tonal.Icon" parent="Widget.Material3.Button.TonalButton.Icon">
+    <item name="android:stateListAnimator">@animator/press_button</item>
+  </style>
+
   <!-- A field that opens a picker instead of the keyboard. Looks like the text fields around it. -->
   <style name="Widget.ManageExpenses.Button.Picker" parent="Widget.Material3.Button.OutlinedButton.Icon">
     <item name="android:gravity">start|center_vertical</item>
@@ -187,6 +211,7 @@
     <item name="iconTint">?attr/colorOnSurfaceVariant</item>
     <item name="shapeAppearance">?attr/shapeAppearanceCornerExtraSmall</item>
     <item name="strokeColor">?attr/colorOutline</item>
+    <item name="android:stateListAnimator">@animator/press_button</item>
   </style>
 
   <!-- As small as a chip, for a value that usually needs no change. Opens a picker. -->
@@ -205,6 +230,7 @@
     <item name="iconSize">18dp</item>
     <item name="iconTint">?attr/colorOnSurfaceVariant</item>
     <item name="strokeColor">?attr/colorOutline</item>
+    <item name="android:stateListAnimator">@animator/press_button</item>
   </style>
 
   <!-- One of the keys for sums above the keyboard. -->
@@ -220,6 +246,7 @@
     <item name="android:paddingEnd">0dp</item>
     <item name="android:textAppearance">?attr/textAppearanceTitleLarge</item>
     <item name="android:textColor">?attr/colorOnSurface</item>
+    <item name="android:stateListAnimator">@animator/press_button</item>
   </style>
 
   <style name="Widget.ManageExpenses.Button.Dialog.Delete" parent="Widget.Material3.Button.TextButton.Dialog">

@@ -438,19 +438,12 @@ public class SplitFromEditorTest {
     }
 
     @Test
-    public void deletingAPart_saysThatTheOthersStay() {
+    public void aDeletedPart_leavesTheOthers_andComesBackAsAPart() {
         UUID id = add("BigBasket", 1_200_00);
-        openExisting(id);
-        view(R.id.delete).performClick();
-        assertFalse(questionText(android.R.id.message).contains(string(R.string.part_others_stay)));
-        question().getButton(DialogInterface.BUTTON_NEGATIVE).performClick();
         UUID second = split(id, 800_00, 400_00).get(0);
-        openExistingInstead(id);
+        openExisting(id);
         Screens.waitUntil(() -> view(R.id.parts).isShown());
         view(R.id.delete).performClick();
-        assertTrue(questionText(android.R.id.message).endsWith(string(R.string.part_others_stay)));
-        Screens.picture(mActivity, "part_delete");
-        Taps.confirm(screen());
         Screens.waitUntil(() -> !(screen() instanceof EditorSheet));
         assertEquals(second, expenses(mTrip).get(0).id);
         Taps.messageButton(mActivity).performClick();

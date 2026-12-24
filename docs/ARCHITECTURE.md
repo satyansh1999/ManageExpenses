@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 13.1.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 14.0.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -33,6 +33,7 @@ The code is sorted into folders, first by layer and then by feature. Each folder
 | `lock` | The app lock: its rules and its screens |
 | `ui/common` | What several screens use |
 | `ui/theme` | Light or dark mode and the colour themes |
+| `ui/motion` | How things move, and vibration; see [Movement](#movement) |
 | `ui/groups` | The first screen, and the editor of a group |
 | `ui/expenses` | The list of expenses, and what can be done with selected ones |
 | `ui/editor` | The editor of an expense, its fields, and quick adding |
@@ -209,16 +210,31 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
 | `PickerSheet`, `DatePicker` | Choosing categories, types, tags, groups, currencies or a date |
 | `Undo` | Offers Undo after something was moved to the trash, added in several rows or split, or after the tags of several expenses were changed. Belongs to the activity, so the message outlives the screen and a rotation. It comes in the sheet that is still open after the change, if there is one, and moves on when that closes |
-| `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident. One that says `fillsScreen` covers the whole screen |
+| `EditorSheet`, `SheetGrowth` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident. One that says `fillsScreen` covers the whole screen. One with an `opener` grows out of that button and back into it. The sheet itself closes at once; what shrinks is a picture on the screen below, inside the part that the app lock covers |
+| `JustSaved`, `AddTick`, `Sparks` | An editor tells which new expenses it has saved, once they are in the database, and the screen that is there lights them up. "+" is a tick meanwhile. `Sparks` are for the first expense ever |
+| `RowListAdapter` | For lists that can be long: compares the old and the new rows in the background, and moves nothing if more than 200 change. A new list of expenses or groups extends it |
+| `RollingAmount`, `OneLineAmount` | A total whose digits roll when it changes, but not when it is shown for the first time or is about something else; a large amount that gets smaller to stay on one line |
 | `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing, with the whole title however long it is; lets the user choose one of a few options |
 | `MessageBar` | What messages do beyond a plain snackbar: closing them, and moving the + button up meanwhile |
-| `Ui` | Safe navigation on double taps, also in place of a sheet (`navigateInstead`), opening a tab, messages, date format, updating lists |
+| `Ui` | Safe navigation on double taps, also in place of a sheet (`navigateInstead`), opening a tab, messages, date format, updating lists. `showDone` is a message with a tick, only for something rare, such as a finished backup |
 
 ### `ui/theme`
 
 | Class | Purpose |
 |---|---|
 | `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
+
+### `ui/motion`
+
+| Class | Purpose |
+|---|---|
+| `Motion` | How long things take and how they speed up and slow down; whether animations are on (`isOn`), and whether anyone would see one (`canBeSeen`) |
+| `Tween` | Numbers that a view draws and that move from old to new. A second change goes on from where they are |
+| `RollingTextView` | A text whose digits roll. Its text is the final one from the start |
+| `Entrance` | What happens only once after the start of the app, such as a chart that grows |
+| `RowAnimator`, `MovingRows` | Rows that move to their new places, in a `RecyclerView` and in a short list without one |
+| `CardToScreen` | A card that grows into its screen and back. The transition of Material cannot be driven by the back gesture |
+| `Haptics` | Every vibration, by its meaning |
 
 ### `ui/groups`
 
@@ -236,6 +252,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 |---|---|
 | `SharesBar`, `SharesSheet` | Where the money went, in a group and in search results: the bar above the list, and "By category" and "By type" behind it. A tap there filters the list. A screen that has the bar is a `SharesSheet.Source` |
 | `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter, and `ExpenseAdapter.showContent` fills a row outside of a list, as in Biggest expenses |
+| `RowSwipe`, `NewRows` | Deleting a row by swiping it to the left, with its key and its action for a screen reader; scrolling to new rows and lighting them up |
 | `TagLine`, `TagLineView` | The tags in a row of a list: as many whole names as fit, and the one that a search has found first |
 | `TagsSheet` | Adds and removes tags of the selected expenses |
 | `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, tags, move, duplicate, delete |
@@ -247,6 +264,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense. Without the argument `groupId`, a new expense goes to the group of the month of its date |
 | `PartsLine`, `PartsSheet` | The line in the editor of a part, and all parts of a split with their sum. `PartsSheet` itself ignores the second tap of a double tap, because `Ui.navigate` cannot tell the editor below it from the one above |
 | `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
+| `UsualCategories`, `CategoryRow` | The categories that are used most, and their row in the editors. Quick add has none while the app lock is on |
 | `TagField`, `EditedTags` | The field for tags with its chips and suggestions, in the editors, for several expenses and in `TagsSheet`; and what is chosen and typed there, in saved state |
 | `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
 | `NotePhotoFields`, `PhotoStrip` (`ui/photos`), `NoteLimit` | The note and the photos in that sheet, and the limit for the length of a note |
@@ -287,13 +305,14 @@ A class in the tables below is in the folder of its heading, unless another one 
 
 | Class | Purpose |
 |---|---|
-| `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in `FoundExpensesFragment`, inside the tab |
+| `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar chooses it, and `SeeExpenses` opens its expenses in `FoundExpensesFragment`, inside the tab |
 
 ### `ui/charts`
 
 | Class | Purpose |
 |---|---|
-| `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `MonthChartView` draws bars, pairs of bars, lines or stacks. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
+| `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `MonthChartView` draws bars, pairs of bars, lines or stacks. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. It works out the numbers of a shape first (`ChartShape` in `logic/insights`) and then draws the way to it. A new chart of this kind extends it |
+| `SeeExpenses` | The button below a chart that opens what is chosen there |
 | `HeatmapView` | A month as a calendar, with a button for TalkBack on each day |
 | `WeekdayGridView` | A grid of categories and days of the week, in the shades of `HeatmapView`. TalkBack and the keyboard find each cell |
 | `BarView`, `LineKeyView`, `LineLook`, `ChartMath` (`logic/insights`) | The other parts of charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
@@ -303,17 +322,18 @@ A class in the tables below is in the folder of its heading, unless another one 
 | Class | Purpose |
 |---|---|
 | `InsightsFragment`, `InsightsViewModel` | The frame of the tab Insights: the chips for the time, and the cards of the shown sections. What a card opens is a `FoundExpensesFragment` inside the tab |
+| `ChipSlide` | Lets the colour of the chosen time slide from chip to chip |
 | `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag` (`ui/common`), `RowButton` (`ui/common`) | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, here and in the list of saved searches, and a card that a screen reader calls a button |
 
 ### `ui/insights/cards`
 
 | Class | Purpose |
 |---|---|
-| `MonthCard` | What the sections with a chart by month share |
+| `MonthCard` | What the sections with a chart by month share. `MonthChoice` in `logic/insights` has the rules for what is chosen and followed |
 | `InsightsCard`, `InsightsCards` | One section on the screen, and which class shows which section |
 | `MonthsCard`, `CategoryMonthsCard`, `TypeMonthsCard`, `FixedCard` | The sections with a chart by month and its numbers as text. They share `MonthCard` and the layout `card_insights_months.xml` |
 | `CalendarCard`, `WeekdaysCard`, `EstimateCard`, `YearAgoCard`, `SharesCard`, `ChangesCard`, `BiggestCard`, `CategoryWeekdaysCard`, `NoSpendCard`, `CurrenciesCard` | The other sections |
-| `InsightsLine`, `WeekTimeChooser` | What several of them have: a line with a name, an amount and a bar; the chip with the time of a section by weekday |
+| `InsightsLine`, `CardAmount`, `WeekTimeChooser` | What several of them have: a line with a name, an amount and a bar; the large amount that follows a finger; the chip with the time of a section by weekday |
 
 ### `ui/labels`
 
@@ -424,6 +444,7 @@ The look is Material 3: calm surfaces, one accent, much space, and amounts that 
 | Text; quieter text and icons | `colorOnSurface`; `colorOnSurfaceVariant` |
 | Section titles, links, the main button | `colorPrimary` |
 | Whatever deletes | `colorError` |
+| Chosen chip | `colorPrimary` with text in `colorOnPrimary` |
 | Selected row | `colorSurfaceContainerHighest` with a frame in `colorPrimary`. Do not put text in `colorPrimary` or `colorError` on it |
 
 The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dots and bars. They stand out on every surface but are too weak for text, and they must never be the only thing that tells two items apart.
@@ -443,6 +464,7 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `EmptyStateView` | In place of an empty list: `app:icon`, `app:title`, `app:hint`, or `show(...)`; `addButton` for what can be done about it |
 | `Widget.ManageExpenses.Chip.Choice` | Chips to choose from, as in Compare |
 | `Widget.ManageExpenses.Chip.Filter` in `view_filter_bar.xml` | Chips that open choices, and show and remove what is chosen |
+| `Widget.ManageExpenses.Button`, `.Button.Tonal`, `.Button.Tonal.Icon` | Filled and tonal buttons. They give way under the finger (`press_button`), as row cards do (`press_card`) |
 | `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
 | `Widget.ManageExpenses.Button.Chip` in a `ChipGroup` | The same as small as a chip, for values that usually need no change; see `view_expense_chips.xml`. It shows only the value, so its description must also say what it is |
 | `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. `guardsChanges`, `content` and `rememberContent` make Back ask before it discards changes. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
@@ -461,6 +483,19 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 **System bars and keyboard.** `MainActivity` keeps the content clear of them and hides the tabs while a keyboard is open. Screens do nothing about insets. A list below a + button needs 88dp of padding at the bottom.
 
 **A new section in the settings** is a `SectionHeader` and a `SectionCard` with `SettingRow`s in `fragment_settings.xml`, and one `setUp...` method in `SettingsFragment`. Its screens go into `nav_settings.xml`.
+
+### Movement
+
+A movement shows what has changed, and never makes anyone wait for it.
+
+- The state is right at once: texts, descriptions, what is enabled and what a tap does. Only the drawing takes its time. Every movement can be interrupted, and a quick second tap must work.
+- `Motion.GLIDE` is for amounts, charts and what leaves, `SPRING` for rows, buttons and sheets. Amounts and charts never go too far and back.
+- Nothing moves that has not changed, on coming back to a screen or after a rotation.
+- With animations turned off, everything is the same and there at once. Ask `Motion.isOn` or use the classes in `ui/motion`, which do.
+- Whatever a swipe does also has a key and an action for a screen reader.
+- Several things move the same row. A swipe owns `translationX`, which `RowAnimator` therefore leaves alone. The press effect of cards, chips and buttons owns `scaleX` and `scaleY`; do not animate them anywhere else, except for a row that is only just coming in.
+- Movements between screens are in `res/animator`, never in `res/anim`, because the back gesture can only drive animators. `MainActivity.onPause` ends a gesture that is still going on: the navigation would fail to save its state.
+- Empty screens and lists come gently once after the start of the app; `EmptyStateView` and `Ui.showList` do that by themselves.
 
 ### A new section in Insights
 
@@ -755,6 +790,11 @@ A test belongs here if it protects data, a calculation, the app lock or what a s
 | `RandomUseV7Test` | Random use of everything together, and old databases that are moved to a new phone |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
+| `ChartShapeTest`, `MonthChoiceTest` | The numbers between two shapes of a chart, and the rules for what is chosen in it |
+| `MotionTest`, `MovingRowsTest`, `RowMotionTest`, `RowListAdapterTest` | The parts that move, with animations on and off, and interrupted |
+| `ScreenMovementTest`, `EntrancesTest` | The ways between screens, also with Back or a rotation in the middle; what comes in once |
+| `NewExpenseTest`, `SavedInSheetTest`, `SheetGrowthTest`, `SwipeTest` | A new expense from the sheet to its row, and deleting by swipe, key and screen reader |
+| `ChartsInMotionTest`, `BarViewTest`, `CalendarTouchTest` | Charts that move, what a tap and a finger do in them, and swiping the calendar |
 | `TagNamesTest`, `TagSuggestionsTest`, `SearchContentTest` | The names of tags, which ones are offered, and the stored form of saved searches, also a damaged one |
 | `TagStoreTest`, `TagsKeptTest`, `TagsOfSeveralTest`, `TagMergeTest`, `RecurringTagsTest`, `TagsInListsTest` | Tags in the real database: saving them, that whatever changes an expense keeps them, changing several with Undo, renaming, merging and deleting, recurring expenses, and lists with their totals |
 | `CsvTagsTest`, `BackupTagsTest` | Tags and saved searches in files, also damaged ones. `FilesWithTags` is their app |
@@ -802,7 +842,7 @@ A test belongs here if it protects data, a calculation, the app lock or what a s
 | `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on, with Robolectric |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
-`Await` waits for callbacks and `LiveData` in tests, and `Await.startOfApp` for what the app does at its start, before a test sets its own time; `Screens` opens the app, and `Taps` finds and taps what is on the screen. `Screens.recreate` stands for a rotation. `Screens.restart` stands for Android closing the app in the background: only the saved state survives.
+`Await` waits for callbacks and `LiveData` in tests, and `Await.startOfApp` for what the app does at its start, before a test sets its own time; `Screens` opens the app, and `Taps` finds and taps what is on the screen. `Screens.recreate` stands for a rotation. `Screens.restart` stands for Android closing the app in the background: only the saved state survives. By default, animations are over when `Screens.settle` returns. `Screens.watchFrames` and `Screens.pass` stop in the middle of one, and `Screens.setAnimations(false)` stands for a phone without them. `Finger` drags.
 
 ## Names that must stay
 

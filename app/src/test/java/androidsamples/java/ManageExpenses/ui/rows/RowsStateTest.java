@@ -317,10 +317,10 @@ public class RowsStateTest {
         for (int i = 0; i < 5; i++) {
             mScreen.add(i == 2 ? "" : "Bus", "2");
             mScreen.showKeyboard(270);
-            assertWholeFieldIsVisible(R.id.title_layout);
-            mScreen.view(R.id.amount).requestFocus();
-            Screens.settle();
             assertWholeFieldIsVisible(R.id.amount_layout);
+            mScreen.view(R.id.title).requestFocus();
+            Screens.settle();
+            assertWholeFieldIsVisible(R.id.title_layout);
         }
         mScreen.showKeyboard(0);
         mScreen.tap(R.id.save);

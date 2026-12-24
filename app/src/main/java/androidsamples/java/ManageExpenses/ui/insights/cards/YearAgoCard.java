@@ -8,7 +8,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.lifecycle.LiveData;
 
 import com.google.android.material.R.attr;
@@ -23,6 +22,7 @@ import java.util.Locale;
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.databinding.CardInsightsYearAgoBinding;
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
+import androidsamples.java.ManageExpenses.logic.insights.ChartShape;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsChoice.Days;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsData;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsSection;
@@ -30,9 +30,11 @@ import androidsamples.java.ManageExpenses.logic.insights.InsightsTime;
 import androidsamples.java.ManageExpenses.logic.insights.SpendingHistory;
 import androidsamples.java.ManageExpenses.logic.insights.YearAgo;
 import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
+import androidsamples.java.ManageExpenses.ui.charts.SeeExpenses;
 import androidsamples.java.ManageExpenses.ui.common.ChoiceDialog;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 
 /** Each month beside the same month a year before. */
 final class YearAgoCard extends InsightsCard<YearAgo> {
@@ -45,8 +47,6 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
     private CardInsightsYearAgoBinding mCard;
     private final List<InsightsLine> mLines = new ArrayList<>();
     private YearAgo mYearAgo;
-    /** Chosen before the view was made anew; 0 for none. */
-    private int mPlaceBefore;
 
     YearAgoCard(@NonNull InsightsFragment screen) {
         super(screen);
@@ -68,14 +68,9 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         InsightsLine.setCount(mCard.lines, mLines, 2);
         mLines.get(0).showSwatch(ownColour());
         mLines.get(1).showSwatch(beforeColour());
-        mPlaceBefore = model().getPlace(InsightsSection.YEAR_AGO.key);
-        mCard.chart.setOnChosen(place -> {
-            model().setPlace(InsightsSection.YEAR_AGO.key, place);
-            showNumbers();
-        });
-        mCard.chart.setOnOpen((month, part) -> askWhatToOpen(month));
-        ViewCompat.replaceAccessibilityAction(mCard.chart, AccessibilityActionCompat.ACTION_CLICK,
-            context().getString(R.string.show_expenses), null);
+        mCard.chart.restore(model().getMonth(InsightsSection.YEAR_AGO), null);
+        mCard.chart.setOnChosen(place -> showNumbers());
+        Entrance.onFirstSight(mCard.chart, InsightsSection.YEAR_AGO.key, mCard.chart::grow);
         ChoiceDialog.onChosen(mScreen, OPEN, this::openAnswer);
         return mCard.getRoot();
     }
@@ -107,8 +102,6 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
             R.string.insights_year_ago_shortened, YearAgo.MAX_MONTHS));
         mCard.chart.showPairs(yearAgo.months, yearAgo.currentMonth, yearAgo.firstCompared,
             yearAgo.before, yearAgo.own, beforeColour(), ownColour());
-        if (mPlaceBefore > 0) mCard.chart.setPlace(mPlaceBefore);
-        mPlaceBefore = 0;
 
         Days unfinished = yearAgo.unfinished();
         mCard.unfinished.setVisibility(unfinished == null ? View.GONE : View.VISIBLE);
@@ -126,9 +119,10 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         showNumbers();
     }
 
-    /** Those of the month that is chosen in the chart, or of all that have a comparison. */
+    /** Those of the month that the chart is about now, or of all that have a comparison. */
     private void showNumbers() {
         if (mYearAgo == null || !mYearAgo.hasComparison()) return;
+        model().keepChosen(InsightsSection.YEAR_AGO, mCard.chart.selectedMonth(), null);
         int month = mCard.chart.mPlace - 1;
         // The texts of a month can be shorter. The chart must not move below the finger.
         mCard.texts.setMinimumHeight(month < 0 ? 0 : mCard.texts.getHeight());
@@ -155,6 +149,10 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         }
         ViewCompat.setStateDescription(mCard.chart,
             TextUtils.join(context.getString(R.string.list_separator), spoken));
+        int selected = mCard.chart.selected() - 1; // the lines open those of all months
+        if (selected < 0) SeeExpenses.hide(mCard.seeExpenses);
+        else SeeExpenses.show(mCard.seeExpenses, nameOf(mYearAgo.ownDays(selected)), false,
+            () -> askWhatToOpen(selected));
     }
 
     private long ownAmount(int month) {
@@ -189,7 +187,7 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
     // Opening the expenses
 
     /**
-     * The two bars of a month are too narrow to hit one of them, so a tap asks which one is meant.
+     * The two bars of a month are too narrow to hit one of them, so the button asks which one is meant.
      *
      * @param month index of the month, or -1 for all
      */
@@ -199,7 +197,7 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
             open(month, false);
             return;
         }
-        model().setPlace(ASKED, month < 0 ? 0 : numberOf(mYearAgo.months.get(month)));
+        model().setPlace(ASKED, month < 0 ? 0 : ChartShape.keyOf(mYearAgo.months.get(month)));
         Context context = context();
         ChoiceDialog.askWhatToDo(mScreen, OPEN, context.getString(R.string.insights_year_ago_open),
             new String[] {
@@ -215,15 +213,10 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         int asked = model().getPlace(ASKED);
         int month = ALL;
         for (int i = 0; i < mYearAgo.months.size(); i++) {
-            if (numberOf(mYearAgo.months.get(i)) == asked) month = i;
+            if (ChartShape.keyOf(mYearAgo.months.get(i)) == asked) month = i;
         }
         if (asked != 0 && month == ALL) return; // the numbers have changed in the meantime
         open(month, answer == 1);
-    }
-
-    /** One for each month, never 0. */
-    private static int numberOf(YearMonth month) {
-        return month.getYear() * 12 + month.getMonthValue();
     }
 
     private void open(int month, boolean yearBefore) {

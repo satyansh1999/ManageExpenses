@@ -11,6 +11,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
 
+import androidx.annotation.Nullable;
 import androidx.lifecycle.MutableLiveData;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -615,6 +616,37 @@ public class RepositoryV6Test {
         delete(expense(food, "Team event", 5));
         List<TitleSuggestion> found = Await.result(c -> mRepository.suggestTitles("te", 5, c));
         assertEquals("[Tea]", found.toString());
+    }
+
+    /** Only what is not in the trash, neither itself nor with its group. */
+    @Test
+    public void usualCategories_areTheMostFrequentOnes_ofTheLatestExpenses() {
+        ExpenseGroup home = group("Home");
+        ExpenseGroup gone = group("Gone");
+        UUID rent = BuiltInLabels.CATEGORIES.get(3).id;
+        labelled(home, DAY.minusYears(1), rent, 5); // older than a hundred others
+        labelled(home, DAY, FOOD, 60);
+        labelled(home, DAY.plusDays(1), TRAVEL, 60);
+        labelled(home, DAY, null, 10);
+        assertEquals("the later one first", List.of(TRAVEL, FOOD), usual(6));
+        assertEquals(List.of(TRAVEL), usual(1));
+        labelled(gone, DAY.plusDays(2), rent, 90);
+        assertEquals(List.of(rent, TRAVEL), usual(6));
+        delete(gone);
+        delete(Await.value(mRepository.getExpenses(home.id)).stream()
+            .filter(e -> TRAVEL.equals(e.categoryId)).toArray(Expense[]::new));
+        assertEquals(List.of(FOOD, rent), usual(6));
+    }
+
+    private List<UUID> usual(int limit) {
+        return Await.result(c -> mRepository.loadUsualCategories(limit, c));
+    }
+
+    private void labelled(ExpenseGroup group, LocalDateTime date, @Nullable UUID category, int count) {
+        for (int i = 0; i < count; i++) {
+            Await.<Boolean>result(c -> mRepository.addExpense(new Expense(
+                UUID.randomUUID(), group.id, "Tea", date, 100, category, null), c));
+        }
     }
 
     @Test

@@ -187,6 +187,12 @@ public class ExpenseEditorViewModel extends ViewModel {
         return !mState.contains(STORED_ID);
     }
 
+    /** The id that a new expense gets in the database. */
+    @NonNull
+    UUID getNewId() {
+        return UUID.fromString(mState.get(NEW_ID));
+    }
+
     /** Only for an expense that is not {@link #isNew}. */
     @NonNull
     UUID getStoredId() {

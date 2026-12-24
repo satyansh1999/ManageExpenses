@@ -23,6 +23,7 @@ import androidsamples.java.ManageExpenses.data.repository.RestoreResult;
 import androidsamples.java.ManageExpenses.databinding.FragmentTrashBinding;
 import androidsamples.java.ManageExpenses.ui.common.ConfirmDialog;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 
 /** Deleted groups and expenses: restores them or deletes them for good. */
 public class TrashFragment extends Fragment implements MenuProvider {
@@ -50,6 +51,7 @@ public class TrashFragment extends Fragment implements MenuProvider {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         TrashAdapter adapter = new TrashAdapter(mViewModel::restore, this::confirmDelete);
         mBinding.list.setAdapter(adapter);
+        RowAnimator.moveRowsOf(mBinding.list);
         mViewModel.trash.observe(getViewLifecycleOwner(), items -> {
             mBinding.empty.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
             Ui.showList(mBinding.list, adapter, items);

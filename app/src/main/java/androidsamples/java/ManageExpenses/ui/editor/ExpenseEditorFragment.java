@@ -16,6 +16,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import androidsamples.java.ManageExpenses.R;
@@ -27,10 +28,12 @@ import androidsamples.java.ManageExpenses.logic.time.Months;
 import androidsamples.java.ManageExpenses.ui.common.ConfirmDialog;
 import androidsamples.java.ManageExpenses.ui.common.DatePicker;
 import androidsamples.java.ManageExpenses.ui.common.EditorSheet;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.PickerSheet;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseAdapter;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
 import androidsamples.java.ManageExpenses.ui.photos.EditedPhotos;
 import androidsamples.java.ManageExpenses.ui.photos.PhotoSources;
 import androidsamples.java.ManageExpenses.ui.recurring.RecurringEditorFragment;
@@ -51,6 +54,8 @@ public class ExpenseEditorFragment extends EditorSheet {
     private ExpenseFields mFields;
     private NotePhotoFields mNotePhotoFields;
     private TagField mTagField;
+    /** Whether the screen for a split takes over from here. */
+    private boolean mIsReplaced;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -76,6 +81,13 @@ public class ExpenseEditorFragment extends EditorSheet {
     @Override
     protected boolean opensKeyboard() {
         return mViewModel.isNew() && !mViewModel.isCopy();
+    }
+
+    /** A new expense comes from +, and goes back there unless the screen for a split takes over. */
+    @Nullable
+    @Override
+    protected View opener() {
+        return opensKeyboard() && !mIsReplaced ? addButton() : null;
     }
 
     @Override
@@ -122,7 +134,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mNotePhotoFields = new NotePhotoFields(this, mBinding.extras, mBinding.bottom.addNote,
             mBinding.bottom.addPhoto, notePhotos(), mPhotoSources, this::showReady);
         setUpDateAndGroup();
-        if (savedInstanceState == null && opensKeyboard()) mBinding.expense.title.requestFocus();
+        if (savedInstanceState == null && opensKeyboard()) mBinding.expense.amount.requestFocus();
 
         mBinding.bottom.buttons.cancel.setOnClickListener(v -> dismiss());
         mBinding.bottom.buttons.save.setOnClickListener(v -> save(mViewModel::save));
@@ -136,7 +148,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.repeat.setOnClickListener(v -> {
             if (mViewModel.canSave()) RecurringEditorFragment.repeat(this, mViewModel.getStoredId());
         });
-        mBinding.delete.setOnClickListener(v -> confirmDelete());
+        mBinding.delete.setOnClickListener(v -> delete());
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE, () -> mViewModel.delete(Undo.of(this)));
         mBinding.chips.split.setOnClickListener(v -> split());
         ConfirmDialog.onConfirmed(this, SAVE_AND_SPLIT, () -> save(mViewModel::saveAndSplit));
@@ -212,6 +224,12 @@ public class ExpenseEditorFragment extends EditorSheet {
         } else if (mViewModel.getSavedTo() != null) {
             Ui.showMessage(requireActivity(),
                 getString(R.string.quick_added_to, mViewModel.getSavedTo().name));
+        }
+        if (outcome == ExpenseEditorViewModel.Outcome.SAVED) {
+            Haptics.saved(requireView());
+            if (mViewModel.isNew()) {
+                JustSaved.of(this).tell(Collections.singleton(mViewModel.getNewId()));
+            }
         }
         dismiss();
     }
@@ -331,16 +349,17 @@ public class ExpenseEditorFragment extends EditorSheet {
         saving.save(mFields.title(), amount, mBinding.extras.note.getText().toString());
     }
 
-    private void confirmDelete() {
+    /** At once: "Undo" brings the expense back, but not what was changed here and not saved. */
+    private void delete() {
         String title = mViewModel.getFilledTitle();
         if (!mViewModel.canSave() || title == null) return;
-        String message = getString(R.string.delete_expense_message,
-            ExpenseAdapter.titleOf(requireContext(), title));
-        if (mViewModel.getPartsOfSplit() != null) {
-            message += " " + getString(R.string.part_others_stay);
+        if (!isChanged()) {
+            mViewModel.delete(Undo.of(this));
+            return;
         }
         ConfirmDialog.askToDelete(this, CONFIRM_DELETE, getString(R.string.delete_expense_title),
-            message, getString(R.string.delete));
+            getString(R.string.delete_expense_message,
+                ExpenseAdapter.titleOf(requireContext(), title)), getString(R.string.delete));
     }
 
     // Split
@@ -366,7 +385,9 @@ public class ExpenseEditorFragment extends EditorSheet {
         NavDirections split = mViewModel.toSplit(textOf(mBinding.expense.title),
             textOf(mBinding.expense.amount), textOf(mBinding.expense.rate),
             textOf(mBinding.extras.note));
-        if (split != null) Ui.navigateInstead(this, split);
+        if (split == null) return;
+        mIsReplaced = true;
+        Ui.navigateInstead(this, split);
     }
 
     private static String textOf(EditText field) {

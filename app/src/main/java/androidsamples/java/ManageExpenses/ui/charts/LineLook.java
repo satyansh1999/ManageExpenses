@@ -31,6 +31,8 @@ final class LineLook {
 
     private final Context mContext;
     private final float mDp;
+    /** One for each of {@link #DASHES}. */
+    private final DashPathEffect[] mDashes = new DashPathEffect[DASHES.length];
     private final Paint mLine = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mFill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint mNumber = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -40,6 +42,9 @@ final class LineLook {
     LineLook(@NonNull View view) {
         mContext = view.getContext();
         mDp = view.getResources().getDisplayMetrics().density;
+        for (int i = 0; i < DASHES.length; i++) {
+            if (DASHES[i] != null) mDashes[i] = new DashPathEffect(scaled(DASHES[i]), 0);
+        }
         mLine.setStyle(Paint.Style.STROKE);
         mFill.setColor(MaterialColors.getColor(view, attr.colorSurfaceContainer));
         mNumber.setColor(MaterialColors.getColor(view, attr.colorOnSurface));
@@ -49,15 +54,23 @@ final class LineLook {
         badge = Math.max(mNumber.measureText("12"), mNumber.getTextSize()) + 8 * mDp;
     }
 
-    /** For the line of a group. */
+    /**
+     * For the line of a group.
+     *
+     * @param strength from 0 to 1, less than 1 for one that stands back
+     */
     @NonNull
-    Paint line(int index) {
+    Paint line(int index, double strength) {
         mLine.setColor(COLOURS[index % COLOURS.length].in(mContext));
+        mLine.setAlpha(alpha(strength));
         mLine.setStrokeWidth(2.5f * mDp);
         mLine.setStrokeJoin(Paint.Join.ROUND);
-        float[] dashes = DASHES[index % DASHES.length];
-        mLine.setPathEffect(dashes == null ? null : new DashPathEffect(scaled(dashes), 0));
+        mLine.setPathEffect(mDashes[index % DASHES.length]);
         return mLine;
+    }
+
+    static int alpha(double strength) {
+        return (int) Math.round(255 * strength);
     }
 
     private float[] scaled(float[] lengths) {
@@ -68,30 +81,33 @@ final class LineLook {
 
     /** A thin line in the colour of the group, from the end of its line to its number. */
     @NonNull
-    Paint leader(int index) {
-        Paint paint = line(index);
+    Paint leader(int index, double strength) {
+        Paint paint = line(index, strength);
         paint.setPathEffect(null);
         paint.setStrokeWidth(mDp);
         return paint;
     }
 
-    void drawDot(@NonNull Canvas canvas, int index, float x, float y) {
-        canvas.drawCircle(x, y, 6 * mDp, mFill);
-        int colour = line(index).getColor();
+    void drawDot(@NonNull Canvas canvas, int index, float x, float y, double strength) {
         int background = mFill.getColor();
-        mFill.setColor(colour);
+        mFill.setAlpha(alpha(strength));
+        canvas.drawCircle(x, y, 6 * mDp, mFill);
+        mFill.setColor(line(index, strength).getColor());
         canvas.drawCircle(x, y, 4 * mDp, mFill);
         mFill.setColor(background);
     }
 
     /** The number of the group, starting with 1, around a centre. */
-    void drawNumber(@NonNull Canvas canvas, int index, float x, float y) {
+    void drawNumber(@NonNull Canvas canvas, int index, float x, float y, double strength) {
         float radius = badge / 2 - mDp;
+        mFill.setAlpha(alpha(strength));
         canvas.drawCircle(x, y, badge / 2, mFill);
-        Paint ring = leader(index);
+        mFill.setAlpha(255);
+        Paint ring = leader(index, strength);
         ring.setStrokeWidth(2 * mDp);
         canvas.drawCircle(x, y, radius, ring);
         float middle = (mNumber.ascent() + mNumber.descent()) / 2;
+        mNumber.setAlpha(alpha(strength));
         canvas.drawText(String.valueOf(index + 1), x, y - middle, mNumber);
     }
 }

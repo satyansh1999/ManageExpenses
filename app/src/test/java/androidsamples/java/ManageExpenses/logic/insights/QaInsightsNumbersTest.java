@@ -254,9 +254,9 @@ public class QaInsightsNumbersTest {
         if (!card(InsightsSection.FIXED).findViewById(R.id.numbers).isShown()) return;
         for (int month = 0; month < 40; month++) {
             View chart = card(InsightsSection.FIXED).findViewById(R.id.chart);
-            tap("fixed", chart, text(card(InsightsSection.FIXED), R.id.amount));
-            chart = card(InsightsSection.FIXED).findViewById(R.id.chart);
             if (!chart.onKeyDown(KeyEvent.KEYCODE_DPAD_LEFT, new KeyEvent(0, 0))) break;
+            tap("fixed", card(InsightsSection.FIXED).findViewById(R.id.see_expenses),
+                text(card(InsightsSection.FIXED), R.id.amount));
         }
     }
 

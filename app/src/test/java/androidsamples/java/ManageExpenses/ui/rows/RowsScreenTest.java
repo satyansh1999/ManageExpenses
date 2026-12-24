@@ -32,6 +32,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.R;
@@ -108,7 +109,7 @@ public class RowsScreenTest {
     public void opensWithOneEmptyRow_andTheCursorInIt() {
         assertEquals(string(R.string.rows_heading, "Trip"), mScreen.text(R.id.heading));
         assertEquals(string(R.string.rows_number, 1), mScreen.text(R.id.number));
-        assertTrue(mScreen.view(R.id.title).hasFocus());
+        assertTrue(mScreen.view(R.id.amount).hasFocus());
         assertEquals(string(R.string.save), mScreen.text(R.id.save));
         assertFalse(mScreen.view(R.id.save).isEnabled());
         assertTrue(mScreen.view(R.id.add_row).isEnabled());
@@ -138,26 +139,32 @@ public class RowsScreenTest {
         mScreen.type("Milk", "45.50+12");
         assertEquals(NEXT, mScreen.keyOf(R.id.amount));
         mScreen.pressKey(R.id.amount);
+        assertEquals("not yet", 1, rows().size());
+        assertTrue(mScreen.view(R.id.title).hasFocus());
+        assertEquals(NEXT, mScreen.keyOf(R.id.title));
+        mScreen.pressKey(R.id.title);
         assertEquals(2, rows().size());
         assertEquals(string(R.string.rows_number, 2), mScreen.text(R.id.number));
         assertEquals("", mScreen.text(R.id.title));
         assertEquals("", mScreen.text(R.id.amount));
-        assertTrue(mScreen.view(R.id.title).hasFocus());
+        assertTrue(mScreen.view(R.id.amount).hasFocus());
         assertEquals("Milk", mScreen.closedText(1, R.id.closed_title));
         assertEquals("₹57.50", mScreen.closedText(1, R.id.closed_amount));
         mScreen.type("Bus", "30");
-        mScreen.pressKey(R.id.amount);
+        mScreen.pressKey(R.id.title);
         assertEquals("an empty row at the end does no harm",
             string(R.string.rows_save, 2), ((TextView) mScreen.view(R.id.save)).getText());
         assertEquals(plural(R.plurals.rows_save_spoken, 2),
             mScreen.view(R.id.save).getContentDescription());
         LocalDateTime first = rows().get(0).date();
+        ExpenseRowsViewModel viewModel = mScreen.viewModel();
 
         Taps.twice(mScreen.view(R.id.save));
         mScreen.waitUntilClosed();
         assertEquals(plural(R.plurals.rule_expenses_added, 2), Taps.message(mScreen.activity));
         RowsScreen.assertStored(mTrip, "Bus", "Milk");
         List<Expense> stored = RowsScreen.stored(mTrip);
+        assertEquals(Set.of(stored.get(0).id, stored.get(1).id), viewModel.newIds());
         assertEquals(5_750, stored.get(1).amountMinor);
         assertEquals(first, stored.get(1).date);
         assertEquals(first.plusSeconds(1), stored.get(0).date);
@@ -171,9 +178,9 @@ public class RowsScreenTest {
     /** The cursor stays in the same views, or the keyboard would close and open again. */
     @Test
     public void nextRow_usesTheSameFields() {
-        View title = mScreen.view(R.id.title);
+        View amount = mScreen.view(R.id.amount);
         mScreen.type("Milk", "1");
-        mScreen.view(R.id.amount).requestFocus();
+        mScreen.view(R.id.title).requestFocus();
         boolean[] left = new boolean[1];
         View openRow = mScreen.view(R.id.rows).findViewById(R.id.open_row);
         openRow.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
@@ -185,8 +192,8 @@ public class RowsScreenTest {
                 left[0] = true;
             }
         });
-        mScreen.pressKey(R.id.amount);
-        assertTrue(title == mScreen.view(R.id.title) && title.hasFocus());
+        mScreen.pressKey(R.id.title);
+        assertTrue(amount == mScreen.view(R.id.amount) && amount.hasFocus());
         assertFalse(left[0]);
         assertEquals(EditorInfo.IME_ACTION_NEXT, mScreen.keyOf(R.id.title));
     }
@@ -196,19 +203,18 @@ public class RowsScreenTest {
         mScreen.type("Milk", "1");
         mScreen.add("Bus", "2");
         mScreen.openRow(1);
-        assertEquals(DONE, mScreen.keyOf(R.id.amount));
-        assertEquals(DONE, mScreen.keyOf(R.id.rate));
-        mScreen.pressKey(R.id.amount);
+        assertEquals(DONE, mScreen.keyOf(R.id.title));
+        mScreen.pressKey(R.id.title);
         assertEquals(2, rows().size());
         mScreen.openRow(2);
-        assertEquals(NEXT, mScreen.keyOf(R.id.amount));
+        assertEquals(NEXT, mScreen.keyOf(R.id.title));
     }
 
     @Test
     public void ifTheLastRowIsEmpty_addOpensThatOne() {
-        mScreen.pressKey(R.id.amount);
+        mScreen.pressKey(R.id.title);
         assertEquals(1, rows().size());
-        assertTrue(mScreen.view(R.id.title).hasFocus());
+        assertTrue(mScreen.view(R.id.amount).hasFocus());
         mScreen.type("Milk", "1");
         mScreen.tap(R.id.add_row);
         mScreen.openRow(1);
@@ -224,12 +230,12 @@ public class RowsScreenTest {
     public void thirtyRowsAreTheMost() {
         for (int i = 1; i <= RowsDraft.MAX_ROWS; i++) {
             mScreen.type("Row " + i, "1");
-            if (i < RowsDraft.MAX_ROWS) mScreen.pressKey(R.id.amount);
+            if (i < RowsDraft.MAX_ROWS) mScreen.pressKey(R.id.title);
         }
         assertFalse(mScreen.view(R.id.add_row).isEnabled());
         assertEquals(string(R.string.rows_full, RowsDraft.MAX_ROWS), mScreen.text(R.id.status));
         assertTrue(mScreen.isShown(R.id.status));
-        assertEquals(DONE, mScreen.keyOf(R.id.amount));
+        assertEquals(DONE, mScreen.keyOf(R.id.title));
         saveAndWait();
         Screens.waitUntil(() -> RowsScreen.stored(mTrip).size() == RowsDraft.MAX_ROWS);
     }
@@ -251,8 +257,10 @@ public class RowsScreenTest {
         assertEquals(rate.length(), rate.getSelectionEnd());
         mScreen.type(R.id.rate, "85");
         mScreen.pressKey(R.id.rate);
-        assertEquals(2, rows().size());
         assertTrue(mScreen.view(R.id.title).hasFocus());
+        mScreen.pressKey(R.id.title);
+        assertEquals(2, rows().size());
+        assertTrue(mScreen.view(R.id.amount).hasFocus());
         assertEquals("85", mScreen.text(R.id.rate));
         assertEquals("$10.00", mScreen.closedText(1, R.id.closed_amount).replace("US", ""));
         mScreen.type("Taxi", "10");
@@ -283,6 +291,7 @@ public class RowsScreenTest {
         Await.<Boolean>result(done -> ExpenseRepository.getInstance().addExpense(saved, done));
         mScreen.type("Milkshake", "1");
         mScreen.tap(R.id.add_row);
+        mScreen.view(R.id.title).requestFocus();
         mScreen.type(R.id.title, "mil");
         ViewGroup suggestions = mScreen.view(R.id.suggestions);
         Screens.waitUntil(() -> suggestions.getChildCount() > 0);
@@ -293,7 +302,7 @@ public class RowsScreenTest {
         assertEquals("45.00", mScreen.text(R.id.amount));
         assertTrue(mScreen.view(R.id.amount).hasFocus());
         assertEquals(BuiltInLabels.CATEGORIES.get(0).id, rows().get(1).labels.category());
-        mScreen.pressKey(R.id.amount);
+        mScreen.pressKey(R.id.title);
         assertFalse(mScreen.isShown(R.id.suggestions_card));
         assertNull(rows().get(2).labels.category());
     }
@@ -514,7 +523,7 @@ public class RowsScreenTest {
         assertEquals(1, rows().size());
         assertEquals("Bus", mScreen.text(R.id.title));
         assertEquals(string(R.string.rows_number, 1), mScreen.text(R.id.number));
-        assertEquals(NEXT, mScreen.keyOf(R.id.amount));
+        assertEquals(NEXT, mScreen.keyOf(R.id.title));
     }
 
     // Saving

@@ -127,10 +127,13 @@ public class FoundExpensesTest {
         RecyclerView list = root().findViewById(R.id.list);
         list.scrollBy(0, 700);
         Screens.settle();
+        View card = list.getChildAt(1);
+        ((ViewGroup) card.findViewById(R.id.rows)).getChildAt(0).performClick();
+        Screens.settle();
         int place = list.computeVerticalScrollOffset();
         int header = mActivity.findViewById(R.id.header).getTop();
         assertTrue(place > 0 && header < 0);
-        ((ViewGroup) list.getChildAt(1).findViewById(R.id.rows)).getChildAt(0).performClick();
+        card.findViewById(R.id.see_expenses).performClick();
         assertFound(R.id.nav_compare);
         back();
         Screens.waitUntil(() -> screen() instanceof CompareFragment
@@ -163,6 +166,7 @@ public class FoundExpensesTest {
         openCompare();
         ((ViewGroup) ((RecyclerView) root().findViewById(R.id.list)).getChildAt(0)
             .findViewById(R.id.rows)).getChildAt(0).performClick();
+        root().findViewById(R.id.see_expenses).performClick();
         assertFound(R.id.nav_compare);
         assertEquals(SearchFilter.ALL.withGroups(List.of(mDecember)), filter());
         tapTab(R.id.nav_insights);
@@ -224,12 +228,13 @@ public class FoundExpensesTest {
     }
 
     @Test
-    public void aTapOnABar_twice_opensThemOnce() {
+    public void aTapOnTheButtonOfABar_twice_opensThemOnce() {
         mActivity = Screens.open();
         openCompare();
         View bar = ((ViewGroup) ((RecyclerView) root().findViewById(R.id.list)).getChildAt(0)
             .findViewById(R.id.rows)).getChildAt(0);
-        Taps.twice(bar);
+        bar.performClick();
+        Taps.twice(root().findViewById(R.id.see_expenses));
         assertFound(R.id.nav_compare);
         back();
         assertTrue(screen() instanceof CompareFragment);
@@ -252,7 +257,7 @@ public class FoundExpensesTest {
         Taps.rowIn(root(), R.id.list, "Changed").performLongClick();
         Screens.settle();
         mActivity = Screens.recreate();
-        Taps.rowIn(root(), R.id.list, "2024-12 1").performClick();
+        Taps.rowIn(root(), R.id.list, "2024-12 2").performClick();
         assertEquals("2", String.valueOf(bar().getTitle()));
         action(R.id.selection_delete);
         Taps.confirm(screen());
@@ -349,12 +354,12 @@ public class FoundExpensesTest {
         assertTrue(place > 0);
         View chart = mActivity.findViewById(R.id.types).findViewById(R.id.chart);
         for (int action : new int[] {MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP}) {
-            // Close to the top, above the bar, where it stands for the whole month.
             MotionEvent event = MotionEvent.obtain(0, 0, action, chart.getWidth() * 0.45f,
-                chart.getHeight() * 0.01f, 0);
+                chart.getHeight() * 0.5f, 0);
             chart.dispatchTouchEvent(event);
             event.recycle();
         }
+        mActivity.findViewById(R.id.types).findViewById(R.id.see_expenses).performClick();
         Screens.waitUntil(() -> screen() instanceof FoundExpensesFragment);
         return place;
     }

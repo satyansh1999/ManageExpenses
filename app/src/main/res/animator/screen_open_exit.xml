@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The screen that screen_open_enter.xml replaces. -->
+<set xmlns:android="http://schemas.android.com/apk/res/android"
+    android:ordering="together">
+
+  <objectAnimator
+      android:duration="350"
+      android:interpolator="@interpolator/glide"
+      android:propertyName="translationX"
+      android:valueFrom="0dp"
+      android:valueTo="@dimen/screen_shift_back"
+      android:valueType="floatType" />
+
+  <objectAnimator
+      android:duration="350"
+      android:interpolator="@android:interpolator/linear">
+    <propertyValuesHolder
+        android:propertyName="alpha"
+        android:valueType="floatType">
+      <keyframe
+          android:fraction="0"
+          android:value="1" />
+      <keyframe
+          android:fraction="0.25"
+          android:value="0" />
+      <keyframe
+          android:fraction="1"
+          android:value="0" />
+    </propertyValuesHolder>
+  </objectAnimator>
+</set>

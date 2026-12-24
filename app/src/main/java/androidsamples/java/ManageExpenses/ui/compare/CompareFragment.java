@@ -10,6 +10,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.DefaultItemAnimator;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -26,6 +28,8 @@ import androidsamples.java.ManageExpenses.logic.insights.Comparison;
 import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
 import androidsamples.java.ManageExpenses.ui.common.PickerSheet;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
 
 /** Compares groups with each other: totals, categories, types, and spending by day. */
 public class CompareFragment extends Fragment implements CompareAdapter.Listener {
@@ -55,13 +59,18 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mAdapter = new CompareAdapter(this);
         mBinding.list.setAdapter(mAdapter);
-        mBinding.list.setItemAnimator(null); // the bars would fade out and in on every change
+        DefaultItemAnimator movement = new DefaultItemAnimator();
+        movement.setSupportsChangeAnimations(false); // cards that change would fade out and in
+        movement.setMoveDuration(Motion.CHANGE);
+        mBinding.list.setItemAnimator(movement);
         for (CompareChoice.View each : CompareChoice.View.values()) {
             // The state of the chips comes from the view model, not from a view before a rotation.
             mBinding.getRoot().findViewById(each.chip).setSaveEnabled(false);
             mBinding.getRoot().findViewById(each.chip).setOnClickListener(v -> openView(each));
         }
         mBinding.groups.setOnClickListener(v -> chooseGroups());
+        mBinding.empty.addButton(
+            R.string.empty_open_groups, () -> Ui.openTab(this, R.id.nav_groups, null));
         PickerSheet.onPicked(this, CHOOSE_GROUPS, picked -> {
             CompareChoice.Rule rule = CompareChoice.Rule.of(picked.shortcut);
             if (rule != null) mViewModel.setRule(rule);
@@ -105,6 +114,8 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
         mBinding.views.check(shown.chip);
         Integer day = mViewModel.getDay();
         mAdapter.show(comparison, shown, day == null ? 0 : day);
+        RecyclerView list = mBinding.list;
+        Entrance.onFirstSight(list, "compare_" + shown.name(), () -> mAdapter.grow(list));
     }
 
     /** Says what is compared in the little room of the box, which cuts off a long text. */
@@ -146,10 +157,21 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
     }
 
     @Override
-    public void onBarTapped(@Nullable UUID category, @NonNull List<UUID> groups) {
+    public void onOpen(@Nullable UUID category, @NonNull List<UUID> groups) {
         SearchFilter filter = SearchFilter.ALL.withGroups(groups);
         if (category != null) filter = filter.withCategories(Collections.singleton(category));
         Ui.navigate(this, CompareFragmentDirections.openFound(filter));
+    }
+
+    @Nullable
+    @Override
+    public UUID getChosenGroup(@Nullable UUID category) {
+        return mViewModel.getChosenGroup(category);
+    }
+
+    @Override
+    public void onGroupChosen(@Nullable UUID category, @Nullable UUID group) {
+        mViewModel.setChosenGroup(category, group);
     }
 
     @Override

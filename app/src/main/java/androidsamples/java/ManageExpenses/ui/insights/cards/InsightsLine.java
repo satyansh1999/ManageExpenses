@@ -19,7 +19,10 @@ import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.databinding.ItemInsightsLineBinding;
 import androidsamples.java.ManageExpenses.logic.insights.ChartMath;
 import androidsamples.java.ManageExpenses.logic.insights.Comparison;
+import androidsamples.java.ManageExpenses.ui.charts.BarView;
 import androidsamples.java.ManageExpenses.ui.common.CategoryLook;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
+import androidsamples.java.ManageExpenses.ui.motion.MovingRows;
 
 /**
  * A line of a section of the tab Insights: a name and its amount, with a detail, a bar, and an icon
@@ -29,6 +32,40 @@ import androidsamples.java.ManageExpenses.ui.common.CategoryLook;
  * nothing else tells the two kinds apart, as in the other charts.
  */
 final class InsightsLine {
+    /** The lines of a list, each for one thing such as a category, which keeps its line. */
+    static final class Lines {
+        private final ViewGroup mParent;
+        private final String mKey;
+        private final MovingRows<InsightsLine> mRows;
+        private int mMade;
+
+        /**
+         * @param parent has only these lines
+         * @param key names the list for {@link Entrance}
+         */
+        Lines(@NonNull ViewGroup parent, @NonNull String key) {
+            mParent = parent;
+            mKey = key;
+            mRows = new MovingRows<>(parent, line -> new View[] {line.view()});
+        }
+
+        /**
+         * @param keys what the lines are for, each only once
+         * @return one line for each, to be filled
+         */
+        @NonNull
+        List<InsightsLine> show(@NonNull List<?> keys) {
+            return mRows.show(keys, joins -> {
+                InsightsLine line = new InsightsLine(mParent);
+                BarView bar = line.mLine.bar;
+                if (joins) bar.grow();
+                // Each for itself: of a long list only a part comes into view at a time.
+                else Entrance.onFirstSight(bar, mKey + "_" + mMade++, bar::grow);
+                return line;
+            });
+        }
+    }
+
     private final ItemInsightsLineBinding mLine;
     private boolean mOpens;
 
