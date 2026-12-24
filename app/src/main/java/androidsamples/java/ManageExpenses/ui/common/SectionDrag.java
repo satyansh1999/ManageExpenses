@@ -33,6 +33,9 @@ public final class SectionDrag extends ItemTouchHelper.Callback {
 
         /** Moves a row while it is dragged. */
         void drag(int from, int to);
+
+        /** A row was picked up, by its handle or with a long press. */
+        default void pickedUp(@NonNull View row) {}
     }
 
     private final ItemTouchHelper mHelper = new ItemTouchHelper(this);
@@ -145,6 +148,7 @@ public final class SectionDrag extends ItemTouchHelper.Callback {
             // Else lifting the finger without having moved it would count as a tap as well.
             dragged.itemView.setPressed(false);
             dragged.itemView.setOutlineProvider(null); // no shadow; the helper raises the row
+            mRows.pickedUp(dragged.itemView);
         } else if (mDragging) {
             mDragging = false;
             mOnEnd.accept(mLifted);

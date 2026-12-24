@@ -48,6 +48,7 @@ import androidsamples.java.ManageExpenses.lock.ShowsWhileLocked;
 import androidsamples.java.ManageExpenses.logic.money.AppCurrency;
 import androidsamples.java.ManageExpenses.logic.money.Currencies;
 import androidsamples.java.ManageExpenses.logic.money.Money;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 
 /** Small things that several screens need. */
 public final class Ui {
@@ -374,9 +375,21 @@ public final class Ui {
      */
     public static <T> void showList(@NonNull RecyclerView view, @NonNull ListAdapter<T, ?> adapter,
                                     @NonNull List<T> list) {
+        adapter.submitList(list, beforeList(view, adapter));
+    }
+
+    /** The same for a list that can be long. */
+    public static <T> void showList(@NonNull RecyclerView view,
+                                    @NonNull RowListAdapter<T, ?> adapter, @NonNull List<T> list) {
+        adapter.submitList(list, beforeList(view, adapter));
+    }
+
+    /** @return what to do when it is there */
+    private static Runnable beforeList(RecyclerView view, RecyclerView.Adapter<?> adapter) {
         boolean wasAtTop = adapter.getItemCount() > 0 && !view.canScrollVertically(-1);
-        adapter.submitList(list, () -> {
+        RowAnimator.onList(view);
+        return () -> {
             if (wasAtTop) view.scrollToPosition(0);
-        });
+        };
     }
 }

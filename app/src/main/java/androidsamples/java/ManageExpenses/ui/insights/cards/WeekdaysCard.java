@@ -31,6 +31,7 @@ import androidsamples.java.ManageExpenses.logic.money.Currencies;
 import androidsamples.java.ManageExpenses.logic.time.Week;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 
 /** What is spent on average on each day of the week. */
 final class WeekdaysCard extends InsightsCard<Insights> {
@@ -69,6 +70,7 @@ final class WeekdaysCard extends InsightsCard<Insights> {
             row.getRoot().setFocusable(true); // so that TalkBack reads the row as one
             mCard.averages.addView(row.getRoot());
             mRows.add(row);
+            Entrance.onFirstSight(row.bar, InsightsSection.WEEKDAYS.key + "_" + i, row.bar::grow);
         }
         return mCard.getRoot();
     }

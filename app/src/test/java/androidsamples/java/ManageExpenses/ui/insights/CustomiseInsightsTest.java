@@ -343,8 +343,10 @@ public class CustomiseInsightsTest {
         mY = row.getTop() + row.getHeight() / 2f;
         mX = list().getWidth() / 2f;
         touch(MotionEvent.ACTION_DOWN);
+        assertEquals("nothing yet", -1, shadowOf(row).lastHapticFeedbackPerformed());
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1));
         assertTrue(((MaterialCardView) row).isChecked());
+        assertTrue("picked up", shadowOf(row).lastHapticFeedbackPerformed() != -1);
         touch(MotionEvent.ACTION_UP);
         settleAnimations();
         assertFalse(isOpen(MONTHS));

@@ -18,7 +18,7 @@
       app:drawableTint="?attr/colorOnSurfaceVariant"
       tools:text="@string/total" />
 
-  <TextView
+  <androidsamples.java.ManageExpenses.ui.motion.RollingTextView
       android:id="@+id/total"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"

@@ -19,6 +19,7 @@ import androidsamples.java.ManageExpenses.databinding.FragmentLabelsBinding;
 import androidsamples.java.ManageExpenses.logic.money.Rates;
 import androidsamples.java.ManageExpenses.logic.money.RecurringCost;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 
 /**
  * The list of recurring expenses, below what they cost in a month. A tap edits one; the button in its
@@ -44,6 +45,7 @@ public class RecurringFragment extends Fragment {
             rule -> Ui.navigate(this, RecurringFragmentDirections.editRule().setRuleId(rule.id)),
             mViewModel::switchPaused);
         mBinding.list.setAdapter(mAdapter);
+        RowAnimator.moveRowsOf(mBinding.list);
         mBinding.add.setContentDescription(getString(R.string.new_recurring));
         mBinding.add.setOnClickListener(v -> Ui.navigate(this, RecurringFragmentDirections.editRule()));
         mBinding.empty.show(R.drawable.ic_repeat,

@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModelProvider;
 import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /**
  * Which new expenses an editor has just saved, for the screen below it, which shows where they went.
@@ -26,6 +27,20 @@ public class JustSaved extends ViewModel {
     /** Called once they are in the database, not for a change of an expense that was there before. */
     public void tell(@NonNull Set<UUID> expenses) {
         mIds.setValue(Set.copyOf(expenses));
+    }
+
+    /**
+     * Tells a screen which expenses are saved while it is open. Call in {@code onViewCreated}. What
+     * was saved before that, or below a screen that shows no new expenses, is not news any more.
+     */
+    public static void onSaved(@NonNull Fragment screen, @NonNull Consumer<Set<UUID>> action) {
+        JustSaved saved = of(screen);
+        saved.forget();
+        saved.ids().observe(screen.getViewLifecycleOwner(), ids -> {
+            if (ids.isEmpty()) return;
+            saved.forget();
+            action.accept(ids);
+        });
     }
 
     /** Empty if there is nothing to show. */

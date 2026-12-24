@@ -321,6 +321,31 @@ public class InsightsTest {
         assertTrue(insights().calendar.hasPrevious);
     }
 
+    @Test
+    public void calendar_hasTheMonthsBesideIt_asTheyWillBeShown() {
+        add(2026, 5, 31, 100);
+        add(2025, 6, 3, 7); // the same month of another year
+        add(2026, 7, 2, 300);
+        Insights june = insights();
+        assertEquals(YearMonth.of(2026, 6), june.calendar.month);
+        mCalendarMonth = YearMonth.of(2026, 5);
+        assertSame(insights().calendar, june.calendarBefore);
+        mCalendarMonth = YearMonth.of(2026, 7);
+        assertSame(insights().calendar, june.calendarAfter);
+        assertNull("nothing later", insights().calendarAfter);
+        mCalendarMonth = YearMonth.of(2025, 6);
+        assertNull("nothing earlier", insights().calendarBefore);
+        assertEquals(7, insights().calendar.total);
+    }
+
+    private static void assertSame(Insights.CalendarMonth expected, Insights.CalendarMonth month) {
+        assertEquals(expected.month, month.month);
+        assertArrayEquals(expected.amounts, month.amounts);
+        assertArrayEquals(expected.levels, month.levels);
+        assertEquals(expected.hasPrevious, month.hasPrevious);
+        assertEquals(expected.hasNext, month.hasNext);
+    }
+
     // Days of the week
 
     @Test

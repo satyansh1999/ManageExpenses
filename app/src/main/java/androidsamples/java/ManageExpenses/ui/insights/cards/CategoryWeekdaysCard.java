@@ -31,6 +31,7 @@ import androidsamples.java.ManageExpenses.ui.charts.WeekdayGridView;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsViewModel;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 
 /** What is spent on average in each category on each day of the week. */
 final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
@@ -39,6 +40,7 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
 
     private CardInsightsCategoryWeekdaysBinding mCard;
     private WeekTimeChooser mTime;
+    private RollingAmount mAmount;
     @Nullable private CategoryWeekdays mNumbers;
     /** Of the rows. */
     private final List<String> mNames = new ArrayList<>();
@@ -80,6 +82,9 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
             showCell(cell);
         });
         mCard.cells.setOnOpen(this::open);
+        mAmount = new RollingAmount(mCard.amount);
+        Entrance.onFirstSight(
+            mCard.cells, InsightsSection.CATEGORY_WEEKDAYS.key, mCard.cells::darken);
         CalendarCard.addLevels(mCard.levels);
         return mCard.getRoot();
     }
@@ -141,9 +146,10 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
         if (cell == 0) {
             mCard.cell.setText(R.string.insights_grid_hint);
             mCard.chosen.setContentDescription(context().getString(R.string.insights_grid_hint));
+            mAmount.clear();
         } else {
             mCard.cell.setText(nameOf(cell));
-            mCard.amount.setText(amountOf(cell));
+            mAmount.show(amountOf(cell), true);
             mCard.chosen.setContentDescription(describe(cell));
         }
     }
@@ -155,13 +161,14 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
             WeekdayGridView.dayOf(cell).getDisplayName(TextStyle.FULL_STANDALONE, locale));
     }
 
-    private String amountOf(int cell) {
-        return mNumbers == null ? "" : Ui.formatAmount(context(),
-            mNumbers.rows.get(WeekdayGridView.rowOf(cell)).average(WeekdayGridView.dayOf(cell)));
+    private long amountOf(int cell) {
+        return mNumbers == null ? 0
+            : mNumbers.rows.get(WeekdayGridView.rowOf(cell)).average(WeekdayGridView.dayOf(cell));
     }
 
     private String describe(int cell) {
-        return context().getString(R.string.compare_group_bar, nameOf(cell), amountOf(cell));
+        return context().getString(R.string.compare_group_bar, nameOf(cell),
+            Ui.formatAmount(context(), amountOf(cell)));
     }
 
     private void open(int row) {

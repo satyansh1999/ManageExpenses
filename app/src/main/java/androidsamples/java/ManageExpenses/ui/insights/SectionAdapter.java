@@ -29,6 +29,7 @@ import androidsamples.java.ManageExpenses.databinding.ItemInsightsSectionBinding
 import androidsamples.java.ManageExpenses.logic.insights.InsightsLayout;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsSection;
 import androidsamples.java.ManageExpenses.ui.common.SectionDrag;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
 
 /**
  * The list of the screen Customise: the shown sections in the order of the user, then the hidden
@@ -202,6 +203,11 @@ public class SectionAdapter extends RecyclerView.Adapter<SectionAdapter.Holder>
      * Moves a shown section while it is dragged. What the rows say about their places is right again
      * after the next {@link #show}.
      */
+    @Override
+    public void pickedUp(@NonNull View row) {
+        Haptics.pickedUp(row);
+    }
+
     @Override
     public void drag(int from, int to) {
         mLayout = mLayout.move(from - FIRST_SHOWN, to - FIRST_SHOWN);
