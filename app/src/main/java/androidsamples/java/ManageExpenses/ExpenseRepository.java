@@ -122,6 +122,7 @@ public class ExpenseRepository {
     private final MutableLiveData<Exception> mFailure = new MutableLiveData<>();
     private final PhotoStore mPhotos;
     private final RecurringExpenses mRecurring;
+    private final RowsSaver mRows;
     private final BackupJob mBackupJob;
     /** Called on a background thread when there may be a rule that needs the background work. */
     private Runnable mOnRulesChanged = () -> {};
@@ -137,6 +138,7 @@ public class ExpenseRepository {
         mClock = clock;
         mPhotos = new PhotoStore(context, database.photoDao());
         mRecurring = new RecurringExpenses(database);
+        mRows = new RowsSaver(database, mPhotos, this::withExistingLabels);
         mBackupJob = new BackupJob(context, database, mPhotos);
     }
 
@@ -587,7 +589,7 @@ public class ExpenseRepository {
             stored == null ? null : stored.note)), stored);
         if (stored == null) mDao.insertExpenses(Collections.singletonList(saved));
         else mDao.updateExpense(saved);
-        if (photos != null) savePhotos(expense.id, photos);
+        if (photos != null) mPhotos.assign(expense.id, photos);
         mDao.deleteSettledImportRows();
     }
 
@@ -621,7 +623,7 @@ public class ExpenseRepository {
         if (stored == null || mDao.findGroup(expense.groupId) == null) return false;
         mDao.updateExpense(settle(withExistingLabels(withCleanNote(
             withStoredSplit(expense, stored).restoredTo(expense.groupId), stored.note)), stored));
-        if (photos != null) savePhotos(expense.id, photos);
+        if (photos != null) mPhotos.assign(expense.id, photos);
         return true;
     }
 
@@ -635,7 +637,7 @@ public class ExpenseRepository {
     }
 
     /** @param noteIfNull what a note of null means */
-    private static Expense withCleanNote(Expense e, @Nullable String noteIfNull) {
+    static Expense withCleanNote(Expense e, @Nullable String noteIfNull) {
         return e.withNote(
             e.note == null ? noteIfNull : e.note.trim().isEmpty() ? null : e.note);
     }
@@ -645,12 +647,40 @@ public class ExpenseRepository {
     /**
      * Saves all rows, completely or not at all, or nothing if they are there already.
      *
-     * @param callback receives how it went; {@code onError} if it cannot be written
+     * <p>Once they are saved, the photos belong to the expenses, and the receipt is deleted if it is
+     * no photo of one of them: each has a copy. Otherwise all files are as before.
+     *
+     * @param callback receives how it went; {@code onError} if it cannot be written, or if a copy of
+     *     the receipt cannot be made
      */
     public void saveRows(@NonNull RowsRequest request, @NonNull Callback<RowsResult> callback) {
-        mExecutor.execute(() -> run(callback, () -> {
-            throw new UnsupportedOperationException("Not written yet");
-        }));
+        mExecutor.execute(() -> run(callback, () -> saveRowsNow(request)));
+    }
+
+    private RowsResult saveRowsNow(RowsRequest request) throws Exception {
+        RowsSaver.check(request);
+        // Before copying: once the rows are saved, the receipt may be gone.
+        RowsResult result = inTransaction(() -> mRows.answerWithoutSaving(request));
+        if (result == null) {
+            List<UUID> copies = RowsSaver.copiesFor(request);
+            try {
+                for (UUID copy : copies) mPhotos.copyExactly(request.receiptId, copy);
+                result = inTransaction(() -> mRows.save(request));
+            } finally {
+                if (result == null || !result.isSaved()) mPhotos.deleteLeftOver(copies);
+            }
+        }
+        if (result.isSaved()) releasePhotosOf(request);
+        return result;
+    }
+
+    /** The rows are saved: what is not a photo of an expense now is not needed any more. */
+    private void releasePhotosOf(RowsRequest request) {
+        mPhotos.release(RowsSaver.copiesFor(request));
+        for (RowsRequest.Row row : request.rows) mPhotos.release(row.photoIds);
+        if (request.receiptId != null) {
+            mPhotos.deleteLeftOver(Collections.singletonList(request.receiptId));
+        }
     }
 
     /**
@@ -663,19 +693,23 @@ public class ExpenseRepository {
     public void findSavedRows(@NonNull RowsRequest request,
                               @NonNull Callback<RowsResult> callback) {
         mExecutor.execute(() -> run(callback, () -> {
-            throw new UnsupportedOperationException("Not written yet");
+            RowsSaver.check(request);
+            RowsResult saved = inTransaction(() -> mRows.findSaved(request));
+            if (saved != null) releasePhotosOf(request);
+            return saved;
         }));
     }
 
     /**
      * Takes back what {@link #saveRows} has done: what it added goes to the trash, and an expense
-     * that was split is as before.
+     * that was split is as before. Photos that it got with the split are deleted for good.
      *
      * @param callback receives false if that expense was changed since; then nothing is changed
      */
     public void undoRows(@NonNull RowsUndo undo, @NonNull Callback<Boolean> callback) {
         mExecutor.execute(() -> run(callback, () -> {
-            throw new UnsupportedOperationException("Not written yet");
+            checkClock(); // as in changeTrash
+            return withPhotos(Collections.emptyList(), () -> mRows.undo(undo, now()));
         }));
     }
 
@@ -684,10 +718,7 @@ public class ExpenseRepository {
      * is in the trash.
      */
     public void loadStored(@NonNull UUID id, @NonNull Callback<StoredExpense> callback) {
-        change(callback, () -> {
-            Expense expense = mDao.findExpense(id);
-            return expense == null ? null : new StoredExpense(expense, photoIdsOf(id));
-        });
+        change(callback, () -> mRows.stored(id));
     }
 
     /** All parts of a split that are not in the trash, in whatever group, newest first. */
@@ -731,31 +762,7 @@ public class ExpenseRepository {
 
     /** Loads the ids of the photos of an expense once, for an editor to start with. */
     public void loadPhotoIds(@NonNull UUID expenseId, @NonNull Callback<List<UUID>> callback) {
-        mExecutor.execute(() -> run(callback, () -> photoIdsOf(expenseId)));
-    }
-
-    private List<UUID> photoIdsOf(UUID expenseId) {
-        List<UUID> ids = new ArrayList<>();
-        for (ExpensePhoto photo : mDatabase.photoDao().of(expenseId)) ids.add(photo.id);
-        return ids;
-    }
-
-    private void savePhotos(UUID expenseId, List<UUID> ids) {
-        if (ids.size() > PhotoStore.MAX_PER_EXPENSE) {
-            throw new IllegalArgumentException("Too many photos");
-        }
-        PhotoDao dao = mDatabase.photoDao();
-        Set<UUID> known = new HashSet<>();
-        for (ExpensePhoto photo : dao.of(expenseId)) known.add(photo.id);
-        List<ExpensePhoto> photos = new ArrayList<>();
-        for (UUID id : new LinkedHashSet<>(ids)) {
-            // A new photo whose file is gone, because the user cleared the storage, is no photo.
-            if (known.contains(id) || mPhotos.file(id).exists()) {
-                photos.add(new ExpensePhoto(id, expenseId, photos.size()));
-            }
-        }
-        dao.deleteOf(expenseId);
-        dao.insert(photos);
+        mExecutor.execute(() -> run(callback, () -> mPhotos.idsOf(expenseId)));
     }
 
     /**

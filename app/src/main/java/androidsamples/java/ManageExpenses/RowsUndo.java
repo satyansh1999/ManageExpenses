@@ -16,15 +16,18 @@ public final class RowsUndo {
     @Nullable public final StoredExpense before;
     /** The same one as the split has left it; null if there was none. */
     @Nullable public final StoredExpense after;
+    /** The currency of the app, in which {@link #before} has its worth. */
+    @NonNull final String mainCurrency;
 
     /** @param after null exactly if {@code before} is */
     RowsUndo(@NonNull List<UUID> addedIds, @Nullable StoredExpense before,
-             @Nullable StoredExpense after) {
+             @Nullable StoredExpense after, @NonNull String mainCurrency) {
         if ((before == null) != (after == null)) {
             throw new IllegalArgumentException("Both or none");
         }
         this.addedIds = Collections.unmodifiableList(new ArrayList<>(addedIds));
         this.before = before;
         this.after = after;
+        this.mainCurrency = mainCurrency;
     }
 }

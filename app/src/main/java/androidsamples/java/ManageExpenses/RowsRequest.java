@@ -8,7 +8,14 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-/** Several expenses to save in one step; see {@link ExpenseRepository#saveRows}. */
+/**
+ * Several expenses to save in one step; see {@link ExpenseRepository#saveRows}.
+ *
+ * <p>The amounts must be in the currency of {@link Expense#currency}. Each expense gets the {@link
+ * Expense#rate} it has here, or the latest one if that is null. All parts of a split must have the same
+ * currency and rate. If an existing expense is split, they get its rate, whatever they have here; they
+ * must be at least two and add up to it, and the first one must have all photos that it had.
+ */
 public final class RowsRequest {
     /** One of the expenses. */
     public static final class Row {
@@ -23,7 +30,7 @@ public final class RowsRequest {
         public final boolean getsReceipt;
         /**
          * Whether the user typed the rate, or it was copied from a row with a typed one. The last such
-         * rate becomes the latest one of its currency.
+         * rate becomes the latest one of its currency, except in a split of an expense that exists.
          */
         public final boolean isRateTyped;
 
