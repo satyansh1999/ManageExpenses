@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- An expense that is being added and is not open. Looks like item_expense.xml, and also says what is
-     missing. A screen reader reads it as one thing; see RowsColumn. The ids are not those of the fields in
-     the open row, which are looked for by their ids after a rotation. -->
+<!-- An expense that is being added and is not open. Looks like item_expense.xml, and also says
+     what is missing. A screen reader reads it as one thing; see RowsColumn. The ids are not those
+     of the fields in the open row, which are looked for by their ids after a rotation. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"

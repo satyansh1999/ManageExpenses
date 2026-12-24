@@ -1,9 +1,11 @@
 package androidsamples.java.ManageExpenses;
 
 import android.animation.ValueAnimator;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -408,7 +410,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             || mRow.expense.rate.hasFocus());
     }
 
-    /** Scrolls until all of the open row is there, or its top, but at least the focused field. */
+    /** Scrolls until all of the open row is there, or its top, and always the field in use. */
     private void showWholeRow() {
         if (mBinding == null || mDraft.open() == null) return;
         View row = mRow.getRoot();
@@ -426,7 +428,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mBinding.scroll.offsetDescendantRectToMyCoords(field, place);
             if (place.bottom > target + height) target = place.top - margin;
         }
-        if (field == null && ValueAnimator.areAnimatorsEnabled()) {
+        if (field == null && hasAnimations()) {
             mBinding.scroll.smoothScrollBy(0, target - now, OPEN_MILLIS);
         } else {
             mBinding.scroll.scrollTo(0, target);
@@ -563,13 +565,18 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         stopTyping();
         // Before the transition, which moves the views back to where they were.
         OneShotPreDrawListener.add(mBinding.rows, this::showWholeRow);
-        if (ValueAnimator.areAnimatorsEnabled()) {
+        if (hasAnimations()) {
             ChangeBounds change = new ChangeBounds();
             change.setDuration(OPEN_MILLIS);
             for (View view : mColumn.views()) change.addTarget(view);
             TransitionManager.beginDelayedTransition(mBinding.rows, change);
         }
         showOpenRow();
+    }
+
+    /** Whether the user has not turned them off. Before Android 8 they are then over at once. */
+    private static boolean hasAnimations() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled();
     }
 
     private void stopTyping() {
@@ -666,6 +673,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     }
 
     /** Once the view has its place. Does nothing without a screen reader. */
+    @SuppressLint("AccessibilityFocus") // the focused row has changed, else it would start at the top
     private static void focusForScreenReader(@Nullable View view) {
         if (view == null) return;
         view.post(() -> view.performAccessibilityAction(
