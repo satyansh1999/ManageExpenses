@@ -125,6 +125,5 @@
   <string name="part_summary" tools:ignore="PluralsCandidate">Part of a split: %1$d parts, %2$s</string>
   <string name="parts_heading">Parts of this split</string>
   <string name="part_this_expense">This expense</string>
-  <string name="part_others_stay">The other parts of the split stay.</string>
   <string name="parts_others_stay">Other parts of a split stay.</string>
 </resources>

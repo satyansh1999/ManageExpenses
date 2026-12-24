@@ -62,6 +62,10 @@ public abstract class EditorSheet extends BottomSheetDialogFragment {
     /** In the field with the focus; the same if it is only the cursor. */
     private int mSelectionStart;
     private int mSelectionEnd;
+    /** Whether the sheet is opened now, and not brought back after a rotation. */
+    private boolean mIsOpening;
+    /** Null as long as nothing has moved. */
+    @Nullable private SheetGrowth mGrowth;
     /** Null until there is anything to compare with. */
     @Nullable private ArrayList<String> mContentAtStart;
 
@@ -75,6 +79,21 @@ public abstract class EditorSheet extends BottomSheetDialogFragment {
 
     /** Whether the user will certainly type, so that the keyboard may open with the sheet. */
     protected abstract boolean opensKeyboard();
+
+    /**
+     * The button on the screen below that has opened the sheet, if it was a button: the sheet grows out
+     * of it, and shrinks back into it when it closes. Asked for both. Null to come from below.
+     */
+    @Nullable
+    protected View opener() {
+        return null;
+    }
+
+    /** The + of the screen below, or null, for {@link #opener}. */
+    @Nullable
+    protected final View addButton() {
+        return requireActivity().findViewById(R.id.add);
+    }
 
     @NonNull
     @Override
@@ -95,6 +114,7 @@ public abstract class EditorSheet extends BottomSheetDialogFragment {
             });
         }
         if (savedInstanceState == null) {
+            mIsOpening = true;
             Objects.requireNonNull(dialog.getWindow()).setSoftInputMode(
                 WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE | (opensKeyboard()
                     ? WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
@@ -179,10 +199,28 @@ public abstract class EditorSheet extends BottomSheetDialogFragment {
         ConfirmDialog.askToDiscard(this, key);
     }
 
+    /** Every way to close the sheet for good comes here, but not a rotation. */
+    @Override
+    public void dismiss() {
+        // Not for a picture that nobody would see, such as below the lock screen.
+        View opener = isResumed() && isOpen(this) ? opener() : null;
+        if (opener != null) {
+            if (mGrowth == null) mGrowth = new SheetGrowth((BottomSheetDialog) requireDialog());
+            mGrowth.shrink(opener);
+        }
+        super.dismiss();
+    }
+
     // Focus
 
     @Override
     public void onStart() {
+        View opener = mIsOpening ? opener() : null;
+        mIsOpening = false;
+        if (opener != null) {
+            mGrowth = new SheetGrowth((BottomSheetDialog) requireDialog());
+            mGrowth.grow(opener, requireView());
+        }
         super.onStart();
         if (fillsScreen()) fillScreen();
         View field = mFocused == View.NO_ID ? null : requireView().findViewById(mFocused);

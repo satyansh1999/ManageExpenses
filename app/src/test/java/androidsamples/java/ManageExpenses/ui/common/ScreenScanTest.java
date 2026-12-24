@@ -381,10 +381,6 @@ public class ScreenScanTest {
         scan("parts sheet");
         Taps.dialogOf(screen()).dismiss();
         Screens.settle();
-        view(R.id.delete).performClick();
-        scan("delete question of a part");
-        Taps.dialogOf(screen()).dismiss();
-        Screens.settle();
         ((TextView) view(R.id.title)).setText("Big cake");
         view(R.id.split).performClick();
         scan("question before splitting");
@@ -456,6 +452,7 @@ public class ScreenScanTest {
         row("Expense 1").performClick();
         waitUntilReady();
         scan("existing expense");
+        ((TextView) view(R.id.title)).setText("Changed");
         view(R.id.delete).performClick();
         scan("delete question");
         back();

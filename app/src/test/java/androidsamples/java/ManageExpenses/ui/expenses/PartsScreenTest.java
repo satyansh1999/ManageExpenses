@@ -413,7 +413,6 @@ public class PartsScreenTest {
         View delete = editor.requireView().findViewById(R.id.delete);
         Screens.waitUntil(delete::isEnabled);
         delete.performClick();
-        Taps.confirm(editor);
         Screens.waitUntil(() -> screen() != editor);
     }
 

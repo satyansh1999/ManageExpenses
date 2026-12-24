@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For a phone on its side, where the keyboard leaves room for one line: amount and title are in it,
+     and the categories below. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:baselineAligned="false"
+      android:orientation="horizontal">
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/amount_layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="4"
+        android:hint="@string/expense_amount"
+        app:errorIconDrawable="@null"
+        app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
+        app:helperTextTextColor="?attr/colorOnSurface">
+
+      <com.google.android.material.textfield.TextInputEditText
+          android:id="@+id/amount"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:imeOptions="actionNext|flagNoExtractUi"
+          android:inputType="numberDecimal|numberSigned"
+          android:textAppearance="@style/TextAppearance.ManageExpenses.Amount" />
+    </com.google.android.material.textfield.TextInputLayout>
+
+    <com.google.android.material.textfield.TextInputLayout
+        android:id="@+id/title_layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="5"
+        android:hint="@string/expense_title">
+
+      <!-- By default: an old expense must not open with the keys for sums. -->
+      <com.google.android.material.textfield.TextInputEditText
+          android:id="@+id/title"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:focusedByDefault="true"
+          android:imeOptions="actionDone|flagNoExtractUi"
+          android:inputType="textCapSentences"
+          tools:targetApi="o" />
+    </com.google.android.material.textfield.TextInputLayout>
+  </LinearLayout>
+
+  <!-- Only for an amount in a foreign currency. -->
+  <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/rate_layout"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:visibility="gone"
+      tools:hint="@string/rate_field"
+      tools:visibility="visible">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/rate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:imeOptions="actionNext|flagNoExtractUi"
+        android:inputType="numberDecimal" />
+  </com.google.android.material.textfield.TextInputLayout>
+
+  <!-- Earlier titles that match (item_suggestion.xml). Part of the sheet and not a popup, which would
+       cover what is below. -->
+  <com.google.android.material.card.MaterialCardView
+      android:id="@+id/suggestions_card"
+      style="@style/Widget.Material3.CardView.Filled"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp"
+      android:visibility="gone"
+      app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
+      tools:visibility="visible">
+
+    <LinearLayout
+        android:id="@+id/suggestions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+  </com.google.android.material.card.MaterialCardView>
+
+  <include
+      android:id="@+id/category_row"
+      layout="@layout/view_category_row"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="4dp" />
+
+</LinearLayout>

@@ -340,6 +340,19 @@ public interface ExpenseDao {
     @Query("SELECT COUNT(*) FROM expenses WHERE category_id = :id")
     int countWithCategory(UUID id);
 
+    /**
+     * The categories of the latest active expenses, the most frequent first. Of equal ones the one that
+     * was used last.
+     *
+     * @param latest how many expenses count
+     */
+    @Query("SELECT category_id FROM (SELECT e.category_id AS category_id, e.date AS date "
+        + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.category_id IS NOT NULL "
+        + NEWEST_FIRST + " LIMIT :latest) GROUP BY category_id "
+        + "ORDER BY COUNT(*) DESC, MAX(date) DESC, category_id LIMIT :limit")
+    List<UUID> usualCategories(int latest, int limit);
+
     @Query("SELECT * FROM spend_types ORDER BY position, name")
     LiveData<List<SpendType>> observeTypes();
 

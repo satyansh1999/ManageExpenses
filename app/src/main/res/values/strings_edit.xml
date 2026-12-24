@@ -100,6 +100,10 @@
   <string name="category">Category</string>
   <string name="type">Type</string>
   <string name="category_field">Category: %1$s</string>
+  <!-- A button after a few categories; it opens the list of all of them -->
+  <string name="all_categories">All…</string>
+  <!-- What a tap on it does: "Double tap to show all categories" -->
+  <string name="show_all_categories">show all categories</string>
   <string name="type_field">Type: %1$s</string>
   <string name="not_set">Not set</string>
   <string name="no_change">No change</string>

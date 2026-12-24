@@ -43,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.MainActivity;
@@ -61,6 +62,7 @@ import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.SplitScreen;
 import androidsamples.java.ManageExpenses.testing.TagSheet;
 import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.common.AddTick;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.editor.ExpenseEditorFragment;
 import androidsamples.java.ManageExpenses.ui.editor.PartsSheet;
@@ -460,14 +462,14 @@ public class SplitScreenTest {
     @Test
     public void theKey_goesOnAsLongAsSomethingIsLeft() {
         split("Dinner", 500_00);
-        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.amount));
+        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.title));
         mScreen.type(R.id.amount, "300");
-        assertEquals(EditorInfo.IME_ACTION_NEXT, mScreen.keyOf(R.id.amount));
-        mScreen.pressKey(R.id.amount);
+        assertEquals(EditorInfo.IME_ACTION_NEXT, mScreen.keyOf(R.id.title));
+        mScreen.pressKey(R.id.title);
         assertEquals("Part 2", mScreen.text(R.id.number));
         assertEquals("200.00", mScreen.text(R.id.amount));
         assertAmountIsSelected();
-        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.amount));
+        assertEquals(EditorInfo.IME_ACTION_DONE, mScreen.keyOf(R.id.title));
     }
 
     @Test
@@ -848,6 +850,37 @@ public class SplitScreenTest {
     private void addPart(String amount) {
         mScreen.tap(R.id.add_row);
         mScreen.type(R.id.amount, amount);
+    }
+
+    /** The list below shows where new expenses went. */
+    @Test
+    public void thePartsOfANewExpense_areNewToTheListBelow() {
+        splitNew("Dinner", "500");
+        ExpenseRowsViewModel viewModel = mScreen.viewModel();
+        saveInTwo();
+        List<Expense> parts = RowsScreen.stored(mHome);
+        assertEquals(2, parts.size());
+        assertEquals(Set.of(parts.get(0).id, parts.get(1).id), viewModel.newIds());
+        assertTrue(AddTick.isShownOn(mActivity.findViewById(R.id.add)));
+    }
+
+    @Test
+    public void thePartsOfASavedExpense_areWhereItWas() {
+        split("Dinner", 500_00);
+        saveInTwo();
+        assertEquals(2, RowsScreen.stored(mHome).size());
+        assertFalse(AddTick.isShownOn(mActivity.findViewById(R.id.add)));
+    }
+
+    private void saveInTwo() {
+        mScreen.type(R.id.amount, "300");
+        mScreen.tap(R.id.add_row);
+        Screens.watchFrames(); // else the second in which "+" is a tick is over at once
+        mScreen.tap(R.id.save);
+        Screens.waitUntil(() -> {
+            Screens.pass(16);
+            return mScreen.isClosed();
+        });
     }
 
     // Tags

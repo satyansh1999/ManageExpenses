@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Category, type, date and group of an expense: they usually need no change, so they are small. Each
-     opens a picker. See ExpenseFields. TagField adds one more, but not in the sheet of the home screen. -->
+<!-- Type, date and group of an expense: they usually need no change, so they are small. Each opens a
+     picker. See ExpenseFields. TagField adds one more, but not in the sheet of the home screen. -->
 <com.google.android.material.chip.ChipGroup xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -8,14 +8,6 @@
     android:layout_height="wrap_content"
     app:chipSpacingHorizontal="8dp"
     app:chipSpacingVertical="0dp">
-
-  <com.google.android.material.button.MaterialButton
-      android:id="@+id/category"
-      style="@style/Widget.ManageExpenses.Button.Chip"
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      app:icon="@drawable/ic_not_set"
-      tools:text="Food" />
 
   <com.google.android.material.button.MaterialButton
       android:id="@+id/type"

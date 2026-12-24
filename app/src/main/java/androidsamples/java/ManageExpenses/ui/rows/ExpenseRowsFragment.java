@@ -1,11 +1,9 @@
 package androidsamples.java.ManageExpenses.ui.rows;
 
-import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Rect;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -52,6 +50,7 @@ import androidsamples.java.ManageExpenses.ui.common.ChoiceDialog;
 import androidsamples.java.ManageExpenses.ui.common.ConfirmDialog;
 import androidsamples.java.ManageExpenses.ui.common.DatePicker;
 import androidsamples.java.ManageExpenses.ui.common.EditorSheet;
+import androidsamples.java.ManageExpenses.ui.common.JustSaved;
 import androidsamples.java.ManageExpenses.ui.common.PickerSheet;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
@@ -61,6 +60,8 @@ import androidsamples.java.ManageExpenses.ui.editor.ExpenseFields;
 import androidsamples.java.ManageExpenses.ui.editor.LabelChoice;
 import androidsamples.java.ManageExpenses.ui.editor.NotePhotoFields;
 import androidsamples.java.ManageExpenses.ui.editor.TagField;
+import androidsamples.java.ManageExpenses.ui.motion.Haptics;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
 import androidsamples.java.ManageExpenses.ui.photos.EditedPhotos;
 import androidsamples.java.ManageExpenses.ui.photos.PhotoChoiceSheet;
 import androidsamples.java.ManageExpenses.ui.photos.PhotoSources;
@@ -235,7 +236,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         showOpenRow();
         if (savedInstanceState == null) {
             if (mDraft.isSplit) typeAmount();
-            else mRow.expense.title.requestFocus();
+            else mRow.expense.amount.requestFocus();
             rememberContent();
             mHasStarted = true;
         }
@@ -274,7 +275,10 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         });
         mViewModel.saving.observe(getViewLifecycleOwner(), this::onSaving);
         mViewModel.saved.observe(getViewLifecycleOwner(), saved -> {
-            if (saved) dismiss();
+            if (!saved) return;
+            if (mViewModel.isSaving()) Haptics.saved(requireView()); // else it only closes
+            if (!mViewModel.newIds().isEmpty()) JustSaved.of(this).tell(mViewModel.newIds());
+            dismiss();
         });
         mViewModel.message.observe(getViewLifecycleOwner(), this::showMessage);
     }
@@ -501,7 +505,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mBinding.scroll.offsetDescendantRectToMyCoords(field, place);
             if (place.bottom > target + height) target = place.top - margin;
         }
-        if (field == null && hasAnimations()) {
+        if (field == null && Motion.isOn(context())) {
             mBinding.scroll.smoothScrollBy(0, target - now, OPEN_MILLIS);
         } else {
             mBinding.scroll.scrollTo(0, target);
@@ -644,7 +648,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         stopTyping();
         // Before the transition, which moves the views back to where they were.
         OneShotPreDrawListener.add(mBinding.rows, this::showWholeRow);
-        if (hasAnimations()) {
+        if (Motion.isOn(context())) {
             ChangeBounds change = new ChangeBounds();
             change.setDuration(OPEN_MILLIS);
             for (View view : mColumn.views()) change.addTarget(view);
@@ -653,26 +657,20 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         showOpenRow();
     }
 
-    /** Whether the user has not turned them off. Before Android 8 they are then over at once. */
-    private static boolean hasAnimations() {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled();
-    }
-
     private void stopTyping() {
         mBinding.list.requestFocus();
         hideKeyboard();
     }
 
     /**
-     * Opens a new row at the end with the cursor in its title, or in the amount of a part, because
-     * that is what changes. The keyboard stays, if it is open.
+     * Opens a new row at the end with the cursor in its amount. The keyboard stays, if it is open.
      */
     private void addRow() {
         if (!mViewModel.canType() || !mDraft.canAdd()) return;
         mViewModel.add();
         showOpenRow();
         if (mDraft.isSplit) typeAmount();
-        else showKeyboard(mRow.expense.title);
+        else showKeyboard(mRow.expense.amount);
         OneShotPreDrawListener.add(mBinding.rows, this::showWholeRow);
     }
 
@@ -762,17 +760,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     // From the keyboard
 
     private void setUpKeyboard() {
-        mRow.expense.amount.setOnEditorActionListener((v, action, event) -> {
-            if (action != EditorInfo.IME_ACTION_NEXT) return false;
-            if (mRow.expense.rateLayout.getVisibility() == View.VISIBLE) {
-                showKeyboard(mRow.expense.rate);
-                mRow.expense.rate.selectAll(); // or a new rate would be typed in front of the old one
-            } else {
-                addRow();
-            }
-            return true;
-        });
-        mRow.expense.rate.setOnEditorActionListener((v, action, event) -> {
+        mRow.expense.title.setOnEditorActionListener((v, action, event) -> {
             if (action != EditorInfo.IME_ACTION_NEXT) return false;
             addRow();
             return true;
@@ -780,17 +768,17 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     }
 
     /**
-     * In the last row the key goes on with the next expense, in others it closes the keyboard. Also
-     * while the row is empty: the key would have to change with the first digit, and with it the
-     * keyboard would start again. In a split there is a next part only as long as something is left.
+     * After the title, the last field of a row: in the last row the key goes on with the next expense,
+     * in others it closes the keyboard. Also while the row is empty: the key would have to change with
+     * the first letter, and with it the keyboard would start again. In a split there is a next part
+     * only as long as something is left.
      */
     private void showKeyActions() {
         RowsDraft.Row row = mDraft.open();
         int action = row != null && mDraft.isLast(row) && !mDraft.isFull()
             && (!mDraft.isSplit || mDraft.divided().state == SplitBill.State.LEFT)
             ? EditorInfo.IME_ACTION_NEXT : EditorInfo.IME_ACTION_DONE;
-        setKeyAction(mRow.expense.amount, action);
-        setKeyAction(mRow.expense.rate, action);
+        setKeyAction(mRow.expense.title, action);
     }
 
     private static void setKeyAction(EditText field, int action) {

@@ -196,6 +196,7 @@ public class QuickAddTest {
     public void earlierTitles_areSuggested() {
         addExpense("Lunch at the beach", 12_500);
         open();
+        view(R.id.title).requestFocus();
         type(R.id.title, "Lun");
         ViewGroup suggestions = (ViewGroup) view(R.id.suggestions);
         Screens.waitUntil(() -> suggestions.getChildCount() == 1);
@@ -278,6 +279,11 @@ public class QuickAddTest {
         assertEquals(View.GONE, view(R.id.suggestions_card).getVisibility());
         assertEquals(View.GONE, view(R.id.group).getVisibility());
         assertEquals(View.GONE, view(R.id.trip).getVisibility());
+        // Not even that there are any.
+        Await.<List<UUID>>result(done -> mRepository.loadUsualCategories(5, done));
+        assertEquals(View.GONE, view(R.id.usual_categories).getVisibility());
+        assertEquals(0, ((ViewGroup) view(R.id.usual_category_chips)).getChildCount());
+        assertEquals("Category", ((TextView) view(R.id.category)).getText().toString());
         assertEquals(mActivity.get().getString(R.string.group_of_date_hint, Months.format(mMonth)),
             text(R.id.group_hint));
 
