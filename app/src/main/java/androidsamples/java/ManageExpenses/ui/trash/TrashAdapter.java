@@ -5,42 +5,35 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
 
+import java.util.UUID;
 import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.data.model.TrashItem;
 import androidsamples.java.ManageExpenses.databinding.ItemTrashBinding;
+import androidsamples.java.ManageExpenses.ui.common.RowListAdapter;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseAdapter;
 
-class TrashAdapter extends ListAdapter<TrashItem, TrashAdapter.Holder> {
-    private static final DiffUtil.ItemCallback<TrashItem> DIFF = new DiffUtil.ItemCallback<>() {
-        @Override
-        public boolean areItemsTheSame(@NonNull TrashItem a, @NonNull TrashItem b) {
-            return a.id.equals(b.id);
-        }
-
-        @Override
-        public boolean areContentsTheSame(@NonNull TrashItem a, @NonNull TrashItem b) {
-            return a.equals(b);
-        }
-    };
-
+class TrashAdapter extends RowListAdapter<TrashItem, TrashAdapter.Holder> {
     private final Consumer<TrashItem> mOnRestore;
     private final Consumer<TrashItem> mOnDelete;
 
     TrashAdapter(@NonNull Consumer<TrashItem> onRestore, @NonNull Consumer<TrashItem> onDelete) {
-        super(DIFF);
         mOnRestore = onRestore;
         mOnDelete = onDelete;
         // Keeps the scroll position after a rotation: the list arrives after the first layout.
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
+    }
+
+    @NonNull
+    @Override
+    protected UUID idOf(@NonNull TrashItem row) {
+        return row.id;
     }
 
     @NonNull

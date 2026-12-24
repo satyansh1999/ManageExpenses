@@ -50,6 +50,7 @@ import androidsamples.java.ManageExpenses.logic.money.AppCurrency;
 import androidsamples.java.ManageExpenses.logic.money.Currencies;
 import androidsamples.java.ManageExpenses.logic.money.Money;
 import androidsamples.java.ManageExpenses.ui.motion.Entrance;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 
 /** Small things that several screens need. */
 public final class Ui {
@@ -405,10 +406,28 @@ public final class Ui {
      */
     public static <T> void showList(@NonNull RecyclerView view, @NonNull ListAdapter<T, ?> adapter,
                                     @NonNull List<T> list) {
+        adapter.submitList(list, beforeList(view, adapter, list));
+    }
+
+    /** The same for a list that can be long. */
+    public static <T> void showList(@NonNull RecyclerView view,
+                                    @NonNull RowListAdapter<T, ?> adapter, @NonNull List<T> list) {
+        adapter.submitList(list, beforeList(view, adapter, list));
+    }
+
+    /** @return what to do when it is there */
+    private static Runnable beforeList(RecyclerView view, RecyclerView.Adapter<?> adapter,
+                                       List<?> list) {
         boolean wasAtTop = adapter.getItemCount() > 0 && !view.canScrollVertically(-1);
-        adapter.submitList(list, () -> {
+        RowAnimator.onList(view);
+        // Not when the first row is added to an empty list: then that row moves.
+        boolean isFirst = view.getTag(R.id.list) == null;
+        view.setTag(R.id.list, true);
+        if (isFirst && !list.isEmpty()) {
+            Entrance.fadeIn(view, "list " + adapter.getClass().getName());
+        }
+        return () -> {
             if (wasAtTop) view.scrollToPosition(0);
-        });
-        if (!list.isEmpty()) Entrance.fadeIn(view, "list " + adapter.getClass().getName());
+        };
     }
 }

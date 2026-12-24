@@ -15,6 +15,7 @@ import androidx.fragment.app.Fragment;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -78,12 +79,14 @@ public final class SharesBar {
         root.setVisibility(View.VISIBLE);
         long[] amounts = new long[shares.categories.size()];
         int[] colours = new int[amounts.length];
+        List<UUID> keys = new ArrayList<>();
         for (int i = 0; i < amounts.length; i++) {
             Comparison.Part category = shares.categories.get(i);
+            keys.add(category.filterId());
             amounts[i] = category.total;
             colours[i] = CompareAdapter.colourOf(root, category);
         }
-        mBinding.sharesBar.showPieces(amounts, colours);
+        mBinding.sharesBar.showPieces(amounts, colours, keys);
         List<String> largest = new ArrayList<>();
         for (Comparison.Part category : shares.largest(NAMED)) {
             largest.add(context.getString(R.string.share_short,

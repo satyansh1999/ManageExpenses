@@ -16,11 +16,13 @@ import androidsamples.java.ManageExpenses.R;
 import androidsamples.java.ManageExpenses.databinding.CardInsightsNoSpendBinding;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsChoice;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsData;
+import androidsamples.java.ManageExpenses.logic.insights.InsightsSection;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsTime;
 import androidsamples.java.ManageExpenses.logic.insights.NoSpendDays;
 import androidsamples.java.ManageExpenses.logic.insights.SpendingHistory;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
+import androidsamples.java.ManageExpenses.ui.motion.Entrance;
 
 /** Days without spending, and the longest run of them. */
 final class NoSpendCard extends InsightsCard<NoSpendDays> {
@@ -47,6 +49,7 @@ final class NoSpendCard extends InsightsCard<NoSpendDays> {
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         mCard = CardInsightsNoSpendBinding.inflate(inflater, parent, false);
         mRun = new InsightsLine(mCard.run);
+        Entrance.onFirstSight(mCard.days, InsightsSection.NO_SPEND.key, mCard.days::grow);
         mCard.withoutRecurring.setSaveEnabled(false);
         mCard.withoutRecurring.setOnClickListener(v -> {
             boolean without = mCard.withoutRecurring.isChecked();

@@ -564,6 +564,11 @@ public class ExpenseRepository {
         return mDao.observeItems(groupId);
     }
 
+    /** Counts all expenses once, with those in the trash. */
+    public void countAllExpenses(@NonNull Callback<Integer> callback) {
+        mReadExecutor.execute(() -> run(callback, mDao::countExpenses));
+    }
+
     /** Loads an expense once; the result is null if it does not exist or is in the trash. */
     public void loadExpense(@NonNull UUID id, @NonNull Callback<Expense> callback) {
         mExecutor.execute(() -> run(callback, () -> mDao.findExpense(id)));

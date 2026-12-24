@@ -93,10 +93,11 @@ public class RollingTextView extends AppCompatTextView {
         float height = layout.getHeight();
         float line = top + layout.getLineBaseline(0);
         float left = getTotalPaddingLeft() - getScrollX() + layout.getLineLeft(0);
-        float oldLeft = left;
-        if (layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT) {
-            oldLeft += paint.measureText(text) - paint.measureText(mOld);
-        }
+        // The old text stood at the same side, or also in the middle.
+        float free = layout.getWidth() - layout.getLineWidth(0);
+        float before = free >= 1 ? layout.getLineLeft(0) / free
+            : layout.getParagraphDirection(0) == Layout.DIR_RIGHT_TO_LEFT ? 1 : 0;
+        float oldLeft = left + (paint.measureText(text) - paint.measureText(mOld)) * before;
         float shift = mUp ? height : -height;
         canvas.save();
         canvas.clipRect(0, top, getWidth(), top + height);
