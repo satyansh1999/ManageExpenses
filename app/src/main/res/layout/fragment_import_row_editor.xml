@@ -109,6 +109,15 @@
           android:paddingHorizontal="16dp"
           android:textAppearance="?attr/textAppearanceBodySmall"
           tools:text="In the file: someday" />
+
+      <!-- Those that the expense gets, only if the row has some. They are changed in the expense. -->
+      <TextView
+          android:id="@+id/tags"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:visibility="gone"
+          tools:text="Tags: Goa, Work"
+          tools:visibility="visible" />
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 

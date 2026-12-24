@@ -1794,9 +1794,10 @@ public class ExpenseRepository {
     }
 
     private byte[] csv(List<Expense> expenses) throws IOException {
+        List<ExpenseTag> links = mDatabase.tagDao().allOfExpenses();
         StringWriter csv = new StringWriter();
         CsvBackup.write(csv, mDao.allGroups(), expenses, mDao.allCategories(), mDao.allTypes(),
-            mCurrencies.rates());
+            mCurrencies.rates(), Tags.of(mDatabase.tagDao().all()), links);
         return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
@@ -1818,7 +1819,8 @@ public class ExpenseRepository {
     private ImportPlan carryOut(CsvBackup.Contents contents) throws Rates.MissingException {
         ImportPlan plan = ImportPlan.create(contents, new ImportPlan.AppData(
             mDao.allGroupsAndTrash(), mDao.allExpensesAndTrash(), mDao.allCategories(),
-            mDao.allTypes(), mDao.allImportRows(), mCurrencies.rates()));
+            mDao.allTypes(), mDao.allImportRows(), mCurrencies.rates(),
+            mDatabase.tagDao().all()));
         mCurrencies.save(plan.rates);
         mDao.insertTypes(plan.newTypes);
         mDao.insertCategories(plan.newCategories);
@@ -1829,6 +1831,8 @@ public class ExpenseRepository {
         for (ExpenseGroup group : plan.newGroups) mDao.insertGroup(group);
         mDao.insertExpenses(plan.newExpenses);
         mDao.updateExpenses(plan.restoredExpenses);
+        mDatabase.tagDao().insert(plan.newTags());
+        mDatabase.tagDao().insertOfExpenses(plan.newExpenseTags);
         mDao.insertImportRows(plan.newImportRows);
         return plan;
     }
@@ -1841,8 +1845,8 @@ public class ExpenseRepository {
 
     /**
      * Adds the expense of an unreadable row as the user corrected it, and takes the row off the
-     * list. Keeps the id, category, type and note that the row has. Never changes an expense that is
-     * not in the trash: if one has the id of the row by now, the new expense gets another id.
+     * list. Keeps the id, category, type, note and tags that the row has. Never changes an expense
+     * that is not in the trash: if one has the id of the row by now, the new one gets another id.
      *
      * @param groupName a group with this name is created if there is none
      * @param callback receives false if the row is no longer on the list
@@ -1877,6 +1881,7 @@ public class ExpenseRepository {
             corrected.currency = currency;
             corrected.rate = stored.rate;
             corrected.rateCurrency = stored.rateCurrency;
+            corrected.tags = stored.tags;
             CsvBackup.Contents contents = new CsvBackup.Contents();
             contents.rows.add(corrected);
             ImportPlan plan = carryOut(contents);
@@ -1889,6 +1894,15 @@ public class ExpenseRepository {
                 .withCurrency(currency, stored.rate, stored.rateCurrency)
                 .withSplit(saved.splitId) // of one from the trash; the row itself has none
                 .settled(mCurrencies.rates(), null));
+            // One from the trash keeps its tags, as it keeps its note. If it has none, it gets those of
+            // the row.
+            TagDao tags = mDatabase.tagDao();
+            if (tags.of(id).isEmpty()) {
+                FileTags fromRow = new FileTags(tags.all());
+                List<ExpenseTag> links = fromRow.linksOf(id, stored.tags);
+                tags.insert(fromRow.newTags);
+                tags.insertOfExpenses(links);
+            }
             mDao.markImportRowFixed(stored.id, id);
             mDao.deleteSettledImportRows();
             return true;

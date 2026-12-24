@@ -57,6 +57,10 @@ final class BackupJob {
             data.photos.addAll(mDatabase.photoDao().all());
             data.rules.addAll(mDatabase.recurringDao().allRules());
             data.occurrences.addAll(mDatabase.recurringDao().allOccurrences());
+            data.tags.addAll(mDatabase.tagDao().all());
+            data.expenseTags.addAll(mDatabase.tagDao().allOfExpenses());
+            data.ruleTags.addAll(mDatabase.tagDao().allOfRules());
+            data.searches.addAll(mDatabase.savedSearchDao().all());
             data.rates = mDatabase.currencyDao().rates();
             return data;
         });
@@ -262,6 +266,10 @@ final class BackupJob {
         mDatabase.photoDao().insert(plan.newPhotos);
         mDatabase.recurringDao().insertRules(plan.newRules);
         mDatabase.recurringDao().insertOccurrences(plan.occurrences);
+        mDatabase.tagDao().insert(plan.newTags);
+        mDatabase.tagDao().insertOfExpenses(plan.newExpenseTags);
+        mDatabase.tagDao().insertOfRules(plan.newRuleTags);
+        mDatabase.savedSearchDao().insert(plan.newSearches);
         dao.deleteSettledImportRows();
     }
 
