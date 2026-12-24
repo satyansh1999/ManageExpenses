@@ -34,6 +34,17 @@
         android:layout_height="1dp"
         android:layout_weight="1" />
 
+    <!-- What is left of a split, while there is no room for its band. -->
+    <TextView
+        android:id="@+id/left_short"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginHorizontal="8dp"
+        android:gravity="end"
+        android:textAppearance="@style/TextAppearance.ManageExpenses.Amount"
+        android:visibility="gone" />
+
     <Button
         android:id="@+id/save"
         style="@style/Widget.Material3.Button"

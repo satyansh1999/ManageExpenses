@@ -39,6 +39,9 @@ final class RowsColumn {
         void onOpen(@NonNull RowsDraft.Row row);
 
         void onRemove(@NonNull RowsDraft.Row row);
+
+        /** Only for a part of a bill that has something left. */
+        void onTakeRest(@NonNull RowsDraft.Row row);
     }
 
     private final ViewGroup mColumn;
@@ -132,7 +135,8 @@ final class RowsColumn {
         boolean empty = row.isEmpty();
         List<String> spoken = new ArrayList<>();
         spoken.add(context.getString(
-            R.string.rows_number_of, draft.numberOf(row), draft.rows().size()));
+            draft.isSplit ? R.string.split_number_of : R.string.rows_number_of,
+            draft.numberOf(row), draft.rows().size()));
 
         String title = empty ? context.getString(R.string.rows_empty)
             : ExpenseAdapter.titleOf(context, row.title.trim());
@@ -146,7 +150,7 @@ final class RowsColumn {
         Rates rates = draft.rates();
         String amount = empty || check.result.status != Calculator.Status.OK ? ""
             : Ui.formatAmount(context, check.result.amountMinor,
-                rates == null ? AppCurrency.get(context) : row.currency.currency(rates));
+                rates == null ? AppCurrency.get(context) : draft.currencyOf(row).currency(rates));
         show(view.closedAmount, amount);
         if (!amount.isEmpty()) spoken.add(amount);
 
@@ -186,16 +190,35 @@ final class RowsColumn {
         card.setContentDescription(
             TextUtils.join(context.getString(R.string.list_separator), spoken));
         card.setEnabled(mEnabled);
+        offerRest(card, row, draft.canTakeRest(row));
         if (card.hasOnClickListeners()) return; // the row of a view never changes
         card.setOnClickListener(v -> mListener.onOpen(row));
         ViewCompat.replaceAccessibilityAction(card, AccessibilityActionCompat.ACTION_CLICK,
             context.getString(R.string.rows_open_row), null);
+        if (row.isOriginal()) return;
         ViewCompat.addAccessibilityAction(card, context.getString(R.string.rows_remove),
             (v, arguments) -> {
                 if (!mEnabled) return false;
                 mListener.onRemove(row);
                 return true;
             });
+    }
+
+    /** An action for the screen reader, which would else have to open the row for it. */
+    private void offerRest(View card, RowsDraft.Row row, boolean possible) {
+        Integer offered = (Integer) card.getTag();
+        if (possible == (offered != null)) return;
+        if (!possible) {
+            ViewCompat.removeAccessibilityAction(card, offered);
+            card.setTag(null);
+            return;
+        }
+        card.setTag(ViewCompat.addAccessibilityAction(card,
+            mColumn.getContext().getString(R.string.split_take_rest), (v, arguments) -> {
+                if (!mEnabled) return false;
+                mListener.onTakeRest(row);
+                return true;
+            }));
     }
 
     private static void show(TextView view, String text) {

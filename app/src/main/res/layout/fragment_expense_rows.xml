@@ -46,6 +46,14 @@
         android:src="@drawable/ic_receipt" />
   </LinearLayout>
 
+  <!-- Only for a split; see SplitBand. -->
+  <include
+      android:id="@+id/band"
+      layout="@layout/view_split_band"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:visibility="gone" />
+
   <androidx.core.widget.NestedScrollView
       android:id="@+id/scroll"
       android:layout_width="match_parent"

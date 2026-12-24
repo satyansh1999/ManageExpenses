@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,6 +26,8 @@ final class SplitBand {
     static final int QUIET_MILLIS = 1_000;
 
     private final ViewSplitBandBinding mBinding;
+    /** The same text as what is left here, for when the band is hidden; or null. */
+    @Nullable private TextView mShort;
     private final Runnable mSay = this::say;
     /** What a screen reader has said last; null before the first time. */
     @Nullable private String mSaid;
@@ -41,6 +44,11 @@ final class SplitBand {
         if (onTotal != null) makeButton(binding.totalPart, onTotal);
         else binding.totalPart.setFocusable(true); // one thing for a screen reader
         makeButton(binding.leftPart, onTakeRest);
+    }
+
+    /** @param view says what is left as well; the screen shows it while the band is hidden */
+    void setShort(@NonNull TextView view) {
+        mShort = view;
     }
 
     private static void makeButton(View view, Runnable action) {
@@ -86,6 +94,10 @@ final class SplitBand {
             tooMuch ? androidx.appcompat.R.attr.colorError
                 : com.google.android.material.R.attr.colorOnSurface);
         mBinding.left.setTextColor(colour);
+        if (mShort != null) {
+            mShort.setText(mBinding.left.getText());
+            mShort.setTextColor(colour);
+        }
         TextViewCompat.setCompoundDrawableTintList(
             mBinding.left, ColorStateList.valueOf(colour));
         mBinding.assigned.setIndicatorColor(MaterialColors.getColor(mBinding.assigned,

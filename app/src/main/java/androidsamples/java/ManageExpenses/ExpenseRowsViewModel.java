@@ -19,6 +19,9 @@ import java.util.UUID;
  * The expenses that are being added together. All that is typed is in the {@link RowsDraft}, which
  * survives a rotation here and the end of the process in the {@link SavedStateHandle}. It is written
  * there only when Android asks for it, not with every key.
+ *
+ * <p>With the argument {@code split} or {@code start} they are the parts of one expense: of one that is
+ * saved, which is loaded first, or of one that goes on from its editor.
  */
 public class ExpenseRowsViewModel extends ViewModel {
     private static final String GROUP = "group";
@@ -27,6 +30,7 @@ public class ExpenseRowsViewModel extends ViewModel {
     private static final String SAVING = "saving";
     /** The row that the camera or the photo picker was opened for. */
     private static final String ASKED_FOR_PHOTO = "asked_for_photo";
+    private static final String ORIGINAL_CHANGED = "original_changed";
 
     /** A message inside the screen, which a rotation would otherwise take away. */
     static final class Message {
@@ -34,11 +38,22 @@ public class ExpenseRowsViewModel extends ViewModel {
         final int removed;
         /** How many rows kept Save from saving. */
         final int incomplete;
+        /** Why a split was not saved although its parts are right; else null. */
+        @Nullable final RowsDraft.Refusal refusal;
+        /** How much is left or too much then, without a sign. */
+        final long differenceMinor;
         private final long mUntil = SystemClock.elapsedRealtime() + Undo.MILLIS;
 
         private Message(int removed, int incomplete) {
+            this(removed, incomplete, null, 0);
+        }
+
+        private Message(int removed, int incomplete, @Nullable RowsDraft.Refusal refusal,
+                        long differenceMinor) {
             this.removed = removed;
             this.incomplete = incomplete;
+            this.refusal = refusal;
+            this.differenceMinor = differenceMinor;
         }
 
         /** How long it still has to be there; not positive if its time is over. */
@@ -55,6 +70,7 @@ public class ExpenseRowsViewModel extends ViewModel {
     /** True only while the repository is working for this screen. */
     private boolean mChanging;
     private boolean mClosed;
+    private final boolean mSplitsSaved;
 
     final RowsDraft draft;
     final TitleSuggestions suggestions;
@@ -65,6 +81,8 @@ public class ExpenseRowsViewModel extends ViewModel {
     final LiveData<List<SpendType>> types = mRepository.getTypes();
     /** True while the rows are being saved, and once they have been. */
     final MutableLiveData<Boolean> saving;
+    /** True until the expense that is to be split is there. Nothing can be typed before. */
+    final MutableLiveData<Boolean> loading = new MutableLiveData<>(false);
     /** True once the screen has nothing more to do. */
     final MutableLiveData<Boolean> saved = new MutableLiveData<>(false);
     /** Null for none. */
@@ -75,12 +93,64 @@ public class ExpenseRowsViewModel extends ViewModel {
         suggestions = new TitleSuggestions(state);
         ExpenseRowsFragmentArgs args = ExpenseRowsFragmentArgs.fromSavedStateHandle(state);
         if (!state.contains(GROUP)) state.set(GROUP, args.getGroupId().toString());
-        draft = new RowsDraft(mRepository.photos(), state.<Bundle>get(DRAFT));
+        Bundle saved = state.get(DRAFT);
+        draft = new RowsDraft(
+            mRepository.photos(), saved, args.getSplit() != null || args.getStart() != null);
+        if (args.getStart() != null && saved == null) {
+            draft.startSplit(new SplitStart(args.getStart()));
+        }
+        mSplitsSaved = args.getSplit() != null;
+        if (mSplitsSaved && draft.bill() == null) load(args.getSplit());
         state.setSavedStateProvider(DRAFT, draft::toBundle);
         mMustAsk = Boolean.TRUE.equals(state.get(SAVING));
         saving = new MutableLiveData<>(mMustAsk);
         group = Transformations.switchMap(state.<String>getLiveData(GROUP),
             id -> mRepository.getGroup(UUID.fromString(id)));
+    }
+
+    // The expense that is split
+
+    private void load(UUID id) {
+        loading.setValue(true);
+        mRepository.loadStored(id, new ExpenseRepository.Callback<>() {
+            @Override
+            public void onResult(@Nullable StoredExpense original) {
+                if (original == null) { // deleted since the tap on "Split"
+                    saved.setValue(true);
+                    return;
+                }
+                draft.startSplit(original);
+                if (!original.expense.groupId.equals(getGroupId())) {
+                    setGroup(original.expense.groupId);
+                }
+                loading.setValue(false);
+            }
+
+            /** The activity says why. */
+            @Override
+            public void onError(@NonNull Exception error) {
+                saved.setValue(true);
+            }
+        });
+    }
+
+    /** Whether the expense that is split is saved already, so that its total is fixed. */
+    boolean splitsSaved() {
+        return mSplitsSaved;
+    }
+
+    /**
+     * Whether the expense that is split is not any more as it was, or is gone with its group. The
+     * parts cannot be saved then, because they would undo what has been changed.
+     */
+    boolean isOriginalChanged() {
+        return mSplitsSaved
+            && (mGroupGone || Boolean.TRUE.equals(mState.get(ORIGINAL_CHANGED)));
+    }
+
+    /** Whether something can be typed or chosen now. */
+    boolean canType() {
+        return !isSaving() && !Boolean.TRUE.equals(loading.getValue());
     }
 
     // The group
@@ -163,12 +233,13 @@ public class ExpenseRowsViewModel extends ViewModel {
 
     /** Whether there is everything it takes to save, apart from what the user has to correct. */
     boolean canSave() {
-        return !isSaving() && draft.count() > 0 && !draft.isAddingPhotos() && draft.rates() != null
-            && isGroupLoaded();
+        return canType() && !isOriginalChanged() && isGroupLoaded() && draft.rates() != null
+            && draft.count() > 0 && !draft.isAddingPhotos();
     }
 
     /**
-     * Saves all rows that are not empty, or none.
+     * Saves all rows that are not empty, or none. Does nothing if only the bill of a split is not
+     * right; see {@link RowsDraft#isBillRight}.
      *
      * @param undo of the activity, which shows the message once the screen has closed
      * @return the first row that is not right, which is why nothing is saved; else null
@@ -183,6 +254,12 @@ public class ExpenseRowsViewModel extends ViewModel {
             return incomplete.get(0);
         }
         message.setValue(null);
+        if (!draft.isBillRight()) return null;
+        RowsDraft.Refusal refusal = draft.refusal();
+        if (refusal != null) {
+            message.setValue(new Message(0, 0, refusal, draft.divided().differenceMinor()));
+            return null;
+        }
         RowsRequest request = draft.toRequest(getGroupId());
         startChange();
         mRepository.saveRows(request, new Answer(undo, request.isSplit));
@@ -225,6 +302,9 @@ public class ExpenseRowsViewModel extends ViewModel {
                 return;
             }
             if (result != null && result.status == RowsResult.Status.GROUP_GONE) mGroupGone = true;
+            if (result != null && result.status == RowsResult.Status.ORIGINAL_CHANGED) {
+                mState.set(ORIGINAL_CHANGED, true);
+            }
             goOn();
         }
 

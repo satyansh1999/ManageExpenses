@@ -27,8 +27,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
+import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentExpenseRowsBinding;
 import androidsamples.java.ManageExpenses.databinding.ViewOpenRowBinding;
@@ -40,13 +43,19 @@ import androidsamples.java.ManageExpenses.databinding.ViewOpenRowBinding;
  *
  * <p>There is one set of fields, which changes from row to row. Whatever opens or closes a row must
  * therefore call {@link #showOpenRow}, after it has told the draft.
+ *
+ * <p>The same screen splits an expense. The rows are its parts then, and {@link SplitBand} above them
+ * says what is left of the total.
  */
 public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Listener {
     private static final String DATE_PICKER = "date_picker";
     private static final String GROUP_PICKER = "group_picker";
     private static final String ADD_RECEIPT = "add_receipt";
+    private static final String RECEIPT_FROM_PHOTOS = "receipt_from_photos";
     /** In dp. With less, the top bar and the line for the status give way to the rows. */
     private static final int MIN_LIST_HEIGHT = 120;
+    /** In dp. In a large font the band of a split shows only what is left if the rows have less. */
+    private static final int MIN_HEIGHT_FOR_WHOLE_BAND = 240;
     /** In dp. */
     private static final int MAX_CONTENT_WIDTH = 640;
     /** In dp at the normal size of text, for Add row, the keys for sums and Save in one line. */
@@ -75,6 +84,18 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     };
     /** While it is hidden it cannot be measured. */
     private int mTopBarHeight;
+    /** Null if this is no split. */
+    @Nullable private SplitBand mBand;
+    private boolean mIsBandCompact;
+    /** As it was last, with the total and without. */
+    private int mBandHeight;
+    private int mCompactBandHeight;
+    /** Whether the expense that is split was not loaded yet when the screen opened. */
+    private boolean mWaitsForOriginal;
+    /** Whether the total of a new expense has to be asked for as soon as the rates are known. */
+    private boolean mAsksForBill;
+    /** False only until the screen shows what it starts with. */
+    private boolean mHasStarted;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -121,7 +142,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     @NonNull
     @Override
     List<String> content() {
-        return Collections.singletonList(String.valueOf(mDraft.hasContent()));
+        // What a split brings along from the editor of a new expense is not saved anywhere, and counts.
+        return Collections.singletonList(String.valueOf(mHasStarted && mDraft.hasContent()));
     }
 
     @Override
@@ -132,7 +154,10 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     @Override
     void askToDiscard(@NonNull String key) {
         int count = mDraft.count();
-        if (count == 0) {
+        if (mViewModel.splitsSaved()) {
+            ConfirmDialog.askToDiscard(this, key, getString(R.string.split_discard),
+                getString(R.string.split_discard_message));
+        } else if (count == 0) {
             ConfirmDialog.askToDiscard(this, key, getString(R.string.receipt_discard), null);
         } else {
             ConfirmDialog.askToDiscard(this, key,
@@ -154,6 +179,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        mHasStarted = savedInstanceState != null;
+        if (mDraft.isSplit) setUpSplit(savedInstanceState == null);
         setUpSizes();
         mColumn = new RowsColumn(mBinding.rows, mRow.getRoot(), this);
         mReceipt = new ReceiptCard(this, mBinding.receipt, mDraft, this::showReady);
@@ -163,8 +190,10 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         setUpGroup();
         showOpenRow();
         if (savedInstanceState == null) {
-            mRow.expense.title.requestFocus();
+            if (mDraft.isSplit) typeAmount();
+            else mRow.expense.title.requestFocus();
             rememberContent();
+            mHasStarted = true;
         }
 
         mBinding.close.setOnClickListener(v -> onBack());
@@ -181,6 +210,10 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         mViewModel.rates.observe(getViewLifecycleOwner(), rates -> {
             mViewModel.onRates(rates, Undo.of(this));
             showReady();
+            if (!mAsksForBill) return;
+            mAsksForBill = false;
+            // Once everything else is there.
+            if (!mDraft.isBillRight()) mBinding.getRoot().post(this::askForBill);
         });
         mViewModel.categories.observe(getViewLifecycleOwner(), categories -> {
             mColumn.setCategories(categories);
@@ -208,13 +241,14 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
 
     /** Shows what can be done by now, and all that depends on more than one row. */
     private void showReady() {
-        boolean canType = !mViewModel.isSaving();
+        boolean canType = mViewModel.canType();
         mFields.setEnabled(canType);
         mNotePhotoFields.show();
         mRow.chips.date.setEnabled(canType && isDateKnown());
         mRow.number.setEnabled(canType);
         mRow.remove.setEnabled(canType);
         mReceipt.show(canType);
+        if (mBand != null) mBand.setEnabled(canType);
         SharedReceipt receipt = mDraft.receipt();
         mBinding.addReceipt.setEnabled(canType && !receipt.isAdding());
         mBinding.addReceipt.setContentDescription(getString(
@@ -233,10 +267,15 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         TextView save = mBinding.bottom.save;
         save.setText(count == 0 ? getString(R.string.save) : getString(R.string.rows_save, count));
         save.setContentDescription(count == 0 ? null
-            : getResources().getQuantityString(R.plurals.rows_save_spoken, count, count));
+            : getResources().getQuantityString(
+                mDraft.isSplit ? R.plurals.split_save_spoken : R.plurals.rows_save_spoken,
+                count, count));
         save.setEnabled(mViewModel.canSave());
-        mBinding.bottom.addRow.setEnabled(!mViewModel.isSaving() && mDraft.canAdd());
-        if (mDraft.receipt().isActive()) mReceipt.show(!mViewModel.isSaving());
+        mBinding.bottom.addRow.setEnabled(mViewModel.canType() && mDraft.canAdd());
+        if (mDraft.receipt().isActive()) mReceipt.show(mViewModel.canType());
+        if (mBand == null) return;
+        showBand();
+        showKeyActions();
     }
 
     private void showStatus() {
@@ -267,7 +306,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mBinding.bottom.addRow.setText(null);
             mBinding.bottom.addRow.setIconPadding(0);
             mBinding.bottom.addRow.setIconSize(toPixels(24));
-            mBinding.bottom.addRow.setContentDescription(getString(R.string.rows_add));
+            mBinding.bottom.addRow.setContentDescription(
+                getString(mDraft.isSplit ? R.string.split_add : R.string.rows_add));
         }
         if (screen.orientation == Configuration.ORIENTATION_PORTRAIT
             && screen.screenWidthDp > MAX_CONTENT_WIDTH) {
@@ -300,11 +340,36 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         }
         int room = mBinding.getRoot().getHeight() - mBinding.bottom.getRoot().getHeight()
             - mTopBarHeight;
-        boolean hide = mBinding.getRoot().isLaidOut() && room < toPixels(MIN_LIST_HEIGHT)
+        boolean isTyping = mBinding.getRoot().isLaidOut()
             && mBinding.getRoot().findFocus() instanceof EditText;
+        if (mBand != null && mDraft.bill() != null) room -= shrinkBand(room, isTyping);
+        boolean hide = isTyping && room < toPixels(MIN_LIST_HEIGHT);
+        if (mBand != null && mDraft.bill() != null) {
+            mBinding.band.getRoot().setVisibility(hide ? View.GONE : View.VISIBLE);
+            boolean isShort = hide && mDraft.bill().totalMinor() != 0;
+            mBinding.bottom.leftShort.setVisibility(isShort ? View.VISIBLE : View.GONE);
+        }
         mBinding.topBar.setVisibility(hide ? View.GONE : View.VISIBLE);
         mBinding.status.setVisibility(
             hide || mBinding.status.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    /**
+     * Leaves only what is left in the band of a split if the text is large and the keyboard open.
+     *
+     * @param room for the band and the rows
+     * @return the height that the band has then
+     */
+    private int shrinkBand(int room, boolean isTyping) {
+        View band = mBinding.band.getRoot();
+        if (band.getVisibility() == View.VISIBLE && !band.isLayoutRequested()) {
+            if (mIsBandCompact) mCompactBandHeight = band.getHeight();
+            else mBandHeight = band.getHeight();
+        }
+        mIsBandCompact = isTyping && ExpenseFields.isTextLarge(context())
+            && room - mBandHeight < toPixels(MIN_HEIGHT_FOR_WHOLE_BAND);
+        mBand.setCompact(mIsBandCompact);
+        return mIsBandCompact ? mCompactBandHeight : mBandHeight;
     }
 
     private boolean isTypingInRow() {
@@ -354,12 +419,14 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         for (EditText field : fields) field.setSaveEnabled(false); // the draft has the texts
         mFields = new ExpenseFields(this, mRow.getRoot(), mBinding.bottom.keys.getRoot(),
             mBinding.bottom.between, LabelChoice.forOne(null, null), new CurrencyChoice(null));
+        if (mDraft.isSplit) mFields.useForParts();
         mFields.suggestTitles(mViewModel.suggestions,
-            () -> mDraft.open() != null && !mViewModel.isSaving());
+            () -> mDraft.open() != null && mViewModel.canType());
         mFields.setOnLabelPicked(this::showReady);
         ExpenseFields.onTextChanged(mRow.expense.title, text -> {
             if (mDraft.open() == null) return;
             mDraft.open().title = text;
+            showTitleSelection();
             showCount();
         });
         ExpenseFields.onTextChanged(mRow.expense.amount, text -> {
@@ -400,15 +467,33 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         } else {
             // Read first: every text that is put in a field goes to the row again.
             String note = row.note;
-            mFields.show(row.labels, row.currency, row.title, row.amount, row.rate);
+            mFields.show(row.labels, mDraft.currencyOf(row), row.title, row.amount, row.rate);
             mNotePhotoFields.show(new RowContent(row), note);
             int number = mDraft.numberOf(row);
-            mRow.number.setText(getString(R.string.rows_number, number));
+            boolean isPart = mDraft.isSplit;
+            mRow.number.setText(
+                getString(isPart ? R.string.split_number : R.string.rows_number, number));
             mRow.number.setContentDescription(
-                getString(R.string.rows_number_open, number, mDraft.rows().size()));
-            mRow.remove.setContentDescription(getString(R.string.rows_remove_number, number));
+                getString(isPart ? R.string.split_number_open : R.string.rows_number_open,
+                    number, mDraft.rows().size()));
+            mRow.remove.setContentDescription(getString(
+                isPart ? R.string.split_remove_number : R.string.rows_remove_number, number));
+            mRow.remove.setVisibility(row.isOriginal() ? View.GONE : View.VISIBLE);
         }
+        showTitleSelection();
         showReady();
+    }
+
+    /** A title that the app has put in is selected as a whole, so that typing replaces it. */
+    private void showTitleSelection() {
+        RowsDraft.Row row = mDraft.open();
+        mRow.expense.title.setSelectAllOnFocus(row != null && row.hasStartTitle());
+    }
+
+    /** Puts the cursor in the amount of the open row, with all of it selected. */
+    private void typeAmount() {
+        mFields.selectAmountOnFirstFocus(() -> {});
+        showKeyboard(mRow.expense.amount);
     }
 
     private boolean isDateKnown() {
@@ -462,12 +547,16 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         hideKeyboard();
     }
 
-    /** Opens a new row at the end with the cursor in its title. The keyboard stays, if it is open. */
+    /**
+     * Opens a new row at the end with the cursor in its title, or in the amount of a part, because
+     * that is what changes. The keyboard stays, if it is open.
+     */
     private void addRow() {
-        if (mViewModel.isSaving() || !mDraft.canAdd()) return;
+        if (!mViewModel.canType() || !mDraft.canAdd()) return;
         mViewModel.add();
         showOpenRow();
-        showKeyboard(mRow.expense.title);
+        if (mDraft.isSplit) typeAmount();
+        else showKeyboard(mRow.expense.title);
         OneShotPreDrawListener.add(mBinding.rows, this::showWholeRow);
     }
 
@@ -487,6 +576,62 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         RowsDraft.Row row = mDraft.bringBack();
         showOpenRow();
         if (row != null) focusForScreenReader(mColumn.closedView(row));
+    }
+
+    // The bill of a split
+
+    private void setUpSplit(boolean isNew) {
+        mBand = new SplitBand(
+            mBinding.band, mViewModel.splitsSaved() ? null : this::askForBill, this::takeRest);
+        mBand.setShort(mBinding.bottom.leftShort);
+        mBinding.heading.setText(R.string.split_heading);
+        ViewCompat.setAccessibilityPaneTitle(mBinding.getRoot(), mBinding.heading.getText());
+        mBinding.bottom.addRow.setText(R.string.split_add);
+        mAsksForBill = isNew && !mViewModel.splitsSaved();
+        mWaitsForOriginal = Boolean.TRUE.equals(mViewModel.loading.getValue());
+        mViewModel.loading.observe(getViewLifecycleOwner(), loading -> {
+            if (loading || !mWaitsForOriginal) return;
+            mWaitsForOriginal = false;
+            showOpenRow();
+            typeAmount();
+        });
+        BillSheet.onSaved(this, (amount, rate, currency) -> {
+            RowsDraft.Row filled = mDraft.changeBill(amount, rate, currency);
+            if (filled != null) mDraft.open(filled);
+            showOpenRow();
+            if (filled != null) typeAmount();
+        });
+    }
+
+    private void showBand() {
+        BillDraft bill = mDraft.bill();
+        Rates rates = mDraft.rates();
+        if (bill == null || rates == null) return;
+        RowsDraft.Row open = mDraft.open();
+        String rate = bill.neededRate(rates);
+        mBand.show(bill.totalMinor(), bill.currency().currency(rates),
+            rate == null || rate.isEmpty() ? null : rate, mDraft.divided(),
+            open != null && mDraft.canTakeRest(open));
+        giveRoomToRows();
+    }
+
+    private void askForBill() {
+        BillDraft bill = mDraft.bill();
+        if (mBinding == null || bill == null || getChildFragmentManager().isStateSaved()) return;
+        BillSheet.show(this, bill.amount(), bill.rate(), bill.currency());
+    }
+
+    private void takeRest() {
+        RowsDraft.Row open = mDraft.open();
+        if (open == null) return;
+        mDraft.takeRest(open);
+        ExpenseFields.put(mRow.expense.amountLayout, open.amount);
+    }
+
+    @Override
+    public void onTakeRest(@NonNull RowsDraft.Row row) {
+        mDraft.takeRest(row);
+        showReady();
     }
 
     /** Once the view has its place. Does nothing without a screen reader. */
@@ -518,11 +663,12 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     /**
      * In the last row the key goes on with the next expense, in others it closes the keyboard. Also
      * while the row is empty: the key would have to change with the first digit, and with it the
-     * keyboard would start again.
+     * keyboard would start again. In a split there is a next part only as long as something is left.
      */
     private void showKeyActions() {
         RowsDraft.Row row = mDraft.open();
         int action = row != null && mDraft.isLast(row) && !mDraft.isFull()
+            && (!mDraft.isSplit || mDraft.divided().state == SplitBill.State.LEFT)
             ? EditorInfo.IME_ACTION_NEXT : EditorInfo.IME_ACTION_DONE;
         setKeyAction(mRow.expense.amount, action);
         setKeyAction(mRow.expense.rate, action);
@@ -544,21 +690,48 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             new NoRow(), mPhotoSources, () -> {});
         mDraft.photoChanges().observe(getViewLifecycleOwner(), changes -> showReady());
 
-        mBinding.addReceipt.setOnClickListener(v -> {
-            if (!PhotoSources.hasCamera(context())) {
-                mReceiptSources.openPicker();
-                return;
-            }
-            ChoiceDialog.askWhatToDo(this, ADD_RECEIPT, getString(R.string.receipt_for_all),
-                new String[] {
-                    getString(R.string.take_photo), getString(R.string.receipt_choose_photo)});
-        });
+        mBinding.addReceipt.setOnClickListener(v -> askForReceipt());
         ChoiceDialog.onChosen(this, ADD_RECEIPT, index -> {
-            if (index == 0) mReceiptSources.openCamera();
-            else mReceiptSources.openPicker();
+            int source = PhotoSources.hasCamera(context()) ? index : index + 1;
+            if (source == 0) mReceiptSources.openCamera();
+            else if (source == 1) mReceiptSources.openPicker();
+            else useOwnPhoto();
         });
+        PhotoChoiceSheet.onChosen(this, RECEIPT_FROM_PHOTOS, this::useAsReceipt);
         mDraft.receipt().photos().problem().observe(getViewLifecycleOwner(), problem ->
             showError(mBinding.receiptProblem, problem == null ? null : problem.describe(context())));
+    }
+
+    private void askForReceipt() {
+        boolean hasCamera = PhotoSources.hasCamera(context());
+        boolean hasPhotos = !photosForReceipt().isEmpty();
+        if (!hasCamera && !hasPhotos) {
+            mReceiptSources.openPicker();
+            return;
+        }
+        List<String> sources = new ArrayList<>();
+        if (hasCamera) sources.add(getString(R.string.take_photo));
+        sources.add(getString(R.string.receipt_choose_photo));
+        if (hasPhotos) sources.add(getString(R.string.receipt_use_photo));
+        ChoiceDialog.askWhatToDo(this, ADD_RECEIPT, getString(R.string.receipt_for_all),
+            sources.toArray(new String[0]));
+    }
+
+    /** Those of the expense that is split, which often has the receipt already. */
+    private List<UUID> photosForReceipt() {
+        return mDraft.isSplit ? mDraft.rows().get(0).photos.idsToSave() : Collections.emptyList();
+    }
+
+    private void useOwnPhoto() {
+        List<UUID> photos = photosForReceipt();
+        if (photos.size() == 1) useAsReceipt(photos.get(0));
+        else if (!photos.isEmpty()) PhotoChoiceSheet.show(this, RECEIPT_FROM_PHOTOS, photos);
+    }
+
+    private void useAsReceipt(UUID photo) {
+        if (!photosForReceipt().contains(photo)) return; // removed meanwhile
+        mDraft.receipt().use(photo);
+        showReady();
     }
 
     /** Note and photos of one row. */
@@ -581,12 +754,12 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
 
         @Override
         public boolean canType() {
-            return !mViewModel.isSaving();
+            return mViewModel.canType();
         }
 
         @Override
         public boolean canChangePhotos() {
-            return !mViewModel.isSaving();
+            return mViewModel.canType();
         }
 
         @NonNull
@@ -615,10 +788,21 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
                 });
         }
 
+        /** Undo of a split could not bring them back. */
+        @Override
+        public boolean keepsSavedPhotos() {
+            return mOfRow.isOriginal();
+        }
+
         @Nullable
         @Override
         public CharSequence photoHint() {
-            return mDraft.hasNoRoomForReceipt(mOfRow) ? getString(R.string.receipt_no_room) : null;
+            List<String> hints = new ArrayList<>();
+            if (mOfRow.isOriginal() && mOfRow.photos.hasSaved()) {
+                hints.add(getString(R.string.split_old_photos));
+            }
+            if (mDraft.hasNoRoomForReceipt(mOfRow)) hints.add(getString(R.string.receipt_no_room));
+            return hints.isEmpty() ? null : String.join(" ", hints);
         }
     }
 
@@ -662,7 +846,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     private void setUpGroup() {
         mViewModel.group.observe(getViewLifecycleOwner(), group -> {
             mViewModel.onGroup(group, LocalDateTime.now());
-            if (group != null) {
+            if (group != null && !mDraft.isSplit) {
                 mBinding.heading.setText(getString(R.string.rows_heading, group.name));
                 ViewCompat.setAccessibilityPaneTitle(
                     mBinding.getRoot(), mBinding.heading.getText());
@@ -680,7 +864,13 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
 
     private void showGroupGone() {
         // While the rows are being saved, the answer of the repository counts.
-        boolean gone = mViewModel.isGroupGone() && !mViewModel.isSaving();
+        boolean gone = !mViewModel.isSaving()
+            && (mViewModel.isGroupGone() || mViewModel.isOriginalChanged());
+        // The parts of a saved expense cannot go to another group: they have to stay with it.
+        boolean changed = mViewModel.isOriginalChanged();
+        mBinding.groupError.setText(
+            changed ? R.string.split_original_changed : R.string.rows_group_gone);
+        mBinding.chooseGroup.setVisibility(changed ? View.GONE : View.VISIBLE);
         boolean wasThere = mBinding.groupGone.getVisibility() == View.VISIBLE;
         mBinding.groupGone.setVisibility(gone ? View.VISIBLE : View.GONE);
         if (gone && !wasThere) mBinding.scroll.post(() -> {
@@ -692,10 +882,19 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
 
     private void save() {
         RowsDraft.Row incomplete = mViewModel.save(Undo.of(this));
-        if (incomplete == null) return;
+        if (incomplete == null) {
+            if (!mViewModel.isSaving() && !mDraft.isBillRight()) askForBill();
+            return;
+        }
         mDraft.open(incomplete);
         showOpenRow();
-        mFields.check(null, null); // puts the cursor in the first field that is wrong
+        // Puts the cursor in the first field that is wrong.
+        mFields.check(mDraft.allowedTitle(incomplete), null);
+        if (mDraft.isSplit
+            && mDraft.check(incomplete).rate == ExpenseCheck.Rate.WORTH_TOO_LARGE) {
+            showError(mRow.expense.amountLayout, getString(
+                R.string.amount_too_large, Ui.formatAmount(context(), Money.MAX_MINOR)));
+        }
         View field = mRow.getRoot().findFocus();
         if (field instanceof EditText) showKeyboard((EditText) field);
         OneShotPreDrawListener.add(mBinding.rows, this::showWholeRow);
@@ -730,8 +929,20 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     }
 
     private String describe(ExpenseRowsViewModel.Message message) {
-        return message.removed > 0 ? getString(R.string.rows_removed, message.removed)
+        if (message.refusal != null) return describe(message.refusal, message.differenceMinor);
+        return message.removed > 0 ? getString(
+                mDraft.isSplit ? R.string.split_removed : R.string.rows_removed, message.removed)
             : getResources().getQuantityString(
-                R.plurals.rows_need_attention, message.incomplete, message.incomplete);
+                mDraft.isSplit ? R.plurals.split_need_attention : R.plurals.rows_need_attention,
+                message.incomplete, message.incomplete);
+    }
+
+    private String describe(RowsDraft.Refusal refusal, long differenceMinor) {
+        if (refusal == RowsDraft.Refusal.ONE_PART) return getString(R.string.split_refused_one_part);
+        String difference = Ui.formatAmount(context(), differenceMinor,
+            Objects.requireNonNull(mDraft.bill()).currency()
+                .currency(Objects.requireNonNull(mDraft.rates())));
+        return getString(refusal == RowsDraft.Refusal.LEFT
+            ? R.string.split_refused_left : R.string.split_refused_too_much, difference);
     }
 }

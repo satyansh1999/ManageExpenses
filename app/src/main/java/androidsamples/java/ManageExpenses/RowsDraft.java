@@ -21,6 +21,9 @@ import java.util.UUID;
  * empty rows, for the receipt that they share, and for what is saved. Knows nothing of views. All
  * texts are in here with every key, so the fields on the screen only show the row that is open.
  *
+ * <p>The rows can also be the parts of one expense that is split. Then there is a {@link BillDraft},
+ * which says what they have to add up to.
+ *
  * <p>The view model keeps it in its saved state; see {@link #toBundle}. Call {@link #discardPhotos}
  * when the screen closes for good.
  */
@@ -31,6 +34,7 @@ final class RowsDraft {
     private static final String OPEN = "open";
     private static final String RECEIPT = "receipt";
     private static final String LEFT_OVER = "left_over";
+    private static final String BILL = "bill";
 
     private static final String ID = "id";
     private static final String TITLE = "title";
@@ -44,6 +48,17 @@ final class RowsDraft {
     private static final String PHOTOS = "photos";
     private static final String MARKED = "marked";
     private static final String WANTS_RECEIPT = "wants_receipt";
+    private static final String START_TITLE = "start_title";
+    private static final String IS_ORIGINAL = "is_original";
+
+    /** Why the parts of a split cannot be saved, although nothing is wrong with any of them. */
+    enum Refusal {
+        /** Some of the total is not in any part. */
+        LEFT,
+        TOO_MUCH,
+        /** An expense that is saved already would stay in one piece. */
+        ONE_PART
+    }
 
     /** One expense. Its id is fixed from the start, so that saving twice adds it once. */
     static final class Row {
@@ -63,6 +78,10 @@ final class RowsDraft {
         private boolean mMarked;
         /** Whether it has the receipt, as long as there is one. */
         private boolean mWantsReceipt = true;
+        /** What the app has put in as the title. As long as it is that, the user has typed none. */
+        @NonNull private String mStartTitle = "";
+        /** Whether it is the saved expense that is being split. */
+        private boolean mIsOriginal;
 
         private Row(PhotoStore store, CurrencyChoice currency) {
             id = UUID.randomUUID();
@@ -70,6 +89,14 @@ final class RowsDraft {
             this.currency = currency;
             photos = new EditedPhotos(store);
             photos.start(Collections.emptyList());
+        }
+
+        /** For the first part of an expense that is split. */
+        private Row(UUID id, LabelChoice labels, EditedPhotos photos) {
+            this.id = id;
+            this.labels = labels;
+            this.photos = photos;
+            currency = new CurrencyChoice(null); // the bill has the one that counts
         }
 
         private Row(PhotoStore store, Bundle saved) {
@@ -86,6 +113,8 @@ final class RowsDraft {
             photos = new EditedPhotos(store, Objects.requireNonNull(saved.getBundle(PHOTOS)));
             mMarked = saved.getBoolean(MARKED);
             mWantsReceipt = saved.getBoolean(WANTS_RECEIPT);
+            mStartTitle = saved.getString(START_TITLE, "");
+            mIsOriginal = saved.getBoolean(IS_ORIGINAL);
         }
 
         private Bundle toBundle() {
@@ -102,6 +131,8 @@ final class RowsDraft {
             bundle.putBundle(PHOTOS, photos.toBundle());
             bundle.putBoolean(MARKED, mMarked);
             bundle.putBoolean(WANTS_RECEIPT, mWantsReceipt);
+            bundle.putString(START_TITLE, mStartTitle);
+            bundle.putBoolean(IS_ORIGINAL, mIsOriginal);
             return bundle;
         }
 
@@ -120,9 +151,20 @@ final class RowsDraft {
             return mMarked;
         }
 
+        /** Whether it is the saved expense that is split. It cannot be removed, and is never empty. */
+        boolean isOriginal() {
+            return mIsOriginal;
+        }
+
+        /** Whether the title is the one that a new part starts with. */
+        boolean hasStartTitle() {
+            return !mStartTitle.isEmpty() && title.trim().equals(mStartTitle);
+        }
+
         /** Whether there is nothing to save. What a new row copies does not count, nor a receipt. */
         boolean isEmpty() {
-            return title.trim().isEmpty() && amount.trim().isEmpty() && note.trim().isEmpty()
+            return !mIsOriginal && (title.trim().isEmpty() || hasStartTitle())
+                && amount.trim().isEmpty() && note.trim().isEmpty()
                 && labels.category() == null && labels.type() == null && photos.count() == 0;
         }
 
@@ -135,6 +177,10 @@ final class RowsDraft {
         }
     }
 
+    /** Whether the rows are parts of one expense, and not expenses of their own. */
+    final boolean isSplit;
+    /** What the parts divide. Null for no split, and until the expense to be split is loaded. */
+    @Nullable private BillDraft mBill;
     private final PhotoStore mStore;
     private final List<Row> mRows = new ArrayList<>();
     @Nullable private Row mOpen;
@@ -151,6 +197,12 @@ final class RowsDraft {
 
     /** @param saved from {@link #toBundle}, or null to start with one empty row, which is open */
     RowsDraft(@NonNull PhotoStore store, @Nullable Bundle saved) {
+        this(store, saved, false);
+    }
+
+    /** @param isSplit whether one of {@link #startSplit} follows, unless it is in the saved state */
+    RowsDraft(@NonNull PhotoStore store, @Nullable Bundle saved, boolean isSplit) {
+        this.isSplit = isSplit;
         mStore = store;
         mReceipt = new SharedReceipt(store, saved == null ? null : saved.getBundle(RECEIPT),
             this::onReceiptArrived);
@@ -161,12 +213,14 @@ final class RowsDraft {
             mOpen = first;
             return;
         }
+        Bundle bill = saved.getBundle(BILL);
+        if (bill != null) mBill = new BillDraft(bill);
         for (Bundle row : bundles(saved, ROWS)) insert(mRows.size(), new Row(store, row));
         int open = saved.getInt(OPEN);
         mOpen = open == -1 ? null : mRows.get(open);
         // The row that had just been removed cannot come back any more.
         Bundle leftOver = saved.getBundle(LEFT_OVER);
-        if (leftOver != null) new EditedPhotos(store, leftOver).discardNew();
+        if (leftOver != null) discard(new EditedPhotos(store, leftOver));
     }
 
     @SuppressWarnings("deprecation") // the new method needs Android 13
@@ -182,6 +236,7 @@ final class RowsDraft {
         bundle.putParcelableArrayList(ROWS, rows);
         bundle.putInt(OPEN, mRows.indexOf(mOpen));
         bundle.putBundle(RECEIPT, mReceipt.toBundle());
+        bundle.putBundle(BILL, mBill == null ? null : mBill.toBundle());
         if (mRemoved != null) bundle.putBundle(LEFT_OVER, mRemoved.photos.toBundle());
         return bundle;
     }
@@ -246,11 +301,18 @@ final class RowsDraft {
         if (!canAdd()) return;
         Row last = mRows.get(mRows.size() - 1);
         if (last.isEmpty()) {
+            fillWithRest(last);
             open(last);
             return;
         }
         Row row = new Row(mStore, last.currency.copyForNextRow(last.rate.trim()));
-        row.rate = isForeign(last) ? last.rate.trim() : "";
+        if (isSplit) {
+            row.mStartTitle = mRows.get(0).title.trim();
+            row.title = row.mStartTitle;
+            fillWithRest(row);
+        } else {
+            row.rate = isForeign(last) ? last.rate.trim() : "";
+        }
         row.mDate = after(Objects.requireNonNull(last.mDate));
         insert(mRows.size(), row);
         open(row);
@@ -282,7 +344,7 @@ final class RowsDraft {
      */
     boolean remove(@NonNull Row row, @NonNull LocalDateTime start) {
         int index = mRows.indexOf(row);
-        if (index == -1) return false;
+        if (index == -1 || row.mIsOriginal) return false;
         boolean empty = row.isEmpty();
         if (!empty) forgetRemoved();
         mRows.remove(index);
@@ -295,7 +357,7 @@ final class RowsDraft {
             if (!empty) mReplacement = first;
         }
         if (empty) {
-            row.photos.discardNew();
+            discard(row.photos);
             return false;
         }
         mRemoved = row;
@@ -323,15 +385,143 @@ final class RowsDraft {
 
     /** The row that was removed last cannot come back from now on. */
     void forgetRemoved() {
-        if (mRemoved != null) mRemoved.photos.discardNew();
+        if (mRemoved != null) discard(mRemoved.photos);
         mRemoved = null;
         mReplacement = null;
+    }
+
+    /** Deletes the new photos of a row that is gone, except one that the others have as receipt. */
+    private void discard(EditedPhotos photos) {
+        mReceipt.takeOverFrom(photos);
+        photos.discardNew();
+    }
+
+    // The bill of a split
+
+    /** Null for no split, and until the expense to be split is loaded. */
+    @Nullable
+    BillDraft bill() {
+        return mBill;
+    }
+
+    /** Splits an expense that is saved: it is the first part, and has the whole amount at first. */
+    void startSplit(@NonNull StoredExpense original) {
+        Expense expense = original.expense;
+        EditedPhotos photos = new EditedPhotos(mStore);
+        photos.start(original.photoIds);
+        Row first =
+            new Row(expense.id, LabelChoice.forOne(expense.categoryId, expense.typeId), photos);
+        first.mIsOriginal = true;
+        first.title = expense.title;
+        first.note = expense.note == null ? "" : expense.note;
+        first.noteOpen = expense.hasNote();
+        first.mDate = expense.date;
+        startSplit(new BillDraft(original), first);
+    }
+
+    /** Splits an expense that is not saved yet, from its editor. */
+    void startSplit(@NonNull SplitStart start) {
+        Row first = new Row(start.id, new LabelChoice(start.labels),
+            new EditedPhotos(mStore, start.photos));
+        first.title = start.title;
+        first.note = start.note == null ? "" : start.note;
+        first.noteOpen = start.note != null;
+        first.mDate = start.date;
+        startSplit(
+            new BillDraft(start.amount, start.rate, new CurrencyChoice(start.currency)), first);
+    }
+
+    private void startSplit(BillDraft bill, Row first) {
+        mBill = bill;
+        if (mRates != null) bill.onRates(mRates);
+        long total = bill.totalMinor();
+        first.amount = total == 0 ? "" : Money.format(total);
+        mRows.remove(0).photos.discardNew(); // the empty one, which was there for the time being
+        insert(0, first);
+        mOpen = first;
+    }
+
+    /**
+     * Changes the bill of a new expense. The rows stay as they are, but if there is only one, without
+     * an amount, it gets the whole total.
+     *
+     * @return that row, or null
+     */
+    @Nullable
+    Row changeBill(@NonNull String amount, @NonNull String rate, @NonNull CurrencyChoice currency) {
+        if (mBill == null) return null;
+        mBill.change(amount, rate, currency);
+        if (mRates != null) mBill.onRates(mRates);
+        Row first = mRows.get(0);
+        if (mRows.size() > 1 || !first.amount.trim().isEmpty() || mBill.totalMinor() == 0) return null;
+        first.amount = Money.format(mBill.totalMinor());
+        return first;
+    }
+
+    /** Whether a split has all it needs besides its parts: a total, and the rate if it needs one. */
+    boolean isBillRight() {
+        return !isSplit || (mBill != null && mRates != null && mBill.isRight(mRates));
+    }
+
+    /** How far the bill has been divided by now. Nothing is left as long as there is no bill. */
+    @NonNull
+    SplitBill divided() {
+        List<String> amounts = new ArrayList<>();
+        for (Row row : mRows) amounts.add(row.amount);
+        return new SplitBill(mBill == null ? 0 : mBill.totalMinor(), amounts);
+    }
+
+    private void fillWithRest(Row row) {
+        if (mBill == null || !row.amount.trim().isEmpty()) return;
+        Long rest = divided().amountForNewRow();
+        if (rest != null) row.amount = Money.format(rest);
+    }
+
+    /** Whether the row can have all that the others leave of the total. */
+    boolean canTakeRest(@NonNull Row row) {
+        return mBill != null && mBill.totalMinor() != 0
+            && divided().restFor(mRows.indexOf(row)) != null;
+    }
+
+    /** Gives a row all that the others leave of the total, if that is possible. */
+    void takeRest(@NonNull Row row) {
+        Long rest = mBill == null || mBill.totalMinor() == 0
+            ? null : divided().restFor(mRows.indexOf(row));
+        if (rest != null) row.amount = Money.format(rest);
+    }
+
+    /** What keeps the parts from being saved once each of them is right; null for nothing. */
+    @Nullable
+    Refusal refusal() {
+        if (mBill == null) return null;
+        switch (divided().state) {
+            case LEFT:
+                return Refusal.LEFT;
+            case TOO_MUCH:
+                return Refusal.TOO_MUCH;
+            default:
+                return mBill.isFixed() && count() < 2 ? Refusal.ONE_PART : null;
+        }
+    }
+
+    /** Whether anything about the saved expense itself is not as it was. */
+    private boolean isOriginalChanged(StoredExpense original) {
+        Row row = mRows.get(0);
+        Expense expense = original.expense;
+        Calculator.Result amount = Calculator.evaluate(row.amount);
+        return !row.title.trim().equals(expense.title.trim())
+            || amount.status != Calculator.Status.OK || amount.amountMinor != expense.amountMinor
+            || !row.note.trim().equals(expense.note == null ? "" : expense.note.trim())
+            || !Objects.equals(row.labels.category(), expense.categoryId)
+            || !Objects.equals(row.labels.type(), expense.typeId)
+            || !expense.date.equals(row.mDate) || !row.photos.changes().isEmpty();
     }
 
     // Empty, incomplete, right
 
     void setRates(@NonNull Rates rates) {
         mRates = rates;
+        if (mBill != null) mBill.onRates(rates);
     }
 
     /** Null until the database has answered. */
@@ -340,14 +530,37 @@ final class RowsDraft {
         return mRates;
     }
 
+    /** That of the bill, if the row is a part of one. */
+    @NonNull
+    CurrencyChoice currencyOf(@NonNull Row row) {
+        return mBill == null ? row.currency : mBill.currency();
+    }
+
+    private String rateOf(Row row) {
+        return mBill == null ? row.rate.trim() : mBill.rate();
+    }
+
     private boolean isForeign(Row row) {
-        return mRates != null && !row.currency.currency(mRates).equals(mRates.main);
+        return mRates != null && !currencyOf(row).currency(mRates).equals(mRates.main);
     }
 
     /** What is wrong with it, by the same rules as in the editor of one expense. */
     @NonNull
     ExpenseCheck check(@NonNull Row row) {
+        if (mBill != null) {
+            // Without a rate, or with a wrong one, it is the bill that is wrong, and not each part.
+            boolean hasRate = isForeign(row) && Rates.parseTyped(mBill.rate()) != null;
+            return ExpenseCheck.of(row.title, allowedTitle(row), row.amount, null,
+                hasRate ? mBill.rate() : null);
+        }
         return ExpenseCheck.of(row.title, row.amount, isForeign(row) ? row.rate : null);
+    }
+
+    /** The title of an old expense, which may stay as it is, however short or long; else null. */
+    @Nullable
+    String allowedTitle(@NonNull Row row) {
+        return row.mIsOriginal && mBill != null && mBill.original != null
+            ? mBill.original.expense.title : null;
     }
 
     /** How many expenses Save would add: the rows that are not empty. */
@@ -378,6 +591,10 @@ final class RowsDraft {
 
     /** Whether something would be lost if the screen closed. */
     boolean hasContent() {
+        if (mBill != null && mBill.original != null) {
+            return count() > 1 || isOriginalChanged(mBill.original) || mReceipt.isActive()
+                || mReceipt.isAdding();
+        }
         return count() > 0 || mReceipt.isActive() || mReceipt.isAdding();
     }
 
@@ -505,7 +722,7 @@ final class RowsDraft {
     /** Deletes all new photos that no expense has by now. */
     void discardPhotos() {
         forgetRemoved();
-        for (Row row : mRows) row.photos.discardNew();
+        for (Row row : mRows) discard(row.photos);
         mReceipt.photos().discardNew();
     }
 
@@ -519,17 +736,21 @@ final class RowsDraft {
     RowsRequest toRequest(@NonNull UUID groupId) {
         Rates rates = Objects.requireNonNull(mRates);
         List<RowsRequest.Row> rows = new ArrayList<>();
+        boolean isFixed = mBill != null && mBill.isFixed(); // its rate counts, whatever is said here
         for (Row row : filled()) {
-            String rate = row.rate.trim();
+            String rate = rateOf(row);
+            CurrencyChoice currency = currencyOf(row);
             Expense expense = new Expense(row.id, groupId, row.title.trim(),
                 Objects.requireNonNull(row.mDate), Objects.requireNonNull(check(row).amountMinor),
                 row.labels.category(), row.labels.type())
                 .withNote(row.note)
-                .withCurrency(row.currency.currency(rates), row.currency.rateForRow(rates, rate),
-                    rates.main);
+                .withCurrency(currency.currency(rates),
+                    isFixed ? null : currency.rateForRow(rates, rate), isFixed ? null : rates.main);
             rows.add(new RowsRequest.Row(expense, row.photos.idsToSave(), hasReceipt(row),
-                isForeign(row) && row.currency.isRateByHand(rate)));
+                !isFixed && isForeign(row) && currency.isRateByHand(rate)));
         }
-        return new RowsRequest(groupId, rows, mReceipt.isActive() ? mReceipt.id() : null, false, null);
+        // A new expense in one piece is one like any other.
+        return new RowsRequest(groupId, rows, mReceipt.isActive() ? mReceipt.id() : null,
+            isSplit && (isFixed || rows.size() > 1), mBill == null ? null : mBill.original);
     }
 }
