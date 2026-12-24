@@ -54,7 +54,7 @@
       android:layout_height="wrap_content"
       android:visibility="gone" />
 
-  <androidsamples.java.ManageExpenses.RowsScrollView
+  <androidsamples.java.ManageExpenses.ui.rows.RowsScrollView
       android:id="@+id/scroll"
       android:layout_width="match_parent"
       android:layout_height="0dp"
@@ -121,7 +121,7 @@
             layout="@layout/view_open_row" />
       </LinearLayout>
     </LinearLayout>
-  </androidsamples.java.ManageExpenses.RowsScrollView>
+  </androidsamples.java.ManageExpenses.ui.rows.RowsScrollView>
 
   <TextView
       android:id="@+id/status"

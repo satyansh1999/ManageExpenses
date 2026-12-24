@@ -30,6 +30,11 @@ import org.robolectric.RuntimeEnvironment;
 import java.util.ArrayList;
 import java.util.UUID;
 
+import androidsamples.java.ManageExpenses.testing.Screens;
+import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
+
 /** The frame of the app: tabs, toolbar, settings, system bars and keyboard. */
 @RunWith(AndroidJUnit4.class)
 public class NavigationTest {

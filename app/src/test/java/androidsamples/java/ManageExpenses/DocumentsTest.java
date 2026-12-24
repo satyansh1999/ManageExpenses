@@ -12,6 +12,10 @@ import org.robolectric.RuntimeEnvironment;
 import java.io.File;
 import java.util.Objects;
 
+import androidsamples.java.ManageExpenses.data.database.ExpenseDatabase;
+import androidsamples.java.ManageExpenses.logic.money.Calculator;
+import androidsamples.java.ManageExpenses.ui.common.Ui;
+
 /** What docs/LIMITATIONS.md and docs/ARCHITECTURE.md say. */
 @RunWith(AndroidJUnit4.class)
 public class DocumentsTest {

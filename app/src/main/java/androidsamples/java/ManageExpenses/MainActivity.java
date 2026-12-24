@@ -36,7 +36,19 @@ import com.google.android.material.color.MaterialColors;
 
 import java.util.Objects;
 
+import androidsamples.java.ManageExpenses.data.backup.SettingsBackup;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
 import androidsamples.java.ManageExpenses.databinding.ActivityMainBinding;
+import androidsamples.java.ManageExpenses.lock.AppLock;
+import androidsamples.java.ManageExpenses.ui.backup.AutoBackupMessages;
+import androidsamples.java.ManageExpenses.ui.backup.TransferMessages;
+import androidsamples.java.ManageExpenses.ui.backup.TransferViewModel;
+import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.common.Undo;
+import androidsamples.java.ManageExpenses.ui.editor.ExpenseFields;
+import androidsamples.java.ManageExpenses.ui.search.SearchFragment;
+import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
+import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
 /**
  * The only activity: a toolbar, the current screen, and the tabs below it, or beside it in a wide
@@ -131,7 +143,7 @@ public class MainActivity extends AppCompatActivity {
      *
      * @return whether it will be created again
      */
-    boolean showNewLook() {
+    public boolean showNewLook() {
         if (mGetsNewLook) return true;
         boolean isModeNew = !ThemePrefs.isModeApplied(this);
         boolean changesMode = isModeNew && ThemePrefs.hasOtherMode(this);

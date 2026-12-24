@@ -67,7 +67,7 @@
           android:layout_height="wrap_content"
           android:orientation="vertical">
 
-        <androidsamples.java.ManageExpenses.MonthPickerView
+        <androidsamples.java.ManageExpenses.ui.groups.MonthPickerView
             android:id="@+id/month"
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />

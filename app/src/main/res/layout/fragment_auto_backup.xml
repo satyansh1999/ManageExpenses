@@ -79,7 +79,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <androidsamples.java.ManageExpenses.SettingRow
+          <androidsamples.java.ManageExpenses.ui.common.SettingRow
               android:id="@+id/enabled"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -104,14 +104,14 @@
               android:layout_height="wrap_content"
               android:orientation="vertical">
 
-            <androidsamples.java.ManageExpenses.SettingRow
+            <androidsamples.java.ManageExpenses.ui.common.SettingRow
                 android:id="@+id/last_success"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:icon="@drawable/ic_check"
                 app:title="@string/auto_backup_last" />
 
-            <androidsamples.java.ManageExpenses.SettingRow
+            <androidsamples.java.ManageExpenses.ui.common.SettingRow
                 android:id="@+id/back_up_now"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -134,28 +134,28 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <androidsamples.java.ManageExpenses.SettingRow
+          <androidsamples.java.ManageExpenses.ui.common.SettingRow
               android:id="@+id/folder"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_folder"
               app:title="@string/auto_backup_folder" />
 
-          <androidsamples.java.ManageExpenses.SettingRow
+          <androidsamples.java.ManageExpenses.ui.common.SettingRow
               android:id="@+id/frequency"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_calendar"
               app:title="@string/auto_backup_frequency" />
 
-          <androidsamples.java.ManageExpenses.SettingRow
+          <androidsamples.java.ManageExpenses.ui.common.SettingRow
               android:id="@+id/keep"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_copy"
               app:title="@string/auto_backup_keep" />
 
-          <androidsamples.java.ManageExpenses.SettingRow
+          <androidsamples.java.ManageExpenses.ui.common.SettingRow
               android:id="@+id/encrypted"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -163,7 +163,7 @@
               app:icon="@drawable/ic_shield"
               app:title="@string/auto_backup_encrypted" />
 
-          <androidsamples.java.ManageExpenses.SettingRow
+          <androidsamples.java.ManageExpenses.ui.common.SettingRow
               android:id="@+id/change_password"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"

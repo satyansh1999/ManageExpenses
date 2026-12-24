@@ -65,12 +65,12 @@
 
     <!-- The app lock, see docs/SECURITY.md. -->
     <activity
-        android:name=".LockScreenActivity"
+        android:name=".lock.LockScreenActivity"
         android:exported="false"
         android:launchMode="singleTop"
         android:theme="@style/Theme.ManageExpenses.LockScreen" />
     <activity
-        android:name=".PinSetupActivity"
+        android:name=".lock.PinSetupActivity"
         android:exported="false"
         android:launchMode="singleTop" />
 

@@ -12,8 +12,8 @@ android {
     applicationId 'androidsamples.java.ManageExpenses'
     minSdk 24
     targetSdk 35
-    versionCode 14
-    versionName '13.0.0'
+    versionCode 15
+    versionName '13.1.0'
 
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
@@ -58,7 +58,7 @@ android {
       all {
         maxParallelForks = (findProperty('testForks') ?: '1') as int
         // Robolectric frees the themes of its screens late. More classes in one process run out of memory.
-        forkEvery = 8
+        forkEvery = 5
       }
     }
   }

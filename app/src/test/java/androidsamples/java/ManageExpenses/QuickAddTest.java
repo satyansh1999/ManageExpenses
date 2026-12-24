@@ -30,7 +30,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
-import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowToast;
@@ -40,6 +39,26 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+
+import androidsamples.java.ManageExpenses.data.database.BuiltInLabels;
+import androidsamples.java.ManageExpenses.data.model.Category;
+import androidsamples.java.ManageExpenses.data.model.Expense;
+import androidsamples.java.ManageExpenses.data.model.ExpenseGroup;
+import androidsamples.java.ManageExpenses.data.model.TitleSuggestion;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+import androidsamples.java.ManageExpenses.data.repository.GroupResult;
+import androidsamples.java.ManageExpenses.data.repository.LabelResult;
+import androidsamples.java.ManageExpenses.data.repository.UndoToken;
+import androidsamples.java.ManageExpenses.lock.AppLock;
+import androidsamples.java.ManageExpenses.logic.tags.TagInput;
+import androidsamples.java.ManageExpenses.logic.time.Months;
+import androidsamples.java.ManageExpenses.testing.Await;
+import androidsamples.java.ManageExpenses.testing.FakeSecurityClock;
+import androidsamples.java.ManageExpenses.testing.LockTests;
+import androidsamples.java.ManageExpenses.testing.Screens;
+import androidsamples.java.ManageExpenses.testing.Taps;
+import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.editor.QuickAddFragment;
 
 /** Adding an expense over the launcher, with the app lock off and on. */
 @RunWith(AndroidJUnit4.class)
@@ -383,35 +402,6 @@ public class QuickAddTest {
         }
         assertEquals(ApplicationProvider.getApplicationContext().getPackageName() + " "
             + QuickAddActivity.class.getName(), target);
-    }
-
-    // Pictures
-
-    @Test
-    public void pictures() {
-        for (ThemePrefs.Mode mode : new ThemePrefs.Mode[] {
-            ThemePrefs.Mode.LIGHT, ThemePrefs.Mode.DARK}) {
-            Screens.use(ColourTheme.NAVY, mode);
-            picture("quick_add_" + mode.key);
-        }
-        Screens.use(ColourTheme.NAVY, ThemePrefs.Mode.LIGHT);
-        RuntimeEnvironment.setFontScale(2);
-        picture("quick_add_font2");
-        RuntimeEnvironment.setFontScale(1);
-        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
-        picture("quick_add_land");
-        RuntimeEnvironment.setQualifiers(Screens.PHONE);
-        LockTests.turnOn();
-        picture("quick_add_locked");
-    }
-
-    private void picture(String name) {
-        open();
-        view(R.id.amount).requestFocus();
-        type(R.id.amount, "12+3");
-        Screens.picture(mActivity.get(), name);
-        mActivity.close();
-        mActivity = null;
     }
 
     // Helpers

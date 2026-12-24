@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 13.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 13.1.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -15,11 +15,75 @@ app/src/androidTest/             Tests that run on a device
 docs/                            This documentation
 ```
 
-The data layer:
+The code is sorted into folders, first by layer and then by feature. Each folder is a Java package below `androidsamples.java.ManageExpenses`:
+
+| Folder | What is in it |
+|---|---|
+| Top folder | What Android starts by its name; see [Names that must stay](#names-that-must-stay) |
+| `data/model` | One row of each table, and what the queries return |
+| `data/database` | The Room database, its queries and its migrations |
+| `data/repository` | The repository, what it uses to change data, and what a change returns |
+| `data/backup` | CSV files, encrypted backups and the automatic backup |
+| `logic/money` | Amounts, currencies and sums |
+| `logic/time` | Months, days and periods |
+| `logic/text` | Comparing and shortening texts |
+| `logic/tags` | The rules for tags |
+| `logic/search` | What a search or filter looks for, and the order of its results |
+| `logic/insights` | The numbers of the tabs Insights and Compare, and what is chosen there |
+| `lock` | The app lock: its rules and its screens |
+| `ui/common` | What several screens use |
+| `ui/theme` | Light or dark mode and the colour themes |
+| `ui/groups` | The first screen, and the editor of a group |
+| `ui/expenses` | The list of expenses, and what can be done with selected ones |
+| `ui/editor` | The editor of an expense, its fields, and quick adding |
+| `ui/photos` | Choosing and showing photos |
+| `ui/rows` | Several expenses at once, and splitting one |
+| `ui/search` | The tab Search, saved searches and the filter chips |
+| `ui/compare` | The tab Compare |
+| `ui/charts` | The views that draw charts |
+| `ui/insights` | The tab Insights, and the screen Customise |
+| `ui/insights/cards` | One class for each section of Insights |
+| `ui/labels` | The lists and editors of categories, types and tags |
+| `ui/recurring` | Recurring expenses |
+| `ui/settings` | The settings |
+| `ui/backup` | Export, import, backups, and rows that could not be read |
+| `ui/trash` | The trash |
+
+Where a new class belongs:
+
+- Something that is stored, or that stores it, is in `data`. A calculation or rule that needs no screen is in `logic`. What the user sees is in `ui`, in the folder of its feature.
+- `ui` uses `logic` and `data`, not the other way round. The exceptions are a few classes that remember a setting, or put it into a backup: settings are in the file of `ThemePrefs`.
+- If a second feature needs something of `ui`, it moves to `ui/common`.
+- Make a class or method `public` only if another folder needs it.
+- A test is in the same folder as what it tests. What several tests share is in `testing`.
+
+A class in the tables below is in the folder of its heading, unless another one stands behind it.
+
+### Top folder
+
+| Class | Purpose |
+|---|---|
+| `Upkeep` | What has to be done each day, when the app is opened and in the background |
+| `ManageExpensesApp` | The `Application` class. Creates the repository, applies light or dark mode, and starts the app lock, the background work and the widget |
+| `MainActivity` | Toolbar, current screen and tabs. Handles system bars and keyboard. All screens are in it, except those of the app lock and quick adding |
+| `QuickAddActivity`, `QuickAddFragment` (`ui/editor`), `QuickAddViewModel` (`ui/editor`) | Adds an expense over the launcher; see [Quick adding and the widget](#quick-adding-and-the-widget) |
+| `MonthWidget` | The widget |
+
+### `data/model`
 
 | Class | Purpose |
 |---|---|
 | `ExpenseGroup`, `Expense`, `Category`, `SpendType`, `Tag`, `SavedSearch`, `ImportRow` | One row of each table. Immutable: to change an expense, build a new one with the same id |
+| `GroupSummary`, `ExpenseItem`, `TrashItem` | A group with its total, an expense with the names and looks of its labels, an entry of the trash |
+| `PeriodTotal` | The total of the first screen, and how much of a month is in other groups |
+| `CurrencyRate`, `CurrencyDao` (`data/database`) | A row of the table `currencies`, and its queries |
+| `RecurringRule`, `RecurringOccurrence`, `RecurringDao` (`data/database`) | A recurring expense, and the days for which it has been added |
+| `RecurringItem`, `RecurringResult` (`data/repository`) | A rule with the names of its labels and group; what a change of a rule returns |
+
+### `data/database`
+
+| Class | Purpose |
+|---|---|
 | `ExpenseDao` | The SQL queries, except those of the DAOs below |
 | `ExpenseDatabase` | The Room database and its migrations |
 | `LegacyMigration` | From database 3 to 4: converts the single table to two |
@@ -29,100 +93,187 @@ The data layer:
 | `SplitMigration` | From database 7 to 8: adds the link between the parts of a split |
 | `TagsMigration` | From database 8 to 9: adds tags and saved searches |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
+| `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
+| `Converters` | Tells Room how to store dates and ids |
+
+### `data/repository`
+
+| Class | Purpose |
+|---|---|
 | `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
 | `GroupResult`, `LabelResult`, `RestoreResult`, `UndoToken` | What a change returns |
 | `RowsSaver` | Saves several expenses in one step, splits one, and takes both back. For the repository, inside its transactions |
-| `RowsRequest`, `RowsResult`, `RowsUndo`, `StoredExpense` | What is to be saved, what came of it, what Undo needs for it, and an expense exactly as the database has it |
-| `SplitBill` | What is left to assign of a bill |
-| `SplitLink`, `PartCount` | How files name a split; how many of its parts are outside the trash |
-| `ExpenseCheck` | What is wrong with a title, an amount or a rate that was typed |
-| `GroupSummary`, `ExpenseItem`, `TrashItem` | A group with its total, an expense with the names and looks of its labels, an entry of the trash |
+| `RowsRequest`, `RowsResult`, `RowsUndo`, `StoredExpense` (`data/model`) | What is to be saved, what came of it, what Undo needs for it, and an expense exactly as the database has it |
 | `LabelChange` | Which of category and type to set, for one or many expenses |
-| `Months` | Names of months, the next free month, the date of a new expense |
-| `Calculator` | Works out what is typed into the amount field |
-| `SearchFilter`, `SearchFacts`, `SearchResult`, `TitleSuggestion` | Search, and titles suggested while typing. The filter keeps what the user has chosen, `SearchFacts` what that depends on: the date, the rates and the tags |
-| `Today` | The date of today, which moves on by itself while a list is open |
-| `Tags`, `TagDao`, `ExpenseTag`, `RuleTag`, `TagItem` | All tags of the app, their queries, which expense or recurring expense has which, and a tag with the number of its expenses; see [Tags and saved searches](#tags-and-saved-searches) |
-| `TagNames` | The rules for the names of tags: how one is cleaned, which are the same, where one ends |
 | `TagStore` | Writes the tags of expenses and rules, changes those of several with Undo, renames, merges, counts and deletes. For the repository, inside its transactions |
 | `MergedTags` | Remembers in the preferences file `merged_tags` (only ids) which tag was merged into which, so that the filter of an open screen follows. The repository applies it to every filter that it stores |
-| `TagInput`, `TagSuggestions` | A tag that an editor has chosen, by id or as a new name; which ones to offer |
-| `TagChange`, `TagsChanged`, `TagResult`, `TagUses` | What to change on several expenses, what came of it, the result of a new name, and what uses a tag |
-| `SearchStore`, `SavedSearchDao`, `SavedSearchResult` | Saves, replaces, renames, orders and deletes saved searches |
-| `SearchContent` | What a saved search looks for, as JSON for the database and backups |
-| `Comparison` | Totals, shares and running totals of 2 to 12 groups |
-| `GroupShares` | The shares of the categories and types in one group, or in search results |
-| `PeriodTotal` | The total of the first screen, and how much of a month is in other groups |
-| `RecurringCost` | What the running recurring expenses cost in an average month |
-| `TripOffer` | The custom group whose days include the date of a new expense |
-| `InsightsData` | Everything that a section of the tab Insights can ask for. Nothing is read or worked out until a shown section observes it |
-| `SpendingHistory`, `Spending`, `InsightsTime` | What the sections work with: the date, amount, category and type of all expenses, and the time that the chips at the top choose |
-| `Insights` | The numbers of the five sections that are shown at first. They share one calculation, which works out only the parts that are shown, but always reads the categories and types |
-| `MonthEstimate`, `YearAgo`, `FixedSpending` | Those of Month-end estimate, Year against year, and Fixed or flexible |
-| `CategoryShares`, `CategoryChanges`, `CurrencyTotals`, `CurrencySum` | Those of Category shares, What changed, and Currencies. Biggest expenses is a query |
-| `CategoryWeekdays`, `NoSpendDays` | Those of Categories by weekday, and No-spend days |
-| `Week` | The first day of the week and the weekend in the country of the phone |
+| `TagChange`, `TagsChanged`, `TagResult`, `TagUses` (`data/model`) | What to change on several expenses, what came of it, the result of a new name, and what uses a tag |
+| `SearchStore`, `SavedSearchDao` (`data/database`), `SavedSearchResult` | Saves, replaces, renames, orders and deletes saved searches |
 | `ComputedLiveData` | Computes a value in the background again whenever a table changes |
+| `PhotoStore`, `PhotoDao` (`data/database`), `ExpensePhoto` (`data/model`) | The files of photos, and which expense they belong to |
+| `RecurringExpenses` | Adds what is due, exactly once, and changes rules |
+
+### `data/backup`
+
+| Class | Purpose |
+|---|---|
+| `SplitLink`, `PartCount` (`data/model`) | How files name a split; how many of its parts are outside the trash |
 | `CsvBackup` | Reads and writes CSV text |
 | `ImportPlan` | Decides which groups and expenses of a file are new |
 | `FileTags` | Finds the tags that a CSV file names, and makes the missing ones |
-| `Money` | Converts between amounts as text and hundredths |
-| `Rates` | The currency of the app and the rate of every other one. All conversions are here |
-| `CurrencyRate`, `CurrencyDao` | A row of the table `currencies`, and its queries |
-| `AppCurrency` | A copy of the main currency in the preferences, for screens that need it at once |
-| `Texts` | Compares names and titles: capital letters, accents, unique names |
-| `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
-| `Converters` | Tells Room how to store dates and ids |
-| `PhotoStore`, `PhotoDao`, `ExpensePhoto` | The files of photos, and which expense they belong to |
-| `NoteExcerpt` | The part of a note that a search has found |
-| `RecurringRule`, `RecurringOccurrence`, `RecurringDao` | A recurring expense, and the days for which it has been added |
-| `RecurringDates` | Works out the days of a rule |
-| `RecurringExpenses` | Adds what is due, exactly once, and changes rules |
-| `RecurringItem`, `RecurringResult` | A rule with the names of its labels and group; what a change of a rule returns |
 | `BackupCrypto` | The encryption of backups; see [SECURITY.md](SECURITY.md#5-the-backup-file) |
 | `BackupContent`, `RestorePlan` | What is inside an encrypted backup, and what restoring one adds |
 | `SettingsBackup` | The settings in it: which are written, whether one from a backup can be used here, and taking them over |
 | `BackupJob`, `BackupTarget`, `UriFile`, `BackupResult`, `BackupException` | Writes, checks and restores a backup file, and what comes of it |
 | `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
-| `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `SearchFacts`, `Tags`, `TagNames`, `TagSuggestions`, `FileTags`, `NoteExcerpt`, `SplitBill`, `SplitLink`, `ExpenseCheck`, `Comparison`, `Insights`, `InsightsTime`, `SpendingHistory`, the classes with the numbers of the other sections, and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
-
-The screens:
+### `logic/money`
 
 | Class | Purpose |
 |---|---|
-| `ManageExpensesApp` | The `Application` class. Creates the repository, applies light or dark mode, and starts the app lock, the background work and the widget |
-| `MainActivity` | Toolbar, current screen and tabs. Handles system bars and keyboard. All screens are in it, except those of the app lock and quick adding |
+| `SplitBill` | What is left to assign of a bill |
+| `ExpenseCheck` | What is wrong with a title, an amount or a rate that was typed |
+| `Calculator` | Works out what is typed into the amount field |
+| `RecurringCost` | What the running recurring expenses cost in an average month |
+| `Money` | Converts between amounts as text and hundredths |
+| `Rates` | The currency of the app and the rate of every other one. All conversions are here |
+| `AppCurrency` | A copy of the main currency in the preferences, for screens that need it at once |
+| `Currencies` | Names, signs and the list of all currencies, from Android |
+
+### `logic/time`
+
+| Class | Purpose |
+|---|---|
+| `Months` | Names of months, the next free month, the date of a new expense |
+| `Today` | The date of today, which moves on by itself while a list is open |
+| `TripOffer` | The custom group whose days include the date of a new expense |
+| `Week` | The first day of the week and the weekend in the country of the phone |
+| `RecurringDates` | Works out the days of a rule |
+
+### `logic/text`
+
+| Class | Purpose |
+|---|---|
+| `Texts` | Compares names and titles: capital letters, accents, unique names |
+| `NoteExcerpt` | The part of a note that a search has found |
+
+### `logic/tags`
+
+| Class | Purpose |
+|---|---|
+| `Tags`, `TagDao` (`data/database`), `ExpenseTag` (`data/model`), `RuleTag` (`data/model`), `TagItem` (`data/model`) | All tags of the app, their queries, which expense or recurring expense has which, and a tag with the number of its expenses; see [Tags and saved searches](#tags-and-saved-searches) |
+| `TagNames` | The rules for the names of tags: how one is cleaned, which are the same, where one ends |
+| `TagInput`, `TagSuggestions` | A tag that an editor has chosen, by id or as a new name; which ones to offer |
+
+### `logic/search`
+
+| Class | Purpose |
+|---|---|
+| `SearchFilter`, `SearchFacts`, `SearchResult`, `TitleSuggestion` (`data/model`) | Search, and titles suggested while typing. The filter keeps what the user has chosen, `SearchFacts` what that depends on: the date, the rates and the tags |
+| `SearchContent` | What a saved search looks for, as JSON for the database and backups |
+| `SortOrder` | The order of the expenses in a group or in search results, and choosing it |
+
+### `logic/insights`
+
+| Class | Purpose |
+|---|---|
+| `Comparison` | Totals, shares and running totals of 2 to 12 groups |
+| `GroupShares` | The shares of the categories and types in one group, or in search results |
+| `InsightsData` | Everything that a section of the tab Insights can ask for. Nothing is read or worked out until a shown section observes it |
+| `SpendingHistory`, `Spending`, `InsightsTime` | What the sections work with: the date, amount, category and type of all expenses, and the time that the chips at the top choose |
+| `Insights` | The numbers of the five sections that are shown at first. They share one calculation, which works out only the parts that are shown, but always reads the categories and types |
+| `MonthEstimate`, `YearAgo`, `FixedSpending` | Those of Month-end estimate, Year against year, and Fixed or flexible |
+| `CategoryShares`, `CategoryChanges`, `CurrencyTotals`, `CurrencySum` (`data/model`) | Those of Category shares, What changed, and Currencies. Biggest expenses is a query |
+| `CategoryWeekdays`, `NoSpendDays` | Those of Categories by weekday, and No-spend days |
+| `CompareChoice` | Remembers the compared groups, or a `Rule` such as the latest 3 months that is worked out anew each time, and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
+| `InsightsSection`, `InsightsLayout` | The list of all 14 sections, and which of them are shown in which order. See [A new section in Insights](#a-new-section-in-insights) |
+| `InsightsChoice` | What the sections show: times, categories, and how. Remembered across starts of the app |
+
+### `lock`
+
+| Class | Purpose |
+|---|---|
+| `AppLock`, `AppLockGuard`, `LockState`, `SecureWindows`, `ShowsWhileLocked` | The app lock: all that the rest of the app needs to know of it, covering every screen, when it locks, no screenshots, and the mark for what may show without the PIN; see [SECURITY.md](SECURITY.md#4-how-locking-works) |
+| `LockScreenActivity`, `PinPadView`, `PinBuffer` | The black lock screen, its zones, and the digits typed so far |
+| `PinSetupActivity`, `PinSheet`, `SecurityQuestionSheet` | Turning the lock on, asking for the PIN in the settings, and the security question |
+| `PinEntryViews`, `QuestionForm`, `SecureBottomSheet`, `SecureTaskViewModel`, `SecurityText` | What these have in common: views, sheets, checking in the background, texts |
+| `PinManager`, `PinRules`, `LockoutPolicy`, `CredentialHasher` | Checks and stores the PIN and the answer, says which PINs are allowed and how long to wait after wrong tries |
+| `SecurityStore`, `SecurityClock`, `SecurityEnv` | Storage and time for the lock, which tests replace |
+
+### `ui/common`
+
+| Class | Purpose |
+|---|---|
+| `HideOnScrollBehavior` | Moves the + button away while a list is scrolled down, but not with a screen reader |
+| `ExternalPicker` | Opens a file or folder picker without locking the app, once per double tap |
+| `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
+| `PickerSheet`, `DatePicker` | Choosing categories, types, tags, groups, currencies or a date |
+| `Undo` | Offers Undo after something was moved to the trash, added in several rows or split, or after the tags of several expenses were changed. Belongs to the activity, so the message outlives the screen and a rotation. It comes in the sheet that is still open after the change, if there is one, and moves on when that closes |
+| `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident. One that says `fillsScreen` covers the whole screen |
+| `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing, with the whole title however long it is; lets the user choose one of a few options |
+| `MessageBar` | What messages do beyond a plain snackbar: closing them, and moving the + button up meanwhile |
+| `Ui` | Safe navigation on double taps, also in place of a sheet (`navigateInstead`), opening a tab, messages, date format, updating lists |
+
+### `ui/theme`
+
+| Class | Purpose |
+|---|---|
+| `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
+
+### `ui/groups`
+
+| Class | Purpose |
+|---|---|
 | `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: a total, and the groups with theirs, the months below a header for each year |
 | `OpenSections` | Which years are open on the first screen |
-| `HomeTotal`, `HomeTotalChooser`, `Period` | Which total the first screen shows, and choosing it. `Period` is shared with the filters |
+| `HomeTotal`, `HomeTotalChooser`, `Period` (`logic/time`) | Which total the first screen shows, and choosing it. `Period` is shared with the filters |
 | `GroupMenuSheet` | What a long press on a group offers, or ⋮ inside it |
+| `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
+
+### `ui/expenses`
+
+| Class | Purpose |
+|---|---|
 | `SharesBar`, `SharesSheet` | Where the money went, in a group and in search results: the bar above the list, and "By category" and "By type" behind it. A tap there filters the list. A screen that has the bar is a `SharesSheet.Source` |
-| `SortOrder` | The order of the expenses in a group or in search results, and choosing it |
-| `FileImport` | Choosing a file and importing it, from the settings and from the empty first screen |
-| `HideOnScrollBehavior` | Moves the + button away while a list is scrolled down, but not with a screen reader |
-| `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
-| `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
-| `TagsFragment`, `TagAdapter` | The list of tags in the settings, with the layouts of the labels |
-| `TagEditorFragment`, `TagEditorViewModel` | Sheet that renames, merges or deletes a tag |
-| `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
-| `ImportRowsFragment`, `ImportRowsViewModel`, `ImportRowAdapter` | The rows of imported files that could not be read |
-| `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
-| `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in `FoundExpensesFragment`, inside the tab |
-| `CompareChoice` | Remembers the compared groups, or a `Rule` such as the latest 3 months that is worked out anew each time, and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
-| `InsightsFragment`, `InsightsViewModel` | The frame of the tab Insights: the chips for the time, and the cards of the shown sections. What a card opens is a `FoundExpensesFragment` inside the tab |
-| `InsightsSection`, `InsightsLayout` | The list of all 14 sections, and which of them are shown in which order. See [A new section in Insights](#a-new-section-in-insights) |
-| `InsightsCard`, `InsightsCards` | One section on the screen, and which class shows which section |
-| `MonthsCard`, `CategoryMonthsCard`, `TypeMonthsCard`, `FixedCard` | The sections with a chart by month and its numbers as text. They share `MonthCard` and the layout `card_insights_months.xml` |
-| `CalendarCard`, `WeekdaysCard`, `EstimateCard`, `YearAgoCard`, `SharesCard`, `ChangesCard`, `BiggestCard`, `CategoryWeekdaysCard`, `NoSpendCard`, `CurrenciesCard` | The other sections |
-| `InsightsLine`, `WeekTimeChooser` | What several of them have: a line with a name, an amount and a bar; the chip with the time of a section by weekday |
-| `InsightsChoice` | What the sections show: times, categories, and how. Remembered across starts of the app |
-| `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag`, `RowButton` | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, here and in the list of saved searches, and a card that a screen reader calls a button |
-| `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `MonthChartView` draws bars, pairs of bars, lines or stacks. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
-| `HeatmapView` | A month as a calendar, with a button for TalkBack on each day |
-| `WeekdayGridView` | A grid of categories and days of the week, in the shades of `HeatmapView`. TalkBack and the keyboard find each cell |
-| `BarView`, `LineKeyView`, `LineLook`, `ChartMath` | The other parts of charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
+| `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter, and `ExpenseAdapter.showContent` fills a row outside of a list, as in Biggest expenses |
+| `TagLine`, `TagLineView` | The tags in a row of a list: as many whole names as fit, and the one that a search has found first |
+| `TagsSheet` | Adds and removes tags of the selected expenses |
+| `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, tags, move, duplicate, delete |
+
+### `ui/editor`
+
+| Class | Purpose |
+|---|---|
+| `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense. Without the argument `groupId`, a new expense goes to the group of the month of its date |
+| `PartsLine`, `PartsSheet` | The line in the editor of a part, and all parts of a split with their sum. `PartsSheet` itself ignores the second tap of a double tap, because `Ui.navigate` cannot tell the editor below it from the one above |
+| `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
+| `TagField`, `EditedTags` | The field for tags with its chips and suggestions, in the editors, for several expenses and in `TagsSheet`; and what is chosen and typed there, in saved state |
+| `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
+| `NotePhotoFields`, `PhotoStrip` (`ui/photos`), `NoteLimit` | The note and the photos in that sheet, and the limit for the length of a note |
+| `LabelFields`, `LabelChoice`, `LabelsSheet` (`ui/expenses`) | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
+
+### `ui/photos`
+
+| Class | Purpose |
+|---|---|
+| `EditedPhotos`, `PhotoSources` | Which photos the edited expense will have, and how they come from the camera or the photo picker; see [Photos](#photos) |
+| `PhotoViewer`, `ZoomView`, `PhotoZoom` | The photos on the full screen. `PhotoZoom` has the calculations, in plain Java |
+
+### `ui/rows`
+
+| Class | Purpose |
+|---|---|
+| `ExpenseRowsFragment`, `ExpenseRowsViewModel` | The screen that adds several expenses, or splits one, over the whole screen. It has one set of fields, which shows the row that is open. The view model loads what is split and saves |
+| `RowsDraft` | All that is typed there, and the rules for new, removed and empty rows. Knows no views; the view model keeps it in saved state |
+| `RowsColumn`, `RowsScrollView` | The closed rows around the open one, which never leaves its place, so that the keyboard stays; the list around them, which keeps a height for the same reason |
+| `SharedReceipt`, `ReceiptCard`, `PhotoChoiceSheet` (`ui/photos`) | The one receipt of all rows, the card that shows it, and choosing one of the photos of the expense for it |
+| `BillDraft`, `SplitBand`, `BillSheet` | The total, currency and rate of what is split; the band at the top with what is left; the sheet that asks for the total of a new expense |
+| `SplitStart` | A new expense as its editor has left it, for the split that goes on with it |
+
+### `ui/search`
+
+| Class | Purpose |
+|---|---|
 | `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with. Knows which saved search is open, and works out whether it is changed |
 | `SavedSearchSection`, `SavedSearchText` | The first saved searches on the start of the tab; one of them in words |
 | `SavedSearchesFragment`, `SavedSearchAdapter` | The list of all saved searches, ordered like the sections in Customise |
@@ -130,52 +281,83 @@ The screens:
 | `FoundExpensesFragment` | The search without its text field, for the expenses behind a bar, a day or a total. It is the destination `found_expenses` in the graphs of Groups, Insights and Compare, so Back returns to where it was opened |
 | `FilterBar` | The chips that filter a list, in the tab Search and in a group. The screen owns the `SearchFilter`; the bar shows it and hands back the changed one |
 | `FilterTexts` | The words on these chips, also used to describe saved searches |
-| `AmountRangeSheet`, `DateRangePicker` | Lowest and highest amount; first and last day |
-| `SettingsFragment`, `SettingsViewModel` | The settings, with export, import (`FileImport`) and delete all |
-| `TransferViewModel`, `TransferMessages` | A running export, import, backup or restore, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
-| `BackupPasswordSheet`, `KeptSecrets` | Asks for the password of a backup. `KeptSecrets` carries what was typed over a rotation, but not into saved state |
-| `AutoBackupFragment`, `AutoBackupViewModel`, `AutoBackupMessages` | The automatic backup: its screen, and the message when the app is opened while backups fail |
-| `ExternalPicker` | Opens a file or folder picker without locking the app, once per double tap |
-| `AppLock`, `AppLockGuard`, `LockState`, `SecureWindows`, `ShowsWhileLocked` | The app lock: all that the rest of the app needs to know of it, covering every screen, when it locks, no screenshots, and the mark for what may show without the PIN; see [SECURITY.md](SECURITY.md#4-how-locking-works) |
-| `LockScreenActivity`, `PinPadView`, `PinBuffer` | The black lock screen, its zones, and the digits typed so far |
-| `PinSetupActivity`, `PinSheet`, `SecurityQuestionSheet` | Turning the lock on, asking for the PIN in the settings, and the security question |
-| `PinEntryViews`, `QuestionForm`, `SecureBottomSheet`, `SecureTaskViewModel`, `SecurityText` | What these have in common: views, sheets, checking in the background, texts |
-| `PinManager`, `PinRules`, `LockoutPolicy`, `CredentialHasher` | Checks and stores the PIN and the answer, says which PINs are allowed and how long to wait after wrong tries |
-| `SecurityStore`, `SecurityClock`, `SecurityEnv` | Storage and time for the lock, which tests replace |
-| `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
-| `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
-| `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter, and `ExpenseAdapter.showContent` fills a row outside of a list, as in Biggest expenses |
-| `TagLine`, `TagLineView` | The tags in a row of a list: as many whole names as fit, and the one that a search has found first |
-| `TagsSheet` | Adds and removes tags of the selected expenses |
-| `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, tags, move, duplicate, delete |
-| `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
-| `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense. Without the argument `groupId`, a new expense goes to the group of the month of its date |
-| `ExpenseRowsFragment`, `ExpenseRowsViewModel` | The screen that adds several expenses, or splits one, over the whole screen. It has one set of fields, which shows the row that is open. The view model loads what is split and saves |
-| `RowsDraft` | All that is typed there, and the rules for new, removed and empty rows. Knows no views; the view model keeps it in saved state |
-| `RowsColumn`, `RowsScrollView` | The closed rows around the open one, which never leaves its place, so that the keyboard stays; the list around them, which keeps a height for the same reason |
-| `SharedReceipt`, `ReceiptCard`, `PhotoChoiceSheet` | The one receipt of all rows, the card that shows it, and choosing one of the photos of the expense for it |
-| `BillDraft`, `SplitBand`, `BillSheet` | The total, currency and rate of what is split; the band at the top with what is left; the sheet that asks for the total of a new expense |
-| `SplitStart` | A new expense as its editor has left it, for the split that goes on with it |
-| `PartsLine`, `PartsSheet` | The line in the editor of a part, and all parts of a split with their sum. `PartsSheet` itself ignores the second tap of a double tap, because `Ui.navigate` cannot tell the editor below it from the one above |
-| `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
-| `TagField`, `EditedTags` | The field for tags with its chips and suggestions, in the editors, for several expenses and in `TagsSheet`; and what is chosen and typed there, in saved state |
-| `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
-| `Currencies` | Names, signs and the list of all currencies, from Android |
-| `RateSheet` | Asks for a rate in the settings, also when the currency of the app changes |
-| `NotePhotoFields`, `PhotoStrip`, `NoteLimit` | The note and the photos in that sheet, and the limit for the length of a note |
-| `EditedPhotos`, `PhotoSources` | Which photos the edited expense will have, and how they come from the camera or the photo picker; see [Photos](#photos) |
-| `PhotoViewer`, `ZoomView`, `PhotoZoom` | The photos on the full screen. `PhotoZoom` has the calculations, in plain Java |
+| `AmountRangeSheet`, `DateRangePicker` (`ui/common`) | Lowest and highest amount; first and last day |
+
+### `ui/compare`
+
+| Class | Purpose |
+|---|---|
+| `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in `FoundExpensesFragment`, inside the tab |
+
+### `ui/charts`
+
+| Class | Purpose |
+|---|---|
+| `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `MonthChartView` draws bars, pairs of bars, lines or stacks. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
+| `HeatmapView` | A month as a calendar, with a button for TalkBack on each day |
+| `WeekdayGridView` | A grid of categories and days of the week, in the shades of `HeatmapView`. TalkBack and the keyboard find each cell |
+| `BarView`, `LineKeyView`, `LineLook`, `ChartMath` (`logic/insights`) | The other parts of charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
+
+### `ui/insights`
+
+| Class | Purpose |
+|---|---|
+| `InsightsFragment`, `InsightsViewModel` | The frame of the tab Insights: the chips for the time, and the cards of the shown sections. What a card opens is a `FoundExpensesFragment` inside the tab |
+| `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag` (`ui/common`), `RowButton` (`ui/common`) | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, here and in the list of saved searches, and a card that a screen reader calls a button |
+
+### `ui/insights/cards`
+
+| Class | Purpose |
+|---|---|
+| `MonthCard` | What the sections with a chart by month share |
+| `InsightsCard`, `InsightsCards` | One section on the screen, and which class shows which section |
+| `MonthsCard`, `CategoryMonthsCard`, `TypeMonthsCard`, `FixedCard` | The sections with a chart by month and its numbers as text. They share `MonthCard` and the layout `card_insights_months.xml` |
+| `CalendarCard`, `WeekdaysCard`, `EstimateCard`, `YearAgoCard`, `SharesCard`, `ChangesCard`, `BiggestCard`, `CategoryWeekdaysCard`, `NoSpendCard`, `CurrenciesCard` | The other sections |
+| `InsightsLine`, `WeekTimeChooser` | What several of them have: a line with a name, an amount and a bar; the chip with the time of a section by weekday |
+
+### `ui/labels`
+
+| Class | Purpose |
+|---|---|
+| `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
+| `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` (`ui/common`) | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
+| `TagsFragment`, `TagAdapter` | The list of tags in the settings, with the layouts of the labels |
+| `TagEditorFragment`, `TagEditorViewModel` | Sheet that renames, merges or deletes a tag |
+
+### `ui/recurring`
+
+| Class | Purpose |
+|---|---|
 | `RecurringFragment`, `RecurringViewModel`, `RecurringAdapter`, `RecurringText` | The list of recurring expenses, where one can be paused, and how they are put in words |
 | `RecurringEditorFragment`, `RecurringEditorViewModel` | Sheet that adds, edits or deletes a recurring expense. `repeat` opens it over the editor of an expense |
-| `QuickAddActivity`, `QuickAddFragment`, `QuickAddViewModel` | Adds an expense over the launcher; see [Quick adding and the widget](#quick-adding-and-the-widget) |
-| `MonthWidget` | The widget |
-| `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
-| `PickerSheet`, `DatePicker` | Choosing categories, types, tags, groups, currencies or a date |
-| `Undo` | Offers Undo after something was moved to the trash, added in several rows or split, or after the tags of several expenses were changed. Belongs to the activity, so the message outlives the screen and a rotation. It comes in the sheet that is still open after the change, if there is one, and moves on when that closes |
-| `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident. One that says `fillsScreen` covers the whole screen |
-| `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing, with the whole title however long it is; lets the user choose one of a few options |
-| `MessageBar` | What messages do beyond a plain snackbar: closing them, and moving the + button up meanwhile |
-| `Ui` | Safe navigation on double taps, also in place of a sheet (`navigateInstead`), opening a tab, messages, date format, updating lists |
+
+### `ui/settings`
+
+| Class | Purpose |
+|---|---|
+| `SettingsFragment`, `SettingsViewModel` | The settings, with export, import (`FileImport`) and delete all |
+| `RateSheet` | Asks for a rate in the settings, also when the currency of the app changes |
+
+### `ui/backup`
+
+| Class | Purpose |
+|---|---|
+| `FileImport` | Choosing a file and importing it, from the settings and from the empty first screen |
+| `ImportRowsFragment`, `ImportRowsViewModel`, `ImportRowAdapter` | The rows of imported files that could not be read |
+| `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
+| `TransferViewModel`, `TransferMessages` | A running export, import, backup or restore, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
+| `BackupPasswordSheet`, `KeptSecrets` (`lock`) | Asks for the password of a backup. `KeptSecrets` carries what was typed over a rotation, but not into saved state |
+| `AutoBackupFragment`, `AutoBackupViewModel`, `AutoBackupMessages` | The automatic backup: its screen, and the message when the app is opened while backups fail |
+
+### `ui/trash`
+
+| Class | Purpose |
+|---|---|
+| `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
+
+### Without Android
+
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `SearchFacts`, `Tags`, `TagNames`, `TagSuggestions`, `FileTags`, `NoteExcerpt`, `SplitBill`, `SplitLink`, `ExpenseCheck`, `Comparison`, `Insights`, `InsightsTime`, `SpendingHistory`, the classes with the numbers of the other sections, and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The shared views are listed under [Design](#design).
 
@@ -292,7 +474,7 @@ For selected rows, `startSupportActionMode` gives a bar that covers the toolbar 
 
 **Icons** are from Material Icons by Google (Apache License 2.0): outlined for the interface, rounded for categories. To add one for categories, add `ic_cat_<key>.xml`, a text and a line in `CategoryLook`. Existing keys never change.
 
-**Looking at the result.** The tests with `Pictures` in their name draw the screens on the computer, in several themes, sideways and with the largest font, to `app/build/screens`. New screens belong there too. The rule `Screens` opens the app for a test.
+**Looking at the result.** The rule `Screens` opens the app for a test on the computer, and `Screens.picture` saves what it looks like in `app/build/screens`, in any theme, sideways or with the largest font. Use it while you work on a screen. What must hold for every look belongs in a test that measures it, such as `ScreenScanTest`; a test that only draws finds nothing by itself.
 
 ## Data flow
 
@@ -527,7 +709,7 @@ Two groups of an older version can be the same month, for example "Mar 2026" and
 1. Change the `@Entity` class.
 2. Raise `version` in the `@Database` annotation of `ExpenseDatabase`.
 3. Write a `Migration` from the old to the new version and add it to `MIGRATIONS`.
-4. Build once. Room writes the new layout to `app/schemas/androidsamples.java.ManageExpenses.ExpenseDatabase/<version>.json`. Commit this file.
+4. Build once. Room writes the new layout to `app/schemas/androidsamples.java.ManageExpenses.data.database.ExpenseDatabase/<version>.json`. Commit this file.
 5. Compare the SQL of the migration with that file. Tables, columns and indices must match exactly, or Room refuses to open the database.
 6. Extend `MigrationTest`. It runs on the computer, with the SQLite of Android, and builds the old databases from the files in `app/schemas`. When Room opens the result, it also checks step 5.
 
@@ -556,6 +738,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 ## Tests
 
+A test belongs here if it protects data, a calculation, the app lock or what a screen does, or if it repeats an error that was once found. Tests that only draw, that measure time on the computer, or that repeat another one do not.
+
 | Test | What it checks |
 |---|---|
 | `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `InsightsTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest`, `RecurringCostTest`, `RatesTest`, `GroupSharesTest`, `TripOfferTest` | The logic without Android |
@@ -576,8 +760,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `CsvTagsTest`, `BackupTagsTest` | Tags and saved searches in files, also damaged ones. `FilesWithTags` is their app |
 | `TagFieldTest`, `TagEditorTest`, `RecurringTagsScreenTest`, `TagsScreenTest` | The field for tags, the editors with it and the list in the settings, with Robolectric. `TagSheet` and `TagsData` help them |
 | `TagLineTest`, `TagRowsTest`, `TagsSheetTest` | The line with tags in a list, and changing the tags of selected expenses |
-| `TagScanTest`, `TagSpeedTest` | The measurements of `ScreenScanTest` for tags and saved searches; and that a search among 20,000 expenses with three tags each takes at most 100 ms more than without tags |
-| `TagsPicturesTest`, `ImportRowTagsPicturesTest` | How the tags in the settings, and in a row to fix, look |
+| `TagScanTest` | The measurements of `ScreenScanTest` for tags and saved searches |
 | `FilterPeriodTest`, `FilterAmountTest`, `FilterBarTest`, `TodayTest` | Filters over midnight and in another main currency, what their chips say, and the date that moves on |
 | `TagFilterTest`, `TagFilterScreenTest` | The filter by tag and the search in tags, without and with the screen |
 | `SearchStoreTest`, `SavedSearchesScreenTest` | Saved searches in the database and on the screen |
@@ -591,30 +774,29 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `RowsScreenTest`, `RowsStateTest`, `ReceiptScreenTest`, `RowsDestinationTest` | The screen that adds several expenses, what it keeps, and the receipt, with Robolectric. `RowsScreen` types and taps there |
 | `SplitScreenTest`, `SplitBandTest`, `SplitFromEditorTest`, `PartsScreenTest`, `UndoRowsMessageTest` | Splitting on the screen, the ways to it from the editor, the parts in lists and in their sheet, and the message with Undo, with Robolectric. `SplitScreen` opens it |
 | `SwitchedFieldsTest`, `EditedPhotosTest`, `FullSheetTest` | What these screens need from the editors: one set of fields for several expenses (`RowsSheet`), photos that change hands, and a sheet over the whole screen |
-| `RowsPicturesTest`, `RowsScanTest`, `SplitPicturesTest`, `SplitScanTest` | How these screens look, and the measurements of `ScreenScanTest` for them |
-| `PartsSpeedTest` | That a group with 200 parts among 2,000 expenses opens and scrolls as fast as one without |
+| `RowsScanTest`, `SplitScanTest` | The measurements of `ScreenScanTest` for these screens |
 | `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
 | `AddFromHomeTest`, `DiscardChangesTest`, `HideOnScrollTest` | "+" on the first screen, the question before changes are discarded, and "+" making way, with Robolectric |
 | `GroupViewTest` | The screen of a group: shares, month arrows, order and menu, with Robolectric |
-| `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
+| `CompareScreenTest`, `SearchScreenTest` | The tabs Compare and Search, with Robolectric |
 | `FoundExpensesTest`, `GroupPickerTest` | The expenses behind a chart and the way back; choosing groups, with Robolectric |
-| `InsightsScreenTest`, `InsightsPicturesTest` | The tab Insights and the five sections that are shown at first, with Robolectric |
+| `InsightsScreenTest` | The tab Insights and the five sections that are shown at first, with Robolectric |
 | `InsightsLayoutTest`, `InsightsChoiceTest`, `InsightsTimeTest` | Which sections are shown, what is chosen in them, and the time they share |
 | `InsightsQueriesTest`, `InsightsLazyTest`, `InsightsCardsTest` | What the sections read, that hidden ones read nothing, and how the tab is put together, with Robolectric |
 | `MonthEstimateTest`, `YearAgoTest`, `FixedSpendingTest`, `CategorySharesTest`, `CategoryChangesTest`, `CurrencyTotalsTest`, `CategoryWeekdaysTest`, `NoSpendDaysTest` | The numbers of the other nine sections, without Android |
-| `MonthSectionsScreenTest`, `ListSectionsScreenTest`, `DaySectionsScreenTest`, and the same with `Pictures` | These sections on the screen, with Robolectric. `MonthSections` has examples |
+| `MonthSectionsScreenTest`, `ListSectionsScreenTest`, `DaySectionsScreenTest` | These sections on the screen, with Robolectric. `MonthSections` has examples |
 | `InsightsAcrossTest`, `InsightsSpeedTest` | What holds for all 14 sections: their time, what a tap opens, the way back, the app lock; and that 20,000 expenses take less than a second |
-| `QaExamplesTest`, `QaRandomNumbersTest`, `QaLiveNumbersTest` | The nine later sections once more: the examples of their specification; random expenses against `QaSlowNumbers`, a second and simple calculation; and numbers that change while the tab is open |
-| `QaInsightsNumbersTest`, `QaHiddenSectionsTest`, `QaSpeedTest` | The tab with random expenses, what is read for each single section, and 20,000 expenses |
+| `QaRandomNumbersTest`, `QaLiveNumbersTest` | The nine later sections once more: random expenses against `QaSlowNumbers`, a second and simple calculation; and numbers that change while the tab is open |
+| `QaInsightsNumbersTest` | The tab with random expenses |
 | `QaInsightsTabTest`, `QaInsightsTextsTest`, `QaInsightsLooksTest` | The tab as a whole: all sections together and what each keeps, whether every sentence is true where it appears, and how it looks |
-| `CustomiseInsightsTest`, `CustomisePicturesTest` | The screen Customise, with Robolectric |
-| `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
-| `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
+| `CustomiseInsightsTest` | The screen Customise, with Robolectric |
+| `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ComponentsTest` | The frame of the app, the themes and the parts that screens share, with Robolectric |
+| `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest` | The screens opened from the settings, with Robolectric |
 | `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |
 | `MessageBarTest` | Where a message is, closing it, and the + button above it, with Robolectric |
 | `ProcessDeathTest`, `ScreenScanTest`, `SecondScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
 | `DocumentsTest` | Claims of the documents: of `LIMITATIONS.md`, and the version of the database |
-| `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
+| `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
 | `SettingsScreenTest`, `HeadingsTest` | The order of the settings and why some are off; headings for screen readers, with Robolectric |
 | `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all", with Robolectric |
 | `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on, with Robolectric |
@@ -630,4 +812,5 @@ Some names look out of place. They come from the origin of the project, a sample
 |---|---|
 | Application id `androidsamples.java.ManageExpenses` | It is how Android recognises the app. With another id, the update would be installed as a second, empty app |
 | Database file `diary_table` | Installed apps have their data in a file with this name. With another name, the app would start empty |
+| `MainActivity`, `QuickAddActivity`, `MonthWidget` and `Upkeep` in the top folder | Android remembers their full names for the icon and the widget on the first screen of the phone, for shortcuts and for the background work. After a move, an update would remove the icon or the widget, or stop the work. `StableNamesTest` checks them |
 | Java package `androidsamples.java.ManageExpenses` | It could be changed without losing data, but the change would touch every file and bring the user nothing |

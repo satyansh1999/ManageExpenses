@@ -9,6 +9,11 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.Observer;
 
+import androidsamples.java.ManageExpenses.lock.AppLock;
+import androidsamples.java.ManageExpenses.lock.ShowsWhileLocked;
+import androidsamples.java.ManageExpenses.ui.editor.QuickAddFragment;
+import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
+
 /**
  * Adds an expense from the widget or the launcher shortcut, in a sheet over the launcher. It never
  * asks for the PIN, so it shows nothing that is in the app already while the app lock is on; see
@@ -26,7 +31,7 @@ public class QuickAddActivity extends AppCompatActivity implements ShowsWhileLoc
      * Whether views that are also used by other screens must not show anything that is in the app
      * already, such as names of groups, because no PIN was asked for.
      */
-    static boolean hidesData(@NonNull Activity activity) {
+    public static boolean hidesData(@NonNull Activity activity) {
         return activity instanceof ShowsWhileLocked && AppLock.isEnabled();
     }
 

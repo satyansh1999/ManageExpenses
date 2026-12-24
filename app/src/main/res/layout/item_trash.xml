@@ -15,7 +15,7 @@
       android:paddingEnd="8dp"
       android:paddingBottom="4dp">
 
-    <androidsamples.java.ManageExpenses.AmountRow
+    <androidsamples.java.ManageExpenses.ui.common.AmountRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingEnd="8dp"
@@ -41,7 +41,7 @@
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="12.50" />
-    </androidsamples.java.ManageExpenses.AmountRow>
+    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
 
     <TextView
         android:id="@+id/removal"

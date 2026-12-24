@@ -8,13 +8,13 @@
   <!-- "filter" is what the search starts with. FoundExpensesFragment is the same for other tabs. -->
   <fragment
       android:id="@+id/search"
-      android:name="androidsamples.java.ManageExpenses.SearchFragment"
+      android:name="androidsamples.java.ManageExpenses.ui.search.SearchFragment"
       android:label="@string/tab_search"
       tools:layout="@layout/fragment_search">
     <argument
         android:name="filter"
         android:defaultValue="@null"
-        app:argType="androidsamples.java.ManageExpenses.SearchFilter"
+        app:argType="androidsamples.java.ManageExpenses.logic.search.SearchFilter"
         app:nullable="true" />
     <action
         android:id="@+id/open_saved_searches"
@@ -27,7 +27,7 @@
 
   <fragment
       android:id="@+id/saved_searches"
-      android:name="androidsamples.java.ManageExpenses.SavedSearchesFragment"
+      android:name="androidsamples.java.ManageExpenses.ui.search.SavedSearchesFragment"
       android:label="@string/saved_searches"
       tools:layout="@layout/fragment_saved_searches" />
 </navigation>

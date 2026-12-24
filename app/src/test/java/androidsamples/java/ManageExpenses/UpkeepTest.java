@@ -27,7 +27,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-import androidsamples.java.ManageExpenses.RecurringRule.Unit;
+import androidsamples.java.ManageExpenses.data.backup.AutoBackup;
+import androidsamples.java.ManageExpenses.data.database.ExpenseDatabase;
+import androidsamples.java.ManageExpenses.data.model.RecurringRule;
+import androidsamples.java.ManageExpenses.data.model.RecurringRule.Unit;
+import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
+import androidsamples.java.ManageExpenses.data.repository.RecurringResult;
+import androidsamples.java.ManageExpenses.logic.search.SearchFilter;
+import androidsamples.java.ManageExpenses.testing.Await;
+import androidsamples.java.ManageExpenses.testing.Screens;
 
 /** The regular work, in the background and when the app is opened. Uses the repository of the app. */
 @RunWith(AndroidJUnit4.class)
