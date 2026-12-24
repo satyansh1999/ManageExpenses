@@ -19,7 +19,8 @@ import java.util.UUID;
 
 /**
  * The two fields for category and type, which show a {@link LabelChoice} and open the pickers: large
- * ones with their names (view_label_fields.xml), or chips (view_expense_chips.xml). Create it in {@code onViewCreated}. The screen keeps the choice; see {@link LabelChoice#toBundle}.
+ * ones with their names (view_label_fields.xml), or chips (view_expense_chips.xml). Create it in
+ * {@code onViewCreated}. The screen keeps the choice; see {@link LabelChoice#toBundle}.
  */
 final class LabelFields {
     private static final String CATEGORY = "pick_category";

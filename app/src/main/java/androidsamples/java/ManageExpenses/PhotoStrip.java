@@ -1,5 +1,6 @@
 package androidsamples.java.ManageExpenses;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.view.LayoutInflater;
@@ -70,6 +71,7 @@ final class PhotoStrip extends RecyclerView.Adapter<PhotoStrip.Holder> {
     }
 
     /** Changes to the photos of another expense, without moving anything. */
+    @SuppressLint("NotifyDataSetChanged") // no picture stays the same
     void show(@NonNull EditedPhotos photos) {
         mPhotos = photos;
         mOwn = Objects.requireNonNull(photos.items().getValue());
