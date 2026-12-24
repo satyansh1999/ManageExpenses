@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 8.0.0.
+Known limitations of version 9.0.0.
 
 ## Expenses
 
@@ -52,6 +52,14 @@ Known limitations of version 8.0.0.
 - A comparison has at most 12 groups, and the view by day is only for months.
 - The search looks at titles and notes, not at the names of groups or categories; those are filters.
 
+## Insights
+
+- The charts show at most 36 months, the latest of the chosen time.
+- Saturday and Sunday are the weekend, or Friday and Saturday where that is usual. Android knows only Sunday for some countries, such as India; the app counts Saturday there as well.
+- The days of the week cannot be opened in the search, because it has no such filter.
+- A type or a category whose amounts in a month are below zero in sum has no share, and a day below zero looks like one without expenses.
+- A bar of types is as high as the sum of the month. If something came back, its parts are drawn smaller than their amounts; the numbers below the chart are exact.
+
 ## Privacy
 
 - Android's backup includes the database, because the app allows it (`allowBackup` is true). If backup is switched on for the phone, a copy of your expenses is stored in your Google account. Photos are not in it.
@@ -79,10 +87,10 @@ Known limitations of version 8.0.0.
 
 ## Updating
 
-- There is no way back from version 8 to an older version. Older versions cannot read the converted database, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
-- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Files exported by version 8 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
+- There is no way back from version 9 to an older version. Older versions cannot read the converted database, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
+- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Files exported by versions 8 and 9 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
 - Version 1 cannot be updated. It has another application id and no export.
-- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 8 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
+- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 9 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
 
 ## Builds and devices
 

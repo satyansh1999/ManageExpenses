@@ -1,0 +1,378 @@
+package androidsamples.java.ManageExpenses;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
+import android.widget.TextView;
+
+import androidx.core.util.Pair;
+import androidx.core.view.ViewCompat;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.google.android.material.chip.Chip;
+import com.google.android.material.datepicker.DateSelector;
+import com.google.android.material.datepicker.MaterialDatePicker;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/** The tab Insights: what the cards say, what is remembered, and the ways to the search. */
+@RunWith(AndroidJUnit4.class)
+public class InsightsScreenTest {
+    private static final UUID FOOD = BuiltInLabels.CATEGORIES.get(0).id;
+    private static final UUID TRAVEL = BuiltInLabels.CATEGORIES.get(2).id;
+    /** November 2024 to February 2025; over, so that the tests do not depend on today. */
+    private static final InsightsChoice.Days WINTER =
+        new InsightsChoice.Days(LocalDate.of(2024, 11, 1), LocalDate.of(2025, 2, 28));
+
+    @Rule public final Screens screens = new Screens();
+
+    private ExpenseRepository mRepository;
+    private UUID mGroup;
+    private MainActivity mActivity;
+
+    @Before
+    public void addExpenses() {
+        mRepository = ExpenseRepository.getInstance();
+        mGroup = Screens.addGroup("Home");
+        add(LocalDate.of(2024, 11, 30), 10_000, FOOD, BuiltInLabels.NEED);
+        add(LocalDate.of(2024, 12, 3), 5_000, FOOD, BuiltInLabels.WANT);
+        add(LocalDate.of(2024, 12, 4), 15_000, TRAVEL, BuiltInLabels.NEED);
+        add(LocalDate.of(2025, 2, 1), 2_000, null, null);
+    }
+
+    @Test
+    public void saysTheTotal_theAverage_andTheMonthBelowTheFinger() {
+        open(choice -> {});
+        assertEquals("Total of 4 months", text(R.id.months, R.id.time));
+        assertEquals("₹320.00", text(R.id.months, R.id.amount));
+        assertEquals("Dashed line: average of 4 full months, ₹80.00",
+            text(R.id.months, R.id.average));
+        View chart = view(R.id.months, R.id.chart);
+        float december = chart.getWidth() * 0.45f;
+        touch(chart, MotionEvent.ACTION_DOWN, chart.getWidth() * 0.9f);
+        touch(chart, MotionEvent.ACTION_MOVE, december);
+        assertEquals("December 2024", text(R.id.months, R.id.time));
+        assertEquals("₹200.00", text(R.id.months, R.id.amount));
+        touch(chart, MotionEvent.ACTION_UP, december);
+        assertEquals("Total of 4 months", text(R.id.months, R.id.time));
+        assertTrue("still here", Screens.screen(mActivity) instanceof InsightsFragment);
+    }
+
+    @Test
+    public void talkBack_readsMonthByMonth_andOpensThem() {
+        open(choice -> {});
+        View chart = view(R.id.types, R.id.chart);
+        assertEquals("Total of 4 months: ₹320.00, Need · 78%: ₹250.00, Want · 16%: ₹50.00, "
+            + "Not set · 6%: ₹20.00", state(chart));
+        chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+        chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+        chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
+        assertEquals("December 2024: ₹200.00, Need · 75%: ₹150.00, Want · 25%: ₹50.00, "
+            + "Not set · 0%: ₹0.00", state(chart));
+        chart.performClick();
+        assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)));
+    }
+
+    @Test
+    public void tapOnAMonth_opensIt_withinTheChosenDays() {
+        open(choice -> choice.dates =
+            new InsightsChoice.Days(LocalDate.of(2024, 11, 15), LocalDate.of(2025, 2, 10)));
+        tap(view(R.id.months, R.id.chart), 0.99f, 0.5f);
+        assertFilter(dates(LocalDate.of(2025, 2, 1), LocalDate.of(2025, 2, 10)));
+        back();
+        tap(view(R.id.months, R.id.chart), 0.01f, 0.5f);
+        assertFilter(dates(LocalDate.of(2024, 11, 15), LocalDate.of(2024, 11, 30)));
+    }
+
+    @Test
+    public void tapOnAPieceOrARow_opensThatType() {
+        open(choice -> choice.shares = true);
+        // December: a quarter for Want on top of three for Need.
+        View chart = view(R.id.types, R.id.chart);
+        tap(chart, 0.45f, 0.5f);
+        assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31))
+            .withTypes(Collections.singleton(BuiltInLabels.NEED)));
+        back();
+        tap(view(R.id.types, R.id.chart), 0.45f, 0.12f);
+        assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31))
+            .withTypes(Collections.singleton(BuiltInLabels.WANT)));
+        back();
+        ((ViewGroup) view(R.id.types, R.id.rows)).getChildAt(2).performClick();
+        assertFilter(dates(WINTER.from, WINTER.until)
+            .withTypes(Collections.singleton(SearchFilter.NOT_SET)));
+    }
+
+    @Test
+    public void categories_oneSeveralAndCombined() {
+        open(choice -> {});
+        assertEquals("Food", text(R.id.categories, R.id.choose)); // the same as Travel, and first
+        assertFalse(view(R.id.categories, R.id.first_way).isShown());
+
+        view(R.id.categories, R.id.choose).performClick();
+        View sheet = Taps.dialogOf(Screens.screen(mActivity)).requireView();
+        for (String name : new String[] {"Travel", "Not set"}) {
+            Taps.rowIn(sheet, R.id.choices, name).performClick();
+            Screens.settle();
+        }
+        sheet.findViewById(R.id.done).performClick();
+        waitForText(R.id.categories, R.id.choose, "3 categories");
+        assertEquals("Total of 4 months: ₹320.00, Food: ₹150.00, Travel: ₹150.00, "
+            + "Not set: ₹20.00", state(view(R.id.categories, R.id.chart)));
+        assertFalse(view(R.id.categories, R.id.average).isShown());
+
+        view(R.id.categories, R.id.second_way).performClick();
+        Screens.waitUntil(() -> view(R.id.categories, R.id.average).isShown());
+        assertEquals("Dashed line: average of 4 full months, ₹80.00",
+            text(R.id.categories, R.id.average));
+        tap(view(R.id.categories, R.id.chart), 0.45f, 0.5f);
+        assertFilter(dates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)).withCategories(
+            new HashSet<>(Arrays.asList(FOOD, TRAVEL, SearchFilter.NOT_SET))));
+    }
+
+    @Test
+    public void deletedCategory_isLeftOut() {
+        open(choice -> choice.categories = Arrays.asList(FOOD, TRAVEL));
+        assertEquals("2 categories", text(R.id.categories, R.id.choose));
+        Await.<Integer>result(done -> mRepository.deleteCategory(TRAVEL, done));
+        waitForText(R.id.categories, R.id.choose, "Food");
+        Await.<Integer>result(done -> mRepository.deleteCategory(FOOD, done));
+        waitForText(R.id.categories, R.id.choose, "Not set");
+    }
+
+    @Test
+    public void trash_isLeftOut() {
+        open(choice -> {});
+        Await.<UndoToken>result(done -> mRepository.deleteGroup(mGroup, done));
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.empty).isShown());
+        assertFalse(mActivity.findViewById(R.id.charts).isShown());
+    }
+
+    @Test
+    public void choices_areRememberedByTheNextStartOfTheApp() {
+        open(choice -> {});
+        mActivity.findViewById(R.id.span_twelve_months).performClick();
+        waitForText(R.id.months, R.id.nothing, "No expenses in this time.");
+        view(R.id.types, R.id.second_way).performClick();
+        view(R.id.weekdays, R.id.without_recurring).performClick();
+        Taps.choose(Screens.screen(mActivity), view(R.id.weekdays, R.id.duration),
+            InsightsChoice.WeekSpan.ALL.ordinal());
+        Screens.close();
+        openTab();
+        assertTrue(((Chip) mActivity.findViewById(R.id.span_twelve_months)).isChecked());
+        assertTrue(((Chip) view(R.id.types, R.id.second_way)).isChecked());
+        assertFalse(((Chip) view(R.id.types, R.id.first_way)).isChecked());
+        assertEquals("All time", text(R.id.weekdays, R.id.duration));
+        assertTrue(InsightsChoice.load(app()).withoutRecurring);
+    }
+
+    @Test
+    public void tapOnTheChosenWay_keepsIt() {
+        open(choice -> {});
+        view(R.id.types, R.id.first_way).performClick();
+        Screens.settle();
+        assertTrue(((Chip) view(R.id.types, R.id.first_way)).isChecked());
+        assertFalse(((Chip) view(R.id.types, R.id.second_way)).isChecked());
+    }
+
+    @Test
+    public void dates_areChosenInTheCalendar_alsoAfterARotation() {
+        open(choice -> choice.span = InsightsChoice.Span.SIX_MONTHS);
+        mActivity.findViewById(R.id.span_dates).performClick();
+        Screens.settle();
+        assertTrue("until there are dates",
+            ((Chip) mActivity.findViewById(R.id.span_six_months)).isChecked());
+        mActivity = Screens.recreate();
+        pickDates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31));
+        Screens.waitUntil(() -> "Total of 1 month".equals(text(R.id.months, R.id.time)));
+        assertEquals("Dec 1, 2024 – Dec 31, 2024",
+            ((TextView) mActivity.findViewById(R.id.span_dates)).getText().toString());
+        assertTrue(((Chip) mActivity.findViewById(R.id.span_dates)).isChecked());
+        assertFalse("no average of one month", view(R.id.months, R.id.average).isShown());
+
+        Taps.choose(Screens.screen(mActivity), view(R.id.weekdays, R.id.duration),
+            InsightsChoice.WeekSpan.DATES.ordinal());
+        pickDates(LocalDate.of(2024, 12, 2), LocalDate.of(2024, 12, 8));
+        waitForText(R.id.weekdays, R.id.duration, "Dec 2, 2024 – Dec 8, 2024");
+        assertEquals("On average ₹40.00 on a weekday and ₹0.00 on a day of the weekend.",
+            text(R.id.weekdays, R.id.summary));
+    }
+
+    @Test
+    public void calendar_movesByMonth_andATapOnADayOpensIt() {
+        mGroup = Screens.addGroup("Now");
+        LocalDate first = YearMonth.now().minusMonths(1).atDay(1);
+        add(first, 12_345, null, null);
+        open(choice -> {});
+        view(R.id.calendar, R.id.previous).performClick();
+        waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.from(first)));
+        assertEquals("₹123.45", text(R.id.calendar, R.id.total));
+        assertEquals("Most on " + Ui.formatDate(mActivity, first.atTime(12, 0)) + ": ₹123.45",
+            text(R.id.calendar, R.id.highest));
+
+        mActivity = Screens.restart();
+        waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.from(first)));
+        View days = view(R.id.calendar, R.id.days);
+        AccessibilityNodeProvider nodes = days.getAccessibilityNodeProvider();
+        AccessibilityNodeInfo day = nodes.createAccessibilityNodeInfo(1);
+        assertNotNull(day);
+        assertEquals(Ui.formatDate(mActivity, first.atTime(12, 0)) + ": ₹123.45",
+            day.getContentDescription().toString());
+        nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
+        assertFilter(dates(first, first));
+        back();
+        waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.from(first)));
+        view(R.id.calendar, R.id.next).performClick();
+        waitForText(R.id.calendar, R.id.month, Ui.formatMonth(YearMonth.now()));
+        assertFalse("nothing in the future", view(R.id.calendar, R.id.next).isEnabled());
+    }
+
+    @Test
+    public void newExpense_andAnotherCurrency_areSeenAtOnce() {
+        open(choice -> {});
+        add(LocalDate.of(2025, 1, 5), 100_000, FOOD, null);
+        waitForText(R.id.months, R.id.amount, "₹1,320.00");
+        Await.<Boolean>result(done -> mRepository.changeCurrency("USD", "100", done));
+        waitForText(R.id.months, R.id.amount, "$13.20");
+    }
+
+    @Test
+    public void week_ofDifferentCountries() {
+        assertEquals(DayOfWeek.SUNDAY, Week.firstDay(Locale.US));
+        assertEquals(DayOfWeek.MONDAY, Week.firstDay(Locale.GERMANY));
+        EnumSet<DayOfWeek> usual = EnumSet.of(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY);
+        assertEquals(usual, Week.weekend(Locale.US));
+        assertEquals("Android says only Sunday", usual, Week.weekend(new Locale("en", "IN")));
+        assertEquals(EnumSet.of(DayOfWeek.FRIDAY, DayOfWeek.SATURDAY),
+            Week.weekend(new Locale("ar", "EG")));
+    }
+
+    @Test
+    public void damagedSettings_areIgnored() {
+        app().getSharedPreferences(ThemePrefs.FILE, Context.MODE_PRIVATE).edit()
+            .putString("insights_span", "dates").putString("insights_from", "2025-02-30")
+            .putString("insights_until", "x").putString("insights_week_span", "??").commit();
+        InsightsChoice choice = InsightsChoice.load(app());
+        assertEquals(InsightsChoice.Span.SIX_MONTHS, choice.span);
+        assertEquals(InsightsChoice.WeekSpan.THREE_MONTHS, choice.weekSpan);
+    }
+
+    // Helpers
+
+    private static Context app() {
+        return ApplicationProvider.getApplicationContext();
+    }
+
+    private void add(LocalDate date, long amount, UUID category, UUID type) {
+        Boolean saved = Await.result(done -> mRepository.addExpense(new Expense(UUID.randomUUID(),
+            mGroup, "Expense", date.atTime(12, 0), amount, category, type), done));
+        assertTrue(saved);
+    }
+
+    /** @param change of what is shown; at first the winter */
+    private void open(Consumer<InsightsChoice> change) {
+        new InsightsChoice().with(choice -> {
+            choice.span = InsightsChoice.Span.DATES;
+            choice.dates = WINTER;
+            change.accept(choice);
+        }).save(app());
+        openTab();
+    }
+
+    private void openTab() {
+        mActivity = Screens.open();
+        back();
+    }
+
+    private void back() {
+        Ui.openTab(Screens.screen(mActivity), R.id.nav_insights, null);
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.charts) != null
+            && mActivity.findViewById(R.id.charts).isShown());
+    }
+
+    private <T extends View> T view(int card, int id) {
+        return mActivity.findViewById(card).findViewById(id);
+    }
+
+    private String text(int card, int id) {
+        Screens.settle();
+        return ((TextView) view(card, id)).getText().toString();
+    }
+
+    private void waitForText(int card, int id, String text) {
+        Screens.waitUntil(() -> mActivity.findViewById(card) != null
+            && ((TextView) view(card, id)).getText().toString().equals(text)
+            && view(card, id).isShown());
+    }
+
+    private static String state(View chart) {
+        Screens.settle();
+        return String.valueOf(ViewCompat.getStateDescription(chart));
+    }
+
+    private static void touch(View view, int action, float x) {
+        touch(view, action, x, view.getHeight() / 2f);
+    }
+
+    private static void touch(View view, int action, float x, float y) {
+        MotionEvent event = MotionEvent.obtain(0, 0, action, x, y, 0);
+        view.dispatchTouchEvent(event);
+        event.recycle();
+        Screens.settle();
+    }
+
+    /** At a part of the width and the height. */
+    private static void tap(View view, float x, float y) {
+        touch(view, MotionEvent.ACTION_DOWN, view.getWidth() * x, view.getHeight() * y);
+        touch(view, MotionEvent.ACTION_UP, view.getWidth() * x, view.getHeight() * y);
+    }
+
+    private void pickDates(LocalDate from, LocalDate until) {
+        MaterialDatePicker<?> calendar =
+            (MaterialDatePicker<?>) Taps.dialogOf(Screens.screen(mActivity));
+        DateSelector<Pair<Long, Long>> selector =
+            ReflectionHelpers.callInstanceMethod(calendar, "getDateSelector");
+        selector.setSelection(new Pair<>(millis(from), millis(until)));
+        Taps.confirmDate(Screens.screen(mActivity));
+    }
+
+    private static long millis(LocalDate date) {
+        return date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli();
+    }
+
+    private static SearchFilter dates(LocalDate from, LocalDate until) {
+        return SearchFilter.ALL.withDates(from, until);
+    }
+
+    private void assertFilter(SearchFilter expected) {
+        Screens.settle();
+        assertTrue(Screens.screen(mActivity) instanceof SearchFragment);
+        assertEquals(expected, new ViewModelProvider(Screens.screen(mActivity))
+            .get(SearchViewModel.class).getFilter());
+    }
+}

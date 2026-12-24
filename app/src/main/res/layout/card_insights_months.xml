@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A chart by month: all spending, categories or types. MonthCard fills it. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingVertical="16dp">
+
+    <TextView
+        android:id="@+id/title"
+        style="@style/RowTitle"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="16dp"
+        tools:text="@string/insights_months"
+        tools:targetApi="28" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/options"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:paddingHorizontal="16dp"
+        android:visibility="gone"
+        app:chipSpacingHorizontal="6dp"
+        app:chipSpacingVertical="0dp"
+        tools:visibility="visible">
+
+      <!-- Only for categories: opens the picker. -->
+      <com.google.android.material.chip.Chip
+          android:id="@+id/choose"
+          style="@style/Widget.ManageExpenses.Chip.Filter"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:visibility="gone"
+          tools:text="Food"
+          tools:visibility="visible" />
+
+      <!-- Two ways to show the same numbers. -->
+      <com.google.android.material.chip.Chip
+          android:id="@+id/first_way"
+          style="@style/Widget.ManageExpenses.Chip.Choice"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          app:checkedIconVisible="false"
+          tools:text="@string/insights_amounts" />
+
+      <com.google.android.material.chip.Chip
+          android:id="@+id/second_way"
+          style="@style/Widget.ManageExpenses.Chip.Choice"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          app:checkedIconVisible="false"
+          tools:text="@string/insights_share" />
+    </com.google.android.material.chip.ChipGroup>
+
+    <TextView
+        android:id="@+id/nothing"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="16dp"
+        android:text="@string/insights_no_expenses"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/numbers"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+      <!-- Of all months, or of the one below the finger. -->
+      <androidsamples.java.ManageExpenses.AmountRow
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="4dp"
+          android:layout_marginBottom="8dp"
+          android:paddingHorizontal="16dp">
+
+        <TextView
+            android:id="@+id/time"
+            style="@style/RowDetail"
+            android:layout_marginTop="0dp"
+            tools:text="Total of 6 months" />
+
+        <TextView
+            android:id="@+id/amount"
+            style="@style/RowAmount"
+            tools:text="₹18,420.00" />
+      </androidsamples.java.ManageExpenses.AmountRow>
+
+      <androidsamples.java.ManageExpenses.MonthChartView
+          android:id="@+id/chart"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginHorizontal="16dp" />
+
+      <LinearLayout
+          android:id="@+id/rows"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="4dp"
+          android:orientation="vertical" />
+
+      <TextView
+          android:id="@+id/average"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:paddingHorizontal="16dp"
+          tools:text="@plurals/insights_average" />
+
+      <TextView
+          android:id="@+id/note"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:paddingHorizontal="16dp"
+          android:visibility="gone"
+          tools:text="@string/insights_months_hint"
+          tools:visibility="visible" />
+    </LinearLayout>
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

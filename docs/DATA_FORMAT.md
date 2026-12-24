@@ -5,7 +5,7 @@ The files that ManageExpenses writes and reads:
 - **CSV**, which every spreadsheet program can open. It has the groups and the expenses with their notes. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
 - **The encrypted backup**, `.mebackup`, which has everything. See [below](#the-encrypted-backup).
 
-## The CSV file version 8 writes
+## The CSV file version 9 writes
 
 A CSV file in UTF-8 with a header row and fourteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
 
@@ -45,7 +45,7 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 | 5.0.0 | `Group,Date,Amount,Description,ID` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 6.0.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 7.0.0, 7.1.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
-| 8.0.0 | As 7.0.0, then `Currency,Rate,Rate currency` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 8.0.0, 9.0.0 | As 7.0.0, then `Currency,Rate,Rate currency` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 

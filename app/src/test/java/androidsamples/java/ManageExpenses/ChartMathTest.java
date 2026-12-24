@@ -157,4 +157,16 @@ public class ChartMathTest {
         assertEquals("beside the chart", 1, ChartMath.dayAt(-3, 31));
         assertEquals(31, ChartMath.dayAt(9, 31));
     }
+
+    @Test
+    public void percents_addUpTo100_withoutAmountsBelowZero() {
+        org.junit.Assert.assertArrayEquals(new int[] {34, 33, 33},
+            ChartMath.percents(new long[] {1, 1, 1}));
+        org.junit.Assert.assertArrayEquals(new int[] {100, 0, 0},
+            ChartMath.percents(new long[] {5, -5, 0}));
+        org.junit.Assert.assertArrayEquals(new int[] {0, 0},
+            ChartMath.percents(new long[] {0, -1}));
+        org.junit.Assert.assertArrayEquals(new int[] {50, 50},
+            ChartMath.percents(new long[] {Long.MAX_VALUE, Long.MAX_VALUE}));
+    }
 }

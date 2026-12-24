@@ -10,6 +10,7 @@
 
   <include app:graph="@navigation/nav_groups" />
   <include app:graph="@navigation/nav_compare" />
+  <include app:graph="@navigation/nav_insights" />
   <include app:graph="@navigation/nav_search" />
   <include app:graph="@navigation/nav_settings" />
 

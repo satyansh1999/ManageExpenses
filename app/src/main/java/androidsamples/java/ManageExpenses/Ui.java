@@ -30,6 +30,7 @@ import com.google.android.material.snackbar.Snackbar;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -231,6 +232,14 @@ final class Ui {
         return DateUtils.formatDateTime(context, millis, DateUtils.FORMAT_SHOW_DATE
             | DateUtils.FORMAT_SHOW_YEAR | DateUtils.FORMAT_SHOW_TIME
             | DateUtils.FORMAT_ABBREV_ALL);
+    }
+
+    /** For example "January 2024", in the phone's language. */
+    @NonNull
+    static String formatMonth(@NonNull YearMonth month) {
+        Locale locale = Locale.getDefault();
+        return DateTimeFormatter.ofPattern(
+            DateFormat.getBestDateTimePattern(locale, "yMMMM"), locale).format(month);
     }
 
     /** For where the month is known: for example "1 Mon", in the phone's language. */

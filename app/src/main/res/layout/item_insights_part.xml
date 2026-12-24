@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A category or type below its chart: how it looks there, its name and its amount. A tap opens its
+     expenses. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="4dp">
+
+  <View
+      android:id="@+id/swatch"
+      android:layout_width="12dp"
+      android:layout_height="12dp"
+      android:layout_marginEnd="12dp"
+      android:background="@drawable/bg_swatch" />
+
+  <androidsamples.java.ManageExpenses.LineKeyView
+      android:id="@+id/key"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginEnd="12dp" />
+
+  <androidsamples.java.ManageExpenses.AmountRow
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1">
+
+    <TextView
+        android:id="@+id/name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurface"
+        tools:text="Need · 52%" />
+
+    <TextView
+        android:id="@+id/amount"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+        android:textColor="?attr/colorOnSurface"
+        tools:text="₹1,250.00" />
+  </androidsamples.java.ManageExpenses.AmountRow>
+</LinearLayout>

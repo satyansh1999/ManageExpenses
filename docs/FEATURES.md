@@ -1,10 +1,10 @@
 # Features
 
-What ManageExpenses 8.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 9.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
-- Three tabs: **Groups**, **Compare** and **Search**. Each remembers where you were. On a wide screen they are at the side, and they hide while the keyboard is open.
+- Four tabs: **Groups**, **Compare**, **Insights** and **Search**. Each remembers where you were. On a wide screen they are at the side, and they hide while the keyboard is open.
 - The gear at the top opens the settings. While the app lock is on, there is a padlock next to it that locks at once.
 - What you have typed stays when you turn the phone, or when Android closes the app in the background.
 
@@ -111,6 +111,20 @@ Compares 2 to 12 groups of either kind. It starts with the latest three months a
 - **By day**, if all groups are months: how the spending grew from day to day.
 
 All amounts can also be read as text, and a screen reader gets a description of the charts.
+
+## Insights
+
+Shows how all spending changes over time, whatever group it is in. An expense counts in the month and on the day of its own date, so a trip can be in several months, and the numbers can differ from the total of a month group.
+
+The chips at the top choose the time of the first three charts: 6 months, 12 months, this year, or dates of your choice.
+
+- **Spending by month**: a bar for each month. The current one is pale, because it is not over. The dashed line is the average of the full months. It leaves out the current month and those before your first expense; a month in between without expenses counts as zero.
+- **Categories by month**: starts with the category with the largest total. Choose up to five, also "Not set". **Separate** draws a line for each, **Combined** adds them up to one bar per month.
+- **Types by month**: **Amounts** divides each bar into needs, wants and so on. **Share** makes all bars the same height and shows percentages.
+- **Calendar**: one month, with arrows to the others. The more was spent on a day, the darker it is. The five shades go by the order of the days, not by the amount, so that a day with the rent does not make all others look the same.
+- **Days of the week**: what is spent on an average Monday, Tuesday and so on, also counting the days without expenses. It has a time of its own, from the last 4 weeks to all time, and can leave out recurring expenses.
+
+Move your finger across a chart to read a month; its numbers appear above and below. Tap a month, a part of it, a line of the legend or a day to see the expenses in the search. The app remembers what you have chosen, except for the month of the calendar.
 
 ## Search
 

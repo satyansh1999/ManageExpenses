@@ -50,6 +50,9 @@ public class NavigationTest {
         tapTab(R.id.nav_compare);
         assertAt(R.id.compare);
         assertEquals("Compare", title());
+        tapTab(R.id.nav_insights);
+        assertAt(R.id.insights);
+        assertEquals("Insights", title());
         tapTab(R.id.nav_search);
         assertAt(R.id.search);
         tapTab(R.id.nav_groups);
@@ -74,6 +77,10 @@ public class NavigationTest {
         Screens.settle();
         assertAt(R.id.groups);
         assertEquals(R.id.nav_groups, tabs().getSelectedItemId());
+        tapTab(R.id.nav_insights);
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        Screens.settle();
+        assertAt(R.id.groups);
     }
 
     @Test
@@ -113,7 +120,8 @@ public class NavigationTest {
 
     @Test
     public void settings_openFromEveryTab_andHideTheTabs() {
-        for (int tab : new int[] {R.id.nav_groups, R.id.nav_compare, R.id.nav_search}) {
+        for (int tab : new int[] {R.id.nav_groups, R.id.nav_compare,
+            R.id.nav_insights, R.id.nav_search}) {
             tapTab(tab);
             int screen = current().getId();
             openSettings();

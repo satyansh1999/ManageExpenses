@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The days of a month: the more was spent, the darker. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:padding="16dp">
+
+    <TextView
+        style="@style/RowTitle"
+        android:accessibilityHeading="true"
+        android:text="@string/insights_calendar"
+        tools:targetApi="28" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+      <ImageButton
+          android:id="@+id/previous"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:background="?attr/actionBarItemBackground"
+          android:contentDescription="@string/insights_previous_month"
+          android:src="@drawable/ic_previous" />
+
+      <LinearLayout
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:accessibilityLiveRegion="polite"
+          android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/month"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="?attr/colorOnSurface"
+            tools:text="March 2026" />
+
+        <TextView
+            android:id="@+id/total"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+            tools:text="₹18,420.00" />
+      </LinearLayout>
+
+      <ImageButton
+          android:id="@+id/next"
+          android:layout_width="48dp"
+          android:layout_height="48dp"
+          android:background="?attr/actionBarItemBackground"
+          android:contentDescription="@string/insights_next_month"
+          android:src="@drawable/ic_next" />
+    </LinearLayout>
+
+    <androidsamples.java.ManageExpenses.HeatmapView
+        android:id="@+id/days"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/insights_calendar_chart" />
+
+    <!-- What the shades mean. TalkBack reads the amounts instead. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical|end"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="horizontal">
+
+      <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginEnd="6dp"
+          android:text="@string/insights_less"
+          android:textAppearance="?attr/textAppearanceBodySmall"
+          android:textColor="?attr/colorOnSurfaceVariant" />
+
+      <LinearLayout
+          android:id="@+id/levels"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:orientation="horizontal" />
+
+      <TextView
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginStart="6dp"
+          android:text="@string/insights_more"
+          android:textAppearance="?attr/textAppearanceBodySmall"
+          android:textColor="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/highest"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        tools:text="@string/insights_highest_day" />
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

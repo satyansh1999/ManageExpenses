@@ -10,6 +10,10 @@
       android:icon="@drawable/ic_compare"
       android:title="@string/tab_compare" />
   <item
+      android:id="@id/nav_insights"
+      android:icon="@drawable/ic_insights"
+      android:title="@string/tab_insights" />
+  <item
       android:id="@id/nav_search"
       android:icon="@drawable/ic_search"
       android:title="@string/tab_search" />
