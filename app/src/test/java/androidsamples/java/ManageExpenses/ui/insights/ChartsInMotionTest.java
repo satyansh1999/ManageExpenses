@@ -9,12 +9,14 @@ import static org.robolectric.Shadows.shadowOf;
 import android.content.res.ColorStateList;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -100,6 +102,35 @@ public class ChartsInMotionTest {
     }
 
     @Test
+    public void largeAmounts_keepTheirLines_whileTheTimeChanges() {
+        add(LocalDate.of(2025, 1, 5), 60_000_000, FOOD, null); // a paisa is less than a float step
+        add(LocalDate.of(2025, 2, 5), 50_000_000, TRAVEL, null);
+        add(LocalDate.of(2025, 5, 5), 40_000_000, FOOD, null);
+        open("categories");
+        int before = colouredPixels();
+        Screens.watchFrames();
+        change(choice -> choice.dates = SPRING);
+        Screens.pass(96);
+        assertTrue(chart().isMoving());
+        assertTrue("as many as " + before, colouredPixels() > before / 2);
+    }
+
+    /** Those of the lines; everything else is nearly grey. */
+    private int colouredPixels() {
+        Bitmap picture = picture();
+        int[] pixels = new int[picture.getWidth() * picture.getHeight()];
+        picture.getPixels(pixels, 0, picture.getWidth(), 0, 0, picture.getWidth(),
+            picture.getHeight());
+        float[] colour = new float[3];
+        int count = 0;
+        for (int pixel : pixels) {
+            Color.colorToHSV(pixel, colour);
+            if (Color.alpha(pixel) > 128 && colour[1] > 0.5f && colour[2] > 0.3f) count++;
+        }
+        return count;
+    }
+
+    @Test
     public void tapInAMovement_countsWhereTheMonthsWillBe() {
         open("types");
         change(choice -> choice.dates = SPRING);
@@ -123,6 +154,36 @@ public class ChartsInMotionTest {
         change(choice -> choice.shares = false);
         Screens.pass(1_000);
         assertTrue("as if there had been none of it", picture().sameAs(expected));
+    }
+
+    @Test
+    public void shares_canBeDrawnInEveryFrame_whileATypeIsFollowedInAMonth() {
+        open("types");
+        change(choice -> choice.shares = true);
+        Screens.watchFrames();
+        tap(0.35f);
+        for (int type : new int[] {0, 0, 1, 0, 0}) { // follow, release, another one
+            row(type).performClick();
+            for (int frame = 0; frame < 30; frame++) {
+                picture(); // a colour in between could not be used for the contrast of the text
+                Screens.pass(16);
+            }
+        }
+        assertEquals("December 2024", text(R.id.time));
+    }
+
+    @Test
+    public void aSingleCategory_offersNoClickOnItsRow_afterSeveral() {
+        open("categories");
+        assertTrue(hasClickAction(row(0)));
+        change(choice -> choice.categories = Arrays.asList(FOOD));
+        assertFalse(row(0).isClickable());
+        assertFalse(hasClickAction(row(0)));
+    }
+
+    private static boolean hasClickAction(View view) {
+        return view.createAccessibilityNodeInfo().getActionList().stream()
+            .anyMatch(action -> action.getId() == AccessibilityNodeInfo.ACTION_CLICK);
     }
 
     @Test

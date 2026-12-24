@@ -503,7 +503,7 @@ public class MonthChartView extends ChartView {
         if (height < mShare.getTextSize() + 2 * mDp || mShare.measureText(text) > bar) return;
         int background = place == mPlace - 1 ? mHighlight : mCard;
         mShare.setColor(textOn(
-            ColorUtils.blendARGB(background, shape.parts.get(part).look, (float) strength)));
+            HeatmapView.blend(background, shape.parts.get(part).look, (float) strength)));
         mShare.setAlpha(LineLook.alpha(shape.get(ChartShape.PERCENTAGES)));
         float middle = (mShare.ascent() + mShare.descent()) / 2;
         canvas.drawText(text, (float) shape.x(place),

@@ -1,12 +1,14 @@
 # Features
 
-What ManageExpenses 13.1.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 14.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
 - Four tabs: **Groups**, **Insights**, **Compare** and **Search**. Each remembers where you were. Tapping Search again starts typing. On a wide screen they are at the side, and they hide while the keyboard is open.
 - The gear at the top opens the settings. While the app lock is on, there is a padlock next to it that locks at once.
 - What you have typed stays when you turn the phone, or when Android closes the app in the background. If you go back from a sheet in which you have changed something, the app asks before it discards the changes. "Cancel" does not ask.
+- What changes on the screen moves: totals roll, bars and rows go to their new places, and a group opens out of its card. If animations are turned off in the phone, everything is there at once.
+- From Android 14 on, the back gesture shows where it leads before you let go.
 
 ## Groups
 
@@ -27,9 +29,12 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 
 - Opening a group shows its total and its expenses. The sort button offers newest, oldest or largest first.
 - In a month, two arrows lead to the month before and after it that has a group.
-- "+" adds an expense, in a group to that group. On the first screen the expense goes to the group of the month of its date, which is created if needed, unless you choose another; a message says where it went. If the date lies in a custom group with a first and a last day, such as a trip, a button offers that group. "+" makes way while you scroll down, except with a screen reader.
-- Tapping an expense opens it for editing. Below the title and the amount, small buttons show the category, the type, the date and the group; tapping one changes it. "Split" and "Tags" are there as well; see [Splitting an expense](#splitting-an-expense) and [Tags](#tags). The two icons at the bottom add a note or a photo.
+- "+" adds an expense, in a group to that group. On the first screen the expense goes to the group of the month of its date, which is created if needed, unless you choose another; a message says where it went. If the date lies in a custom group with a first and a last day, such as a trip, a button offers that group. "+" makes way while you scroll down, except with a screen reader. The new expense is lit for a moment in the list, and "+" is a tick for a second.
+- The sheet starts with the amount. "Next" on the keyboard goes to the title.
+- Below them is a row of the categories you use most: up to 6, from your last 100 expenses that have one. "All…" shows every category. A second tap on the chosen one takes it off again.
+- Tapping an expense opens it for editing. Small buttons show the type, the date and the group; tapping one changes it. "Split" and "Tags" are there as well; see [Splitting an expense](#splitting-an-expense) and [Tags](#tags). The two icons at the bottom add a note or a photo.
 - Tapping the amount of an expense that is already there selects it: a digit replaces it, an operator such as `+` continues it.
+- Swiping an expense to the left deletes it, in a group, in the search and behind a chart. So do the Delete key of a keyboard, an action of a screen reader and the bin in the editor. The app does not ask; "Undo" brings the expense back, or all of them if you delete several quickly one after the other. Only if you have changed something in the editor does the bin ask first, because Undo cannot bring that back.
 - An expense needs a title of at most 200 characters and an amount other than zero, up to 999,999,999.99 on either side of it. A negative amount, such as `-50` for a refund, lowers the totals. Amounts are stored as whole hundredths, so totals have no rounding errors.
 - A new expense gets the current date and time. In the group of another month it gets the last day of a past month or the first day of a future one. A calendar changes the date; the time stays and decides the order within a day.
 - Dates are kept as local time without a time zone: travelling does not move an expense to another day.
@@ -38,7 +43,7 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 
 **Filters.** The chips above the expenses filter them by date, category, type, amount and, if there are several, currency, and by tag as soon as there is one. The total and the number then are those of the expenses that are shown. They work as in the [search](#search).
 
-**Suggestions.** While you type a title, the app offers earlier titles that contain it, the latest first, each with its last amount. Choosing one fills in the title, the category and the type, and the amount with its currency if it is still empty.
+**Suggestions.** While you type a title, the app offers earlier titles that contain it, the latest first, each with its last amount. Choosing one fills in the title, the category and the type, and the amount with its currency. What you have already typed or chosen yourself stays.
 
 **Sums.** The amount field works as a calculator: type `120+35` or `(80+40)/3`. A row above the keyboard has the keys for `+`, `-`, `×`, `÷` and brackets. The result is shown while you type and is saved rounded to two decimals.
 
@@ -56,7 +61,7 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 The button with the list and the plus, at the top of a group, is called "Add several". It opens a screen with one expense below the other, for example for the receipts of a day. One of them is open; a tap on another opens that one.
 
 - Each has a title and an amount, also as a sum, and if you like a currency, a date, a category, a type, tags, a note and up to 5 photos. A new one starts with the date, the currency and the rate of the one before it.
-- "Next" on the keyboard goes from the amount to the next expense. "Add row" adds one as well. There can be up to 30.
+- "Next" on the keyboard goes from the amount to the title, and from there to the next expense. "Add row" adds one as well. There can be up to 30.
 - An expense can be removed; a message offers to bring it back for 8 seconds. Empty ones are not saved.
 - The button at the bottom says how many will be saved. All are saved together. If something is missing in one of them, the app shows where, and saves nothing.
 - "Undo" afterwards moves all of them to the trash.
@@ -112,7 +117,7 @@ Both open only a small sheet over the home screen, with title, amount, category,
 
 While the [app lock](#app-lock) is on, the widget says "Amount hidden". Adding still needs no PIN, but the sheet then shows nothing that you have entered before:
 
-- There are no suggestions, and no trip is offered.
+- There are no suggestions and no row of usual categories, and no trip is offered.
 - Only the categories and types that the app starts with are offered, and of these only the ones you have not renamed.
 - The expense always goes to the group of its month. You can move it later in the app.
 
@@ -163,7 +168,7 @@ The five that are there at first:
 - **Spending by month**: a bar for each month. The current one is pale, because it is not over. The dashed line is the average of the full months. It leaves out the current month and those before your first expense; a month in between without expenses counts as zero.
 - **Categories by month**: starts with the category with the largest total. Choose up to five, also "Not set". **Separate** draws a line for each, **Combined** adds them up to one bar per month.
 - **Types by month**: **Amounts** divides each bar into needs, wants and so on. **Share** makes all bars the same height and shows percentages.
-- **Calendar**: one month, with arrows to the others. The more was spent on a day, the darker it is. The five shades go by the order of the days, not by the amount, so that a day with the rent does not make all others look the same.
+- **Calendar**: one month. Swipe to the side, or use the arrows, for the others. The more was spent on a day, the darker it is. The five shades go by the order of the days, not by the amount, so that a day with the rent does not make all others look the same.
 - **Days of the week**: what is spent on an average Monday, Tuesday and so on, also counting the days without expenses. It has a time of its own, from the last 4 weeks to all time, and can leave out recurring expenses.
 
 The nine that you can add:
@@ -173,14 +178,21 @@ The nine that you can add:
 - **Category shares**: how much of the money each category took, the largest first. A long list shows 8 until you tap "Show all". If more came back than was spent in a category, it lowers the total and has no share.
 - **What changed**: the categories that went up or down most in the last full month, against the average of up to 6 months before it. At most three went up and three went down.
 - **Biggest expenses**: the ten largest. Tapping one opens it for editing.
-- **Categories by weekday**: what you spend in each category on an average Monday, Tuesday and so on. The more, the darker the square; each category has its own scale. Tap a square, or move your finger to the side, to read its amount. Tap a name to see the expenses. It has a time of its own, at first the last 3 months. With more than 8 categories, the last row adds up all others.
+- **Categories by weekday**: what you spend in each category on an average Monday, Tuesday and so on. The more, the darker the square; each category has its own scale. Tap a square to choose it, or move your finger to the side, to read its amount. Tap a name to see the expenses. It has a time of its own, at first the last 3 months. With more than 8 categories, the last row adds up all others.
 - **No-spend days**: on how many days you spent nothing, and the longest run of them. Today does not count, because it is not over. A day on which you only got money back is a no-spend day; a day with an expense and an equal refund is not.
 - **Fixed or flexible**: how much of each month recurring expenses have added, and how much is everything else.
 - **Currencies**: how much you spent in each currency, and what it was worth, each expense at its own rate.
 
 Biggest expenses, Categories by weekday and No-spend days leave out recurring expenses at first, or the rent would be in every list. Each has a switch to count them.
 
-Move your finger across a chart to read a month; its numbers appear above and below. Tap a month, a part of it, a line with an amount or a day to see the expenses, in the same tab; Back returns to the same place. A few numbers cannot be opened; [LIMITATIONS.md](LIMITATIONS.md#insights) says which. The app remembers what you have chosen, except for the month of the calendar.
+Reading a chart:
+
+- **Move your finger** across it to read each month or day. The large amount follows, and goes back when you let go. In the calendar, hold for a moment first.
+- **Tap** a month or a day to choose it. Its numbers stay, and "See expenses" appears below the chart. A second tap on it takes the choice back. The chosen month stays while you change the time, if it is still there.
+- **Tap a name** below a chart by month to follow that category or type alone; the others grow pale. A second tap brings them back.
+- **"See expenses"** opens what is chosen, in the same tab; Back returns to the same place. A line with an amount in one of the lists opens its expenses at once.
+
+ A few numbers cannot be opened; [LIMITATIONS.md](LIMITATIONS.md#insights) says which. The app remembers what you have chosen, except for the month of the calendar.
 
 ### Customise
 
@@ -197,9 +209,9 @@ The icon with the sliders at the top of the tab opens it, and so does the last r
 Compares 2 to 12 groups of either kind. It starts with the latest three months and remembers your choice. "Latest 3 months", "Latest 6 months" and "This month and a year ago" move on with the calendar; groups that you pick yourself stay. With more than 10 groups, the list to pick from has a search field, here and wherever a group is chosen.
 
 - **Totals**: one bar for each group.
-- **Categories**: each category in all groups, side by side. Tapping a bar shows its expenses in the same tab; Back returns to the chart.
+- **Categories**: each category in all groups, side by side. Tapping a bar chooses it, and "See expenses" shows its expenses in the same tab; Back returns to the chart.
 - **Types**: how much of each group was a need, a want or savings, with percentages.
-- **By day**, if all groups are months: how the spending grew from day to day.
+- **By day**, if all groups are months: how the spending grew from day to day. Move your finger across it to read a day, or tap one to choose it.
 
 All amounts can also be read as text, and a screen reader gets a description of the charts.
 

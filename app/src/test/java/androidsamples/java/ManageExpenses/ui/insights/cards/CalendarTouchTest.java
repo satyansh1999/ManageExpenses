@@ -36,6 +36,7 @@ import androidsamples.java.ManageExpenses.data.model.Expense;
 import androidsamples.java.ManageExpenses.data.repository.ExpenseRepository;
 import androidsamples.java.ManageExpenses.logic.insights.InsightsLayout;
 import androidsamples.java.ManageExpenses.testing.Await;
+import androidsamples.java.ManageExpenses.testing.Finger;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 
@@ -193,6 +194,17 @@ public class CalendarTouchTest {
         }
         touch(MotionEvent.ACTION_UP, x + 120, 200);
         assertShows(1);
+    }
+
+    @Test
+    public void twoQuickOnes_goTwoMonths_alsoWhileTheFirstIsStillComing() {
+        Finger.on((View) mDays.getParent(), mDays).move(80, 0, 64).lift();
+        assertShows(1);
+        Screens.pass(64);
+        Finger.on((View) mDays.getParent(), mDays).move(80, 0, 64).lift();
+        Screens.waitUntil(() -> this.<TextView>view(R.id.month).getText().toString()
+            .equals(Ui.formatMonth(NOW.minusMonths(2))));
+        assertShows(2);
     }
 
     @Test

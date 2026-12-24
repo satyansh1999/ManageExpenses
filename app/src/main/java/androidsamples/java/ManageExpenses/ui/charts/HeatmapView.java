@@ -585,9 +585,11 @@ public class HeatmapView extends View {
         if (mTouch == Touch.SWIPE && mMonth != null) {
             double way = mAt.now()[0] - mMonth.number;
             int months = way < 0 ? -1 : 1;
-            if (canGo(way) && way != 0 && (isQuick(months) || (mIsEnough && !isQuick(-months)))) {
-                if (mListener != null) mListener.onSwiped(months);
-            }
+            // For a quick one only the finger counts: the month can still be coming in from the last.
+            int flick = (mDownX - x) * pageWidth() < 0 ? -1 : 1;
+            if (isQuick(flick)) months = flick;
+            else if (!mIsEnough || isQuick(-months)) months = 0;
+            if (months != 0 && canGo(months) && mListener != null) mListener.onSwiped(months);
             stopSwipe();
         } else if (mTouch == Touch.DOWN) {
             int day = dayAt(x, y);

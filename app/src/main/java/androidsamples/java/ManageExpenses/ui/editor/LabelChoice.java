@@ -18,6 +18,7 @@ public final class LabelChoice {
     private static final String SEVERAL = "several";
     private static final String CHANGES_CATEGORY = "changes_category";
     private static final String CATEGORY = "category";
+    private static final String CATEGORY_BY_HAND = "category_by_hand";
     private static final String CHANGES_TYPE = "changes_type";
     private static final String TYPE = "type";
     private static final String TYPE_BY_HAND = "type_by_hand";
@@ -26,6 +27,7 @@ public final class LabelChoice {
     final boolean forSeveral;
     private boolean mChangesCategory;
     @Nullable private UUID mCategory;
+    private boolean mCategoryByHand;
     private boolean mChangesType;
     @Nullable private UUID mType;
     private boolean mTypeByHand;
@@ -60,6 +62,7 @@ public final class LabelChoice {
         forSeveral = saved.getBoolean(SEVERAL);
         mChangesCategory = saved.getBoolean(CHANGES_CATEGORY);
         mCategory = toId(saved.getString(CATEGORY));
+        mCategoryByHand = saved.getBoolean(CATEGORY_BY_HAND);
         mChangesType = saved.getBoolean(CHANGES_TYPE);
         mType = toId(saved.getString(TYPE));
         mTypeByHand = saved.getBoolean(TYPE_BY_HAND);
@@ -71,6 +74,7 @@ public final class LabelChoice {
         bundle.putBoolean(SEVERAL, forSeveral);
         bundle.putBoolean(CHANGES_CATEGORY, mChangesCategory);
         bundle.putString(CATEGORY, mCategory == null ? null : mCategory.toString());
+        bundle.putBoolean(CATEGORY_BY_HAND, mCategoryByHand);
         bundle.putBoolean(CHANGES_TYPE, mChangesType);
         bundle.putString(TYPE, mType == null ? null : mType.toString());
         bundle.putBoolean(TYPE_BY_HAND, mTypeByHand);
@@ -86,13 +90,18 @@ public final class LabelChoice {
     public void set(@Nullable UUID category, @Nullable UUID type) {
         mCategory = category;
         mType = type;
+        mCategoryByHand = false;
         mTypeByHand = false;
     }
 
-    /** Takes over what an earlier expense had; what that one did not have set stays. */
+    /**
+     * Takes over what an earlier expense had. What that one did not have set stays, and so does what
+     * the user has chosen here, with the type that came along with it.
+     */
     public void fill(@Nullable UUID category, @Nullable UUID type) {
-        if (category != null) mCategory = category;
-        if (type != null) mType = type;
+        if (category != null && !mCategoryByHand) mCategory = category;
+        boolean keepsType = mType != null && (mTypeByHand || mCategoryByHand);
+        if (type != null && !keepsType) mType = type;
     }
 
     boolean changesCategory() {
@@ -122,6 +131,7 @@ public final class LabelChoice {
         followCategory(category, before);
         mChangesCategory = true;
         mCategory = category == null ? null : category.id;
+        mCategoryByHand = category != null;
     }
 
     /** Only for several expenses. */

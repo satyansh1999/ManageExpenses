@@ -182,9 +182,13 @@ public final class Screens extends ExternalResource {
             ResourcesCompat.class, "sColorStateCaches").clear();
     }
 
-    /** Opens the app, with a status bar and a navigation bar. */
+    /**
+     * Opens the app, with a status bar and a navigation bar. One that is still open is closed first:
+     * it would stay in memory until the last test of the process.
+     */
     @NonNull
     public static MainActivity open() {
+        close();
         sOpen = Robolectric.buildActivity(MainActivity.class).setup();
         showBars(sOpen.get(), 0);
         return sOpen.get();

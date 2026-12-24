@@ -296,7 +296,11 @@ final class MonthCard {
             spoken.add(mContext.getString(R.string.compare_group_bar, name, text));
             View row = mRows.get(i).getRoot();
             row.setSelected(i == followed);
-            if (mRows.size() == 1) continue;
+            if (mRows.size() == 1) { // it can have been one of several before
+                ViewCompat.removeAccessibilityAction(
+                    row, AccessibilityActionCompat.ACTION_CLICK.getId());
+                continue;
+            }
             ViewCompat.replaceAccessibilityAction(row, AccessibilityActionCompat.ACTION_CLICK,
                 mContext.getString(i == followed ? R.string.insights_follow_no_more
                     : R.string.insights_follow), null);

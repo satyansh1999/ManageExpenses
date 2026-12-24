@@ -201,6 +201,11 @@ public class SwipeTest {
         assertTrue(titles().contains("Expense 5"));
         Screens.pass(1_500);
         assertInPlace();
+        assertEquals("2 expenses deleted", message());
+        undo();
+        waitForRow("Expense 3");
+        waitForRow("Expense 4");
+        assertEquals("all of them", 20, items().size());
     }
 
     @Test

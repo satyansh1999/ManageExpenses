@@ -256,7 +256,9 @@ public abstract class ChartView extends View {
         shape.set(ChartShape.LEFT, mLeft);
         shape.set(ChartShape.RIGHT, mRight);
         shape.set(ChartShape.ZERO, y(0));
-        shape.set(ChartShape.UNIT, y(0) - (double) y(1));
+        // Not from y(): beside large amounts, a hundredth is less than a float can tell apart.
+        shape.set(ChartShape.UNIT,
+            ((double) mBottom - mTop) * (mRange.fraction(1) - mRange.fraction(0)));
         shape.set(ChartShape.SLOT, slot);
         for (int i = 0; i < mTickAmounts.length; i++) shape.setTick(i, y(mTickAmounts[i]), 1);
         for (int i = 0; i < places.length; i++) shape.setLook(i, 1, 0);

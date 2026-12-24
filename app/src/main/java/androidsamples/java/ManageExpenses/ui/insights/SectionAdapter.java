@@ -199,15 +199,15 @@ public class SectionAdapter extends RecyclerView.Adapter<SectionAdapter.Holder>
         return FIRST_SHOWN + mLayout.shown().size() - 1;
     }
 
-    /**
-     * Moves a shown section while it is dragged. What the rows say about their places is right again
-     * after the next {@link #show}.
-     */
     @Override
     public void pickedUp(@NonNull View row) {
         Haptics.pickedUp(row);
     }
 
+    /**
+     * Moves a shown section while it is dragged. What the rows say about their places is right again
+     * after the next {@link #show}.
+     */
     @Override
     public void drag(int from, int to) {
         mLayout = mLayout.move(from - FIRST_SHOWN, to - FIRST_SHOWN);

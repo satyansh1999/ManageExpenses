@@ -29,9 +29,6 @@ import androidsamples.java.ManageExpenses.ui.motion.Motion;
  * view_category_row.xml. {@link LabelFields} says which one is chosen and hears of the taps.
  */
 final class CategoryRow {
-    /** How small a chip is at the moment of a tap. */
-    private static final float PRESSED = 0.92f;
-
     private final HorizontalScrollView mScroll;
     private final ViewGroup mChips;
     private final UsualCategories mUsual;
@@ -103,19 +100,9 @@ final class CategoryRow {
             chip.setIconTint(ColorStateList.valueOf(
                 CategoryLook.Colour.of(category.colour).in(context)));
             chip.setEnabled(mIsEnabled);
-            chip.setOnClickListener(v -> {
-                giveWay(v);
-                mOnTapped.accept(category.id.equals(mChosen) ? null : category);
-            });
+            chip.setOnClickListener(
+                v -> mOnTapped.accept(category.id.equals(mChosen) ? null : category));
         }
-    }
-
-    private static void giveWay(View chip) {
-        if (!Motion.isOn(chip.getContext())) return;
-        chip.setScaleX(PRESSED);
-        chip.setScaleY(PRESSED);
-        chip.animate().scaleX(1).scaleY(1)
-            .setDuration(Motion.CHANGE).setInterpolator(Motion.SPRING);
     }
 
     private void bringChosenIntoView(boolean moves) {

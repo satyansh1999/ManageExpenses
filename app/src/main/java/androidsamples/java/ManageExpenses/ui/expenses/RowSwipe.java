@@ -69,7 +69,7 @@ public final class RowSwipe extends RecyclerView.ItemDecoration
      * If the list still has a row so long after its expense was deleted, that has come back at
      * once, and the list has never been without it.
      */
-    private static final int CAME_BACK = 1_000;
+    private static final int CAME_BACK = 2_000;
 
     private enum State {
         /** The gesture is not about a row, or not any more. */

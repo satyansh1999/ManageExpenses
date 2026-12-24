@@ -2,6 +2,51 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 14.0.0 (version code 16) - 2026-12-25
+
+This version is about how the app feels. What it stores is the same as in 13.1.0: the database, the backups and the CSV files have not changed.
+
+Adding an expense:
+
+- The amount comes first, large, with the number keys open at once. "Next" goes to the title. Choosing a suggested title never replaces an amount, a category or a type that you have entered before.
+- The categories that you use most are in a row below, so that most expenses need no second sheet. "All…" shows the others. Quick add over the app lock does not have them, because they would tell what you spend money on.
+- The sheet grows out of the "+" button and goes back into it. The new expense then lands in its place in the list and is lit for a moment, the total rolls to its new amount, and "+" is a tick for a second.
+
+Deleting an expense:
+
+- Swipe it to the left, in a group, in the search or behind a chart. With a keyboard, press Delete; a screen reader has an action for it.
+- The app no longer asks before it deletes a single expense, also in the editor. "Undo" brings it back for 8 seconds, and the trash for 30 days. If you delete several quickly one after the other, "Undo" is for all of them. It still asks if you have changed something in the editor that Undo could not bring back, and before it deletes several expenses or a group.
+
+Charts, in Insights and Compare:
+
+- **Changed:** a tap on a bar, a day or a month chooses it. "See expenses", which appears below the chart, opens what is chosen. A second tap on it takes the choice back. Before, a tap opened the expenses at once.
+- Move a finger across a chart to read it: the large amount follows. When you let go, it goes back to the total or to what is chosen.
+- A tap on a name below a chart by month follows that category or type alone.
+- The chosen month stays when you change the time or switch between amounts and shares.
+- Swipe the calendar to the side for the month before or after. The arrows are still there.
+
+Movement:
+
+- Totals roll, bars and lines move to their new amounts, and rows move to their new places, so that you can see what has changed.
+- The card of a group opens into its screen and closes back into it. All other screens share one short movement.
+- From Android 14 on, the back gesture shows where it leads before you let go.
+- Buttons and cards give way under the finger. The phone vibrates briefly when an expense is saved, when a swipe is far enough to delete, and for each step in a chart, if touch vibration is turned on in the phone.
+- If animations are turned off in the phone, nothing moves and everything is there at once.
+
+Looks:
+
+- Totals are stronger, chosen chips stand out more, and rows have a little more space between them.
+- If Insights or Compare have nothing to show, a button leads to the groups.
+
+Fixed:
+
+- Turning the phone in the middle of a back gesture could close the app.
+
+Project:
+
+- What moves is in a folder of its own, `ui/motion`. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#movement) has the rules.
+- The tests of the screens no longer run out of memory. Those that open the app several times had left all but the last one open.
+
 ## 13.1.0 (version code 15) - 2026-12-24
 
 The app does the same as 13.0.0, and the database is the same.

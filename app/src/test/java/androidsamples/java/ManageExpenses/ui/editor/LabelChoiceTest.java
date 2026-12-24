@@ -62,6 +62,26 @@ public class LabelChoiceTest {
     }
 
     @Test
+    public void aSuggestion_leavesWhatWasChosenByHand_andReplacesTheOneBefore() {
+        LabelChoice choice = LabelChoice.forOne(null, null);
+        choice.fill(FOOD.id, BuiltInLabels.NEED);
+        choice.fill(OTHER.id, BuiltInLabels.WANT);
+        assertEquals(OTHER.id, choice.category());
+        assertEquals(BuiltInLabels.WANT, choice.type());
+        choice.chooseCategory(TRAVEL, OTHER);
+        choice = new LabelChoice(choice.toBundle()); // turning the phone changes nothing
+        choice.fill(FOOD.id, BuiltInLabels.NEED);
+        assertEquals(TRAVEL.id, choice.category());
+        assertEquals(BuiltInLabels.WANT, choice.type());
+
+        LabelChoice type = LabelChoice.forOne(null, null);
+        type.chooseType(BuiltInLabels.WANT);
+        type.fill(FOOD.id, BuiltInLabels.NEED);
+        assertEquals(FOOD.id, type.category());
+        assertEquals(BuiltInLabels.WANT, type.type());
+    }
+
+    @Test
     public void severalExpenses_startUnchanged() {
         LabelChoice choice = LabelChoice.forSeveral(false);
         assertTrue(choice.toChange().isNone());
