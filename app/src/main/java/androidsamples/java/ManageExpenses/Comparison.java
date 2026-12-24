@@ -3,7 +3,6 @@ package androidsamples.java.ManageExpenses;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -28,7 +27,10 @@ public final class Comparison {
     public static final int MAX_GROUPS = 12;
     private static final int DEFAULT_GROUPS = 3;
 
-    /** One category or one type, in all groups. */
+    /**
+     * One category or one type, in all groups. {@link Insights} uses it for months: there it has one
+     * value per month in place of one per group.
+     */
     public static final class Part {
         /** Null for "Not set"; then so are the name and the colour. */
         @Nullable public final UUID id;
@@ -47,8 +49,8 @@ public final class Comparison {
         /** Sum of {@link #amounts}. */
         public final long total;
 
-        private Part(@Nullable UUID id, @Nullable String name, @Nullable String colour,
-                     @Nullable String icon, long[] amounts) {
+        Part(@Nullable UUID id, @Nullable String name, @Nullable String colour,
+             @Nullable String icon, @NonNull long[] amounts) {
             this.id = id;
             this.name = name;
             this.colour = colour;
@@ -170,31 +172,52 @@ public final class Comparison {
             add(byType, expense.typeId, i, expense.mainMinor, groups.size());
         }
 
-        List<Part> categoryParts = new ArrayList<>();
-        for (Category c : categories) {
-            long[] amounts = byCategory.remove(c.id);
-            if (amounts != null) categoryParts.add(new Part(c.id, c.name, c.colour, c.icon, amounts));
-        }
-        Collections.sort(categoryParts, (a, b) -> Long.compare(b.total, a.total)); // stable
-        List<Part> typeParts = new ArrayList<>();
-        for (SpendType t : types) {
-            long[] amounts = byType.remove(t.id);
-            if (amounts != null) typeParts.add(new Part(t.id, t.name, t.colour, null, amounts));
-        }
-        addNotSet(categoryParts, byCategory, groups.size());
-        addNotSet(typeParts, byType, groups.size());
-        setPercents(categoryParts, groups.size());
-        setPercents(typeParts, groups.size());
-
         List<long[]> cumulative = new ArrayList<>();
         for (int i = 0; allMonths && i < groups.size(); i++) {
             cumulative.add(cumulativeByDay(groups.get(i).month, byGroup.get(i), today));
         }
-        return new Comparison(groups, totals, counts, categoryParts, typeParts, cumulative);
+        return new Comparison(groups, totals, counts,
+            categoryParts(byCategory, categories, groups.size()),
+            typeParts(byType, types, groups.size()), cumulative);
     }
 
-    private static void add(Map<UUID, long[]> map, @Nullable UUID id, int group, long amount,
-                            int groupCount) {
+    /**
+     * @param amounts by id of the category; null stands for "Not set"
+     * @param count how many amounts each has
+     * @return as {@link #categories}
+     */
+    @NonNull
+    static List<Part> categoryParts(@NonNull Map<UUID, long[]> amounts,
+                                    @NonNull List<Category> categories, int count) {
+        Map<UUID, long[]> left = new HashMap<>(amounts);
+        List<Part> parts = new ArrayList<>();
+        for (Category c : categories) {
+            long[] own = left.remove(c.id);
+            if (own != null) parts.add(new Part(c.id, c.name, c.colour, c.icon, own));
+        }
+        Collections.sort(parts, (a, b) -> Long.compare(b.total, a.total)); // stable
+        addNotSet(parts, left, count);
+        setPercents(parts, count);
+        return parts;
+    }
+
+    /** As {@link #categoryParts}, for {@link #types}. */
+    @NonNull
+    static List<Part> typeParts(@NonNull Map<UUID, long[]> amounts, @NonNull List<SpendType> types,
+                                int count) {
+        Map<UUID, long[]> left = new HashMap<>(amounts);
+        List<Part> parts = new ArrayList<>();
+        for (SpendType t : types) {
+            long[] own = left.remove(t.id);
+            if (own != null) parts.add(new Part(t.id, t.name, t.colour, null, own));
+        }
+        addNotSet(parts, left, count);
+        setPercents(parts, count);
+        return parts;
+    }
+
+    static void add(@NonNull Map<UUID, long[]> map, @Nullable UUID id, int group, long amount,
+                    int groupCount) {
         long[] amounts = map.get(id);
         if (amounts == null) map.put(id, amounts = new long[groupCount]);
         amounts[group] += amount;
@@ -210,32 +233,13 @@ public final class Comparison {
         parts.add(new Part(null, null, null, null, amounts));
     }
 
-    /** Rounds down, then gives the missing percents to the parts that lost most by the rounding. */
     private static void setPercents(List<Part> parts, int groupCount) {
         for (int g = 0; g < groupCount; g++) {
-            int group = g;
-            // BigInteger, because a hundred times a very large amount does not fit in a long.
-            BigInteger sum = BigInteger.ZERO;
-            for (Part part : parts) sum = sum.add(positive(part, group));
-            if (sum.signum() == 0) continue;
-            int left = 100;
-            Map<Part, BigInteger> remainders = new HashMap<>();
-            for (Part part : parts) {
-                BigInteger[] share =
-                    positive(part, group).multiply(BigInteger.valueOf(100)).divideAndRemainder(sum);
-                part.percents[group] = share[0].intValue();
-                left -= part.percents[group];
-                remainders.put(part, share[1]);
-            }
-            List<Part> byRemainder = new ArrayList<>(parts);
-            Collections.sort(byRemainder,
-                (a, b) -> remainders.get(b).compareTo(remainders.get(a)));
-            for (int i = 0; i < left; i++) byRemainder.get(i).percents[group]++;
+            long[] amounts = new long[parts.size()];
+            for (int i = 0; i < amounts.length; i++) amounts[i] = parts.get(i).amounts[g];
+            int[] percents = ChartMath.percents(amounts);
+            for (int i = 0; i < amounts.length; i++) parts.get(i).percents[g] = percents[i];
         }
-    }
-
-    private static BigInteger positive(Part part, int group) {
-        return BigInteger.valueOf(Math.max(0, part.amounts[group]));
     }
 
     private static long[] cumulativeByDay(YearMonth month, List<Expense> expenses, LocalDate today) {

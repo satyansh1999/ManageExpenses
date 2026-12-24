@@ -262,6 +262,26 @@ public class ScreensTest {
         waitFor(withText(R.string.no_groups));
     }
 
+    // Insights
+
+    /** The charts draw on the phone's own canvas, with its fonts. */
+    @Test
+    public void insights_drawAllCharts_andATapOnAMonthOpensIt() {
+        LocalDateTime today = LocalDateTime.now();
+        mRepository.addExpense(new Expense(UUID.randomUUID(), mTrip, "Lunch", today, 1250),
+            saved -> {});
+        waitFor(withText("Trip"));
+        onView(withId(R.id.nav_insights)).perform(click());
+        waitFor(withId(R.id.months));
+        for (int card : new int[] {R.id.categories, R.id.types, R.id.calendar, R.id.weekdays}) {
+            onView(withId(card)).perform(androidx.test.espresso.action.ViewActions.scrollTo());
+        }
+        // Without a finger it opens all months that are shown.
+        onView(allOf(withId(R.id.chart), androidx.test.espresso.matcher.ViewMatchers
+            .isDescendantOfA(withId(R.id.months)))).perform(tap(1));
+        waitFor(withText("Lunch"));
+    }
+
     // Helpers
 
     private static final int PICKER_OK = com.google.android.material.R.id.confirm_button;

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts of the tab Insights. -->
+<resources>
+  <string name="tab_insights">Insights</string>
+  <string name="insights_empty">Nothing to show yet</string>
+  <string name="insights_empty_hint">Add some expenses to see how your spending changes over time.</string>
+
+  <!-- The time of the charts by month -->
+  <string name="insights_6_months">6 months</string>
+  <string name="insights_12_months">12 months</string>
+  <string name="insights_choose_dates">Choose dates</string>
+  <string name="insights_note">Expenses count in the month of their own date, so a trip can be in several months.</string>
+  <string name="insights_shortened">Only the latest %1$d months are shown.</string>
+
+  <!-- Charts by month -->
+  <string name="insights_months">Spending by month</string>
+  <string name="insights_categories">Categories by month</string>
+  <string name="insights_types">Types by month</string>
+  <string name="insights_months_hint">Move your finger across a chart to read a month. Tap a month to see its expenses.</string>
+  <plurals name="insights_total">
+    <item quantity="one">Total of %1$d month</item>
+    <item quantity="other">Total of %1$d months</item>
+  </plurals>
+  <!-- A month that is not over yet -->
+  <string name="insights_so_far">%1$s so far</string>
+  <!-- Never used for fewer than two months -->
+  <plurals name="insights_average">
+    <item quantity="one">Dashed line: average of %1$d full month, %2$s</item>
+    <item quantity="other">Dashed line: average of %1$d full months, %2$s</item>
+  </plurals>
+  <string name="insights_no_expenses">No expenses in this time.</string>
+  <string name="insights_separate">Separate</string>
+  <string name="insights_combined">Combined</string>
+  <string name="insights_amounts">Amounts</string>
+  <string name="insights_share">Share</string>
+  <!-- What the charts are, read aloud -->
+  <string name="insights_months_chart">Chart of the spending by month</string>
+  <string name="insights_categories_chart">Chart of the chosen categories by month</string>
+  <string name="insights_types_chart">Chart of the types by month</string>
+
+  <!-- Calendar -->
+  <string name="insights_calendar">Calendar</string>
+  <string name="insights_previous_month">Previous month</string>
+  <string name="insights_next_month">Next month</string>
+  <string name="insights_less">Less</string>
+  <string name="insights_more">More</string>
+  <string name="insights_highest_day">Most on %1$s: %2$s</string>
+  <string name="insights_nothing_spent">Nothing spent in this month.</string>
+  <string name="insights_calendar_chart">Calendar of the spending by day</string>
+
+  <!-- Days of the week -->
+  <string name="insights_weekdays">Days of the week</string>
+  <string name="insights_last_4_weeks">Last 4 weeks</string>
+  <string name="insights_last_3_months">Last 3 months</string>
+  <string name="insights_last_12_months">Last 12 months</string>
+  <string name="insights_time">Time</string>
+  <string name="insights_weekdays_range">Average per day, %1$s – %2$s</string>
+  <string name="insights_weekdays_summary">On average %1$s on a weekday and %2$s on a day of the weekend.</string>
+  <string name="insights_without_recurring">Leave out recurring expenses</string>
+  <string name="insights_weekdays_short">Needs at least 7 days since the first expense.</string>
+</resources>

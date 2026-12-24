@@ -109,7 +109,7 @@ class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> {
             return new Holder(ItemCompareCardBinding.inflate(inflater, parent, false));
         }
         ItemCompareDaysBinding card = ItemCompareDaysBinding.inflate(inflater, parent, false);
-        card.chart.setOnDayChosen(day -> chooseDay(card, day));
+        card.chart.setOnChosen(day -> chooseDay(card, day));
         card.reset.setOnClickListener(v -> chooseDay(card, 0));
         return new Holder(card);
     }
@@ -279,7 +279,7 @@ class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> {
         if (mComparison == null) return;
         mDay = day;
         mListener.onDayChosen(day);
-        card.chart.setDay(day);
+        card.chart.setPlace(day);
         showAmountsOfDay(card, mComparison);
     }
 
@@ -290,7 +290,7 @@ class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> {
         }
         mDay = Math.min(mDay, days);
         card.chart.setLines(comparison.cumulative, days);
-        card.chart.setDay(mDay);
+        card.chart.setPlace(mDay);
         List<ItemCompareLineBinding> rows =
             holder.rows(card.rows, comparison.groups.size(), inflater ->
                 ItemCompareLineBinding.inflate(inflater, card.rows, true));

@@ -125,6 +125,14 @@ public interface ExpenseDao {
     @Query(ACTIVE_ITEMS + NEWEST_FIRST)
     LiveData<List<ExpenseItem>> observeAllItems();
 
+    /** What the charts need of all active expenses, in any order. */
+    @Query("SELECT e.date AS date, e.main_minor AS main_minor, e.category_id AS category_id, "
+        + "e.type_id AS type_id, "
+        + "EXISTS (SELECT 1 FROM recurring_occurrences o WHERE o.expense_id = e.id) AS is_recurring "
+        + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL")
+    LiveData<List<Spending>> observeSpending();
+
     /** Active expenses, oldest first. */
     @Query(ACTIVE_EXPENSES + "ORDER BY e.date, e.id")
     List<Expense> allExpenses();

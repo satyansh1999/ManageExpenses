@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 8.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 9.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -35,6 +35,8 @@ The data layer:
 | `Calculator` | Works out what is typed into the amount field |
 | `SearchFilter`, `SearchResult`, `TitleSuggestion` | Search, and titles suggested while typing |
 | `Comparison` | Totals, shares and running totals of 2 to 12 groups |
+| `Insights`, `Spending` | The numbers of the tab Insights, from the date, amount, category and type of all expenses |
+| `Week` | The first day of the week and the weekend in the country of the phone |
 | `ComputedLiveData` | Computes a value in the background again whenever a table changes |
 | `CsvBackup` | Reads and writes CSV text |
 | `ImportPlan` | Decides which groups and expenses of a file are new |
@@ -57,7 +59,7 @@ The data layer:
 | `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
 | `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `Comparison`, `Insights` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -76,7 +78,12 @@ The screens:
 | `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
 | `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in the tab Search |
 | `CompareChoice` | Remembers the compared groups and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
-| `BarView`, `DayChartView`, `LineKeyView`, `LineLook`, `ChartMath` | The charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
+| `InsightsFragment`, `InsightsViewModel` | The tab Insights. A tap on a month, a part of it or a day opens its expenses in the tab Search |
+| `MonthCard` | One of its three cards with a chart by month: the chart, the numbers as text, and the legend |
+| `InsightsChoice` | What the charts show: times, categories, and how. Remembered across starts of the app |
+| `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
+| `HeatmapView` | A month as a calendar, with a button for TalkBack on each day |
+| `BarView`, `LineKeyView`, `LineLook`, `ChartMath` | The other parts of charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
 | `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with |
 | `FilterBar` | The chips that filter a list, in the tab Search and in a group. The screen owns the `SearchFilter`; the bar shows it and hands back the changed one |
 | `AmountRangeSheet`, `DateRangePicker` | Lowest and highest amount; first and last day |
@@ -120,8 +127,8 @@ The shared views are listed under [Design](#design).
 ## Screen flow
 
 ```
-Tab Groups                               Tab Compare        Tab Search
-GroupsFragment --tap--> ExpensesFragment CompareFragment    SearchFragment
+Tab Groups                               Tab Compare        Tab Insights        Tab Search
+GroupsFragment --tap--> ExpensesFragment CompareFragment    InsightsFragment    SearchFragment
       | +, or long press --> GroupMenuSheet --Edit-->
       v
 GroupEditorFragment (sheet)
@@ -140,7 +147,7 @@ ExpenseEditorFragment --Repeat--> RecurringEditorFragment (sheet over the sheet)
 Widget, shortcut ---------------> QuickAddActivity (task of its own)
 ```
 
-Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. Back from another tab does the same as a tap on Groups, so it leads to the group that was open there. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the four and has the actions that work everywhere:
+Every tab has its own navigation graph in `res/navigation/`: `nav_groups.xml`, `nav_compare.xml`, `nav_insights.xml` and `nav_search.xml`. The menu items of the tabs have the ids of these graphs; that is how each tab gets its own back stack. Back from another tab does the same as a tap on Groups, so it leads to the group that was open there. `nav_settings.xml` holds the settings and the screens opened from there, on which the tabs are hidden. `nav_graph.xml` joins the five and has the actions that work everywhere:
 
 ```java
 Ui.navigate(this, NavGraphDirections.editExpense(groupId).setExpenseId(expenseId)); // without id: a new one
@@ -394,7 +401,7 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
 | 6 | 7.0.0, 7.1.0 | Notes, photos, recurring expenses |
-| 7 | 8.0.0 | Currencies. All amounts that are there are in rupees |
+| 7 | 8.0.0, 9.0.0 | Currencies. All amounts that are there are in rupees |
 
 Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6 and 7.
 
@@ -431,7 +438,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 | Test | What it checks |
 |---|---|
-| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest`, `RatesTest` | The logic without Android |
+| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `InsightsTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest`, `RatesTest` | The logic without Android |
 | `CsvBackupTest`, `ImportPlanTest`, `OldExportsTest` | Reading, writing and importing files |
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
 | `CurrencyTest` | Expenses in several currencies: totals, another currency of the app and back, backups and files |
@@ -447,6 +454,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `HomeScreenTest`, `CurrencyScreensTest` | The first screen with its total, years and menu; entering currencies, their settings, and the filters of a group, with Robolectric |
 | `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
+| `InsightsScreenTest`, `InsightsPicturesTest` | The tab Insights, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
 | `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |

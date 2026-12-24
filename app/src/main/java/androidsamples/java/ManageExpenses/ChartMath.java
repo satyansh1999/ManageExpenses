@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
 
+import java.math.BigInteger;
 import java.util.Arrays;
 
 /**
@@ -106,6 +107,35 @@ final class ChartMath {
             x += lengths[i] + gap;
         }
         return pieces;
+    }
+
+    /**
+     * Shares in whole percent. Only amounts above zero have one, and these add up to exactly 100:
+     * all are rounded down, and those that lost most by it get what is missing.
+     *
+     * @return all 0 if no amount is above zero
+     */
+    @NonNull
+    static int[] percents(@NonNull long[] amounts) {
+        int[] percents = new int[amounts.length];
+        // BigInteger, because a hundred times a very large amount does not fit in a long.
+        BigInteger sum = BigInteger.ZERO;
+        for (long amount : amounts) sum = sum.add(BigInteger.valueOf(Math.max(0, amount)));
+        if (sum.signum() == 0) return percents;
+        int left = 100;
+        BigInteger[] remainders = new BigInteger[amounts.length];
+        Integer[] order = new Integer[amounts.length];
+        for (int i = 0; i < amounts.length; i++) {
+            BigInteger[] share = BigInteger.valueOf(Math.max(0, amounts[i]))
+                .multiply(BigInteger.valueOf(100)).divideAndRemainder(sum);
+            percents[i] = share[0].intValue();
+            remainders[i] = share[1];
+            left -= percents[i];
+            order[i] = i;
+        }
+        Arrays.sort(order, (a, b) -> remainders[b].compareTo(remainders[a])); // stable
+        for (int i = 0; i < left; i++) percents[order[i]]++;
+        return percents;
     }
 
     /**

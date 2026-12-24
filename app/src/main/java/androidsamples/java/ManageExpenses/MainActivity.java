@@ -41,7 +41,8 @@ import androidsamples.java.ManageExpenses.databinding.ActivityMainBinding;
  */
 public class MainActivity extends AppCompatActivity {
     /** The first screens of the tabs, which have no Up arrow. */
-    private static final int[] TOP_LEVEL = {R.id.groups, R.id.compare, R.id.search};
+    private static final int[] TOP_LEVEL =
+        {R.id.groups, R.id.compare, R.id.insights, R.id.search};
 
     private ActivityMainBinding mBinding;
     private NavController mNavController;
@@ -88,8 +89,8 @@ public class MainActivity extends AppCompatActivity {
         };
         getOnBackPressedDispatcher().addCallback(this, backToFirstTab);
         mNavController.addOnDestinationChangedListener((controller, destination, arguments) -> {
-            backToFirstTab.setEnabled(
-                destination.getId() == R.id.compare || destination.getId() == R.id.search);
+            backToFirstTab.setEnabled(mAppBarConfiguration.isTopLevelDestination(destination)
+                && destination.getId() != R.id.groups);
             if (!(destination instanceof FloatingWindow)) onScreenChanged(destination);
         });
         restoreScreenBelowDialog();

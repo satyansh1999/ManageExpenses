@@ -2,6 +2,28 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 9.0.0 (version code 10) - 2026-12-24
+
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
+
+New:
+
+- A fourth tab, Insights, with five charts of all spending over time. An expense counts in the month of its own date, whatever group it is in.
+- Spending by month, with the average of the full months as a dashed line. For 6 months, 12 months, this year, or dates of your choice.
+- Categories by month: one as bars, or up to five as lines or added up.
+- Types by month, such as need and want, as amounts or as shares of each month.
+- A calendar in which the days are darker the more was spent.
+- The average of each day of the week, for a time of your choice, with or without recurring expenses.
+- A tap on a month, a part of it or a day opens its expenses in the search.
+
+Changed:
+
+- Back leads to the groups from Insights too, as from the other tabs.
+
+Project:
+
+- The database, the export files and the backups are the same as in 8.0.0.
+
 ## 8.0.0 (version code 9) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).

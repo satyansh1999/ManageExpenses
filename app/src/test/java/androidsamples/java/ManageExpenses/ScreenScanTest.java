@@ -145,6 +145,35 @@ public class ScreenScanTest {
         mScan.assertNoProblems();
     }
 
+    /** All kinds of charts, scrolled to each card. */
+    private void insights() throws Exception {
+        new InsightsChoice().with(choice -> {
+            choice.span = InsightsChoice.Span.DATES;
+            choice.dates = new InsightsChoice.Days(
+                LocalDate.of(2024, 12, 1), LocalDate.of(2025, 3, 31));
+            choice.categories = java.util.Arrays.asList(BuiltInLabels.CATEGORIES.get(0).id,
+                BuiltInLabels.CATEGORIES.get(2).id, SearchFilter.NOT_SET);
+            choice.weekSpan = InsightsChoice.WeekSpan.ALL;
+        }).save(mActivity);
+        Ui.openTab(screen(), R.id.nav_insights, null);
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.charts) != null
+            && mActivity.findViewById(R.id.charts).isShown());
+        androidx.core.widget.NestedScrollView content = mActivity.findViewById(R.id.charts);
+        scan("insights, months");
+        for (int card : new int[] {R.id.categories, R.id.types, R.id.calendar, R.id.weekdays}) {
+            content.scrollTo(0, mActivity.findViewById(card).getTop());
+            Screens.settle();
+            scan("insights, " + mActivity.getResources().getResourceEntryName(card));
+        }
+        content.scrollTo(0, mActivity.findViewById(R.id.types).getTop());
+        mActivity.findViewById(R.id.types).findViewById(R.id.second_way).performClick();
+        mActivity.findViewById(R.id.categories).findViewById(R.id.second_way).performClick();
+        Screens.waitUntil(() -> InsightsChoice.load(mActivity).combined);
+        scan("insights, shares");
+        content.scrollTo(0, mActivity.findViewById(R.id.categories).getTop());
+        scan("insights, combined");
+    }
+
     private void allScreens() throws Exception {
         mActivity = Screens.open();
         waitForRow("Jan 2025");
@@ -197,6 +226,8 @@ public class ScreenScanTest {
             Screens.settle();
             scan("compare " + kind);
         }
+
+        insights();
 
         Ui.openTab(screen(), R.id.nav_search, null);
         Screens.settle();

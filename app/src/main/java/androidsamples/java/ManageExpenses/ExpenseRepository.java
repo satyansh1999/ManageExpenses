@@ -25,6 +25,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
@@ -1191,7 +1192,7 @@ public class ExpenseRepository {
         });
     }
 
-    // Search, suggestions and comparison
+    // Search, suggestions, comparison and charts over time
 
     /**
      * Searches all groups, again whenever the filter or the data changes. A newer result replaces an
@@ -1246,6 +1247,32 @@ public class ExpenseRepository {
                 return () -> Comparison.create(chosen, e, c, t, today);
             }, groups, expenses, categories, types);
         });
+    }
+
+    /**
+     * Works out the charts over time, again whenever the choice, the month or the data changes.
+     *
+     * @param choice what the charts show; emits nothing as long as this is null
+     * @param calendarMonth the month of the calendar; null for the current one
+     * @param weekend the days of the weekend
+     */
+    @NonNull
+    public LiveData<Insights> getInsights(@NonNull LiveData<InsightsChoice> choice,
+                                          @NonNull LiveData<YearMonth> calendarMonth,
+                                          @NonNull Set<DayOfWeek> weekend) {
+        LiveData<List<Spending>> spending = mDao.observeSpending();
+        LiveData<List<Category>> categories = getCategories();
+        LiveData<List<SpendType>> types = getTypes();
+        return new ComputedLiveData<>(mReadExecutor, () -> {
+            InsightsChoice chosen = choice.getValue();
+            List<Spending> s = spending.getValue();
+            List<Category> c = categories.getValue();
+            List<SpendType> t = types.getValue();
+            YearMonth month = calendarMonth.getValue();
+            LocalDate today = now().toLocalDate();
+            return chosen == null || s == null || c == null || t == null ? null
+                : () -> Insights.create(s, c, t, chosen, month, weekend, today);
+        }, choice, calendarMonth, spending, categories, types);
     }
 
     /** The total of the group of a month, in hundredths, once; 0 if there is none. For the widget. */
