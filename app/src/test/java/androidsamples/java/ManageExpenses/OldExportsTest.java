@@ -13,10 +13,15 @@ import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 
 /**
  * Promise to the user: files exported by old versions can always be imported. Never change the files
@@ -27,6 +32,11 @@ import java.util.TreeMap;
  * the export code of v5.0.0, before anything was changed for v6, and {@code export-v6.csv} by that
  * of v6.0, before anything was changed for v7. {@code export-v10.csv} was exported by the released code
  * of v10.0.0, whose layout is the same from v8 to v11. Its app had counted in dollars for a while.
+ *
+ * <p>{@code export-v12.csv} was exported by the code of v12.0.0 from an app with the same invented
+ * data as the one of v10, and with what is new: {@code saveRows} had split a tour of 100 dollars in
+ * three, of which one was moved to another group, had added a bill in three parts, of which one was
+ * deleted, and two expenses that are not linked. The method that did it is no longer here.
  */
 public class OldExportsTest {
     @Test
@@ -191,6 +201,57 @@ public class OldExportsTest {
         assertEquals(0, again.newExpenses.size());
         assertEquals(0, again.newGroups.size());
         assertEquals(47, again.alreadyPresent);
+    }
+
+    @Test
+    public void v12() throws Exception {
+        CsvBackup.Contents contents = read("export-v12.csv");
+        assertEquals(0, contents.unreadable);
+        ImportPlan plan = ImportPlan.create(contents, new ImportPlan.AppData(Collections.emptyList(),
+            Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
+            Collections.emptyList(), Rates.NEW_APP));
+        assertEquals(6, plan.newGroups.size());
+        assertEquals(54, plan.newExpenses.size());
+        long sum = 0;
+        Map<String, Integer> counts = new TreeMap<>();
+        Map<String, Long> worth = new TreeMap<>();
+        Map<UUID, List<String>> splits = new HashMap<>();
+        for (Expense expense : plan.newExpenses) {
+            sum += expense.amountMinor;
+            counts.merge(expense.currency, 1, Integer::sum);
+            worth.merge(expense.currency, expense.mainMinor, Long::sum);
+            assertEquals("00001212-0000-4000-8000", expense.id.toString().substring(0, 23));
+            if (expense.splitId != null) {
+                splits.computeIfAbsent(expense.splitId, link -> new ArrayList<>()).add(expense.title);
+            }
+        }
+        // As v12.0.0 imported it.
+        assertEquals(7_209_773, sum);
+        assertEquals("{EUR=14, GBP=1, INR=17, JPY=6, USD=16}", counts.toString());
+        assertEquals("{EUR=108668023, GBP=105625, INR=2457443, JPY=672085, USD=201806599}",
+            worth.toString());
+        assertEquals("the latest one", "84.5", plan.rates.of("USD"));
+
+        // Also the part in another group; not the one in the trash.
+        for (List<String> titles : splits.values()) Collections.sort(titles);
+        assertEquals(new HashSet<>(Arrays.asList(
+            Arrays.asList("Dinner, on board", "Harbour tour", "Tips"),
+            Arrays.asList("Deposit back", "Rice"))), new HashSet<>(splits.values()));
+        assertEquals(2, splits.size());
+        for (Expense part : plan.newExpenses) {
+            if (!"USD".equals(part.currency) || part.splitId == null) continue;
+            assertEquals("its own rate", "83.25", part.rate);
+        }
+        Expense tips = plan.newExpenses.stream()
+            .filter(e -> e.title.equals("Tips")).findFirst().get();
+        assertEquals("14.40 * 83.25", 119_880, tips.mainMinor);
+        assertEquals("Home", plan.newGroups.stream()
+            .filter(g -> g.id.equals(tips.groupId)).findFirst().get().name);
+
+        ImportPlan again = ImportPlan.create(contents.rows, plan.newGroups, plan.newExpenses);
+        assertEquals(0, again.newExpenses.size());
+        assertEquals(0, again.newGroups.size());
+        assertEquals(54, again.alreadyPresent);
     }
 
     private static void check(String file, int expenses, long total) throws Exception {

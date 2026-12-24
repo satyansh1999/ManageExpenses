@@ -28,6 +28,7 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -42,6 +43,11 @@ import java.util.UUID;
  * that of v10.0.0, whose format is the same as in v8 and v9. {@code backup-v11.mebackup}, by that of
  * v11.0.0, also has settings. The data is invented: {@link #contentOfV7}, {@link #contentOfV10},
  * {@link #contentOfV11} and {@link #SETTINGS_OF_V11} have all of it.
+ *
+ * <p>{@code backup-v12.mebackup} was written by the code of v12.0.0, and so was what is new in it:
+ * a method that is no longer here stored {@link #withCurrencies} and an expense of 100 dollars with
+ * one photo, split that and added two others with {@code saveRows}, moved and deleted a part, stored
+ * {@link #SETTINGS_OF_V12} and called {@code createBackup}. {@link #contentOfV12} has the result.
  */
 @RunWith(AndroidJUnit4.class)
 public class OldBackupsTest {
@@ -75,23 +81,35 @@ public class OldBackupsTest {
         check("backup-v10.mebackup", contentOfV10(), RATES);
     }
 
-    /** Also brings the settings to a phone where nothing was set. */
     @Test
     public void v11() throws IOException {
-        for (String name : SettingsBackup.LEFT_OUT.keySet()) {
-            mContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit();
+        checkWithSettings("backup-v11.mebackup", contentOfV11(), SETTINGS_OF_V11);
+    }
+
+    /** With the links between parts, also of one in the trash and one in another group. */
+    @Test
+    public void v12() throws IOException {
+        checkWithSettings("backup-v12.mebackup", contentOfV12(), SETTINGS_OF_V12);
+        assertEquals(3, mDatabase.expenseDao().allExpenses().stream()
+            .filter(e -> SPLIT.equals(e.splitId)).count());
+    }
+
+    /** Also brings the settings to a phone where nothing was set. */
+    private void checkWithSettings(String name, Content expected,
+                                   Map<String, Object> expectedSettings) throws IOException {
+        for (String prefs : SettingsBackup.LEFT_OUT.keySet()) {
+            mContext.getSharedPreferences(prefs, Context.MODE_PRIVATE).edit().clear().commit();
         }
-        Content expected = contentOfV11();
-        File file = fileOf("backup-v11.mebackup");
+        File file = fileOf(name);
         BackupResult result = restore(file);
         assertTrue(result.settingsTakenOver);
         assertRestored(expected, RATES, result);
         Map<String, Object> stored = new TreeMap<>();
-        for (String name : SETTINGS_FILES) {
-            stored.putAll(mContext.getSharedPreferences(name, Context.MODE_PRIVATE).getAll());
+        for (String prefs : SETTINGS_FILES) {
+            stored.putAll(mContext.getSharedPreferences(prefs, Context.MODE_PRIVATE).getAll());
         }
         // A later version may store more, but these stay what they were.
-        SETTINGS_OF_V11.forEach((key, value) -> assertEquals(key, value, stored.get(key)));
+        expectedSettings.forEach((key, value) -> assertEquals(key, value, stored.get(key)));
 
         List<Object> settings = settings();
         BackupResult again = restore(file);
@@ -127,7 +145,7 @@ public class OldBackupsTest {
         return file;
     }
 
-    /** The app, which was empty before, has all of it, and none of it is part of a split. */
+    /** The app, which was empty before, has all of it and nothing else. */
     private void assertRestored(Content expected, Rates rates, BackupResult result)
         throws IOException {
         assertEquals(expected.expenses.size(), result.expenses);
@@ -154,7 +172,6 @@ public class OldBackupsTest {
             assertArrayEquals(expected.picture(photo),
                 Files.readAllBytes(mRepository.photos().file(photo.id).toPath()));
         }
-        for (Expense expense : dao.allExpensesAndTrash()) assertNull(expense.splitId);
     }
 
     private BackupResult restore(File file) {
@@ -195,6 +212,8 @@ public class OldBackupsTest {
         final List<ExpensePhoto> photos = new ArrayList<>();
         final List<RecurringRule> rules = new ArrayList<>();
         final RecurringOccurrence occurrence;
+        /** The photos that are copies, and of which one. */
+        final Map<UUID, UUID> copies = new HashMap<>();
 
         Content(int version) {
             LocalDateTime day = LocalDateTime.of(2026, 3, 1, 8, 30);
@@ -238,8 +257,20 @@ public class OldBackupsTest {
 
         /** The bytes that stand for a picture. */
         byte[] picture(ExpensePhoto photo) {
-            return photo.id.toString().getBytes(StandardCharsets.US_ASCII);
+            return bytesOf(copies.getOrDefault(photo.id, photo.id));
         }
+
+        /** Gives an expense a copy of a receipt, with the id that the app chooses for it. */
+        private void addCopy(UUID receipt, UUID expense, int position) {
+            UUID copy = UUID.nameUUIDFromBytes(
+                (expense + "/" + receipt).getBytes(StandardCharsets.UTF_8));
+            photos.add(new ExpensePhoto(copy, expense, position));
+            copies.put(copy, receipt);
+        }
+    }
+
+    private static byte[] bytesOf(UUID photo) {
+        return photo.toString().getBytes(StandardCharsets.US_ASCII);
     }
 
     private static Content contentOfV7() {
@@ -260,31 +291,73 @@ public class OldBackupsTest {
         return withCurrencies(11);
     }
 
+    private static final UUID SPLIT = id(12, 60);
+
+    /**
+     * Also has an expense of 100 dollars, at another rate than the latest one, that was split into
+     * four: the first two have the receipt, the third one is in the trash with it and a photo of its
+     * own, the fourth one was moved. Two ordinary expenses share another receipt.
+     */
+    private static Content contentOfV12() {
+        Content content = withCurrencies(12);
+        UUID month = content.groups.get(0).id;
+        UUID trip = content.groups.get(1).id;
+        UUID food = BuiltInLabels.CATEGORIES.get(0).id;
+        UUID need = BuiltInLabels.TYPES.get(0).id;
+        LocalDateTime day = LocalDateTime.of(2026, 2, 6, 19, 30);
+        content.expenses.add(new Expense(id(12, 28), trip, "Harbour tour", day, 5_000,
+            content.category.id, null, null, "all of us", "USD", "83.25", "INR", 416_250, SPLIT));
+        content.expenses.add(new Expense(id(12, 29), trip, "Dinner on board", day.plusSeconds(1),
+            2_560, food, need, null, "with\ncoffee", "USD", "83.25", "INR", 213_120, SPLIT));
+        content.expenses.add(new Expense(id(12, 50), trip, "Tips", day.plusSeconds(2), 1_440, null,
+            null, MADE, null, "USD", "83.25", "INR", 119_880, SPLIT));
+        content.expenses.add(new Expense(id(12, 51), month, "Postcards", day.plusSeconds(3), 1_000,
+            null, content.type.id, null, null, "USD", "83.25", "INR", 83_250, SPLIT));
+        content.photos.add(new ExpensePhoto(id(12, 32), id(12, 28), 0));
+        content.addCopy(id(12, 32), id(12, 29), 0);
+        content.photos.add(new ExpensePhoto(id(12, 33), id(12, 50), 0));
+        content.addCopy(id(12, 32), id(12, 50), 1);
+
+        LocalDateTime later = LocalDateTime.of(2026, 3, 8, 11, 0);
+        content.expenses.add(new Expense(id(12, 52), month, "Rice", later, 12_000, food, need, null,
+            null));
+        content.expenses.add(new Expense(id(12, 53), month, "Soap", later.plusSeconds(1), 4_500,
+            null, null, null, null));
+        content.addCopy(id(12, 34), id(12, 52), 0);
+        content.addCopy(id(12, 34), id(12, 53), 0);
+        return content;
+    }
+
+    private static final Map<String, Object> SETTINGS_OF_V11 = settingsOf(11);
+    private static final Map<String, Object> SETTINGS_OF_V12 = settingsOf(12);
+
     /** As the app stores them: with its own category and two of its groups. */
-    private static final Map<String, Object> SETTINGS_OF_V11 = Map.ofEntries(
-        Map.entry("mode", "dark"),
-        Map.entry("colour_theme", "dracula"),
-        Map.entry("home_total", "since"),
-        Map.entry("home_total_from", "2026-01-15"),
-        Map.entry("insights_sections", "types,estimate,months"),
-        Map.entry("insights_span", "dates"),
-        Map.entry("insights_from", "2025-10-01"),
-        Map.entry("insights_until", "2026-03-31"),
-        Map.entry("insights_categories", id(11, 2) + "," + SearchFilter.NOT_SET),
-        Map.entry("insights_combined", true),
-        Map.entry("insights_shares", true),
-        Map.entry("insights_week_span", "all"),
-        Map.entry("insights_without_recurring", true),
-        Map.entry("insights_biggest_without_recurring", false),
-        Map.entry("insights_grid_span", "dates"),
-        Map.entry("insights_grid_from", "2026-02-01"),
-        Map.entry("insights_grid_until", "2026-02-28"),
-        Map.entry("insights_grid_without_recurring", false),
-        Map.entry("insights_no_spend_without_recurring", false),
-        Map.entry("compare_groups", id(11, 10) + "," + id(11, 11)),
-        Map.entry("compare_view", "categories"),
-        Map.entry("frequency", "weekly"),
-        Map.entry("keep", 10));
+    private static Map<String, Object> settingsOf(int version) {
+        return Map.ofEntries(
+            Map.entry("mode", "dark"),
+            Map.entry("colour_theme", "dracula"),
+            Map.entry("home_total", "since"),
+            Map.entry("home_total_from", "2026-01-15"),
+            Map.entry("insights_sections", "types,estimate,months"),
+            Map.entry("insights_span", "dates"),
+            Map.entry("insights_from", "2025-10-01"),
+            Map.entry("insights_until", "2026-03-31"),
+            Map.entry("insights_categories", id(version, 2) + "," + SearchFilter.NOT_SET),
+            Map.entry("insights_combined", true),
+            Map.entry("insights_shares", true),
+            Map.entry("insights_week_span", "all"),
+            Map.entry("insights_without_recurring", true),
+            Map.entry("insights_biggest_without_recurring", false),
+            Map.entry("insights_grid_span", "dates"),
+            Map.entry("insights_grid_from", "2026-02-01"),
+            Map.entry("insights_grid_until", "2026-02-28"),
+            Map.entry("insights_grid_without_recurring", false),
+            Map.entry("insights_no_spend_without_recurring", false),
+            Map.entry("compare_groups", id(version, 10) + "," + id(version, 11)),
+            Map.entry("compare_view", "categories"),
+            Map.entry("frequency", "weekly"),
+            Map.entry("keep", 10));
+    }
 
     private static Content withCurrencies(int version) {
         Content content = new Content(version);
