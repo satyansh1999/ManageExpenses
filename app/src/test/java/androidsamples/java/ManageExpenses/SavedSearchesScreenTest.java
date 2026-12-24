@@ -598,8 +598,8 @@ public class SavedSearchesScreenTest {
         assertTrue(Taps.hasDialog(screen()));
         Taps.confirm(screen());
         waitForOrder("b");
-        settleAnimations();
-        assertEquals(List.of("b"), shownNames());
+        // The list gets it after the database.
+        Screens.waitUntil(() -> shownNames().equals(List.of("b")));
     }
 
     @Test

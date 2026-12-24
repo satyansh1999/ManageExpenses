@@ -55,7 +55,11 @@ android {
       // Robolectric needs the merged manifest and resources.
       includeAndroidResources true
       // How many test classes run at the same time, for example -PtestForks=6.
-      all { maxParallelForks = (findProperty('testForks') ?: '1') as int }
+      all {
+        maxParallelForks = (findProperty('testForks') ?: '1') as int
+        // Robolectric keeps memory from class to class. A process for all of them runs out of it.
+        forkEvery = 20
+      }
     }
   }
 

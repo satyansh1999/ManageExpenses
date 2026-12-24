@@ -83,6 +83,8 @@ final class SettingsBackup {
         out.put("security_prefs", Arrays.asList("pin", "answer"));
         // Guards against a wrong clock of this phone.
         out.put("trash", Arrays.asList("clock", "confirmed_clock"));
+        // For the open screens of this phone. Its keys are the ids of tags that no longer exist.
+        out.put(MergedTags.PREFS, Collections.emptyList());
         return Collections.unmodifiableMap(out);
     }
 
