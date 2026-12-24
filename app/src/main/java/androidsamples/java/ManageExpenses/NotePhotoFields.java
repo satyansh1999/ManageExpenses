@@ -38,6 +38,12 @@ final class NotePhotoFields {
         @NonNull
         EditedPhotos photos();
 
+        /**
+         * The user is about to choose a picture for this expense. It may arrive after another one has
+         * been shown, or after a restart of the app; see {@link PhotoSources}.
+         */
+        default void onAddPhoto() {}
+
         /** Shown after the photos; null for none. See also {@link EditedPhotos#setReserved}. */
         @Nullable
         default PhotoStrip.Receipt receipt() {
@@ -86,7 +92,10 @@ final class NotePhotoFields {
         setUpNote();
 
         binding.photos.setAdapter(mStrip);
-        mAddPhoto.setOnClickListener(v -> addPhoto(sources));
+        mAddPhoto.setOnClickListener(v -> {
+            mContent.onAddPhoto();
+            addPhoto(sources);
+        });
         ChoiceDialog.onChosen(screen, ADD_PHOTO, index -> {
             if (index == 0) sources.openCamera();
             else sources.openPicker();

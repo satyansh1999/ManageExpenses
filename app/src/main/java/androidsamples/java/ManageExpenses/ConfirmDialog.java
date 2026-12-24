@@ -37,6 +37,13 @@ public class ConfirmDialog extends DialogFragment {
             screen.getString(R.string.discard), R.string.keep_editing, false);
     }
 
+    /** The same, saying what would be lost. */
+    static void askToDiscard(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
+                             @Nullable String message) {
+        show(screen, key, title, message, screen.getString(R.string.discard), R.string.keep_editing,
+            false);
+    }
+
     /** As {@link #ask}, with the button in red. */
     static void askToDelete(@NonNull Fragment screen, @NonNull String key, @NonNull String title,
                             @NonNull String message, @NonNull String action) {

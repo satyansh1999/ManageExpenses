@@ -150,10 +150,20 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         return mContentAtStart != null && !mContentAtStart.equals(content());
     }
 
-    private void onBack() {
+    /** What Back does. For a sheet with a button of its own that does the same. */
+    final void onBack() {
         if (isSaving()) return; // if that fails, what is typed must still be there
-        if (isChanged()) ConfirmDialog.askToDiscard(this, DISCARD_CHANGES);
+        if (isChanged()) askToDiscard(DISCARD_CHANGES);
         else dismiss();
+    }
+
+    /**
+     * Asks whether to throw the changes away. Override it to say more exactly what would be lost.
+     *
+     * @param key for the {@link ConfirmDialog}; the sheet closes if the user agrees
+     */
+    void askToDiscard(@NonNull String key) {
+        ConfirmDialog.askToDiscard(this, key);
     }
 
     // Focus
