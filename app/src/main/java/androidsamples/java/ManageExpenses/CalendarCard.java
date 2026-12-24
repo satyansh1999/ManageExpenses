@@ -43,18 +43,24 @@ final class CalendarCard extends InsightsCard<Insights> {
             LocalDate date = mInsights.calendar.month.atDay(day);
             mScreen.open(SearchFilter.ALL.withDates(date, date));
         });
-        float dp = context().getResources().getDisplayMetrics().density;
+        addLevels(mCard.levels);
+        return mCard.getRoot();
+    }
+
+    /** What the shades of {@link HeatmapView#colourOf} are, from the least to the most. */
+    static void addLevels(@NonNull LinearLayout levels) {
+        Context context = levels.getContext();
+        float dp = context.getResources().getDisplayMetrics().density;
         for (int level = 0; level <= Insights.LEVELS; level++) {
-            View swatch = new View(context());
+            View swatch = new View(context);
             swatch.setBackgroundResource(R.drawable.bg_swatch);
             swatch.setBackgroundTintList(
-                ColorStateList.valueOf(HeatmapView.colourOf(mCard.levels, level)));
+                ColorStateList.valueOf(HeatmapView.colourOf(levels, level)));
             LinearLayout.LayoutParams size =
                 new LinearLayout.LayoutParams(Math.round(14 * dp), Math.round(14 * dp));
             size.setMarginEnd(Math.round(3 * dp));
-            mCard.levels.addView(swatch, size);
+            levels.addView(swatch, size);
         }
-        return mCard.getRoot();
     }
 
     private void move(int months) {
