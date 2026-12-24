@@ -206,6 +206,7 @@ final class FilterBar {
         LocalDate until = filter.toDate();
         Period period = Period.of(from, until, LocalDate.now());
         if (period != null) return context().getString(period.label);
+        if (from != null && until != null) return Ui.formatDateRange(context(), from, until);
         return describeRange(from == null ? null : Ui.formatShortDate(context(), from),
             until == null ? null : Ui.formatShortDate(context(), until),
             R.string.from_date, R.string.until_date);

@@ -9,5 +9,24 @@
       android:id="@+id/insights"
       android:name="androidsamples.java.ManageExpenses.InsightsFragment"
       android:label="@string/tab_insights"
-      tools:layout="@layout/fragment_insights" />
+      tools:layout="@layout/fragment_insights">
+    <action
+        android:id="@+id/open_found"
+        app:destination="@id/found_expenses"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+  </fragment>
+
+  <!-- The expenses behind a part of a chart; as in nav_compare.xml. -->
+  <fragment
+      android:id="@+id/found_expenses"
+      android:name="androidsamples.java.ManageExpenses.FoundExpensesFragment"
+      android:label="@string/found_expenses"
+      tools:layout="@layout/fragment_search">
+    <argument
+        android:name="filter"
+        app:argType="androidsamples.java.ManageExpenses.SearchFilter" />
+  </fragment>
 </navigation>

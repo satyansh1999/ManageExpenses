@@ -25,7 +25,7 @@ public class GroupsViewModel extends ViewModel {
     /** The months, latest first, then the custom groups. */
     final LiveData<List<GroupSummary>> groups = mRepository.getGroupSummaries();
     /** The total of the days set last. */
-    final LiveData<Long> total = Transformations.switchMap(mDays,
+    final LiveData<PeriodTotal> total = Transformations.switchMap(mDays,
         days -> mRepository.getTotalBetween(days.get(0), days.get(1)));
 
     public GroupsViewModel(@NonNull SavedStateHandle state) {

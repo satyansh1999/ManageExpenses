@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A heading between the rows of a PickerSheet: a year, or "Custom". -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/SectionHeader"
+    android:accessibilityHeading="true"
+    tools:targetApi="28"
+    tools:text="2026" />

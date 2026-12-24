@@ -61,6 +61,23 @@ public class NavigationTest {
     }
 
     @Test
+    public void tabs_haveTheirOrder_alsoAtTheSide() {
+        assertOrder();
+        Screens.close();
+        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
+        mActivity = Screens.open();
+        assertOrder();
+    }
+
+    private void assertOrder() {
+        int[] order = {R.id.nav_groups, R.id.nav_insights, R.id.nav_compare, R.id.nav_search};
+        assertEquals(order.length, tabs().getMenu().size());
+        for (int i = 0; i < order.length; i++) {
+            assertEquals(order[i], tabs().getMenu().getItem(i).getItemId());
+        }
+    }
+
+    @Test
     public void tappingTheOpenTab_leadsToItsFirstScreen() {
         openTrip();
         tapTab(R.id.nav_groups);

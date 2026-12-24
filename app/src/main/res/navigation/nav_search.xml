@@ -5,8 +5,7 @@
     android:id="@+id/nav_search"
     app:startDestination="@id/search">
 
-  <!-- Another tab opens it with a filter by
-       Ui.openTab(this, R.id.nav_search, new SearchFragmentArgs.Builder().setFilter(f).build().toBundle()) -->
+  <!-- "filter" is what the search starts with. FoundExpensesFragment is the same for other tabs. -->
   <fragment
       android:id="@+id/search"
       android:name="androidsamples.java.ManageExpenses.SearchFragment"

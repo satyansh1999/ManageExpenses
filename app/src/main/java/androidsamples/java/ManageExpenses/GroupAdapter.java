@@ -1,7 +1,6 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
-import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,8 +15,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -201,22 +198,10 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
     private static String describeDates(Context context, @Nullable LocalDate start,
                                         @Nullable LocalDate end) {
         if (start == null && end == null) return null;
-        int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR
-            | DateUtils.FORMAT_ABBREV_MONTH;
-        if (start != null && end != null) {
-            return DateUtils.formatDateRange(context, noon(start), noon(end), flags);
-        }
+        if (start != null && end != null) return Ui.formatDateRange(context, start, end);
         return start != null
-            ? context.getString(R.string.from_date,
-                DateUtils.formatDateTime(context, noon(start), flags))
-            : context.getString(R.string.until_date,
-                DateUtils.formatDateTime(context, noon(end), flags));
-    }
-
-    /** Midnight would count as the end of the day before. */
-    private static long noon(LocalDate date) {
-        LocalDateTime noon = date.atTime(12, 0);
-        return noon.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
+            ? context.getString(R.string.from_date, Ui.formatDateRange(context, start, start))
+            : context.getString(R.string.until_date, Ui.formatDateRange(context, end, end));
     }
 
     static class Holder extends RecyclerView.ViewHolder {

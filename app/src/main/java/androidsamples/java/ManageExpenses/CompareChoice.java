@@ -5,7 +5,10 @@ import android.content.SharedPreferences;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -16,6 +19,7 @@ import java.util.UUID;
 /** Which groups the user compares, and in which view. Kept in the settings of the app. */
 final class CompareChoice {
     private static final String KEY_GROUPS = "compare_groups";
+    private static final String KEY_RULE = "compare_rule";
     private static final String KEY_VIEW = "compare_view";
 
     /** In the order of the chips. The key is stored in the settings, so it must never change. */
@@ -41,16 +45,82 @@ final class CompareChoice {
         }
     }
 
+    /**
+     * Groups that follow the calendar, in the order of the chips. The key is stored in the settings,
+     * so it must never change.
+     */
+    enum Rule {
+        LATEST_3("latest_3_months", R.string.compare_latest_3),
+        LATEST_6("latest_6_months", R.string.compare_latest_6),
+        YEAR_AGO("month_and_year_ago", R.string.compare_year_ago);
+
+        @NonNull final String key;
+        @StringRes final int label;
+
+        Rule(@NonNull String key, @StringRes int label) {
+            this.key = key;
+            this.label = label;
+        }
+
+        @Nullable
+        static Rule of(@Nullable String key) {
+            for (Rule rule : values()) if (rule.key.equals(key)) return rule;
+            return null;
+        }
+
+        /**
+         * @param existing all groups that are not in the trash
+         * @return fewer than two if there are not enough months for it
+         */
+        @NonNull
+        List<UUID> choose(@NonNull Collection<ExpenseGroup> existing, @NonNull LocalDate today) {
+            if (this != YEAR_AGO) return Comparison.latestMonths(existing, this == LATEST_3 ? 3 : 6);
+            YearMonth month = YearMonth.from(today);
+            List<UUID> chosen = new ArrayList<>();
+            for (ExpenseGroup group : existing) {
+                if (month.equals(group.month) || month.minusYears(1).equals(group.month)) {
+                    chosen.add(group.id);
+                }
+            }
+            return chosen;
+        }
+    }
+
     private CompareChoice() {}
 
-    /** @return null if the user has not chosen any groups yet */
+    /** @return null if the user has picked the groups by hand */
+    @Nullable
+    static Rule rule(@NonNull Context context) {
+        Rule rule = Rule.of(prefs(context).getString(KEY_RULE, null));
+        return rule == null && groups(context) == null ? Rule.LATEST_3 : rule;
+    }
+
+    static void setRule(@NonNull Context context, @NonNull Rule rule) {
+        prefs(context).edit().putString(KEY_RULE, rule.key).apply();
+    }
+
+    /** @return those that the user picked by hand last, or null if there were never any */
     @Nullable
     static List<UUID> groups(@NonNull Context context) {
         return read(prefs(context).getString(KEY_GROUPS, null));
     }
 
+    /** Remembers groups that were picked by hand. They stay the same from month to month. */
     static void setGroups(@NonNull Context context, @NonNull Collection<UUID> ids) {
-        prefs(context).edit().putString(KEY_GROUPS, write(ids)).apply();
+        prefs(context).edit().putString(KEY_GROUPS, write(ids)).remove(KEY_RULE).apply();
+    }
+
+    /**
+     * The groups to compare now: those of the rule or of the user, or {@link
+     * Comparison#defaultChoice} if fewer than two of them exist.
+     *
+     * @param existing all groups that are not in the trash
+     */
+    @NonNull
+    static List<UUID> current(@NonNull Context context, @NonNull List<ExpenseGroup> existing,
+                              @NonNull LocalDate today) {
+        Rule rule = rule(context);
+        return resolve(rule == null ? groups(context) : rule.choose(existing, today), existing);
     }
 
     @NonNull

@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -23,6 +24,17 @@ public final class SearchResult {
         this.items = Collections.unmodifiableList(items);
         this.totalMinor = totalMinor;
         this.converted = converted;
+    }
+
+    /** The newest of the items, without those that are dated after today. */
+    @NonNull
+    List<ExpenseItem> latest(@NonNull LocalDate today, int count) {
+        List<ExpenseItem> latest = new ArrayList<>();
+        for (ExpenseItem item : items) {
+            if (latest.size() == count) break;
+            if (!item.expense.date.toLocalDate().isAfter(today)) latest.add(item);
+        }
+        return latest;
     }
 
     /** Keeps the order of the list. */

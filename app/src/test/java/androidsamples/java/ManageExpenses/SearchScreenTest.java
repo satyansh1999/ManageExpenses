@@ -59,13 +59,15 @@ public class SearchScreenTest {
         add(mHome, "Rent", 4, 1_500_000, null, BuiltInLabels.NEED);
         mActivity = Screens.open();
         Ui.openTab(Screens.screen(mActivity), R.id.nav_search, null);
-        Screens.settle();
+        // Only then the chips know the names, and can be tapped.
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.filter_group).isShown());
     }
 
     @Test
-    public void asksForASearchFirst_thenShowsCountTotalAndGroups() {
-        assertTrue(mActivity.findViewById(R.id.empty).isShown());
-        assertNull(Taps.find(root(), "Lunch box"));
+    public void showsTheLatestFirst_thenCountTotalAndGroups() {
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertTrue(shows(mActivity.getString(R.string.search_latest)));
+        assertFalse(mActivity.findViewById(R.id.result_line).isShown());
         type("LUNCH");
         waitForTitles("Lunch box", "Café lunch");
         assertTrue(shows("₹224.00"));
@@ -76,8 +78,47 @@ public class SearchScreenTest {
         waitForTitles("Café lunch");
         assertTrue(shows("1 expense"));
         type("  ");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertTrue(shows(mActivity.getString(R.string.search_latest)));
+        assertFalse(mActivity.findViewById(R.id.result_line).isShown());
+    }
+
+    @Test
+    public void theLatest_areTwenty_andNotInTheFuture() {
+        LocalDate today = LocalDate.now();
+        for (int i = 0; i < 19; i++) {
+            Screens.addExpense(mHome, "Day " + i, today.minusDays(i).atTime(12, 0), 100);
+        }
+        Screens.addExpense(mHome, "Tomorrow", today.plusDays(1).atStartOfDay(), 100);
+        List<String> expected = new ArrayList<>();
+        for (int i = 0; i < 19; i++) expected.add("Day " + i);
+        expected.add("Rent");
+        waitForTitles(expected.toArray(new String[0]));
+        type("tomorrow");
+        waitForTitles("Tomorrow");
+    }
+
+    @Test
+    public void withoutAnyExpense_theScreenSaysWhatItIsFor() {
+        for (UUID group : List.of(mTrip, mHome)) {
+            Await.<UndoToken>result(done -> mRepository.deleteGroup(group, done));
+        }
         Screens.waitUntil(() -> mActivity.findViewById(R.id.empty).isShown());
-        assertTrue(shows("Find an expense"));
+        assertTrue(shows(mActivity.getString(R.string.search_empty)));
+        assertFalse(mActivity.findViewById(R.id.latest).isShown());
+    }
+
+    @Test
+    public void tappingTheTabAgain_startsTyping() {
+        type("lunch");
+        TextView text = root().findViewById(R.id.text);
+        text.clearFocus();
+        View tab = mActivity.findViewById(R.id.tabs).findViewById(R.id.nav_search);
+        tab.performClick();
+        Screens.settle();
+        assertTrue(text.isFocused());
+        assertEquals("the cursor is at the end", 5, text.getSelectionStart());
+        assertEquals("lunch", text.getText().toString());
     }
 
     @Test
@@ -217,8 +258,23 @@ public class SearchScreenTest {
         chooseDate("Between two dates…");
         Taps.confirmDate(screen());
         assertEquals(SearchFilter.ALL.withDates(today.minusDays(40), today.minusDays(38)), filter());
+        assertEquals(Ui.formatDateRange(mActivity, today.minusDays(40), today.minusDays(38)),
+            chips().get(0));
         filterChip(chips().get(0)).performCloseIconClick();
         assertEquals(SearchFilter.ALL, filter());
+
+        LocalDate november = LocalDate.of(2024, 11, 1);
+        open(SearchFilter.ALL.withDates(november, LocalDate.of(2024, 12, 24)));
+        assertEquals("the year only once", "Nov 1 – Dec 24, 2024", plain(chips().get(0)));
+        open(SearchFilter.ALL.withDates(november, LocalDate.of(2025, 1, 2)));
+        assertEquals("Nov 1, 2024 – Jan 2, 2025", plain(chips().get(0)));
+        open(SearchFilter.ALL.withDates(november, november));
+        assertEquals("Nov 1, 2024", plain(chips().get(0)));
+    }
+
+    /** Newer phones put thin spaces around the dash. */
+    private static String plain(String text) {
+        return text.replaceAll("[\\u2009\\u202f\\u00a0]", " ");
     }
 
     private void chooseDate(String choice) {
@@ -370,7 +426,7 @@ public class SearchScreenTest {
     }
 
     @Test
-    public void selection_survivesRotation_andEndsWithoutAFilter() {
+    public void selection_survivesRotation_andKeepsOnlyWhatCanBeSeen() {
         type("lunch");
         waitForTitles("Lunch box", "Café lunch");
         row("Café lunch").performLongClick();
@@ -382,8 +438,10 @@ public class SearchScreenTest {
         waitForTitles("Lunch box");
         assertEquals("only what can be seen", "1", bar());
         type("");
+        waitForTitles("Rent", "Lunch box", "Taxi", "Café lunch");
+        assertEquals("still among the latest", "1", bar());
+        type("rent");
         Screens.waitUntil(() -> bar() == null);
-        assertTrue(mActivity.findViewById(R.id.empty).isShown());
     }
 
     // Helpers

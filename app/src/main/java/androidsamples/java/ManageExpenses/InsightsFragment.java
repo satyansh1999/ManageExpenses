@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
 
@@ -53,6 +54,8 @@ public class InsightsFragment extends Fragment {
     private MonthCard mCategories;
     private MonthCard mTypes;
     private final List<ItemCompareBarBinding> mWeekdays = new ArrayList<>();
+    /** The chip that {@link #bringIntoView} has shown last. */
+    @Nullable private String mSpanInView;
     private DateRangePicker mDates;
     private DateRangePicker mWeekDates;
 
@@ -93,6 +96,7 @@ public class InsightsFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         mWeekdays.clear();
+        mSpanInView = null;
         mBinding = null;
     }
 
@@ -128,8 +132,7 @@ public class InsightsFragment extends Fragment {
     }
 
     private void open(SearchFilter filter) {
-        Ui.openTab(this, R.id.nav_search,
-            new SearchFragmentArgs.Builder().setFilter(filter).build().toBundle());
+        Ui.navigate(this, InsightsFragmentDirections.openFound(filter));
     }
 
     // The time of the charts by month
@@ -161,15 +164,27 @@ public class InsightsFragment extends Fragment {
         InsightsChoice choice = insights.choice;
         mBinding.spans.check(choice.span.chip);
         mBinding.spanDates.setText(choice.span == Span.DATES && choice.dates != null
-            ? describe(choice.dates.from, choice.dates.until)
+            ? Ui.formatDateRange(requireContext(), choice.dates.from, choice.dates.until)
             : getString(R.string.insights_choose_dates));
+        bringIntoView(mBinding.getRoot().findViewById(choice.span.chip));
         mBinding.shortened.setVisibility(insights.isShortened ? View.VISIBLE : View.GONE);
         mBinding.shortened.setText(getString(R.string.insights_shortened, Insights.MAX_MONTHS));
     }
 
-    private String describe(LocalDate from, LocalDate until) {
-        return getString(R.string.filter_range, Ui.formatShortDate(requireContext(), from),
-            Ui.formatShortDate(requireContext(), until));
+    /** Scrolls the row of chips to the chosen one, but only when it is another or says another text. */
+    private void bringIntoView(Chip chip) {
+        String chosen = chip.getId() + chip.getText().toString();
+        if (chosen.equals(mSpanInView)) return; // the user may have scrolled in the meantime
+        mSpanInView = chosen;
+        HorizontalScrollView scroll = mBinding.spansScroll;
+        // Its new width is known after the next layout.
+        scroll.post(() -> {
+            int edge = Math.round(24 * scroll.getResources().getDisplayMetrics().density);
+            int start = chip.getLeft() - edge;
+            int end = chip.getRight() + edge - scroll.getWidth();
+            if (scroll.getScrollX() > start || end > start) scroll.scrollTo(start, 0);
+            else if (scroll.getScrollX() < end) scroll.scrollTo(end, 0);
+        });
     }
 
     /** A chip that opens choices and says what is chosen. */
@@ -338,7 +353,7 @@ public class InsightsFragment extends Fragment {
         for (int i = 0; i < DAYS_OF_WEEK; i++) {
             ItemCompareBarBinding row = ItemCompareBarBinding.inflate(
                 getLayoutInflater(), mBinding.weekdays.averages, false);
-            row.getRoot().setBackground(null); // a tap does nothing: Search has no weekdays
+            row.getRoot().setBackground(null); // a tap does nothing: no filter has weekdays
             row.getRoot().setFocusable(true); // so that TalkBack reads the row as one
             mBinding.weekdays.averages.addView(row.getRoot());
             mWeekdays.add(row);
@@ -357,7 +372,8 @@ public class InsightsFragment extends Fragment {
         InsightsChoice choice = insights.choice;
         showChip(mBinding.weekdays.duration, getString(R.string.insights_time),
             choice.weekSpan == WeekSpan.DATES && choice.weekDates != null
-                ? describe(choice.weekDates.from, choice.weekDates.until)
+                ? Ui.formatDateRange(
+                    requireContext(), choice.weekDates.from, choice.weekDates.until)
                 : getString(choice.weekSpan.label));
         mBinding.weekdays.withoutRecurring.setChecked(choice.withoutRecurring);
         Insights.Weekdays weekdays = insights.weekdays;

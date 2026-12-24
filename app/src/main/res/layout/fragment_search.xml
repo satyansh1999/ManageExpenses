@@ -31,6 +31,15 @@
       android:id="@+id/filters"
       layout="@layout/view_filter_bar" />
 
+  <!-- In place of the line below, as long as nothing is searched. -->
+  <TextView
+      android:id="@+id/latest"
+      style="@style/SectionHeader"
+      android:accessibilityHeading="true"
+      android:text="@string/search_latest"
+      android:visibility="gone"
+      tools:targetApi="28" />
+
   <!-- How many expenses match, and their total. -->
   <androidsamples.java.ManageExpenses.AmountRow
       android:id="@+id/result_line"
@@ -75,6 +84,7 @@
         android:id="@+id/empty"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:visibility="gone"
         app:hint="@string/search_empty_hint"
         app:icon="@drawable/ic_search"
         app:title="@string/search_empty" />

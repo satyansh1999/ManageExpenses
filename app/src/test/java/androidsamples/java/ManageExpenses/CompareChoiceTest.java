@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
@@ -61,6 +62,39 @@ public class CompareChoiceTest {
         mGroups.add(deleted);
         mGroups.add(second);
         assertEquals(chosen, CompareChoice.resolve(chosen, mGroups));
+    }
+
+    @Test
+    public void rules_followTheCalendar() {
+        List<UUID> ids = new ArrayList<>();
+        for (int i = 1; i <= 14; i++) ids.add(month(i)); // until Feb 2026
+        mGroups.add(new ExpenseGroup(UUID.randomUUID(), "Goa", LocalDateTime.now()));
+        LocalDate february = LocalDate.of(2026, 2, 28);
+        assertEquals(Arrays.asList(ids.get(13), ids.get(12), ids.get(11)),
+            CompareChoice.Rule.LATEST_3.choose(mGroups, february));
+        assertEquals(6, CompareChoice.Rule.LATEST_6.choose(mGroups, february).size());
+        assertEquals(Arrays.asList(ids.get(1), ids.get(13)),
+            CompareChoice.Rule.YEAR_AGO.choose(mGroups, february));
+        assertEquals("no group yet", ids.subList(2, 3),
+            CompareChoice.Rule.YEAR_AGO.choose(mGroups, february.plusDays(1)));
+        for (CompareChoice.Rule rule : CompareChoice.Rule.values()) {
+            assertEquals(rule, CompareChoice.Rule.of(rule.key));
+        }
+        assertNull(CompareChoice.Rule.of("something new"));
+    }
+
+    @Test
+    public void monthsInARow_areRecognised() {
+        month(11);
+        assertFalse("one is no row", compare().isMonthsInARow());
+        month(13);
+        month(12);
+        assertTrue("over the turn of the year", compare().isMonthsInARow());
+        month(15);
+        assertFalse(compare().isMonthsInARow());
+        mGroups.remove(3);
+        mGroups.add(new ExpenseGroup(UUID.randomUUID(), "Goa", LocalDateTime.now()));
+        assertFalse(compare().isMonthsInARow());
     }
 
     @Test

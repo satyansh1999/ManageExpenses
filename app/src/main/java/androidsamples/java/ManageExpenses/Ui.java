@@ -52,7 +52,7 @@ final class Ui {
     /**
      * Opens another tab.
      *
-     * @param tab id of its navigation graph, for example {@code R.id.nav_search}
+     * @param tab id of its navigation graph, for example {@code R.id.nav_compare}
      * @param args for the first screen of the tab, which then starts afresh. Null to find the tab the
      *     way the user left it
      */
@@ -223,6 +223,30 @@ final class Ui {
     static String formatShortDate(@NonNull Context context, @NonNull LocalDate date) {
         // Noon: midnight does not exist on some days in some countries.
         return formatShortDate(context, date.atTime(12, 0));
+    }
+
+    /** For example "Nov 1 – Dec 24, 2025", in the phone's language. */
+    @NonNull
+    static String formatDateRange(@NonNull Context context, @NonNull LocalDate from,
+                                  @NonNull LocalDate until) {
+        return formatRange(context, from, until, 0);
+    }
+
+    /** For example "Oct – Dec 2025", in the phone's language. */
+    @NonNull
+    static String formatMonthRange(@NonNull Context context, @NonNull YearMonth from,
+                                   @NonNull YearMonth until) {
+        return formatRange(context, from.atDay(1), until.atDay(1), DateUtils.FORMAT_NO_MONTH_DAY);
+    }
+
+    private static String formatRange(Context context, LocalDate from, LocalDate until, int flags) {
+        // Noon: midnight at the end would count as the end of the day before.
+        ZoneId zone = ZoneId.systemDefault();
+        return DateUtils.formatDateRange(context,
+            from.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+            until.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+            flags | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_YEAR
+                | DateUtils.FORMAT_ABBREV_MONTH);
     }
 
     /** For example "Jan 1, 2024, 13:45", in the phone's language. */

@@ -16,6 +16,8 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.google.android.material.chip.Chip;
+
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -26,7 +28,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-/** The tab Compare: which groups, the four views, and the way from a bar to the search. */
+/** The tab Compare: which groups, the four views, and the way from a bar to its expenses. */
 @RunWith(AndroidJUnit4.class)
 public class CompareScreenTest {
     private static final UUID FOOD = BuiltInLabels.CATEGORIES.get(0).id;
@@ -57,6 +59,9 @@ public class CompareScreenTest {
     public void startsWithTheLatestThree() {
         openCompare();
         assertEquals("Feb 2025, Mar 2025, Apr 2025", groups());
+        assertEquals(mActivity.getString(R.string.compare_months_in_a_row,
+            Ui.formatMonthRange(mActivity, YearMonth.of(2025, 2), YearMonth.of(2025, 4)),
+            "3 months"), box());
         assertEquals("Feb 2025: ₹150.00", bar(0).getContentDescription().toString());
         assertEquals("₹400.00", Taps.find(bar(1), "₹400.00").getText().toString());
         assertEquals("Compared groups: Feb 2025, Mar 2025, Apr 2025",
@@ -180,9 +185,9 @@ public class CompareScreenTest {
         assertFilter(SearchFilter.ALL.withGroups(List.of(mMar))
             .withCategories(Collections.singleton(FOOD)));
 
-        // Again, now that the search has a filter of its own from Compare.
-        Ui.openTab(Screens.screen(mActivity), R.id.nav_compare, null);
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
         waitForCompare();
+        assertTrue(isShown(CompareChoice.View.CATEGORIES));
         Taps.rowIn(list(), R.id.list, "Not set").findViewById(R.id.heading).performClick();
         assertFilter(SearchFilter.ALL.withGroups(List.of(mFeb, mMar, mApr))
             .withCategories(Collections.singleton(SearchFilter.NOT_SET)));
@@ -194,6 +199,109 @@ public class CompareScreenTest {
         openCompare();
         bar(0).performClick();
         assertFilter(SearchFilter.ALL.withGroups(List.of(mFeb)));
+    }
+
+    // Choices that follow the calendar
+
+    @Test
+    public void latestMonths_moveOn_whenThereIsANewOne() {
+        openCompare();
+        assertEquals(List.of("Latest 3 months*", "Latest 6 months"), shortcuts());
+        shortcut(R.string.compare_latest_6).performClick();
+        waitForGroups("Jan 2025, Feb 2025, Mar 2025, Apr 2025");
+        assertFalse("closed at once", Taps.hasDialog(Screens.screen(mActivity)));
+        addMonth(5);
+        waitForGroups("Jan 2025, Feb 2025, Mar 2025, Apr 2025, May 2025");
+        Screens.close();
+        openCompare();
+        assertEquals("Jan 2025, Feb 2025, Mar 2025, Apr 2025, May 2025", groups());
+        assertEquals(List.of("Latest 3 months", "Latest 6 months*"), shortcuts());
+    }
+
+    @Test
+    public void groupsPickedByHand_stay_andTheRuleOnlyIfNothingIsChanged() {
+        openCompare();
+        tap(R.id.groups);
+        Taps.dialogOf(Screens.screen(mActivity)).requireView().findViewById(R.id.done).performClick();
+        Screens.settle();
+        assertEquals("nothing was changed", CompareChoice.Rule.LATEST_3, CompareChoice.rule(app()));
+        choose("Jan 2025");
+        waitForGroups("Jan 2025, Feb 2025, Mar 2025, Apr 2025");
+        assertNull(CompareChoice.rule(app()));
+        addMonth(5);
+        Screens.settle();
+        assertEquals("Jan 2025, Feb 2025, Mar 2025, Apr 2025", groups());
+        assertEquals(List.of("Latest 3 months", "Latest 6 months"), shortcuts());
+    }
+
+    @Test
+    public void shortcut_isNoLongerChecked_onceAGroupIsTicked() {
+        openCompare();
+        tap(R.id.groups);
+        View sheet = Taps.dialogOf(Screens.screen(mActivity)).requireView();
+        assertTrue(((Chip) shortcut(R.string.compare_latest_3)).isChecked());
+        Taps.rowIn(sheet, R.id.choices, "Jan 2025").performClick();
+        Screens.settle();
+        assertFalse(((Chip) shortcut(R.string.compare_latest_3)).isChecked());
+        mActivity = Screens.recreate();
+        assertFalse(((Chip) shortcut(R.string.compare_latest_3)).isChecked());
+        Taps.twice(shortcut(R.string.compare_latest_3));
+        waitForGroups("Feb 2025, Mar 2025, Apr 2025");
+    }
+
+    @Test
+    public void thisMonthAndAYearAgo_isOfferedWhenBothExist() {
+        YearMonth now = YearMonth.now();
+        openCompare();
+        assertEquals(List.of("Latest 3 months*", "Latest 6 months"), shortcuts());
+        ((androidx.fragment.app.DialogFragment) Taps.dialogOf(Screens.screen(mActivity))).dismiss();
+        for (YearMonth month : new YearMonth[] {now, now.minusYears(1)}) {
+            Await.<GroupResult>result(done -> mRepository.addMonthGroup(month, done));
+        }
+        Screens.waitUntil(() -> groups().contains(Months.format(now)));
+        shortcut(R.string.compare_year_ago).performClick();
+        String both = Months.format(now.minusYears(1)) + ", " + Months.format(now);
+        waitForGroups(both);
+        assertEquals("not in a row", both, box());
+    }
+
+    @Test
+    public void manyOtherGroups_sayHowManyTheyAre() {
+        List<UUID> chosen = new java.util.ArrayList<>(List.of(mJan, mMar, mApr));
+        CompareChoice.setGroups(app(), chosen);
+        openCompare();
+        assertEquals("Jan 2025, Mar 2025, Apr 2025", box());
+        choose("Feb 2025", "Jan 2025");
+        waitForGroups("Feb 2025, Mar 2025, Apr 2025");
+        chosen.add(Screens.addGroup("Goa trip"));
+        Screens.close();
+        CompareChoice.setGroups(app(), chosen);
+        openCompare();
+        assertEquals(app().getResources().getQuantityString(
+            R.plurals.compare_many_groups, 4, 4, groups()), box());
+    }
+
+    /** The chips in the picker, which this opens. The chosen one has a star. */
+    private List<String> shortcuts() {
+        tap(R.id.groups);
+        Taps.rowIn(Taps.dialogOf(Screens.screen(mActivity)).requireView(), R.id.choices, "Apr 2025");
+        ViewGroup chips = Taps.dialogOf(Screens.screen(mActivity)).requireView()
+            .findViewById(R.id.shortcuts);
+        List<String> names = new java.util.ArrayList<>();
+        for (int i = 0; i < chips.getChildCount(); i++) {
+            Chip chip = (Chip) chips.getChildAt(i);
+            names.add(chip.getText() + (chip.isChecked() ? "*" : ""));
+        }
+        return names;
+    }
+
+    /** A chip in the picker, which this opens if necessary. */
+    private View shortcut(int name) {
+        if (!Taps.hasDialog(Screens.screen(mActivity))) tap(R.id.groups);
+        View[] found = new View[1];
+        Screens.waitUntil(() -> (found[0] = Taps.find(Taps.dialogOf(Screens.screen(mActivity))
+            .requireView(), mActivity.getString(name))) != null);
+        return found[0];
     }
 
     // Helpers
@@ -243,7 +351,14 @@ public class CompareScreenTest {
         Screens.settle();
     }
 
+    /** The names of all compared groups, as TalkBack reads them. */
     private String groups() {
+        return mActivity.findViewById(R.id.groups).getContentDescription().toString()
+            .replaceFirst("^" + mActivity.getString(R.string.compare_groups_button, ""), "");
+    }
+
+    /** What can be seen in the box that opens the picker. */
+    private String box() {
         return ((TextView) mActivity.findViewById(R.id.groups)).getText().toString();
     }
 
@@ -281,10 +396,10 @@ public class CompareScreenTest {
 
     private void assertFilter(SearchFilter expected) {
         Screens.settle();
-        assertTrue(Screens.screen(mActivity) instanceof SearchFragment);
+        assertTrue(Screens.screen(mActivity) instanceof FoundExpensesFragment);
         assertEquals(expected, new androidx.lifecycle.ViewModelProvider(Screens.screen(mActivity))
             .get(SearchViewModel.class).getFilter());
-        assertEquals("", ((TextView) mActivity.findViewById(R.id.text)).getText().toString());
+        assertFalse(mActivity.findViewById(R.id.text).isShown());
         assertNull(Taps.snackbar(mActivity));
     }
 }
