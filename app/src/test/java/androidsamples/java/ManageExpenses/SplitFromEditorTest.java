@@ -340,6 +340,46 @@ public class SplitFromEditorTest {
     }
 
     @Test
+    public void theLineOfAPart_opensTheParts_butNotOnTopOfThem() {
+        UUID id = add("BigBasket", 1_200_00);
+        split(id, 800_00, 400_00);
+        openExisting(id);
+        Screens.waitUntil(() -> view(R.id.parts).isShown());
+        Fragment below = screen();
+        assertTrue(view(R.id.parts).isClickable());
+        Taps.twice(view(R.id.parts));
+        assertEquals(1, below.getChildFragmentManager().getFragments().size());
+
+        Taps.rowIn(Taps.dialogOf(below).getView(), R.id.parts, "Medicine").performClick();
+        Screens.waitUntil(() -> screen() != below && view(R.id.parts).isShown());
+        assertLineIsOnlyText();
+        mActivity = Screens.recreate();
+        Screens.waitUntil(() -> view(R.id.parts).isShown());
+        assertLineIsOnlyText();
+        mActivity = Screens.closeInBackgroundAndReturn();
+        Screens.waitUntil(() -> view(R.id.parts).isShown());
+        assertLineIsOnlyText();
+
+        // The one below was created again under the other, and still opens the list.
+        Fragment above = screen();
+        ((DialogFragment) above).dismiss();
+        Screens.waitUntil(() -> screen() != above);
+        Taps.dialogOf(screen()).dismiss();
+        Screens.settle();
+        assertFalse(Taps.hasDialog(screen()));
+        view(R.id.parts).performClick();
+        assertTrue(Taps.hasDialog(screen()));
+    }
+
+    private void assertLineIsOnlyText() {
+        TextView line = (TextView) view(R.id.parts);
+        assertEquals(summary(2, "₹1,200.00"), line.getText().toString());
+        assertFalse(line.isClickable());
+        assertFalse(line.isFocusable());
+        assertNull("no arrow", line.getCompoundDrawablesRelative()[2]);
+    }
+
+    @Test
     public void partsInSeveralCurrencies_areAddedInThatOfTheApp() {
         saveRate("USD", "84.5");
         UUID id = add("Hotel", 100_00);

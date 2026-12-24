@@ -57,6 +57,7 @@ public class ExpenseEditorViewModel extends ViewModel {
     private static final String FILLED_AMOUNT = "filled_amount";
     /** What the expense shares with the other parts of its split, or null. */
     private static final String SPLIT_LINK = "split_link";
+    private static final String ON_TOP = "on_top";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
@@ -489,6 +490,21 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (all == null || all.size() < 2 || isNew()) return null;
         for (ExpenseItem part : all) if (part.expense.id.equals(getStoredId())) return all;
         return null; // the split has been undone
+    }
+
+    /** What the parts of {@link #getPartsOfSplit()} have in common. */
+    @NonNull
+    UUID getSplitId() {
+        return UUID.fromString(mState.get(SPLIT_LINK));
+    }
+
+    /** The editor was opened by the list of parts of another editor, which is still below it. */
+    void setOnTopOfEditor(boolean isOnTop) {
+        mState.set(ON_TOP, isOnTop);
+    }
+
+    boolean isOnTopOfEditor() {
+        return Boolean.TRUE.equals(mState.get(ON_TOP));
     }
 
     /** Null unless the user should be told where the expense went. */

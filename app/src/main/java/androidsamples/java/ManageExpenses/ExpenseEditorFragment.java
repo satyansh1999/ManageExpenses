@@ -10,7 +10,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.NavBackStackEntry;
 import androidx.navigation.NavDirections;
+import androidx.navigation.fragment.NavHostFragment;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -116,6 +118,8 @@ public class ExpenseEditorFragment extends EditorSheet {
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE, () -> mViewModel.delete(Undo.of(this)));
         mBinding.chips.split.setOnClickListener(v -> split());
         ConfirmDialog.onConfirmed(this, SAVE_AND_SPLIT, () -> save(mViewModel::saveAndSplit));
+        // Only now is it sure to be in front: after a rotation another editor may lie on top of it.
+        if (savedInstanceState == null) mViewModel.setOnTopOfEditor(isOnTopOfEditor());
         mViewModel.parts.observe(getViewLifecycleOwner(), parts -> showParts());
 
         mViewModel.getLoaded().observe(getViewLifecycleOwner(), expense -> {
@@ -342,7 +346,16 @@ public class ExpenseEditorFragment extends EditorSheet {
         return field.getText().toString();
     }
 
+    /** In an editor that the list of parts opened, the line leads nowhere: the list is right below. */
     private void showParts() {
-        PartsLine.show(mBinding.parts, mViewModel.getPartsOfSplit(), null);
+        PartsLine.show(mBinding.parts, mViewModel.getPartsOfSplit(),
+            mViewModel.isOnTopOfEditor() ? null : () -> PartsSheet.show(
+                this, mViewModel.getSplitId(), mViewModel.getStoredId()));
+    }
+
+    private boolean isOnTopOfEditor() {
+        NavBackStackEntry below =
+            NavHostFragment.findNavController(this).getPreviousBackStackEntry();
+        return below != null && below.getDestination().getId() == R.id.expense_editor;
     }
 }
