@@ -371,7 +371,8 @@ final class QaWorld {
             }
             case CATEGORY_WEEKDAYS: {
                 CategoryWeekdays w = (CategoryWeekdays) numbers;
-                if (w.state == CategoryWeekdays.State.TOO_SHORT) return "too short";
+                if (w.state == CategoryWeekdays.State.HISTORY_TOO_SHORT) return "first too recent";
+                if (w.state == CategoryWeekdays.State.TIME_TOO_SHORT) return "time too short";
                 if (w.state != CategoryWeekdays.State.ROWS) {
                     return "no rows, expenses " + (w.state != CategoryWeekdays.State.NO_EXPENSES);
                 }

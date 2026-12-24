@@ -24,5 +24,4 @@
   <!-- After the dates of a run that has lasted until yesterday -->
   <string name="insights_no_spend_going_on">%1$s, still going on</string>
   <string name="insights_no_spend_none">You spent something every day.</string>
-  <string name="insights_no_spend_short">Choose a longer time.</string>
 </resources>

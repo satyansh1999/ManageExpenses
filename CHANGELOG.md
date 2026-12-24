@@ -28,6 +28,7 @@ Changed:
 
 Fixed:
 
+- Days of the week says "Choose a longer time." when the chosen dates are too few, and no longer blames the first expense.
 - In Insights, the total of a time that does not have whole months says its dates, such as "Dec 10 – 20, 2026". Before, it said "Total of 1 month".
 - In Types by month, the share after a long name is no longer cut off with a very large font.
 

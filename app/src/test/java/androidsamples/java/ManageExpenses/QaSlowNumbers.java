@@ -385,7 +385,11 @@ final class QaSlowNumbers {
     String grid() {
         LocalDate a = gridFrom == null ? first() : later(gridFrom, first());
         LocalDate b = earlier(gridUntil, today);
-        if (a.plusDays(6).isAfter(b)) return "too short";
+        if (a.plusDays(6).isAfter(b)) {
+            if (first().plusDays(6).isAfter(today)) return "first too recent";
+            for (Row row : active()) if (within(row.day, gridFrom, gridUntil)) return "time too short";
+            return "no rows, expenses false";
+        }
         long[] counts = new long[7];
         for (LocalDate day = a; !day.isAfter(b); day = day.plusDays(1)) counts[day.getDayOfWeek().ordinal()]++;
         List<Row> all = new ArrayList<>();
@@ -440,7 +444,9 @@ final class QaSlowNumbers {
         LocalDate b = earlier(until, today.minusDays(1));
         if (cutFrom().plusDays(6).isAfter(b)) return "time too short";
         if (inTime().isEmpty()) return "no expenses"; // INS-7
-        if (a.plusDays(6).isAfter(b)) return "first too recent";
+        if (a.plusDays(6).isAfter(b)) {
+            return first().plusDays(6).isAfter(today.minusDays(1)) ? "first too recent" : "time too short";
+        }
         int count = 0;
         int free = 0;
         int run = 0;

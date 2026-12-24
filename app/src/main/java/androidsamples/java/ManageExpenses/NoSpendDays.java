@@ -21,7 +21,7 @@ final class NoSpendDays {
     /** Why there are numbers, or none. */
     enum State {
         NUMBERS,
-        /** The chosen time is too short, or too much of it has yet to come. */
+        /** The chosen time is too short, or too much of it is before the first expense or yet to come. */
         TIME_TOO_SHORT,
         NO_EXPENSES,
         /** The first expense is too recent. */
@@ -105,7 +105,10 @@ final class NoSpendDays {
         }
         LocalDate from = time.days.from.isBefore(history.first) ? history.first : time.days.from;
         int count = length(from, until);
-        if (count < MIN_DAYS) return new NoSpendDays(withoutRecurring, State.HISTORY_TOO_SHORT);
+        if (count < MIN_DAYS) {
+            return new NoSpendDays(withoutRecurring, history.hasWeekUntil(yesterday)
+                ? State.TIME_TOO_SHORT : State.HISTORY_TOO_SHORT);
+        }
 
         boolean[] spent = new boolean[count];
         for (Spending each : history.all) {

@@ -92,7 +92,7 @@ final class NoSpendCard extends InsightsCard<NoSpendDays> {
     @StringRes
     private static int reason(NoSpendDays.State state) {
         switch (state) {
-            case TIME_TOO_SHORT: return R.string.insights_no_spend_short;
+            case TIME_TOO_SHORT: return R.string.insights_choose_longer;
             case NO_EXPENSES: return R.string.insights_no_expenses;
             case HISTORY_TOO_SHORT: return R.string.insights_weekdays_short;
             default: return R.string.insights_no_spend_none;

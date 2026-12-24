@@ -2,7 +2,7 @@
 <!-- Texts of the sections Category shares, What changed, Biggest expenses, and Currencies. -->
 <resources>
   <!-- Category shares -->
-  <string name="insights_nothing_to_divide">Nothing to divide: more came back than was spent.</string>
+  <string name="insights_nothing_to_divide">Nothing to divide: at least as much came back as was spent.</string>
   <!-- Below a long list. The number is that of all lines, also those that are already there -->
   <string name="insights_show_all">Show all %1$d</string>
   <string name="insights_show_fewer">Show fewer</string>

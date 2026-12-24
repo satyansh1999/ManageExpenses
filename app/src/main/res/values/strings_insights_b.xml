@@ -34,6 +34,7 @@
   <!-- A month and a day in it: April, Apr 10 -->
   <string name="insights_year_ago_unfinished">%1$s counts only until %2$s, in both years.</string>
   <string name="insights_year_ago_none">Needs expenses from more than a year ago.</string>
+  <string name="insights_year_ago_none_before">No expenses a year before this time.</string>
   <string name="insights_year_ago_future">This time has not begun yet.</string>
   <!-- The question which of two months to open -->
   <string name="insights_year_ago_open">Show expenses</string>

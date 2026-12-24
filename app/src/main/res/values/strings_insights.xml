@@ -58,6 +58,7 @@
   <string name="insights_weekdays_summary">On average %1$s on a weekday and %2$s on a day of the weekend.</string>
   <string name="insights_without_recurring">Leave out recurring expenses</string>
   <string name="insights_weekdays_short">Needs at least 7 days since the first expense.</string>
+  <string name="insights_choose_longer">Choose a longer time.</string>
 
   <!-- The names of the other sections. Those of the first five are above. -->
   <string name="insights_estimate">Month-end estimate</string>
@@ -87,7 +88,7 @@
   <string name="insights_currencies_about">How much was spent in each currency</string>
 
   <!-- Sentences that several sections use -->
-  <string name="insights_only_recurring">Only recurring expenses in this time.</string>
+  <string name="insights_only_recurring">Without recurring expenses, nothing is above zero in this time.</string>
   <string name="insights_none_above_zero">No expense above zero in this time.</string>
   <!-- When a section leaves out recurring expenses, but the expenses that it opens cannot -->
   <string name="insights_list_has_recurring">The list behind a name also has recurring expenses.</string>

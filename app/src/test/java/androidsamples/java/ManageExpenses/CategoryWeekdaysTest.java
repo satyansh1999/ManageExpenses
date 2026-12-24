@@ -150,13 +150,15 @@ public class CategoryWeekdaysTest {
 
     @Test
     public void withoutRows_saysWhy() {
-        assertEquals(State.TOO_SHORT, numbers().state);
+        assertEquals(State.HISTORY_TOO_SHORT, numbers().state);
         add(TODAY.minusDays(5), 100, FOOD);
-        assertEquals("six days", State.TOO_SHORT, numbers().state);
+        assertEquals("six days", State.HISTORY_TOO_SHORT, numbers().state);
         add(LocalDate.of(2026, 1, 1), 100, FOOD);
         assertEquals(State.ROWS, numbers().state);
         choose(LocalDate.of(2026, 5, 1), LocalDate.of(2026, 6, 30));
-        assertEquals("in the future", State.TOO_SHORT, numbers().state);
+        assertEquals("in the future", State.NO_EXPENSES, numbers().state);
+        add(LocalDate.of(2026, 5, 2), 100, FOOD);
+        assertEquals("in the future", State.TIME_TOO_SHORT, numbers().state);
 
         choose(LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28));
         assertEquals(State.NO_EXPENSES, numbers().state);

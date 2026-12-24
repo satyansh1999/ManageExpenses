@@ -379,7 +379,8 @@ public class MonthSectionsScreenTest {
         add(LocalDate.of(2024, 12, 3), 50_000);
         openTab("fixed,year_ago,estimate", "2024-11-01", "2025-02-28");
         waitForCard(InsightsSection.YEAR_AGO);
-        assertFalse(mCard.findViewById(R.id.hint).isShown());
+        assertTrue("the first one has no chart, because nothing is recurring",
+            mCard.findViewById(R.id.hint).isShown());
         Screens.close();
         openTab("estimate,year_ago,fixed", "2024-11-01", "2025-02-28");
         assertTrue(mActivity.findViewById(R.id.insights_estimate).isShown());

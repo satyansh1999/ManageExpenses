@@ -151,7 +151,7 @@ public class ListSectionsScreenTest {
     public void shares_nothingToDivide_andNothingAtAll() {
         add("Refund", "2026-01-05", -500, FOOD);
         open("shares");
-        assertEquals("Nothing to divide: more came back than was spent.", text(R.id.nothing));
+        assertEquals("Nothing to divide: at least as much came back as was spent.", text(R.id.nothing));
         assertEquals("-₹500.00", text(R.id.amount));
         assertEquals("Food -₹500.00", lines(R.id.lines));
         assertFalse("said already", isShown(R.id.note));

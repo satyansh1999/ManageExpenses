@@ -73,7 +73,8 @@ final class WeekdaysCard extends InsightsCard<Insights> {
         mCard.range.setVisibility(visibility);
         mCard.averages.setVisibility(visibility);
         if (weekdays == null) {
-            mCard.summary.setText(R.string.insights_weekdays_short);
+            mCard.summary.setText(insights.hasWeek
+                ? R.string.insights_choose_longer : R.string.insights_weekdays_short);
             return;
         }
         Context context = context();

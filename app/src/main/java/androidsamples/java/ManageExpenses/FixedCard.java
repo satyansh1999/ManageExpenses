@@ -71,6 +71,11 @@ final class FixedCard extends InsightsCard<FixedSpending> {
     }
 
     @Override
+    boolean showsMonths() {
+        return mCard.showsMonths();
+    }
+
+    @Override
     void showHint(boolean shown) {
         mCard.showHint(shown);
     }

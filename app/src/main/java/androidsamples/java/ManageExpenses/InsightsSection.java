@@ -49,7 +49,7 @@ enum InsightsSection {
     @StringRes final int description;
     /** Whether it follows the chips at the top. The others say their time themselves. */
     final boolean sharedTime;
-    /** Whether it has a chart by month, in which moving the finger reads a month. */
+    /** Whether it can have a chart by month, in which moving the finger reads a month. */
     final boolean monthChart;
     /** Whether it is shown until the user chooses the sections. */
     final boolean shownAtFirst;

@@ -28,6 +28,8 @@ final class YearAgo {
     final boolean isInFuture;
     /** Whether the shared time has expenses, also after today. */
     final boolean hasExpenses;
+    /** Whether there are expenses from a year ago or earlier, so that some time has a comparison. */
+    final boolean hasYear;
     /** The index of the current month, or -1. */
     final int currentMonth;
     /** What each month has cost. */
@@ -51,6 +53,7 @@ final class YearAgo {
         LocalDate today = time.today;
         isInFuture = time.days.from.isAfter(today);
         YearMonth start = history.first == null ? null : YearMonth.from(history.first);
+        hasYear = start != null && !start.isAfter(YearMonth.from(today).minusYears(1));
 
         int end = 0; // after the last month that has begun
         while (end < time.months.size() && !time.firstDay(end).isAfter(today)) end++;

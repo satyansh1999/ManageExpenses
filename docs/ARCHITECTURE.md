@@ -509,7 +509,8 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `MonthSectionsScreenTest`, `ListSectionsScreenTest`, `DaySectionsScreenTest`, and the same with `Pictures` | These sections on the screen, with Robolectric. `MonthSections` has examples |
 | `InsightsAcrossTest`, `InsightsSpeedTest` | What holds for all 14 sections: their time, what a tap opens, the way back, the app lock; and that 20,000 expenses take less than a second |
 | `QaExamplesTest`, `QaRandomNumbersTest`, `QaLiveNumbersTest` | The nine later sections once more: the examples of their specification; random expenses against `QaSlowNumbers`, a second and simple calculation; and numbers that change while the tab is open |
-| `QaInsightsTabTest`, `QaHiddenSectionsTest`, `QaSpeedTest` | The tab with random expenses, what is read for each single section, and 20,000 expenses |
+| `QaInsightsNumbersTest`, `QaHiddenSectionsTest`, `QaSpeedTest` | The tab with random expenses, what is read for each single section, and 20,000 expenses |
+| `QaInsightsTabTest`, `QaInsightsTextsTest`, `QaInsightsLooksTest` | The tab as a whole: all sections together and what each keeps, whether every sentence is true where it appears, and how it looks |
 | `CustomiseInsightsTest`, `CustomisePicturesTest` | The screen Customise, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |

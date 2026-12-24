@@ -37,9 +37,14 @@ abstract class InsightsCard<T> {
     /** Shows the numbers, at first and whenever they have changed. */
     abstract void show(@NonNull T numbers);
 
+    /** Whether it shows a chart by month now. Without enough expenses it has a sentence instead. */
+    boolean showsMonths() {
+        return false;
+    }
+
     /**
-     * Shows or hides the sentence about moving the finger across the chart. Only for sections with
-     * {@link InsightsSection#monthChart}, of which the first one that is shown has it.
+     * Shows or hides the sentence about moving the finger across the chart. The first card with
+     * {@link #showsMonths} has it.
      */
     void showHint(boolean shown) {}
 

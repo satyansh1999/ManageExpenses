@@ -27,4 +27,9 @@ final class SpendingHistory {
         this.first = first;
         this.last = last;
     }
+
+    /** Whether the first expense is at least a week ago on this day, counting both days. */
+    boolean hasWeekUntil(@NonNull LocalDate day) {
+        return first != null && !first.plusDays(6).isAfter(day);
+    }
 }

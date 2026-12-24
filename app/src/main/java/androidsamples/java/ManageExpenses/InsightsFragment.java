@@ -19,7 +19,9 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.chip.Chip;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 import androidsamples.java.ManageExpenses.InsightsChoice.Days;
@@ -43,6 +45,8 @@ public class InsightsFragment extends Fragment implements MenuProvider {
     private DateRangePicker mDates;
     /** The sections that are shown, but have no numbers yet. */
     private final Set<InsightsSection> mWaitingFor = EnumSet.noneOf(InsightsSection.class);
+    /** Those on the screen, from top to bottom. */
+    private final List<InsightsCard<?>> mCards = new ArrayList<>();
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -86,6 +90,7 @@ public class InsightsFragment extends Fragment implements MenuProvider {
         super.onDestroyView();
         rememberPlace();
         mSpanInView = null;
+        mCards.clear();
         mBinding = null;
     }
 
@@ -107,14 +112,13 @@ public class InsightsFragment extends Fragment implements MenuProvider {
         mWaitingFor.clear();
         // All of them first: numbers that are already there come while the cards are being added.
         mWaitingFor.addAll(mViewModel.getLayout().shown());
-        boolean needsHint = true;
+        mCards.clear();
         for (InsightsSection section : mViewModel.getLayout().shown()) {
             InsightsCard<?> card = InsightsCards.create(section, this);
             View view = card.inflate(getLayoutInflater(), mBinding.column);
             view.setId(section.viewId);
             mBinding.column.addView(view, mBinding.column.indexOfChild(mBinding.insightsNote));
-            card.showHint(needsHint && section.monthChart);
-            if (section.monthChart) needsHint = false;
+            mCards.add(card);
             observe(section, card);
         }
     }
@@ -124,9 +128,19 @@ public class InsightsFragment extends Fragment implements MenuProvider {
         @SuppressWarnings("unchecked") InsightsCard<Object> own = (InsightsCard<Object>) card;
         Observer<Object> observer = numbers -> {
             own.show(numbers);
+            showHint();
             if (mWaitingFor.remove(section)) show();
         };
         mViewModel.numbers(section).observe(getViewLifecycleOwner(), observer);
+    }
+
+    /** In the first card with a chart by month, which can be another one when the time changes. */
+    private void showHint() {
+        boolean needsHint = true;
+        for (InsightsCard<?> card : mCards) {
+            card.showHint(needsHint && card.showsMonths());
+            if (card.showsMonths()) needsHint = false;
+        }
     }
 
     /**

@@ -78,7 +78,8 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
         Context context = context();
         mTime.show(numbers.choice);
         mCard.withoutRecurring.setChecked(numbers.choice.gridWithoutRecurring);
-        boolean isShort = numbers.state == CategoryWeekdays.State.TOO_SHORT;
+        boolean isShort = numbers.state == CategoryWeekdays.State.HISTORY_TOO_SHORT
+            || numbers.state == CategoryWeekdays.State.TIME_TOO_SHORT;
         mCard.range.setVisibility(isShort ? View.GONE : View.VISIBLE);
         mCard.range.setText(context.getString(R.string.insights_weekdays_range,
             Ui.formatShortDate(context, numbers.days.from),
@@ -91,7 +92,7 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
             return;
         }
         mCard.listHasRecurring.setVisibility(
-            numbers.choice.gridWithoutRecurring ? View.VISIBLE : View.GONE);
+            numbers.leavesOutRecurring ? View.VISIBLE : View.GONE);
         mNames.clear();
         for (CategoryWeekdays.Row row : numbers.rows) mNames.add(name(context, row));
         int cell = model().getPlace(CELL);
@@ -104,7 +105,8 @@ final class CategoryWeekdaysCard extends InsightsCard<CategoryWeekdays> {
     @StringRes
     private static int reason(CategoryWeekdays.State state) {
         switch (state) {
-            case TOO_SHORT: return R.string.insights_weekdays_short;
+            case HISTORY_TOO_SHORT: return R.string.insights_weekdays_short;
+            case TIME_TOO_SHORT: return R.string.insights_choose_longer;
             case ONLY_RECURRING: return R.string.insights_only_recurring;
             case NO_EXPENSE_ABOVE_ZERO: return R.string.insights_none_above_zero;
             case NO_CATEGORY_ABOVE_ZERO: return R.string.insights_grid_none_above_zero;

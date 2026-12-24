@@ -112,6 +112,8 @@ public final class Insights {
     @NonNull final LocalDate today;
     /** False if the app has no expenses at all. */
     final boolean hasExpenses;
+    /** False if the first expense is too recent for {@link #weekdays}, whatever time is chosen. */
+    final boolean hasWeek;
     /** The parts that were asked for. */
     private final Set<InsightsSection> mWanted;
 
@@ -174,6 +176,7 @@ public final class Insights {
         mWanted = EnumSet.noneOf(InsightsSection.class);
         mWanted.addAll(wanted);
         hasExpenses = !history.all.isEmpty();
+        hasWeek = history.hasWeekUntil(today);
         LocalDate first = history.first == null || history.first.isAfter(today)
             ? today : history.first;
         LocalDate last = history.last == null || history.last.isBefore(today)

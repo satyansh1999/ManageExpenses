@@ -28,8 +28,10 @@ final class CategoryWeekdays {
     /** Why there are rows, or none. */
     enum State {
         ROWS,
-        /** Less than a week to look at. */
-        TOO_SHORT,
+        /** The first expense is too recent for a whole week. */
+        HISTORY_TOO_SHORT,
+        /** The chosen time has expenses, but less than a week that counts. */
+        TIME_TOO_SHORT,
         NO_EXPENSES,
         /** There would be some if recurring expenses were not left out. */
         ONLY_RECURRING,
@@ -97,15 +99,22 @@ final class CategoryWeekdays {
 
     @NonNull final InsightsChoice choice;
     @NonNull final State state;
-    /** The days that count: not before the first expense, and not after today. */
+    /**
+     * The days that count: not before the first expense, and not after today. The chosen ones if that
+     * leaves less than a week.
+     */
     @NonNull final Days days;
+    /** Whether recurring expenses of these days are left out. */
+    final boolean leavesOutRecurring;
     /** Largest total first and "Not set" after them, then all others. Empty without {@link State#ROWS}. */
     @NonNull final List<Row> rows;
 
-    private CategoryWeekdays(InsightsChoice choice, State state, Days days, List<Row> rows) {
+    private CategoryWeekdays(InsightsChoice choice, State state, Days days, boolean leavesOutRecurring,
+                             List<Row> rows) {
         this.choice = choice;
         this.state = state;
         this.days = days;
+        this.leavesOutRecurring = leavesOutRecurring;
         this.rows = Collections.unmodifiableList(rows);
     }
 
@@ -119,20 +128,28 @@ final class CategoryWeekdays {
             chosen.until.isAfter(today) ? today : chosen.until);
         long length = ChronoUnit.DAYS.between(days.from, days.until) + 1;
         if (length < DAYS_OF_WEEK) {
-            return new CategoryWeekdays(choice, State.TOO_SHORT, days, Collections.emptyList());
+            State why = !history.hasWeekUntil(today) ? State.HISTORY_TOO_SHORT : State.NO_EXPENSES;
+            for (Spending each : history.all) {
+                LocalDate date = each.date.toLocalDate();
+                if (why == State.NO_EXPENSES && !date.isBefore(chosen.from)
+                    && !date.isAfter(chosen.until)) why = State.TIME_TOO_SHORT;
+            }
+            return new CategoryWeekdays(choice, why, chosen, false, Collections.emptyList());
         }
 
         // HashMap allows the key null, which stands for "Not set".
         Map<UUID, long[]> sums = new HashMap<>();
         boolean any = false;
         boolean anyAboveZero = false;
-        boolean anyRecurringAboveZero = false;
+        boolean anyLeftOut = false;
+        boolean anyLeftOutAboveZero = false;
         for (Spending each : history.all) {
             LocalDate date = each.date.toLocalDate();
             if (date.isBefore(days.from) || date.isAfter(days.until)) continue;
             any = true;
             if (choice.gridWithoutRecurring && each.isRecurring) {
-                anyRecurringAboveZero |= each.mainMinor > 0;
+                anyLeftOut = true;
+                anyLeftOutAboveZero |= each.mainMinor > 0;
                 continue;
             }
             anyAboveZero |= each.mainMinor > 0;
@@ -143,8 +160,9 @@ final class CategoryWeekdays {
         parts.removeIf(part -> part.total <= 0);
         State state = !parts.isEmpty() ? State.ROWS : !any ? State.NO_EXPENSES
             : anyAboveZero ? State.NO_CATEGORY_ABOVE_ZERO
-            : anyRecurringAboveZero ? State.ONLY_RECURRING : State.NO_EXPENSE_ABOVE_ZERO;
-        return new CategoryWeekdays(choice, state, days, rows(parts, counts(days.from, length)));
+            : anyLeftOutAboveZero ? State.ONLY_RECURRING : State.NO_EXPENSE_ABOVE_ZERO;
+        return new CategoryWeekdays(
+            choice, state, days, anyLeftOut, rows(parts, counts(days.from, length)));
     }
 
     /** How many Mondays, Tuesdays and so on there are. */

@@ -2,7 +2,6 @@ package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.view.View;
@@ -14,7 +13,6 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -130,54 +128,51 @@ public class QaInsightsTextsTest {
 
     // Not true
 
-    @Ignore("QA finding: says that more came back, with a sum of exactly zero")
     @Test
     public void shares_asMuchCameBackAsWasSpent_isNotMore() {
         add(TODAY, 100_00, 1);
         add(TODAY, -100_00, 1);
         open("shares", choice -> {});
-        assertNotEquals("Nothing to divide: more came back than was spent.",
+        assertEquals("Nothing to divide: at least as much came back as was spent.",
             nothing(InsightsSection.SHARES));
     }
 
     /** The switch is on at first, so everybody without recurring expenses reads this. */
-    @Ignore("QA finding: says that the list has recurring expenses when there are none")
     @Test
     public void grid_withoutAnyRecurringExpenses_doesNotSayThatTheListHasSome() {
         add(TODAY.minusDays(20), 100_00, 1);
         open("category_weekdays", choice -> {});
         assertFalse(mActivity.findViewById(R.id.list_has_recurring).isShown());
+        Screens.close();
+        addRent(TODAY.minusDays(15));
+        open("category_weekdays", choice -> {});
+        assertTrue(mActivity.findViewById(R.id.list_has_recurring).isShown());
     }
 
-    @Ignore("QA finding: says only recurring expenses although there is a refund")
     @Test
     public void onlyRecurring_isNotSaid_ifThereIsAlsoARefund() {
         addRent(TODAY.minusDays(20));
         add(TODAY.minusDays(10), -50_00, 1);
         open("biggest,category_weekdays", choice -> {});
-        String wrong = "Only recurring expenses in this time.";
-        assertEquals("", (wrong.equals(nothing(InsightsSection.BIGGEST)) ? "biggest " : "")
-            + (wrong.equals(nothing(InsightsSection.CATEGORY_WEEKDAYS)) ? "grid" : ""));
+        String reason = "Without recurring expenses, nothing is above zero in this time.";
+        assertEquals(reason, nothing(InsightsSection.BIGGEST));
+        assertEquals(reason, nothing(InsightsSection.CATEGORY_WEEKDAYS));
     }
 
     /** Years of expenses, and the user has chosen a weekend. */
-    @Ignore("QA finding: blames the first expense, but the chosen time is too short")
     @Test
     public void grid_aShortTime_isNotBlamedOnTheFirstExpense() {
         for (int day = 0; day < 400; day += 5) add(TODAY.minusDays(day), 100_00, 1);
         open("category_weekdays", dates(TODAY.minusDays(12), TODAY.minusDays(9)));
-        assertNotEquals("Needs at least 7 days since the first expense.",
-            nothing(InsightsSection.CATEGORY_WEEKDAYS));
+        assertEquals("Choose a longer time.", nothing(InsightsSection.CATEGORY_WEEKDAYS));
     }
 
     /** Expenses since three years, and the user looks at the first months. */
-    @Ignore("QA finding: asks for older expenses that are there")
     @Test
     public void yearAgo_theFirstMonths_areNotBlamedOnMissingOldExpenses() {
         for (int month = 0; month < 36; month++) add(NOW.minusMonths(month).atDay(1), 100_00, 1);
         open("year_ago", dates(NOW.minusMonths(35).atDay(1), NOW.minusMonths(30).atDay(1)));
-        assertNotEquals("Needs expenses from more than a year ago.",
-            nothing(InsightsSection.YEAR_AGO));
+        assertEquals("No expenses a year before this time.", nothing(InsightsSection.YEAR_AGO));
     }
 
     // Back from Customise

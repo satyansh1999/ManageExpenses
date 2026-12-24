@@ -46,6 +46,11 @@ final class MonthsCard extends InsightsCard<Insights> {
     }
 
     @Override
+    boolean showsMonths() {
+        return mCard.showsMonths();
+    }
+
+    @Override
     void showHint(boolean shown) {
         mCard.showHint(shown);
     }

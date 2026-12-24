@@ -187,6 +187,10 @@ final class MonthCard {
         if (text != 0) mCard.note.setText(text);
     }
 
+    boolean showsMonths() {
+        return mCard.numbers.getVisibility() == View.VISIBLE;
+    }
+
     /** That moving the finger across the chart reads a month. */
     void showHint(boolean shown) {
         mCard.hint.setVisibility(shown ? View.VISIBLE : View.GONE);

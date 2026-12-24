@@ -208,20 +208,21 @@ public class DaySectionsScreenTest {
     public void grid_withoutRows_saysWhy() {
         open(choice -> choice.gridDates =
             new InsightsChoice.Days(LocalDate.of(2025, 2, 9), LocalDate.of(2025, 2, 11)));
-        assertEquals("Needs at least 7 days since the first expense.", text(GRID, R.id.nothing));
+        assertEquals("Choose a longer time.", text(GRID, R.id.nothing));
         assertFalse(view(GRID, R.id.grid).isShown() || view(GRID, R.id.range).isShown());
         Screens.close();
         open(choice -> choice.gridDates =
             new InsightsChoice.Days(LocalDate.of(2024, 1, 1), LocalDate.of(2024, 5, 1)));
         assertEquals("before the first expense",
-            "Needs at least 7 days since the first expense.", text(GRID, R.id.nothing));
+            "No expenses in this time.", text(GRID, R.id.nothing));
         Screens.close();
         open(choice -> choice.gridDates =
             new InsightsChoice.Days(LocalDate.of(2025, 5, 1), LocalDate.of(2025, 5, 31)));
         assertEquals("No expenses in this time.", text(GRID, R.id.nothing));
         assertTrue(view(GRID, R.id.without_recurring).isShown());
         add(LocalDate.of(2025, 5, 5), 700, RENT, true);
-        waitForText(GRID, R.id.nothing, "Only recurring expenses in this time.");
+        waitForText(GRID, R.id.nothing, 
+            "Without recurring expenses, nothing is above zero in this time.");
         change(GRID, false);
         waitForName(0, "Rent");
     }
@@ -272,8 +273,8 @@ public class DaySectionsScreenTest {
         Screens.close();
         open(choice -> choice.dates =
             new InsightsChoice.Days(LocalDate.of(2025, 1, 1), LocalDate.of(2025, 1, 10)));
-        assertEquals("Needs at least 7 days since the first expense.",
-            text(NO_SPEND, R.id.nothing));
+        assertEquals("most of it is before the first expense, which is long ago",
+            "Choose a longer time.", text(NO_SPEND, R.id.nothing));
         assertTrue(view(NO_SPEND, R.id.without_recurring).isShown());
         Screens.close();
         for (int day = 5; day <= 11; day++) add(LocalDate.of(2025, 5, day), 100, FOOD, false);

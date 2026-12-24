@@ -22,7 +22,6 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -175,7 +174,6 @@ public class QaInsightsTabTest {
     }
 
     /** UX 1: otherwise nobody would see it after hiding Spending by month. */
-    @Ignore("QA finding: the hint is in a card without a chart, so nobody sees it")
     @Test
     public void hint_isThere_ifTheFirstOfTheSectionsHasNoChart() {
         add(LocalDate.now(), 500, 1);
@@ -503,7 +501,7 @@ public class QaInsightsTabTest {
         waitForTab();
         assertEquals(Ui.formatDateRange(mActivity, from, until),
             ((TextView) mActivity.findViewById(R.id.span_dates)).getText().toString());
-        assertEquals("Total of 3 months",
+        assertEquals("its last month is cut", Ui.formatDateRange(mActivity, from, until),
             ((TextView) in(InsightsSection.MONTHS, R.id.time)).getText().toString());
         assertEquals(BuiltInLabels.CATEGORIES.get(2).name,
             ((TextView) in(InsightsSection.CATEGORIES, R.id.choose)).getText().toString());

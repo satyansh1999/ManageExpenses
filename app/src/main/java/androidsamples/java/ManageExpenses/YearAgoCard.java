@@ -87,6 +87,7 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         if (!compares) {
             mCard.nothing.setText(!yearAgo.hasExpenses ? R.string.insights_no_expenses
                 : yearAgo.isInFuture ? R.string.insights_year_ago_future
+                : yearAgo.hasYear ? R.string.insights_year_ago_none_before
                 : R.string.insights_year_ago_none);
             return;
         }
@@ -217,6 +218,11 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
     private void open(int month, boolean yearBefore) {
         Days days = yearBefore ? mYearAgo.beforeDays(month) : mYearAgo.ownDays(month);
         mScreen.open(SearchFilter.ALL.withDates(days.from, days.until));
+    }
+
+    @Override
+    boolean showsMonths() {
+        return mCard.numbers.getVisibility() == View.VISIBLE;
     }
 
     @Override
