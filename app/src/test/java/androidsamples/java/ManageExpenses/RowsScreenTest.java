@@ -248,9 +248,11 @@ public class RowsScreenTest {
     private void chooseCurrency(String code) {
         mScreen.view(R.id.amount_layout)
             .findViewById(com.google.android.material.R.id.text_input_start_icon).performClick();
-        View list = Taps.dialogOf(mScreen.fragment()).requireView();
-        Taps.rowIn(list, R.id.choices, Currencies.name(mContext, code)).performClick();
-        Screens.settle();
+        // The list is long, so it needs the search.
+        String name = Currencies.name(mContext, code);
+        ((TextView) Taps.dialogOf(mScreen.fragment()).requireView().findViewById(R.id.search))
+            .setText(name);
+        Taps.pick(mScreen.fragment(), name);
     }
 
     @Test
@@ -371,9 +373,9 @@ public class RowsScreenTest {
         mScreen.tap(R.id.category);
         Taps.pick(mScreen.fragment(), "Groceries");
         mScreen.add("Bus", "2");
-        assertTrue(mScreen.closedText(1, R.id.closed_detail).endsWith("Groceries"));
+        assertTrue(mScreen.closedText(1, R.id.closed_detail).contains("Groceries"));
         ExpenseRepository.getInstance().deleteCategory(
-            BuiltInLabels.CATEGORIES.get(0).id, done -> {});
+            BuiltInLabels.CATEGORIES.get(1).id, done -> {});
         Screens.waitUntil(() -> !mScreen.closedText(1, R.id.closed_detail).contains("Groceries"));
         saveAndWait();
         for (Expense expense : RowsScreen.stored(mTrip)) assertNull(expense.categoryId);

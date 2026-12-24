@@ -5,6 +5,8 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.transition.ChangeBounds;
 import android.transition.TransitionManager;
 import android.view.LayoutInflater;
@@ -78,6 +80,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     /** The message that is there now, or null. */
     @Nullable private ExpenseRowsViewModel.Message mShownMessage;
     private boolean mSavingTakesLong;
+    /** Not the queue of a view: closing the dialog detaches them, and then nothing can be taken back. */
+    private final Handler mMainThread = new Handler(Looper.getMainLooper());
     private final Runnable mShowSaving = () -> {
         mSavingTakesLong = true;
         showStatus();
@@ -233,7 +237,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        mBinding.getRoot().removeCallbacks(mShowSaving);
+        mMainThread.removeCallbacks(mShowSaving);
         mShownMessage = null;
         mBinding = null;
         mRow = null;
@@ -901,9 +905,9 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     }
 
     private void onSaving(boolean saving) {
-        mBinding.getRoot().removeCallbacks(mShowSaving);
+        mMainThread.removeCallbacks(mShowSaving);
         mSavingTakesLong = false;
-        if (saving) mBinding.getRoot().postDelayed(mShowSaving, SHOW_SAVING_AFTER_MILLIS);
+        if (saving) mMainThread.postDelayed(mShowSaving, SHOW_SAVING_AFTER_MILLIS);
         showGroupGone();
         showReady();
     }
