@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What this month will probably cost. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.ManageExpenses.SectionCard"
     android:layout_marginTop="4dp"
@@ -18,5 +19,51 @@
         android:paddingHorizontal="16dp"
         android:text="@string/insights_estimate"
         tools:targetApi="28" />
+
+    <TextView
+        android:id="@+id/month"
+        style="@style/RowDetail"
+        android:paddingHorizontal="16dp"
+        tools:text="April 2026" />
+
+    <!-- It has 24dp at its sides, 8dp more than the rest of a card. -->
+    <androidsamples.java.ManageExpenses.TotalHeaderView
+        android:id="@+id/estimate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="-8dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp"
+        app:label="@string/insights_estimate_total" />
+
+    <androidsamples.java.ManageExpenses.BarView
+        android:id="@+id/bar"
+        android:layout_width="match_parent"
+        android:layout_height="20dp"
+        android:layout_marginHorizontal="16dp" />
+
+    <LinearLayout
+        android:id="@+id/lines"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical" />
+
+    <!-- Also when there is no estimate yet, to say so. -->
+    <TextView
+        android:id="@+id/pace"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="16dp"
+        tools:text="@string/insights_estimate_pace_so_far" />
+
+    <TextView
+        android:id="@+id/left_out"
+        style="@style/RowDetail"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="16dp"
+        android:visibility="gone"
+        tools:text="@plurals/insights_estimate_left_out"
+        tools:visibility="visible" />
   </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

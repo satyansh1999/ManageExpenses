@@ -34,12 +34,14 @@ final class MonthCard {
     private final CardInsightsMonthsBinding mCard;
     private final Context mContext;
     private final List<ItemInsightsPartBinding> mRows = new ArrayList<>();
-    @Nullable private Insights mInsights;
+    @Nullable private InsightsTime mTime;
     @Nullable private Insights.MonthAmounts mSum;
     /** Each has a row; none if there is only the sum. */
     private List<Comparison.Part> mParts = new ArrayList<>();
     /** Null if the rows do not tell shares. */
     @Nullable private int[] mTotalPercents;
+    /** Whether a tap on a row opens the expenses of its part. */
+    private boolean mRowsOpen = true;
     /** Chosen before the view was made anew; 0 for none. */
     private int mPlaceBefore;
 
@@ -77,6 +79,11 @@ final class MonthCard {
         keepPlace(model.getPlace(section.key), place -> model.setPlace(section.key, place));
     }
 
+    /** For parts whose expenses cannot be opened. Call it before the numbers are shown. */
+    void keepRowsClosed() {
+        mRowsOpen = false;
+    }
+
     /** The two chips for how to show the numbers; {@code onSecond} receives whether it is the second. */
     void setWays(@StringRes int first, @StringRes int second,
                  @NonNull Consumer<Boolean> onSecond) {
@@ -100,54 +107,78 @@ final class MonthCard {
     }
 
     /**
+     * Whether there is a chart. Call it before the numbers are shown.
+     *
+     * @param text what to say in place of it, or 0 if there is one
+     */
+    void showNothing(@StringRes int text) {
+        mCard.nothing.setVisibility(text == 0 ? View.GONE : View.VISIBLE);
+        mCard.numbers.setVisibility(text == 0 ? View.VISIBLE : View.GONE);
+        if (text != 0) mCard.nothing.setText(text);
+    }
+
+    /**
      * One bar per month.
      *
+     * @param averagedMonths how many months the average of {@code sum} is made of
      * @param colour what the bars are about, or null if it is more than one thing
      */
-    void showBars(@NonNull Insights insights, @NonNull Insights.MonthAmounts sum,
-                  @Nullable Comparison.Part colour, @NonNull List<Comparison.Part> rows) {
-        prepare(insights, sum, rows, null);
+    void showBars(@NonNull InsightsTime time, @NonNull Insights.MonthAmounts sum,
+                  int averagedMonths, @Nullable Comparison.Part colour,
+                  @NonNull List<Comparison.Part> rows) {
+        prepare(time, sum, rows, null);
         int bars = colour == null
             ? MaterialColors.getColor(mCard.getRoot(), androidx.appcompat.R.attr.colorPrimary)
             : colourOf(colour);
-        mCard.chart.show(MonthChartView.Kind.BARS, insights.months, insights.currentMonth(),
+        mCard.chart.show(MonthChartView.Kind.BARS, time.months, time.currentMonth(),
             Collections.singletonList(sum.amounts), new int[] {bars}, sum.average);
         for (ItemInsightsPartBinding row : mRows) {
             if (colour == null) showSwatch(row, null);
             else showSwatch(row, bars);
         }
-        finish(sum.average);
+        finish(sum.average, averagedMonths);
     }
 
-    void showLines(@NonNull Insights insights, @NonNull Insights.MonthAmounts sum,
+    void showLines(@NonNull InsightsTime time, @NonNull Insights.MonthAmounts sum,
                    @NonNull List<Comparison.Part> parts) {
-        prepare(insights, sum, parts, null);
-        mCard.chart.show(MonthChartView.Kind.LINES, insights.months, insights.currentMonth(),
+        prepare(time, sum, parts, null);
+        mCard.chart.show(MonthChartView.Kind.LINES, time.months, time.currentMonth(),
             amountsOf(parts), new int[0], null);
         for (int i = 0; i < mRows.size(); i++) {
             showSwatch(mRows.get(i), null);
             mRows.get(i).key.setIndex(i);
             mRows.get(i).key.setVisibility(View.VISIBLE);
         }
-        finish(null);
+        finish(null, 0);
     }
 
-    /** @param shares whether every month has the same height */
-    void showStacks(@NonNull Insights insights, @NonNull Insights.MonthAmounts sum,
+    /**
+     * The parts in their own colours.
+     *
+     * @param shares whether every month has the same height
+     */
+    void showStacks(@NonNull InsightsTime time, @NonNull Insights.MonthAmounts sum,
                     @NonNull List<Comparison.Part> parts, @NonNull int[] totalPercents,
                     boolean shares) {
-        prepare(insights, sum, parts, totalPercents);
         int[] colours = new int[parts.size()];
+        for (int i = 0; i < colours.length; i++) colours[i] = colourOf(parts.get(i));
+        showStacks(time, sum, parts, colours, totalPercents, shares);
+    }
+
+    /** @param colours one per part */
+    void showStacks(@NonNull InsightsTime time, @NonNull Insights.MonthAmounts sum,
+                    @NonNull List<Comparison.Part> parts, @NonNull int[] colours,
+                    @NonNull int[] totalPercents, boolean shares) {
+        prepare(time, sum, parts, totalPercents);
         boolean belowZero = false;
         for (int i = 0; i < colours.length; i++) {
-            colours[i] = colourOf(parts.get(i));
             showSwatch(mRows.get(i), colours[i]);
             for (long amount : parts.get(i).amounts) belowZero |= amount < 0;
         }
         mCard.chart.show(shares ? MonthChartView.Kind.SHARES : MonthChartView.Kind.STACKS,
-            insights.months, insights.currentMonth(), amountsOf(parts), colours, null);
+            time.months, time.currentMonth(), amountsOf(parts), colours, null);
         showNote(belowZero ? R.string.compare_below_zero : 0);
-        finish(null);
+        finish(null, 0);
     }
 
     /** @param text 0 for none */
@@ -174,22 +205,25 @@ final class MonthCard {
         if (colour != null) row.swatch.setBackgroundTintList(ColorStateList.valueOf(colour));
     }
 
-    private void prepare(Insights insights, Insights.MonthAmounts sum, List<Comparison.Part> rows,
+    private void prepare(InsightsTime time, Insights.MonthAmounts sum, List<Comparison.Part> rows,
                          @Nullable int[] totalPercents) {
-        mInsights = insights;
+        mTime = time;
         mSum = sum;
         mParts = rows;
         mTotalPercents = totalPercents;
-        mCard.nothing.setVisibility(insights.hasExpensesInMonths ? View.GONE : View.VISIBLE);
-        mCard.numbers.setVisibility(insights.hasExpensesInMonths ? View.VISIBLE : View.GONE);
         LayoutInflater inflater = LayoutInflater.from(mContext);
         while (mRows.size() < rows.size()) {
             ItemInsightsPartBinding row = ItemInsightsPartBinding.inflate(inflater, mCard.rows, false);
             int index = mRows.size();
-            row.getRoot().setOnClickListener(v -> mCard.chart.open(index));
-            ViewCompat.replaceAccessibilityAction(row.getRoot(),
-                AccessibilityActionCompat.ACTION_CLICK,
-                mContext.getString(R.string.show_expenses), null);
+            if (mRowsOpen) {
+                row.getRoot().setOnClickListener(v -> mCard.chart.open(index));
+                ViewCompat.replaceAccessibilityAction(row.getRoot(),
+                    AccessibilityActionCompat.ACTION_CLICK,
+                    mContext.getString(R.string.show_expenses), null);
+            } else {
+                row.getRoot().setBackground(null);
+                row.getRoot().setFocusable(true); // so that TalkBack reads the row as one
+            }
             mCard.rows.addView(row.getRoot());
             mRows.add(row);
         }
@@ -199,13 +233,13 @@ final class MonthCard {
     }
 
     /** When the chart has its months, of which one can be chosen. */
-    private void finish(@Nullable Long average) {
+    private void finish(@Nullable Long average, int averagedMonths) {
         if (mPlaceBefore > 0) mCard.chart.setPlace(mPlaceBefore);
         mPlaceBefore = 0;
         mCard.average.setVisibility(average == null ? View.GONE : View.VISIBLE);
-        if (average != null && mInsights != null) {
+        if (average != null) {
             mCard.average.setText(mContext.getResources().getQuantityString(
-                R.plurals.insights_average, mInsights.averagedMonths, mInsights.averagedMonths,
+                R.plurals.insights_average, averagedMonths, averagedMonths,
                 Ui.formatAmount(mContext, average)));
         }
         showNumbers();
@@ -213,16 +247,16 @@ final class MonthCard {
 
     /** Those of the month that is chosen in the chart, or of all. TalkBack reads them there. */
     private void showNumbers() {
-        if (mInsights == null || mSum == null) return;
+        if (mTime == null || mSum == null) return;
         int month = mCard.chart.mPlace - 1; // -1 for all
         String time;
         if (month < 0) {
-            int count = mInsights.months.size();
+            int count = mTime.months.size();
             time = mContext.getResources().getQuantityString(R.plurals.insights_total, count, count);
         } else {
-            YearMonth shown = mInsights.months.get(month);
+            YearMonth shown = mTime.months.get(month);
             time = Ui.formatMonth(shown);
-            if (month == mInsights.currentMonth()) {
+            if (month == mTime.currentMonth()) {
                 time = mContext.getString(R.string.insights_so_far, time);
             }
         }

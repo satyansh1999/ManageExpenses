@@ -40,7 +40,9 @@ final class MonthsCard extends InsightsCard<Insights> {
     @Override
     void show(@NonNull Insights insights) {
         mInsights = insights;
-        mCard.showBars(insights, insights.all, null, Collections.emptyList());
+        mCard.showNothing(insights.hasExpensesInMonths ? 0 : R.string.insights_no_expenses);
+        mCard.showBars(insights.time, insights.all, insights.averagedMonths, null,
+            Collections.emptyList());
     }
 
     @Override

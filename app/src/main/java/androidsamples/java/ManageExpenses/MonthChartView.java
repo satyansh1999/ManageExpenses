@@ -21,13 +21,14 @@ import com.google.android.material.color.MaterialColors;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Amounts by month: as bars, as bars that are divided into parts, or as one line per part. The places
- * are the months. A tap opens the expenses of a month; the month that the finger moves across is
+ * Amounts by month: as bars, as bars that are divided into parts, as pairs of bars, or as one line per
+ * part. The places are the months. A tap opens the expenses of a month; the month that the finger moves across is
  * chosen until it goes up.
  */
 public class MonthChartView extends ChartView {
@@ -38,6 +39,8 @@ public class MonthChartView extends ChartView {
         STACKS,
         /** As above, but all of the same height. */
         SHARES,
+        /** Two bars per month, the first part on the left; see {@link #showPairs}. */
+        PAIRS,
         LINES
     }
 
@@ -69,6 +72,8 @@ public class MonthChartView extends ChartView {
     private Kind mKind = Kind.BARS;
     private List<YearMonth> mMonths = Collections.emptyList();
     private int mCurrent = ALL;
+    /** The first month that has both bars of a pair. */
+    private int mFirstPair;
     /** By part, then by month. */
     private List<long[]> mParts = Collections.emptyList();
     private int[] mColours = {};
@@ -115,6 +120,21 @@ public class MonthChartView extends ChartView {
         invalidate();
     }
 
+    /**
+     * Two bars for each month: what it is compared with, and the month itself.
+     *
+     * @param current as in {@link #show}; both of its bars are not over yet
+     * @param firstPair the first month with something to compare with. Those before it have only
+     *     their own bar, at its usual place
+     */
+    void showPairs(@NonNull List<YearMonth> months, int current, int firstPair,
+                   @NonNull long[] before, @NonNull long[] own, @ColorInt int beforeColour,
+                   @ColorInt int ownColour) {
+        mFirstPair = firstPair;
+        show(Kind.PAIRS, months, current, Arrays.asList(before, own),
+            new int[] {beforeColour, ownColour}, null);
+    }
+
     void setOnOpen(@NonNull OnOpen action) {
         mOnOpen = action;
     }
@@ -129,6 +149,7 @@ public class MonthChartView extends ChartView {
     void arrange() {
         if (getWidth() == 0 || mMonths.isEmpty()) return;
         boolean lines = mKind == Kind.LINES;
+        boolean apart = lines || mKind == Kind.PAIRS; // each amount for itself, not their sum
         mTop = mLook.badge / 2;
         mBottom = getHeight() - 3.5f * mText.getTextSize(); // two lines: months and years
         mRight = getWidth() - (lines ? mLook.badge + 14 * mDp : 0);
@@ -141,12 +162,12 @@ public class MonthChartView extends ChartView {
                 long amount = mParts.get(part)[month];
                 mStacks[month][part] = amount;
                 sum += amount;
-                if (lines) {
+                if (apart) {
                     min = Math.min(min, amount);
                     max = Math.max(max, amount);
                 }
             }
-            if (!lines) {
+            if (!apart) {
                 min = Math.min(min, sum);
                 max = Math.max(max, sum);
             }
@@ -181,8 +202,13 @@ public class MonthChartView extends ChartView {
             drawLines(canvas);
         } else {
             for (int month = 0; month < mStacks.length; month++) {
-                if (mKind == Kind.BARS) drawBar(canvas, month);
-                else drawStack(canvas, month);
+                if (mKind == Kind.BARS) {
+                    drawBar(canvas, month, 0, x(month) - mBar / 2, x(month) + mBar / 2);
+                } else if (mKind == Kind.PAIRS) {
+                    drawPair(canvas, month);
+                } else {
+                    drawStack(canvas, month);
+                }
             }
             // Where bars go up and down from.
             mStroke.setColor(mText.getColor());
@@ -202,33 +228,40 @@ public class MonthChartView extends ChartView {
         }
     }
 
-    private void drawBar(Canvas canvas, int month) {
-        long amount = mStacks[month][0];
+    /** Together as wide as a single bar. */
+    private void drawPair(Canvas canvas, int month) {
+        float left = x(month) - mBar / 2;
+        float right = x(month) + mBar / 2;
+        float width = (mBar - mDp) / 2;
+        if (month >= mFirstPair) drawBar(canvas, month, 0, left, left + width);
+        drawBar(canvas, month, 1, right - width, right);
+    }
+
+    private void drawBar(Canvas canvas, int month, int part, float left, float right) {
+        long amount = mStacks[month][part];
         if (amount == 0) return;
         float zero = y(0);
         // A small amount beside a very large one is still seen.
         float end = amount > 0 ? Math.min(y(amount), zero - 2 * mDp)
             : Math.max(y(amount), zero + 2 * mDp);
         if (month != mCurrent) {
-            mFill.setColor(mColours[0]);
-            drawPiece(canvas, month, zero, end, true, mFill);
+            mFill.setColor(mColours[part]);
+            drawPiece(canvas, left, right, zero, end, true, mFill);
             return;
         }
         // The month is not over: its bar is an outline that is still being filled.
-        mFill.setColor(ColorUtils.setAlphaComponent(mColours[0], UNFINISHED_ALPHA));
-        drawPiece(canvas, month, zero, end, true, mFill);
-        mStroke.setColor(mColours[0]);
+        mFill.setColor(ColorUtils.setAlphaComponent(mColours[part], UNFINISHED_ALPHA));
+        drawPiece(canvas, left, right, zero, end, true, mFill);
+        mStroke.setColor(mColours[part]);
         mStroke.setStrokeWidth(1.5f * mDp);
-        drawPiece(canvas, month, zero, end, true, mStroke);
+        drawPiece(canvas, left, right, zero, end, true, mStroke);
     }
 
     /** @param round whether the end away from zero is */
-    private void drawPiece(Canvas canvas, int month, float from, float to, boolean round,
-                           Paint paint) {
-        float left = x(month) - mBar / 2;
-        float right = x(month) + mBar / 2;
+    private void drawPiece(Canvas canvas, float left, float right, float from, float to,
+                           boolean round, Paint paint) {
         float inset = paint == mStroke ? paint.getStrokeWidth() / 2 : 0;
-        float corner = round ? Math.min(4 * mDp, Math.min(mBar / 2, Math.abs(to - from))) : 0;
+        float corner = round ? Math.min(4 * mDp, Math.min((right - left) / 2, Math.abs(to - from))) : 0;
         float up = to < from ? corner : 0;
         float down = to < from ? 0 : corner;
         mPath.reset();
@@ -246,7 +279,8 @@ public class MonthChartView extends ChartView {
         for (int i = 0; i < pieces.length; i++) {
             if (pieces[i] == null) continue;
             mFill.setColor(mColours[i]);
-            drawPiece(canvas, month, pieces[i][0], pieces[i][1], i == last, mFill);
+            drawPiece(canvas, x(month) - mBar / 2, x(month) + mBar / 2, pieces[i][0], pieces[i][1],
+                i == last, mFill);
             if (percents != null) drawShare(canvas, month, pieces[i], percents[i], mColours[i]);
         }
     }

@@ -80,10 +80,11 @@ final class CategoryMonthsCard extends InsightsCard<Insights> {
         }
         showChip(mBinding.choose, context().getString(R.string.category), name);
         mCard.showWays(several, insights.choice.combined);
+        mCard.showNothing(insights.hasExpensesInMonths ? 0 : R.string.insights_no_expenses);
         if (several && !insights.choice.combined) {
-            mCard.showLines(insights, insights.chosenCategories, parts);
+            mCard.showLines(insights.time, insights.chosenCategories, parts);
         } else {
-            mCard.showBars(insights, insights.chosenCategories,
+            mCard.showBars(insights.time, insights.chosenCategories, insights.averagedMonths,
                 parts.size() == 1 ? parts.get(0) : null, parts);
         }
     }

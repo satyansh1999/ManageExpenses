@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A chart by month: all spending, categories or types. MonthCard fills it. -->
+<!-- A chart by month: all spending, categories, types, or fixed and flexible. MonthCard fills it. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -139,6 +139,15 @@
           android:text="@string/insights_months_hint"
           android:visibility="gone"
           tools:visibility="visible" />
+
+      <!-- Only for fixed and flexible: what they are. -->
+      <TextView
+          android:id="@+id/explanation"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:paddingHorizontal="16dp"
+          android:text="@string/insights_fixed_explanation"
+          android:visibility="gone" />
     </LinearLayout>
   </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
