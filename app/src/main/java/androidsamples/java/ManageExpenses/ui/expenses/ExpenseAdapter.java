@@ -1,8 +1,11 @@
 package androidsamples.java.ManageExpenses.ui.expenses;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
+import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Color;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -10,17 +13,17 @@ import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.lifecycle.LifecycleOwner;
-import androidx.recyclerview.widget.DiffUtil;
-import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
@@ -42,24 +45,14 @@ import androidsamples.java.ManageExpenses.logic.tags.Tags;
 import androidsamples.java.ManageExpenses.logic.text.NoteExcerpt;
 import androidsamples.java.ManageExpenses.logic.time.Months;
 import androidsamples.java.ManageExpenses.ui.common.CategoryLook;
+import androidsamples.java.ManageExpenses.ui.common.RowListAdapter;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
 
 /** A list of expenses with their categories and types. {@link ExpenseSelection} lets rows be selected. */
-public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
+public class ExpenseAdapter extends RowListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
     /** Makes a row change in place instead of fading out and in. */
     private static final Object IN_PLACE = new Object();
-
-    private static final DiffUtil.ItemCallback<ExpenseItem> DIFF = new DiffUtil.ItemCallback<>() {
-        @Override
-        public boolean areItemsTheSame(@NonNull ExpenseItem a, @NonNull ExpenseItem b) {
-            return a.expense.id.equals(b.expense.id);
-        }
-
-        @Override
-        public boolean areContentsTheSame(@NonNull ExpenseItem a, @NonNull ExpenseItem b) {
-            return a.equals(b);
-        }
-    };
 
     /** What a row says below its title. */
     public enum Lines {
@@ -74,6 +67,8 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
     private final Consumer<ExpenseItem> mOnOpen;
     private final Lines mLines;
     @Nullable private ExpenseSelection mSelection;
+    @Nullable private Consumer<UUID> mOnDelete;
+    private Runnable mOnList = () -> {};
     @Nullable private UUID mThisExpense;
     private String mSearchedText = "";
     private Tags mTags = Tags.NONE;
@@ -84,7 +79,6 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
      * @param onOpen receives the expense of the row that was tapped
      */
     public ExpenseAdapter(boolean showsGroup, @NonNull Consumer<ExpenseItem> onOpen) {
-        super(DIFF);
         mLines = showsGroup ? Lines.WITH_GROUP : Lines.SHORT;
         mOnOpen = onOpen;
         // Keeps the scroll position after a rotation: the list arrives after the first layout.
@@ -93,6 +87,28 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
 
     void setSelection(@NonNull ExpenseSelection selection) {
         mSelection = selection;
+    }
+
+    /**
+     * Lets a single expense be deleted without selecting it, but not while others are selected:
+     * with the Delete key and by an action for screen readers. {@link RowSwipe} adds the finger.
+     */
+    void setOnDelete(@NonNull Consumer<UUID> onDelete) {
+        mOnDelete = onDelete;
+    }
+
+    /** Whether that is possible now. */
+    boolean canDelete() {
+        return mOnDelete != null && !isSelecting();
+    }
+
+    private boolean isSelecting() {
+        return mSelection != null && mSelection.isActive();
+    }
+
+    /** @param onList is called each time that the list has changed */
+    void setOnList(@NonNull Runnable onList) {
+        mOnList = onList;
     }
 
     /** The row of this expense says "This expense". Call before the first {@code submitList}. */
@@ -123,10 +139,17 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
         notifyItemRangeChanged(0, getItemCount(), IN_PLACE);
     }
 
+    @NonNull
     @Override
-    public void onCurrentListChanged(@NonNull List<ExpenseItem> previous,
-                                     @NonNull List<ExpenseItem> current) {
+    protected UUID idOf(@NonNull ExpenseItem row) {
+        return row.expense.id;
+    }
+
+    @Override
+    protected void onCurrentListChanged(@NonNull List<ExpenseItem> previous,
+                                        @NonNull List<ExpenseItem> current) {
         if (mSelection != null) mSelection.onListChanged(current);
+        mOnList.run();
     }
 
     @NonNull
@@ -144,7 +167,9 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
         showContent(row, item, mLines, mSearchedText, mTags);
         if (item.expense.id.equals(mThisExpense)) markAsThisExpense(row, item);
 
-        boolean selecting = mSelection != null && mSelection.isActive();
+        boolean selecting = isSelecting();
+        if (selecting || !item.expense.id.equals(holder.expenseId)) holder.stopLight();
+        holder.expenseId = item.expense.id;
         boolean selected = selecting && mSelection.isSelected(item.expense.id);
         row.icon.setRowSelected(selected);
         MaterialCardView card = row.getRoot();
@@ -152,9 +177,10 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
         card.setChecked(selected);
         card.setCheckable(selecting); // else TalkBack says "not checked" for every row
         card.setOnClickListener(v -> {
-            if (mSelection != null && mSelection.isActive()) mSelection.toggle(item.expense.id);
+            if (isSelecting()) mSelection.toggle(item.expense.id);
             else mOnOpen.accept(item);
         });
+        letDelete(holder);
         if (mSelection == null) return;
         card.setOnLongClickListener(v -> {
             mSelection.toggle(item.expense.id);
@@ -162,6 +188,42 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
         });
         ViewCompat.replaceAccessibilityAction(card, AccessibilityActionCompat.ACTION_LONG_CLICK,
             context.getString(R.string.select_expense), null);
+    }
+
+    /** Whatever a swipe does must also be possible without one. */
+    private void letDelete(Holder holder) {
+        boolean can = canDelete();
+        if (can == (holder.deleteAction != 0)) return;
+        View card = holder.itemView;
+        if (!can) {
+            card.setOnKeyListener(null);
+            ViewCompat.removeAccessibilityAction(card, holder.deleteAction);
+            holder.deleteAction = 0;
+            return;
+        }
+        card.setOnKeyListener((v, key, event) -> {
+            if (key != KeyEvent.KEYCODE_FORWARD_DEL && key != KeyEvent.KEYCODE_DEL) return false;
+            // Not again while the key stays down: another row has the focus by then.
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                delete(holder);
+            }
+            return true;
+        });
+        holder.deleteAction = ViewCompat.addAccessibilityAction(
+            card, card.getContext().getString(R.string.delete), (v, arguments) -> delete(holder));
+    }
+
+    private boolean delete(Holder holder) {
+        if (!canDelete() || holder.getBindingAdapterPosition() == RecyclerView.NO_POSITION) {
+            return false;
+        }
+        mOnDelete.accept(holder.expenseId);
+        return true;
+    }
+
+    @Override
+    public void onViewRecycled(@NonNull Holder holder) {
+        holder.stopLight();
     }
 
     /**
@@ -318,11 +380,54 @@ public class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Hold
     }
 
     static class Holder extends RecyclerView.ViewHolder {
+        /** How long a new expense stands out. */
+        private static final int LIGHT = 1_100;
+        /** How much of the main colour the row has at first. The text on it stays easy to read. */
+        private static final float STRENGTH = 0.15f;
+
         final ItemExpenseBinding binding;
+        /** Whose row it is at the moment. */
+        @Nullable UUID expenseId;
+        /** The id of the action that deletes, for screen readers; 0 if there is none. */
+        int deleteAction;
+        @Nullable private ValueAnimator mLight;
 
         Holder(@NonNull ItemExpenseBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
+        }
+
+        /** Makes the row stand out for a moment, because its expense is new. */
+        void light() {
+            stopLight();
+            if (!Motion.canBeSeen(itemView)) return;
+            int calm = MaterialColors.getColor(
+                itemView, com.google.android.material.R.attr.colorSurfaceContainer);
+            int lit = MaterialColors.layer(calm, MaterialColors.getColor(
+                itemView, androidx.appcompat.R.attr.colorPrimary), STRENGTH);
+            ValueAnimator light = ValueAnimator.ofArgb(lit, calm).setDuration(LIGHT);
+            light.setInterpolator(null); // evenly
+            light.addUpdateListener(a ->
+                binding.getRoot().setCardBackgroundColor((int) a.getAnimatedValue()));
+            light.addListener(new AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(@NonNull Animator animation) {
+                    if (mLight == animation) mLight = null;
+                    // Which also knows how a selected row looks.
+                    binding.getRoot().setCardBackgroundColor(AppCompatResources.getColorStateList(
+                        itemView.getContext(), R.color.row_background));
+                }
+            });
+            mLight = light;
+            light.start();
+        }
+
+        boolean isLit() {
+            return mLight != null;
+        }
+
+        void stopLight() {
+            if (mLight != null) mLight.cancel();
         }
     }
 }

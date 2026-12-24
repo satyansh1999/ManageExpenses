@@ -93,6 +93,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
         mBinding.list.setAdapter(mAdapter);
         RowAnimator.moveRowsOf(mBinding.list);
         mSelection = ExpenseSelection.attach(this, mAdapter);
+        RowSwipe.attach(this, mBinding.list, mAdapter);
         mSelection.setOnModeChanged(active ->
             mBinding.add.setVisibility(active ? View.GONE : View.VISIBLE));
         mHeader.withoutCategory.setOnClickListener(v -> mSelection.select(withoutCategory()));

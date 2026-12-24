@@ -47,6 +47,7 @@ import androidsamples.java.ManageExpenses.ui.common.RollingAmount;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseAdapter;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseSelection;
+import androidsamples.java.ManageExpenses.ui.expenses.RowSwipe;
 import androidsamples.java.ManageExpenses.ui.expenses.SharesBar;
 import androidsamples.java.ManageExpenses.ui.expenses.SharesSheet;
 import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
@@ -95,6 +96,7 @@ public class SearchFragment extends Fragment implements MenuProvider, SharesShee
         RowAnimator.moveRowsOf(mBinding.list);
         ExpenseSelection.attach(this, mAdapter)
             .setOnModeChanged(active -> mSavedSection.setEnabled(!active));
+        RowSwipe.attach(this, mBinding.list, mAdapter);
         mTotal = new RollingAmount(mBinding.results.resultTotal);
 
         if (isSearch()) setUpText();
