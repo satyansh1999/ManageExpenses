@@ -5,7 +5,9 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
 
+import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -24,6 +26,7 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadows.ShadowDialog;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -269,6 +272,150 @@ public class PartsScreenTest {
         assertEquals(1, screen().getChildFragmentManager().getFragments().size());
     }
 
+    // Undo, after a part was deleted in the editor on top
+
+    @Test
+    public void undo_isOfferedInTheSheet_andBringsThePartBack() {
+        deleteOnTop(mFood, "Gift");
+        assertOfferedIn(sheet());
+        Screens.waitUntil(() -> titles().equals(List.of("Soap", "BigBasket")));
+        Screens.picture(mActivity, "parts_undo");
+        messageButton(sheet()).performClick();
+        Screens.waitUntil(() -> titles().equals(List.of("Gift", "Soap", "BigBasket")));
+        assertFalse(isOffered(sheet()));
+    }
+
+    @Test
+    public void undo_isOfferedInTheEditor_ifNoOtherPartIsLeft() {
+        delete(mSoap);
+        deleteOnTop(mFood, "Gift");
+        Screens.waitUntil(() -> !Taps.hasDialog(screen()));
+        assertOfferedIn(screen().requireView());
+        messageButton(screen().requireView()).performClick();
+        Await.value(mRepository.getParts(mSplit), parts -> parts.size() == 2);
+    }
+
+    @Test
+    public void undo_isStillOffered_whenTheSheetAndThenTheEditorClose() {
+        deleteOnTop(mFood, "Gift");
+        assertOfferedIn(sheet());
+        Taps.dialogOf(screen()).dismiss();
+        assertOfferedIn(screen().requireView());
+        ((DialogFragment) screen()).dismiss();
+        assertOfferedIn(mActivity.getWindow().getDecorView());
+        assertTrue(screen() instanceof ExpensesFragment);
+        messageButton(mActivity.getWindow().getDecorView()).performClick();
+        Await.value(mRepository.getParts(mSplit), parts -> parts.size() == 3);
+    }
+
+    @Test
+    public void undo_isOfferedForEightSecondsInAll() {
+        deleteOnTop(mFood, "Gift");
+        assertOfferedIn(sheet());
+        pass(5);
+        assertTrue(isOffered(sheet()));
+        Taps.dialogOf(screen()).dismiss();
+        assertOfferedIn(screen().requireView());
+        pass(4);
+        assertFalse(isOffered(screen().requireView()));
+        ((DialogFragment) screen()).dismiss();
+        Screens.settle();
+        assertFalse(isOffered(mActivity.getWindow().getDecorView()));
+    }
+
+    @Test
+    public void undo_doesNotComeAgain_onceTheUserHasClosedTheMessage() {
+        deleteOnTop(mFood, "Gift");
+        assertOfferedIn(sheet());
+        sheet().getRootView().findViewById(R.id.message_close).performClick();
+        Screens.waitUntil(() -> !isOffered(sheet()));
+        Taps.dialogOf(screen()).dismiss();
+        Screens.settle();
+        assertFalse(isOffered(screen().requireView()));
+        assertFalse(isOffered(mActivity.getWindow().getDecorView()));
+    }
+
+    @Test
+    public void undo_isStillInTheSheetAfterARotation() {
+        deleteOnTop(mFood, "Gift");
+        assertOfferedIn(sheet());
+        mActivity = Screens.recreate();
+        assertOfferedIn(sheet());
+        messageButton(sheet()).performClick();
+        Screens.waitUntil(() -> titles().size() == 3);
+    }
+
+    @Test
+    public void undo_waitsUntilTheAppIsBack() {
+        deleteOnTop(mFood, "Gift");
+        assertOfferedIn(sheet());
+        Screens.leaveAndReturn(() -> {});
+        assertTrue(isOffered(sheet()));
+    }
+
+    @Test
+    public void whatAnUndoCouldNotDo_isSaidInTheSheet() {
+        deleteOnTop(mFood, "Gift");
+        assertOfferedIn(sheet());
+        Await.<Boolean>result(mRepository::emptyTrash);
+        messageButton(sheet()).performClick();
+        String incomplete = string(R.string.undo_incomplete);
+        Screens.waitUntil(() -> Taps.find(sheet().getRootView(), incomplete) != null);
+    }
+
+    /** As before: a sheet that the user opens later has nothing to do with the deletion. */
+    @Test
+    public void undoOfAnyOtherDeletion_staysOnTheScreen() {
+        openHome();
+        openEditor(mFood);
+        deleteIn(screen());
+        View window = mActivity.getWindow().getDecorView();
+        assertOfferedIn(window);
+        openEditor(mSoap);
+        mActivity = Screens.recreate();
+        assertOfferedIn(mActivity.getWindow().getDecorView());
+        assertFalse(isOffered(screen().requireView()));
+    }
+
+    /** Opens the sheet of one part, there another one, and deletes that. */
+    private void deleteOnTop(Expense from, String title) {
+        openSheet(from);
+        part(title).performClick();
+        Screens.waitUntil(() -> title(screen()).getText().toString().equals(title));
+        deleteIn(screen());
+        assertEquals(1, editors().size());
+    }
+
+    private void deleteIn(Fragment editor) {
+        View delete = editor.requireView().findViewById(R.id.delete);
+        Screens.waitUntil(delete::isEnabled);
+        delete.performClick();
+        Taps.confirm(editor);
+        Screens.waitUntil(() -> screen() != editor);
+    }
+
+    private static void pass(int seconds) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds));
+    }
+
+    /** Waits for it in the window of this view, and nowhere else. */
+    private void assertOfferedIn(View view) {
+        View window = view.getRootView();
+        Screens.waitUntil(() -> isOffered(window));
+        View screen = mActivity.getWindow().getDecorView();
+        if (window != screen) assertFalse("also behind it", isOffered(screen));
+        assertTrue(messageButton(window).isShown());
+    }
+
+    private static boolean isOffered(View view) {
+        return Taps.find(view.getRootView(), "1 expense deleted") != null;
+    }
+
+    private static View messageButton(View view) {
+        return view.getRootView().findViewById(
+            com.google.android.material.R.id.snackbar_action);
+    }
+
     // Pictures
 
     @Test
@@ -324,10 +471,15 @@ public class PartsScreenTest {
     /** As the line in the editor of a part does. */
     private void openSheet(Expense from) {
         openHome();
-        Ui.navigate(screen(), NavGraphDirections.editExpense(from.groupId).setExpenseId(from.id));
-        Screens.waitUntil(() -> title(screen()).getText().toString().equals(from.title));
+        openEditor(from);
         PartsSheet.show(screen(), mSplit, from.id);
         Screens.waitUntil(() -> !titles().isEmpty());
+    }
+
+    private void openEditor(Expense expense) {
+        Ui.navigate(screen(),
+            NavGraphDirections.editExpense(expense.groupId).setExpenseId(expense.id));
+        Screens.waitUntil(() -> title(screen()).getText().toString().equals(expense.title));
     }
 
     private Fragment screen() {

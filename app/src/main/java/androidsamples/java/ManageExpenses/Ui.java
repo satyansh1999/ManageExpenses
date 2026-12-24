@@ -16,6 +16,8 @@ import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.navigation.NavController;
 import androidx.navigation.NavDestination;
 import androidx.navigation.NavDirections;
@@ -27,6 +29,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.snackbar.Snackbar;
 
 import java.time.LocalDate;
@@ -37,6 +40,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /** Small things that several screens need. */
 final class Ui {
@@ -101,7 +105,7 @@ final class Ui {
 
     /** Shows a short message for some seconds. It stays when the screen changes. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text) {
-        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, false, null);
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, null, null, null);
     }
 
     /**
@@ -119,14 +123,15 @@ final class Ui {
     static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text,
                                    @StringRes int button, @NonNull Runnable action,
                                    @NonNull Runnable onGone) {
-        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, button, action, onGone, false, null);
+        showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, button, action, onGone, null, null,
+            null);
     }
 
     /** A lasting message about what the user has just tried, inside the open sheet if there is one. */
     static void showFailure(@NonNull FragmentActivity activity, @NonNull CharSequence text,
                             @NonNull Runnable onGone) {
         showSnackbar(activity, text, Snackbar.LENGTH_INDEFINITE, android.R.string.ok, () -> {},
-            onGone, true, null);
+            onGone, null, () -> EditorSheet.inFront(activity), null);
     }
 
     /** Takes away the message that is shown, if any, because it no longer matters. */
@@ -147,14 +152,35 @@ final class Ui {
     /** Shows a message with a button, for example to undo what it tells, and a cross to close it. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
-        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action, null, false, null);
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action, null, null, null, null);
     }
 
     /** The same for a given time. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text, int millis,
                             @StringRes int button, @NonNull Runnable action,
                             @Nullable Runnable onGone) {
-        showSnackbar(activity, text, millis, button, action, onGone, false, null);
+        showSnackbar(activity, text, millis, button, action, onGone, null, null, null);
+    }
+
+    /** As {@link #showMessage(Activity, CharSequence)}, but where {@code place} says. */
+    static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
+                            @NonNull Supplier<BottomSheetDialogFragment> place) {
+        showSnackbar(activity, text, Snackbar.LENGTH_LONG, 0, null, null, null, place, null);
+    }
+
+    /**
+     * Shows a message with a button for a given time, on the screen or in a sheet.
+     *
+     * @param place gives the sheet, or null for the screen. Asked when the message is about to come
+     * @param onSheetClosed is called when its sheet closes, also if the message had gone before. If it
+     *     goes only because of that, {@code onGone} is not called
+     */
+    static void showMessage(@NonNull Activity activity, @NonNull CharSequence text, int millis,
+                            @StringRes int button, @NonNull Runnable action,
+                            @NonNull Runnable onGone,
+                            @NonNull Supplier<BottomSheetDialogFragment> place,
+                            @NonNull Runnable onSheetClosed) {
+        showSnackbar(activity, text, millis, button, action, onGone, onSheetClosed, place, null);
     }
 
     /**
@@ -164,28 +190,41 @@ final class Ui {
     static void showMessage(@NonNull EditorSheet sheet, @NonNull CharSequence text, int millis,
                             @StringRes int button, @NonNull Runnable action,
                             @Nullable Runnable onGone) {
-        showSnackbar(sheet.requireActivity(), text, millis, button, action, onGone, true, sheet);
+        showSnackbar(sheet.requireActivity(), text, millis, button, action, onGone, null, () -> sheet,
+            sheet);
     }
 
     /**
      * @param onGone is called when the message was closed, replaced or shown long enough, but not
      *     when it only goes because the activity is created again, for example after a rotation
-     * @param inSheet whether it is shown in the open sheet, if there is one
+     * @param onSheetClosed is called when the sheet that it was shown in closes, even if it had gone
+     *     before. If not null, a message that goes with its sheet does not count as gone
+     * @param place gives the sheet that it is shown in, or null for the screen. Null: the screen
      * @param only the only sheet that it may be shown in, or null
      */
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
                                      @StringRes int button, @Nullable Runnable action,
-                                     @Nullable Runnable onGone, boolean inSheet,
+                                     @Nullable Runnable onGone, @Nullable Runnable onSheetClosed,
+                                     @Nullable Supplier<? extends BottomSheetDialogFragment> place,
                                      @Nullable EditorSheet only) {
         ViewGroup content = activity.findViewById(R.id.content);
         // Posted, so that a screen that is just being opened or closed is there or gone.
         Runnable show = () -> {
             if (activity.isDestroyed()) return; // while it waited for the PIN
             if (only != null && only.getView() == null) return;
-            EditorSheet sheet = only != null ? only
-                : inSheet ? EditorSheet.inFront((FragmentActivity) activity) : null;
+            BottomSheetDialogFragment sheet = place == null ? null : place.get();
             Snackbar message = Snackbar.make(
                 sheet == null ? content : sheet.requireView(), text, duration);
+            if (sheet != null && onSheetClosed != null) {
+                // Not left to the message: the sheet may close before that has appeared.
+                sheet.getViewLifecycleOwner().getLifecycle().addObserver(
+                    new DefaultLifecycleObserver() {
+                        @Override
+                        public void onDestroy(@NonNull LifecycleOwner view) {
+                            onSheetClosed.run();
+                        }
+                    });
+            }
             // The default of two lines cuts off an import result in a large font.
             message.setTextMaxLines(6);
             if (action != null) message.setAction(button, v -> action.run());
@@ -193,7 +232,10 @@ final class Ui {
                 message.addCallback(new Snackbar.Callback() {
                     @Override
                     public void onDismissed(Snackbar bar, int event) {
-                        if (!activity.isDestroyed()) onGone.run();
+                        if (activity.isDestroyed()) return;
+                        boolean wentWithSheet = onSheetClosed != null && sheet != null
+                            && !EditorSheet.isOpen(sheet);
+                        if (!wentWithSheet) onGone.run();
                     }
                 });
             }

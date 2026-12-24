@@ -244,6 +244,38 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         return found;
     }
 
+    /**
+     * The editor or {@link PartsSheet} that covers the screen, or null. Leaves out one that is just
+     * closing, unlike {@link #inFront}.
+     */
+    @Nullable
+    static BottomSheetDialogFragment staysInFront(@NonNull FragmentActivity activity) {
+        return staysInFront(activity.getSupportFragmentManager());
+    }
+
+    @Nullable
+    private static BottomSheetDialogFragment staysInFront(FragmentManager fragments) {
+        BottomSheetDialogFragment found = null;
+        for (Fragment fragment : fragments.getFragments()) {
+            if (!fragment.isAdded()) continue;
+            if ((fragment instanceof EditorSheet || fragment instanceof PartsSheet)
+                    && isOpen((BottomSheetDialogFragment) fragment)) {
+                found = (BottomSheetDialogFragment) fragment;
+            }
+            BottomSheetDialogFragment inside = staysInFront(fragment.getChildFragmentManager());
+            if (inside != null) found = inside;
+        }
+        return found;
+    }
+
+    /**
+     * Whether the sheet has its window, also while the app is in the background. "Dismiss" takes the
+     * window away at once, the fragment only later.
+     */
+    static boolean isOpen(@NonNull BottomSheetDialogFragment sheet) {
+        return sheet.getView() != null && sheet.getView().getRootView().getParent() != null;
+    }
+
     /** Lets the user type what {@link Calculator} understands, with the number keyboard. */
     static void allowSums(@NonNull EditText field) {
         // The usual listener of a number field would drop a comma and the characters of a sum.

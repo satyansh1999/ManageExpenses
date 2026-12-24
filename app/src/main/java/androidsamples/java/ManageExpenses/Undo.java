@@ -4,11 +4,14 @@ import android.content.res.Resources;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
+
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import java.util.function.Function;
 
@@ -20,7 +23,8 @@ import java.util.function.Function;
  * repository.deleteExpenses(ids, undo::offer);
  * </pre>
  * Belongs to the activity, so the message also comes when the change closes the screen, and is
- * still there after a rotation.
+ * still there after a rotation. If a sheet is still open after the change, as {@link PartsSheet} is
+ * when one of the parts was deleted, the message comes in that sheet, and moves on when it closes.
  */
 public class Undo extends ViewModel {
     /** Long enough to read the message, notice the mistake and reach the button. */
@@ -31,6 +35,11 @@ public class Undo extends ViewModel {
         final Function<Resources, String> text;
         final Runnable undo;
         final long until = SystemClock.elapsedRealtime() + MILLIS;
+        /**
+         * Whether a sheet stayed open after the change; null until the message has come. Sheets that
+         * the user opens later do not count: there the message would be in the way.
+         */
+        @Nullable Boolean inSheet;
 
         Offer(Function<Resources, String> text, Runnable undo) {
             this.text = text;
@@ -42,6 +51,8 @@ public class Undo extends ViewModel {
     private final MutableLiveData<Offer> mOffer = new MutableLiveData<>();
     /** For a moment what there is to say about an undo, else null. */
     private final MutableLiveData<Function<Resources, String>> mAnswer = new MutableLiveData<>();
+    /** Whether the last undo was in a sheet, where its answer belongs too. */
+    private boolean mAnswerInSheet;
 
     @NonNull
     static Undo of(@NonNull Fragment screen) {
@@ -89,24 +100,35 @@ public class Undo extends ViewModel {
     /** Called once by the activity. */
     static void observe(@NonNull FragmentActivity activity) {
         Undo undo = new ViewModelProvider(activity).get(Undo.class);
-        undo.mOffer.observe(activity, offer -> {
-            long left = offer == null ? 0 : offer.until - SystemClock.elapsedRealtime();
-            if (left <= 0) return; // a rotation long after the message had gone
-            Ui.showMessage(activity, offer.text.apply(activity.getResources()), (int) left,
-                R.string.undo, () -> undo.undo(offer), () -> {
-                    if (undo.mOffer.getValue() == offer) undo.mOffer.setValue(null);
-                });
-        });
+        undo.mOffer.observe(activity, offer -> undo.show(activity, offer));
         undo.mAnswer.observe(activity, answer -> {
             if (answer == null) return;
             undo.mAnswer.setValue(null);
-            Ui.showMessage(activity, answer.apply(activity.getResources()));
+            Ui.showMessage(activity, answer.apply(activity.getResources()),
+                () -> undo.mAnswerInSheet ? EditorSheet.staysInFront(activity) : null);
         });
+    }
+
+    private void show(FragmentActivity activity, @Nullable Offer offer) {
+        long left = offer == null ? 0 : offer.until - SystemClock.elapsedRealtime();
+        if (left <= 0) return; // a rotation long after the message had gone
+        Ui.showMessage(activity, offer.text.apply(activity.getResources()), (int) left,
+            R.string.undo, () -> undo(offer), () -> {
+                if (mOffer.getValue() == offer) mOffer.setValue(null);
+            }, () -> {
+                BottomSheetDialogFragment sheet = EditorSheet.staysInFront(activity);
+                if (offer.inSheet == null) offer.inSheet = sheet != null;
+                return offer.inSheet ? sheet : null;
+            }, () -> {
+                // For the rest of the time in what is below, unless it is over, undone or replaced.
+                if (mOffer.getValue() == offer) show(activity, offer);
+            });
     }
 
     private void undo(Offer offer) {
         if (mOffer.getValue() != offer) return; // double tap
         mOffer.setValue(null);
+        mAnswerInSheet = Boolean.TRUE.equals(offer.inSheet);
         offer.undo.run();
     }
 
