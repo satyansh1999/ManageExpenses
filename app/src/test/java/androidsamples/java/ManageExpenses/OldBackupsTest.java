@@ -19,6 +19,7 @@ import org.junit.runner.RunWith;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -26,7 +27,10 @@ import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -34,8 +38,8 @@ import java.util.UUID;
  * the files in {@code src/test/resources}; if one of these tests fails, the restore is wrong.
  *
  * <p>{@code backup-v7.mebackup} was written by the code of v7.1.0 and {@code backup-v10.mebackup} by
- * that of v10.0.0, whose format is the same as in v8 and v9. The data is invented: {@link #v7} and
- * {@link #v10} have all of it.
+ * that of v10.0.0, whose format is the same as in v8 and v9. The data is invented: {@link #contentOfV7}
+ * and {@link #contentOfV10} have all of it.
  */
 @RunWith(AndroidJUnit4.class)
 public class OldBackupsTest {
@@ -55,6 +59,85 @@ public class OldBackupsTest {
     @After
     public void close() {
         mDatabase.close();
+    }
+
+    @Test
+    public void v7() throws IOException {
+        check("backup-v7.mebackup", contentOfV7(), Rates.NEW_APP);
+    }
+
+    @Test
+    public void v10() throws IOException {
+        check("backup-v10.mebackup", contentOfV10(), RATES);
+    }
+
+    /** Everything is there afterwards, and no setting has changed. */
+    private void check(String name, Content expected, Rates rates) throws IOException {
+        // One that is set and one that is not.
+        ThemePrefs.setColourTheme(mContext, ColourTheme.NORD);
+        List<Object> settings = settings();
+        File file = new File(mContext.getCacheDir(), name);
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream(name)) {
+            Files.write(file.toPath(), in.readAllBytes());
+        }
+        BackupResult result = restore(file);
+        assertEquals(expected.expenses.size(), result.expenses);
+        assertEquals(expected.photos.size(), result.photos);
+        assertEquals(expected.rules.size(), result.rules);
+        assertFalse(result.settingsTakenOver);
+        assertEquals(settings, settings());
+
+        ExpenseDao dao = mDatabase.expenseDao();
+        List<SpendType> types = new ArrayList<>(BuiltInLabels.TYPES);
+        types.add(new SpendType(expected.type.id, expected.type.name, expected.type.colour,
+            BuiltInLabels.TYPES.size()));
+        assertEquals(types, dao.allTypes());
+        Category own = expected.category;
+        List<Category> categories = new ArrayList<>(BuiltInLabels.CATEGORIES);
+        categories.add(new Category(own.id, own.name, own.icon, own.colour, own.usualTypeId,
+            BuiltInLabels.CATEGORIES.size()));
+        assertEquals(categories, dao.allCategories());
+        assertSame(expected.groups, dao.allGroupsAndTrash());
+        assertSame(expected.expenses, dao.allExpensesAndTrash());
+        assertSame(expected.photos, mDatabase.photoDao().all());
+        assertSame(expected.rules, mDatabase.recurringDao().allRules());
+        assertEquals(Collections.singletonList(expected.occurrence),
+            mDatabase.recurringDao().allOccurrences());
+        assertEquals(rates, mDatabase.currencyDao().rates());
+        for (ExpensePhoto photo : expected.photos) {
+            assertArrayEquals(expected.picture(photo),
+                Files.readAllBytes(mRepository.photos().file(photo.id).toPath()));
+        }
+
+        BackupResult again = restore(file);
+        assertEquals(0, again.expenses + again.photos + again.rules);
+        assertEquals(expected.expenses.size(), again.alreadyPresent);
+        assertEquals(settings, settings());
+    }
+
+    private BackupResult restore(File file) {
+        BackupResult result = Await.result(
+            c -> mRepository.restoreBackup(Uri.fromFile(file), PASSWORD, c));
+        assertNull(result.error);
+        return result;
+    }
+
+    /** All that a restore could change, apart from the copy of the currency. */
+    private List<Object> settings() {
+        List<Object> all = new ArrayList<>();
+        for (String name : new String[] {ThemePrefs.FILE, AutoBackup.PREFS_NAME}) {
+            Map<String, Object> values = new TreeMap<>(
+                mContext.getSharedPreferences(name, Context.MODE_PRIVATE).getAll());
+            values.remove("currency");
+            all.add(values);
+        }
+        return all;
+    }
+
+    /** In any order. */
+    private static void assertSame(List<?> expected, List<?> actual) {
+        assertEquals(expected.size(), actual.size());
+        assertEquals(new HashSet<>(expected), new HashSet<>(actual));
     }
 
     private static UUID id(int version, int number) {
@@ -113,11 +196,11 @@ public class OldBackupsTest {
 
         /** The bytes that stand for a picture. */
         byte[] picture(ExpensePhoto photo) {
-            return photo.id.toString().getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            return photo.id.toString().getBytes(StandardCharsets.US_ASCII);
         }
     }
 
-    private static Content v7() {
+    private static Content contentOfV7() {
         return new Content(7);
     }
 
@@ -126,7 +209,7 @@ public class OldBackupsTest {
         new CurrencyRate("EUR", "91.25", false)));
 
     /** Also has other currencies. */
-    private static Content v10() {
+    private static Content contentOfV10() {
         Content content = new Content(10);
         UUID trip = content.groups.get(1).id;
         LocalDateTime day = LocalDateTime.of(2026, 2, 5, 10, 0);

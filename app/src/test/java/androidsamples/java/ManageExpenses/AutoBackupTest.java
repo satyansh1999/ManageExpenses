@@ -24,6 +24,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDateTime;
 import java.util.Collections;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.AutoBackup.Frequency;
@@ -320,5 +322,77 @@ public class AutoBackupTest {
         // Turned on again, it still knows its own files.
         assertNull(turnOn(Frequency.DAILY, 1, PASSWORD).problem);
         assertEquals(1, mFolder.names().length);
+    }
+
+    // Settings in the backup
+
+    private SharedPreferences prefs(String file) {
+        return mContext.getSharedPreferences(file, Context.MODE_PRIVATE);
+    }
+
+    private BackupResult restore(String name) {
+        BackupResult result = Await.result(c -> mRepository.restoreBackup(
+            Uri.fromFile(new File(mFolder.directory, name)), PASSWORD, c));
+        assertNull(result.error);
+        return result;
+    }
+
+    @Test
+    public void automaticBackup_hasTheSettings_butDoesNotTurnItselfOn() {
+        ThemePrefs.setColourTheme(mContext, ColourTheme.DRACULA);
+        turnOn(Frequency.MONTHLY, 10, PASSWORD);
+        String name = mFolder.names()[0];
+
+        // A new phone, on which the folder can be seen.
+        for (String file : SettingsBackup.LEFT_OUT.keySet()) prefs(file).edit().clear().commit();
+        mDatabase.clearAllTables();
+        startApp();
+        AutoBackup.setInstance(mBackup);
+        assertTrue(restore(name).settingsTakenOver);
+        assertEquals(ColourTheme.DRACULA, ThemePrefs.colourTheme(mContext));
+        State state = Await.value(mBackup.getState());
+        assertEquals("the screen shows them at once", Frequency.MONTHLY, state.frequency);
+        assertEquals(10, state.keep);
+        assertFalse(state.enabled);
+        assertTrue(state.encrypted);
+        assertNull(state.folder);
+        assertEquals(Set.of("frequency", "keep"),
+            prefs(AutoBackup.PREFS_NAME).getAll().keySet());
+        assertFalse(restore(name).settingsTakenOver);
+        assertEquals(1, mFolder.names().length);
+    }
+
+    @Test
+    public void restoreWhileItIsOn_changesNothingAboutIt_andDeletesNoFile() {
+        turnOn(Frequency.DAILY, 1, PASSWORD);
+        String old = mFolder.names()[0];
+        // The backup is from a time when only one file was kept.
+        Await.<State>result(c -> mBackup.setKeep(5, c));
+        backUpNow();
+        backUpNow();
+        AutoBackup.setInstance(mBackup);
+        Map<String, ?> before = prefs(AutoBackup.PREFS_NAME).getAll();
+        restore(old);
+        assertEquals(before, prefs(AutoBackup.PREFS_NAME).getAll());
+        assertEquals(3, mFolder.names().length);
+
+        // Even if something is missing there, nothing is changed while it runs.
+        prefs(AutoBackup.PREFS_NAME).edit().remove("keep").commit();
+        restore(old);
+        assertFalse(prefs(AutoBackup.PREFS_NAME).contains("keep"));
+        backUpNow();
+        assertEquals(4, mFolder.names().length);
+    }
+
+    @Test
+    public void eachOfTheTwo_isTakenOverOnlyIfItWasNeverSet() {
+        assertFalse(mBackup.takeOver(null, null));
+        Await.<State>result(c -> mBackup.setKeep(3, c));
+        assertTrue(mBackup.takeOver(Frequency.DAILY, 9));
+        assertFalse(mBackup.takeOver(Frequency.MONTHLY, 9));
+        Screens.settle();
+        State state = Await.value(mBackup.getState());
+        assertEquals(Frequency.DAILY, state.frequency);
+        assertEquals(3, state.keep);
     }
 }

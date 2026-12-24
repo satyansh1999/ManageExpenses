@@ -47,10 +47,20 @@ final class SettingsBackup {
     private static final String MODE = ThemePrefs.KEY_MODE;
     private static final String COLOUR_THEME = ThemePrefs.KEY_COLOUR_THEME;
     private static final String COMPARE_VIEW = CompareChoice.KEY_VIEW;
+    private static final String INSIGHTS_SECTIONS = "insights_sections";
+    private static final String INSIGHTS_CHOICES = "insights_choices";
     private static final String HOME_TOTAL = "home_total";
     private static final String COMPARE = "compare";
     private static final String BACKUP_FREQUENCY = "backup_frequency";
     private static final String BACKUP_KEEP = "backup_keep";
+
+    // The keys of InsightsChoice that need more than a look at their type.
+    /** Is always there once the user has changed any of the choices. */
+    private static final String INSIGHTS_SPAN = "insights_span";
+    private static final String INSIGHTS_CATEGORIES = "insights_categories";
+    /** First and last days. */
+    private static final String[][] INSIGHTS_DATES = {{"insights_from", "insights_until"},
+        {"insights_week_from", "insights_week_until"}, {"insights_grid_from", "insights_grid_until"}};
 
     /**
      * What the app stores outside the database and does not put into a backup, by file. A key can be
@@ -95,6 +105,10 @@ final class SettingsBackup {
             HomeTotal total = HomeTotal.parse(
                 text(stored.get(HomeTotal.KEY)), text(stored.get(HomeTotal.KEY_FROM)));
             if (total != null) put(settings, HOME_TOTAL, total.values());
+            put(settings, INSIGHTS_SECTIONS, sections(text(stored.get(INSIGHTS_SECTIONS))));
+            if (stored.containsKey(INSIGHTS_SPAN)) {
+                put(settings, INSIGHTS_CHOICES, InsightsChoice.of(stored).values());
+            }
             put(settings, COMPARE, compared(stored));
 
             Map<String, ?> backup =
@@ -115,6 +129,18 @@ final class SettingsBackup {
         String groups = text(stored.get(CompareChoice.KEY_GROUPS));
         return rule != null ? Collections.singletonMap(CompareChoice.KEY_RULE, rule.key)
             : groups != null ? Collections.singletonMap(CompareChoice.KEY_GROUPS, groups) : null;
+    }
+
+    /**
+     * As it would be stored, without sections that this version does not know. Null if there is
+     * nothing else in it: the standard layout is no choice until the user makes it one.
+     */
+    @Nullable
+    private static String sections(@Nullable String text) {
+        if (text == null) return null;
+        boolean anyKnown = text.isEmpty(); // all are hidden
+        for (String key : text.split(",")) anyKnown |= InsightsSection.of(key) != null;
+        return anyKnown ? InsightsLayout.parse(text).write() : null;
     }
 
     private static void put(Map<String, Object> settings, String name, @Nullable Object value) {
@@ -251,6 +277,11 @@ final class SettingsBackup {
                 ? new Choice(COMPARE_VIEW, view) : null;
         });
         backup.add(() -> homeTotal(map(settings.get(HOME_TOTAL))));
+        backup.add(() -> {
+            String sections = sections(text(settings.get(INSIGHTS_SECTIONS)));
+            return sections == null ? null : new Choice(INSIGHTS_SECTIONS, sections);
+        });
+        backup.add(() -> insights(map(settings.get(INSIGHTS_CHOICES)), categoryIds));
         backup.add(() -> compare(map(settings.get(COMPARE)), groupIds));
 
         for (AutoBackup.Frequency frequency : AutoBackup.Frequency.values()) {
@@ -282,6 +313,32 @@ final class SettingsBackup {
         LocalDate since = total.sinceDate();
         return since == null || isPossible(since)
             ? new Choice(total.values(), HomeTotal.KEY) : null;
+    }
+
+    /** Not only what is wrong is lost, because {@link InsightsChoice} would replace it silently. */
+    @Nullable
+    private static Choice insights(@Nullable Map<String, Object> values,
+                                   Map<UUID, UUID> categoryIds) {
+        if (values == null) return null;
+        boolean anyKnown = false;
+        for (Map.Entry<String, Object> atFirst : new InsightsChoice().values().entrySet()) {
+            Object value = values.get(atFirst.getKey());
+            if (value == null) continue; // written by a version that did not have it
+            if (value.getClass() != atFirst.getValue().getClass()) return null;
+            anyKnown = true;
+        }
+        if (!anyKnown) return null;
+        for (String[] days : INSIGHTS_DATES) {
+            if (!values.containsKey(days[0]) && !values.containsKey(days[1])) continue;
+            // Throws if one of them is missing, or is no day.
+            LocalDate from = LocalDate.parse((String) values.get(days[0]));
+            LocalDate until = LocalDate.parse((String) values.get(days[1]));
+            if (!isPossible(from) || !isPossible(until) || until.isBefore(from)) return null;
+        }
+        List<UUID> chosen = CompareChoice.read(text(values.get(INSIGHTS_CATEGORIES)));
+        InsightsChoice choice = InsightsChoice.of(values);
+        if (chosen != null) choice.categories = new ArrayList<>(translate(chosen, categoryIds));
+        return new Choice(choice.values(), INSIGHTS_SPAN);
     }
 
     @Nullable
