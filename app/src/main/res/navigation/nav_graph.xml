@@ -19,6 +19,10 @@
       app:destination="@id/expense_editor" />
 
   <action
+      android:id="@+id/open_rows"
+      app:destination="@id/expense_rows" />
+
+  <action
       android:id="@+id/open_settings"
       app:destination="@id/nav_settings"
       app:enterAnim="@anim/slide_in_right"
@@ -45,6 +49,26 @@
         android:name="copyOf"
         android:defaultValue="@null"
         app:argType="java.util.UUID"
+        app:nullable="true" />
+  </dialog>
+
+  <!-- Adds several expenses to a group, or splits one: that with the id in split, or, if start is
+       given, one that is not saved yet. -->
+  <dialog
+      android:id="@+id/expense_rows"
+      android:name="androidsamples.java.ManageExpenses.ExpenseRowsFragment">
+    <argument
+        android:name="groupId"
+        app:argType="java.util.UUID" />
+    <argument
+        android:name="split"
+        android:defaultValue="@null"
+        app:argType="java.util.UUID"
+        app:nullable="true" />
+    <argument
+        android:name="start"
+        android:defaultValue="@null"
+        app:argType="android.os.Bundle"
         app:nullable="true" />
   </dialog>
 </navigation>

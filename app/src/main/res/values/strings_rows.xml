@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts for adding several expenses at once, the receipt that they share, and splitting one. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <!-- The screen -->
+  <string name="rows_add_several">Add several</string>
+  <string name="rows_heading">Add to %1$s</string>
+  <string name="rows_add">Add row</string>
+  <!-- On the button: "Save 2" -->
+  <string name="rows_save">Save %1$d</string>
+  <plurals name="rows_save_spoken">
+    <item quantity="one">Save %1$d expense</item>
+    <item quantity="other">Save %1$d expenses</item>
+  </plurals>
+  <string name="rows_adding_photo">Adding a photo…</string>
+  <string name="rows_saving">Saving…</string>
+  <string name="rows_full" tools:ignore="PluralsCandidate">%1$d rows is the most. Save these first.</string>
+  <string name="rows_group_gone">The group was deleted. Choose another one for these expenses.</string>
+  <string name="rows_choose_group">Choose a group</string>
+
+  <!-- One row -->
+  <string name="rows_number">Expense %1$d</string>
+  <!-- For the screen reader -->
+  <string name="rows_number_of">Expense %1$d of %2$d</string>
+  <string name="rows_number_open">Expense %1$d of %2$d, open</string>
+  <string name="rows_open_row">edit</string>
+  <string name="rows_close_row">close</string>
+  <string name="rows_remove">Remove</string>
+  <string name="rows_remove_number">Remove expense %1$d</string>
+  <string name="rows_removed">Expense %1$d removed</string>
+  <string name="rows_title_missing">Title missing</string>
+  <string name="rows_title_too_long">Title too long</string>
+  <string name="rows_amount_missing">Amount missing</string>
+  <string name="rows_amount_zero">Amount is zero</string>
+  <string name="rows_rate_missing">Rate missing</string>
+  <string name="rows_empty">Empty</string>
+  <string name="rows_not_saved">Will not be saved</string>
+  <string name="rows_outside_month">Outside %1$s</string>
+  <string name="rows_outside_dates">Outside the dates of %1$s</string>
+
+  <!-- Saving, leaving and undo. "3 expenses added" is rule_expenses_added. -->
+  <plurals name="rows_need_attention">
+    <item quantity="one">%1$d expense needs attention. Nothing was saved.</item>
+    <item quantity="other">%1$d expenses need attention. Nothing was saved.</item>
+  </plurals>
+  <plurals name="rows_discard">
+    <item quantity="one">Discard %1$d expense?</item>
+    <item quantity="other">Discard %1$d expenses?</item>
+  </plurals>
+  <string name="rows_discard_message">Nothing has been saved yet.</string>
+  <plurals name="rows_undone">
+    <item quantity="one">%1$d expense moved to the trash</item>
+    <item quantity="other">%1$d expenses moved to the trash</item>
+  </plurals>
+
+  <!-- The receipt for all rows -->
+  <string name="receipt_for_all">Receipt for all</string>
+  <string name="receipt_choose_photo">Choose a photo</string>
+  <string name="receipt_use_photo">Use a photo of this expense</string>
+  <string name="receipt_replace">Replace receipt</string>
+  <string name="receipt_remove">Remove receipt</string>
+  <string name="receipt_bring_back">Bring back receipt</string>
+  <string name="receipt_removed">Removed</string>
+  <string name="receipt_discard">Discard the receipt?</string>
+  <string name="receipt_on_this">On this expense</string>
+  <string name="receipt_on_both">On both expenses</string>
+  <string name="receipt_on_all" tools:ignore="PluralsCandidate">On all %1$d expenses</string>
+  <string name="receipt_on_some" tools:ignore="PluralsCandidate">On %1$d of %2$d expenses</string>
+  <string name="receipt_on_none_yet">Goes to every expense you add</string>
+  <!-- After one of the texts above: "On 2 of 3 expenses. One already has 5 photos." -->
+  <string name="receipt_where_and_no_room">%1$s. %2$s</string>
+  <plurals name="receipt_no_room_on">
+    <item quantity="one" tools:ignore="ImpliedQuantity">One already has %2$d photos.</item>
+    <item quantity="other">%1$d already have %2$d photos.</item>
+  </plurals>
+  <string name="receipt_no_room">No room for the receipt.</string>
+  <!-- For the screen reader -->
+  <string name="receipt_photo_position">Photo %1$d of %2$d, receipt for all</string>
+
+  <!-- Splitting -->
+  <string name="split">Split</string>
+  <string name="split_heading">Split expense</string>
+  <string name="split_add">Add part</string>
+  <string name="split_number">Part %1$d</string>
+  <string name="split_removed">Part %1$d removed</string>
+  <plurals name="split_save_spoken">
+    <item quantity="one">Save %1$d part</item>
+    <item quantity="other">Save %1$d parts</item>
+  </plurals>
+  <!-- For the screen reader -->
+  <string name="split_number_of">Part %1$d of %2$d</string>
+  <string name="split_number_open">Part %1$d of %2$d, open</string>
+  <string name="split_remove_number">Remove part %1$d</string>
+  <string name="split_old_photos">Photos saved earlier can be removed in the expense itself.</string>
+  <string name="split_save_first">Save the changes first?</string>
+  <string name="split_save_and_split">Save and split</string>
+
+  <!-- What is left of the bill. The amounts have no sign. -->
+  <string name="split_total">Total of the bill</string>
+  <string name="split_left">%1$s left</string>
+  <string name="split_all_assigned">All assigned</string>
+  <string name="split_too_much">%1$s too much</string>
+  <string name="split_take_rest">Take the rest</string>
+  <!-- For the screen reader -->
+  <string name="split_left_spoken">%1$s left to assign</string>
+  <string name="split_too_much_spoken">%1$s too much assigned</string>
+  <string name="split_take_rest_spoken">Take the rest, %1$s left</string>
+
+  <plurals name="split_need_attention">
+    <item quantity="one">%1$d part needs attention. Nothing was saved.</item>
+    <item quantity="other">%1$d parts need attention. Nothing was saved.</item>
+  </plurals>
+  <string name="split_refused_left">%1$s is still left to assign. Nothing was saved.</string>
+  <string name="split_refused_too_much">%1$s too much is assigned. Nothing was saved.</string>
+  <string name="split_refused_one_part">A split needs at least two parts. Nothing was saved.</string>
+  <string name="split_original_changed">This expense was changed or deleted in the meantime, so the split cannot be saved.</string>
+  <string name="split_discard">Discard the split?</string>
+  <string name="split_discard_message">The expense stays as it was.</string>
+  <string name="split_saved" tools:ignore="PluralsCandidate">Split into %1$d parts</string>
+  <string name="split_undone">The expense is one again</string>
+  <string name="split_not_undone">This cannot be undone, because the expense has been changed since.</string>
+
+  <!-- The parts of a split, once they are saved -->
+  <string name="part_of_split">Part of a split</string>
+  <!-- "Part of a split: 3 parts, ₹1,200.00" -->
+  <string name="part_summary" tools:ignore="PluralsCandidate">Part of a split: %1$d parts, %2$s</string>
+  <string name="parts_heading">Parts of this split</string>
+  <string name="part_this_expense">This expense</string>
+  <string name="part_others_stay">The other parts of the split stay.</string>
+  <string name="parts_others_stay">Other parts of a split stay.</string>
+</resources>
