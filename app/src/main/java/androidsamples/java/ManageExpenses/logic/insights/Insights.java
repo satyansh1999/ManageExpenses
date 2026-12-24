@@ -152,6 +152,9 @@ public final class Insights {
 
     /** Null unless {@link InsightsSection#CALENDAR} is wanted. */
     public final CalendarMonth calendar;
+    /** The months beside it, which a finger can pull in. Null if there is nothing to see there. */
+    @Nullable public final CalendarMonth calendarBefore;
+    @Nullable public final CalendarMonth calendarAfter;
     /**
      * Null if there is less than a week to look at, or unless {@link InsightsSection#WEEKDAYS} is
      * wanted.
@@ -253,6 +256,10 @@ public final class Insights {
 
         calendar = has(InsightsSection.CALENDAR) ? calendar(history.all,
             calendarMonth != null ? calendarMonth : YearMonth.from(today), first, last) : null;
+        calendarBefore = calendar == null || !calendar.hasPrevious ? null
+            : calendar(history.all, calendar.month.minusMonths(1), first, last);
+        calendarAfter = calendar == null || !calendar.hasNext ? null
+            : calendar(history.all, calendar.month.plusMonths(1), first, last);
         weekdays = has(InsightsSection.WEEKDAYS)
             ? weekdays(history.all, choice, weekend, first, today) : null;
     }
@@ -307,7 +314,7 @@ public final class Insights {
         long[] amounts = new long[month.lengthOfMonth()];
         for (Spending each : spending) {
             LocalDate date = each.date.toLocalDate();
-            if (YearMonth.from(date).equals(month)) {
+            if (date.getMonthValue() == month.getMonthValue() && date.getYear() == month.getYear()) {
                 amounts[date.getDayOfMonth() - 1] += each.mainMinor;
             }
         }
