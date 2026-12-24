@@ -122,6 +122,13 @@ public class SplitPicturesTest {
         allPictures("side_font", LOW_KEYBOARD);
     }
 
+    /** The smallest phones have hardly a line beside the keyboard, too. */
+    @Test
+    public void smallPhone() throws Exception {
+        RuntimeEnvironment.setQualifiers("w320dp-h533dp-port-xhdpi");
+        allPictures("small", 230);
+    }
+
     /** The longest band: a large total in a foreign currency with its rate. */
     @Test
     public void foreignInTheLargestFont() {

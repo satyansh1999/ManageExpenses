@@ -502,6 +502,24 @@ public class ExpenseEditorTest {
     }
 
     @Test
+    public void onASmallPhone_noButtonIsBroken() {
+        for (int width : new int[] {320, 360}) {
+            Screens.close();
+            RuntimeEnvironment.setQualifiers("w" + width + "dp-h640dp-port-xhdpi");
+            mActivity = Screens.open();
+            openNew(mTrip);
+            for (int id : new int[] {R.id.cancel, R.id.save}) {
+                assertEquals(width + " dp", 1, ((TextView) view(id)).getLineCount());
+            }
+            View save = view(R.id.save);
+            int[] place = new int[2];
+            save.getLocationOnScreen(place);
+            assertEquals("not moved", dp(width - 24), place[0] + save.getWidth());
+            Screens.picture(mActivity, "expense_buttons_" + width);
+        }
+    }
+
+    @Test
     public void whenItsGroupIsDeleted_theEditorCloses() {
         openNew(mTrip);
         type(R.id.title, "Dinner");

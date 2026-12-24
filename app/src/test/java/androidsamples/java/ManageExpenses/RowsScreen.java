@@ -188,9 +188,14 @@ final class RowsScreen {
             .setInsets(WindowInsetsCompat.Type.statusBars(),
                 Insets.of(0, Math.round(24 * dp), 0, 0))
             .setInsets(WindowInsetsCompat.Type.navigationBars(),
-                Insets.of(0, 0, 0, Math.round((height == 0 ? 24 : height) * dp))).build();
-        ViewCompat.dispatchApplyWindowInsets(Objects.requireNonNull(
-            screen.requireDialog().getWindow()).getDecorView(), bars);
+                Insets.of(0, 0, 0, Math.round((height == 0 ? 24 : height) * dp)))
+            .setInsets(WindowInsetsCompat.Type.ime(),
+                Insets.of(0, 0, 0, Math.round(height * dp))).build();
+        View window = Objects.requireNonNull(screen.requireDialog().getWindow()).getDecorView();
+        ViewCompat.dispatchApplyWindowInsets(window, bars);
+        // What a view gets that asks for them later.
+        ReflectionHelpers.setField(
+            window.getRootView().getParent(), "mLastWindowInsets", bars.toWindowInsets());
         Object callback = ReflectionHelpers.getField(screen.requireDialog(), "edgeToEdgeCallback");
         ReflectionHelpers.setField(callback, "insetsCompat", bars);
         screen.requireDialog().findViewById(com.google.android.material.R.id.design_bottom_sheet)

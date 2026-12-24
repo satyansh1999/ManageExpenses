@@ -21,7 +21,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -80,7 +79,6 @@ public class QaRowsScreenTest {
 
     // --- Rotation and the end of the process
 
-    @Ignore("QA finding: after a rotation the start amount is no longer selected")
     @Test
     public void startAmount_isStillSelectedAfterRotation() throws Exception {
         openSplit("Dinner", 0);
@@ -121,7 +119,6 @@ public class QaRowsScreenTest {
 
     // --- Rows
 
-    @Ignore("QA finding: Undo puts the row one place too low")
     @Test
     public void undo_putsTheRowBackWhereItWas_afterAnEmptyOneWentToo() {
         openRows();
@@ -143,7 +140,6 @@ public class QaRowsScreenTest {
         assertEquals("ACD", order.toString());
     }
 
-    @Ignore("QA finding: the message stays although nothing is wrong any more")
     @Test
     public void messageAboutIncompleteRows_goesWhenTheyAreCorrected() {
         openRows();
@@ -193,7 +189,6 @@ public class QaRowsScreenTest {
         assertEquals(1, mScreen.fragment().getChildFragmentManager().getFragments().size());
     }
 
-    @Ignore("QA finding: it says On 0 of 1 expenses")
     @Test
     public void receipt_ofTheOnlyRowThatDoesNotHaveIt_isDescribedInPlainWords() {
         openRows();
@@ -206,7 +201,6 @@ public class QaRowsScreenTest {
 
     // --- Split
 
-    @Ignore("QA finding: the button still says Save 1")
     @Test
     public void save_countsARowWhoseSuggestionIsTheStartTitle() throws Exception {
         openSplit("BigBasket", 0);
@@ -221,7 +215,6 @@ public class QaRowsScreenTest {
         assertEquals("Save 2", ((TextView) mScreen.view(R.id.save)).getText().toString());
     }
 
-    @Ignore("QA finding: on its side the sheet opens with only its heading in sight")
     @Test
     public void photosOfTheExpense_areInSightOnItsSide() throws Exception {
         RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
@@ -234,7 +227,6 @@ public class QaRowsScreenTest {
     }
 
     /** On the smallest phones the line beside "Save" has little room while the keyboard is open. */
-    @Ignore("QA finding: the amount is broken over two lines")
     @Test
     public void whatIsLeft_isNotBrokenWithinTheAmountOnASmallPhone() throws Exception {
         RuntimeEnvironment.setQualifiers("w320dp-h533dp-port-xhdpi");

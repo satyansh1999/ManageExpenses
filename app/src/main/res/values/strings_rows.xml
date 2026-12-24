@@ -65,6 +65,8 @@
   <string name="receipt_on_both">On both expenses</string>
   <string name="receipt_on_all" tools:ignore="PluralsCandidate">On all %1$d expenses</string>
   <string name="receipt_on_some" tools:ignore="PluralsCandidate">On %1$d of %2$d expenses</string>
+  <string name="receipt_not_on_this">Not on this expense</string>
+  <string name="receipt_on_none">On none of the expenses</string>
   <string name="receipt_on_none_yet">Goes to every expense you add</string>
   <!-- After one of the texts above: "On 2 of 3 expenses. One already has 5 photos." -->
   <string name="receipt_where_and_no_room">%1$s. %2$s</string>

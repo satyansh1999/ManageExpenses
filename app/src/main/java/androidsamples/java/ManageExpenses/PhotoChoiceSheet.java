@@ -1,5 +1,6 @@
 package androidsamples.java.ManageExpenses;
 
+import android.app.Dialog;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -10,6 +11,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 
+import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import java.util.ArrayList;
@@ -46,6 +49,16 @@ public class PhotoChoiceSheet extends BottomSheetDialogFragment {
         screen.getChildFragmentManager().setFragmentResultListener(key,
             screen.getViewLifecycleOwner(), (requestKey, result) ->
                 action.accept(UUID.fromString(result.getString(RESULT_PHOTO))));
+    }
+
+    /** On a phone on its side, only the heading would be there at first. */
+    @NonNull
+    @Override
+    public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
+        BottomSheetDialog dialog = (BottomSheetDialog) super.onCreateDialog(savedInstanceState);
+        dialog.getBehavior().setSkipCollapsed(true);
+        dialog.getBehavior().setState(BottomSheetBehavior.STATE_EXPANDED);
+        return dialog;
     }
 
     @NonNull

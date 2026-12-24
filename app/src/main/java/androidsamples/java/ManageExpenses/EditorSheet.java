@@ -47,10 +47,15 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
     /** What {@link Calculator} understands. */
     private static final String AMOUNT_CHARACTERS = "0123456789.,+-*/()\u00D7\u00F7\u2212 ";
     private static final String FOCUSED = "focused_field";
+    private static final String SELECTION_START = "selection_start";
+    private static final String SELECTION_END = "selection_end";
     private static final String CONTENT_AT_START = "content_at_start";
     private static final String DISCARD_CHANGES = "discard_changes";
 
     private int mFocused = View.NO_ID;
+    /** In the field with the focus; the same if it is only the cursor. */
+    private int mSelectionStart;
+    private int mSelectionEnd;
     /** Null until there is anything to compare with. */
     @Nullable private ArrayList<String> mContentAtStart;
 
@@ -110,6 +115,8 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) {
             mFocused = savedInstanceState.getInt(FOCUSED, View.NO_ID);
+            mSelectionStart = savedInstanceState.getInt(SELECTION_START, -1);
+            mSelectionEnd = savedInstanceState.getInt(SELECTION_END, -1);
             mContentAtStart = savedInstanceState.getStringArrayList(CONTENT_AT_START);
         }
         if (!guardsChanges()) return;
@@ -174,6 +181,11 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         if (fillsScreen()) fillScreen();
         View field = mFocused == View.NO_ID ? null : requireView().findViewById(mFocused);
         if (field != null) field.requestFocus();
+        if (field instanceof EditText && mSelectionStart >= 0 && mSelectionEnd >= 0) {
+            int length = ((EditText) field).length();
+            ((EditText) field).setSelection(
+                Math.min(mSelectionStart, length), Math.min(mSelectionEnd, length));
+        }
         mFocused = View.NO_ID;
     }
 
@@ -190,12 +202,18 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
         // dialog by now, and while a physical keyboard is used the first field then has the focus.
         if (mFocused == View.NO_ID) rememberFocus();
         outState.putInt(FOCUSED, mFocused);
+        outState.putInt(SELECTION_START, mSelectionStart);
+        outState.putInt(SELECTION_END, mSelectionEnd);
         outState.putStringArrayList(CONTENT_AT_START, mContentAtStart);
     }
 
     private void rememberFocus() {
         View focused = getView() == null ? null : getView().findFocus();
-        if (focused != null) mFocused = focused.getId();
+        if (focused == null) return;
+        mFocused = focused.getId();
+        boolean isField = focused instanceof EditText;
+        mSelectionStart = isField ? ((EditText) focused).getSelectionStart() : -1;
+        mSelectionEnd = isField ? ((EditText) focused).getSelectionEnd() : -1;
     }
 
     /**
@@ -350,6 +368,12 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
 
     final void hideKeyboard() {
         keyboard(requireView()).hide(WindowInsetsCompat.Type.ime());
+    }
+
+    /** Whether it takes room from the sheet now. One that floats does not. */
+    final boolean isKeyboardOpen() {
+        WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(requireView());
+        return insets != null && insets.getInsets(WindowInsetsCompat.Type.ime()).bottom > 0;
     }
 
     private WindowInsetsControllerCompat keyboard(View view) {

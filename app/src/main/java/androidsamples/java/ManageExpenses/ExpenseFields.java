@@ -127,7 +127,10 @@ final class ExpenseFields {
         currency.show(currencyChoice, rate);
     }
 
-    /** @param listener runs whenever the user has picked a category or a type from the list */
+    /**
+     * @param listener runs whenever the user has picked a category or a type from the list, or a
+     *     suggestion that may have brought them
+     */
     void setOnLabelPicked(@NonNull Runnable listener) {
         mOnLabelPicked = listener;
     }
@@ -338,6 +341,7 @@ final class ExpenseFields {
         mTitle.setText(suggestion.title);
         mLabelChoice.fill(suggestion.categoryId, suggestion.typeId);
         labels.show();
+        mOnLabelPicked.run();
         if (!mIsPart && amount().isEmpty()) {
             currency.choose(suggestion.currency);
             mAmount.setText(Money.format(suggestion.amountMinor));

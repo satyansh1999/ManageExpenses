@@ -449,6 +449,36 @@ public class RowsScreenTest {
         assertNull(mScreen.viewModel().message.getValue());
     }
 
+    /** The second tap of a double tap removes the empty row that has just come. */
+    @Test
+    public void removingTheOnlyRowTwice_undoLeavesOnlyThatOne() {
+        mScreen.type("Milk", "1");
+        Taps.twice(mScreen.view(R.id.remove));
+        assertEquals(1, mScreen.draft().rows().size());
+        Taps.messageButton(mScreen.activity).performClick();
+        Screens.settle();
+        assertEquals(1, mScreen.draft().rows().size());
+        assertEquals("Milk", mScreen.draft().rows().get(0).title);
+    }
+
+    @Test
+    public void messageAboutIncompleteRows_isAboutThoseThatWereMarked() {
+        mScreen.type("", "1");
+        mScreen.add("", "2");
+        mScreen.tap(R.id.save);
+        String message = "2 expenses need attention. Nothing was saved.";
+        assertEquals(message, Taps.message(mScreen.activity));
+        // One that is only being typed has nothing to do with it.
+        mScreen.tap(R.id.add_row);
+        mScreen.type(R.id.title, "Soap");
+        assertEquals(message, Taps.message(mScreen.activity));
+        mScreen.openRow(2);
+        mScreen.type(R.id.title, "Bus");
+        assertNull(Taps.snackbar(mScreen.activity));
+        // The other one is still marked.
+        assertTrue(mScreen.draft().rows().get(0).isMarked());
+    }
+
     @Test
     public void screenReader_canRemoveAClosedRow() {
         mScreen.type("Milk", "1");

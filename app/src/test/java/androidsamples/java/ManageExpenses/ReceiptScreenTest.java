@@ -122,6 +122,20 @@ public class ReceiptScreenTest {
     }
 
     @Test
+    public void onNoRow_itSaysSoInWords() {
+        mScreen.type("Milk", "1");
+        mScreen.addReceipt();
+        mScreen.inStrip(1, R.id.change).performClick();
+        Screens.settle();
+        assertEquals("Not on this expense", where());
+        mScreen.add("Bus", "2");
+        assertEquals("On 1 of 2 expenses", where());
+        mScreen.inStrip(1, R.id.change).performClick();
+        Screens.settle();
+        assertEquals("On none of the expenses", where());
+    }
+
+    @Test
     public void addedFirst_goesToEveryRowThatComes_andAloneIsNotSaved() {
         mScreen.addReceipt();
         assertEquals(mContext.getString(R.string.receipt_on_none_yet), where());

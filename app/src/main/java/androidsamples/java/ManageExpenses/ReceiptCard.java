@@ -98,6 +98,8 @@ final class ReceiptCard {
         int all = mDraft.count();
         int with = mDraft.countWithReceipt();
         String where = all == 0 ? resources.getString(R.string.receipt_on_none_yet)
+            : with == 0 ? resources.getString(
+                all == 1 ? R.string.receipt_not_on_this : R.string.receipt_on_none)
             : with < all ? resources.getString(R.string.receipt_on_some, with, all)
             : all == 1 ? resources.getString(R.string.receipt_on_this)
             : all == 2 ? resources.getString(R.string.receipt_on_both)

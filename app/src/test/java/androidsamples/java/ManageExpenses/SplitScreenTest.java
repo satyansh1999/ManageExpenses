@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.Before;
@@ -381,6 +382,57 @@ public class SplitScreenTest {
         assertTrue(amount.getGlobalVisibleRect(seen));
         assertEquals(amount.getHeight(), seen.height());
         Screens.picture(mActivity, "split_in_low");
+    }
+
+    /** Beside what is left there is room only for the icon. */
+    @Test
+    public void onASmallPhone_addPartIsAnIconWhileTheBarsAreAway() {
+        RuntimeEnvironment.setQualifiers("w320dp-h533dp-port-xhdpi");
+        mActivity = Screens.recreate();
+        Screens.settle();
+        split("Dinner", 500_00);
+        MaterialButton add = mScreen.view(R.id.add_row);
+        assertEquals("Add part", add.getText().toString());
+        int width = add.getWidth();
+        int iconSize = add.getIconSize();
+        mScreen.showKeyboard(230);
+        mScreen.type(R.id.amount, "100");
+        mScreen.showKeyboard(230);
+        assertEquals("₹400.00 left", mScreen.text(R.id.left_short));
+        assertEquals(1, ((TextView) mScreen.view(R.id.left_short)).getLineCount());
+        assertEquals("", add.getText().toString());
+        assertEquals("Add part", add.getContentDescription());
+        float dp = mActivity.getResources().getDisplayMetrics().density;
+        assertTrue(add.getWidth() >= 48 * dp && add.getHeight() >= 48 * dp);
+        mScreen.showKeyboard(0);
+        assertFalse(mScreen.isShown(R.id.left_short));
+        assertEquals("Add part", add.getText().toString());
+        assertNull(add.getContentDescription());
+        assertEquals(iconSize, add.getIconSize());
+        assertEquals(width, add.getWidth());
+    }
+
+    @Test
+    public void onItsSideInTheLargestFont_theBarsAreBackWithoutTheKeyboard() {
+        RuntimeEnvironment.setQualifiers(Screens.LANDSCAPE);
+        RuntimeEnvironment.setFontScale(2);
+        mActivity = Screens.recreate();
+        Screens.settle();
+        split("Dinner", 500_00);
+        mScreen.showKeyboard(190);
+        mScreen.type(R.id.amount, "100");
+        mScreen.showKeyboard(190); // Robolectric has taken it away with the first layout
+        assertFalse(mScreen.isShown(R.id.bill_total));
+        View amount = mScreen.view(R.id.amount_layout);
+        Rect seen = new Rect();
+        assertTrue(amount.getGlobalVisibleRect(seen));
+        assertEquals("the field is cut", amount.getHeight(), seen.height());
+        mScreen.showKeyboard(0);
+        assertTrue(mScreen.view(R.id.amount).hasFocus());
+        for (int id : new int[] {R.id.close, R.id.bill_total, R.id.left, R.id.take_rest}) {
+            assertTrue(mScreen.isShown(id));
+        }
+        assertFalse(mScreen.isShown(R.id.left_short));
     }
 
     @Test

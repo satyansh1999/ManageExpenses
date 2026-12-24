@@ -354,9 +354,11 @@ final class RowsDraft {
             first.mDate = start;
             insert(0, first);
             mOpen = first;
-            if (!empty) mReplacement = first;
+            // After a double tap on the only row, this is what the second tap has removed.
+            if (!empty || mReplacement == row) mReplacement = first;
         }
         if (empty) {
+            if (mRemoved != null && index < mRemovedIndex) mRemovedIndex--;
             discard(row.photos);
             return false;
         }
@@ -583,6 +585,13 @@ final class RowsDraft {
             if (row.mMarked) incomplete.add(row);
         }
         return incomplete;
+    }
+
+    /** How many of those that were marked are still not right. */
+    int countIncomplete() {
+        int count = 0;
+        for (Row row : mRows) if (row.mMarked && !row.isEmpty() && !check(row).isRight()) count++;
+        return count;
     }
 
     private void unmarkIfRight(Row row) {

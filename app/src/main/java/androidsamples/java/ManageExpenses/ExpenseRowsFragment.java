@@ -29,6 +29,7 @@ import androidx.core.widget.TextViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 
 import java.time.LocalDateTime;
@@ -61,6 +62,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     private static final int MIN_LIST_HEIGHT = 120;
     /** In dp, of the keys for sums at least: six with their padding. */
     private static final int KEYS_WIDTH = 6 * 48 + 2 * 8;
+    /** In dp. More than the bars of the phone, which the first layout may not know yet. */
+    private static final int MIN_KEYBOARD_HEIGHT = 100;
     /** In dp. In a large font the band of a split shows only what is left if the rows have less. */
     private static final int MIN_HEIGHT_FOR_WHOLE_BAND = 240;
     /** In dp. */
@@ -93,6 +96,12 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     };
     /** While it is hidden it cannot be measured. */
     private int mTopBarHeight;
+    /** Of the screen without the keyboard, as far as is known by now. */
+    private int mFullHeight;
+    /** Whether there is never room for the text of the button for another row. */
+    private boolean mIsAddAlwaysShort;
+    private int mAddIconSize;
+    private int mAddIconPadding;
     /** Null if this is no split. */
     @Nullable private SplitBand mBand;
     private boolean mIsBandCompact;
@@ -189,6 +198,7 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mHasStarted = savedInstanceState != null;
+        mFullHeight = 0;
         if (mDraft.isSplit) setUpSplit(savedInstanceState == null);
         setUpSizes();
         mColumn = new RowsColumn(mBinding.rows, mRow.getRoot(), this);
@@ -282,8 +292,8 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         save.setEnabled(mViewModel.canSave());
         mBinding.bottom.addRow.setEnabled(mViewModel.canType() && mDraft.canAdd());
         if (mDraft.receipt().isActive()) mReceipt.show(mViewModel.canType());
-        if (mBand == null) return;
         mViewModel.forgetOldRefusal();
+        if (mBand == null) return;
         showBand();
         showKeyActions();
     }
@@ -310,14 +320,17 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
 
     private void setUpSizes() {
         Configuration screen = getResources().getConfiguration();
-        boolean oneLine = mBinding.bottom.keys.getRoot().getParent() == mBinding.bottom.buttons;
+        boolean oneLine = areKeysBesideButtons();
         if (ExpenseFields.isTextLarge(context())
             || (oneLine && screen.screenWidthDp / screen.fontScale < MIN_WIDTH_FOR_ONE_LINE)) {
-            mBinding.bottom.addRow.setText(null);
-            mBinding.bottom.addRow.setIconPadding(0);
-            mBinding.bottom.addRow.setIconSize(toPixels(24));
-            mBinding.bottom.addRow.setContentDescription(
-                getString(mDraft.isSplit ? R.string.split_add : R.string.rows_add));
+            mIsAddAlwaysShort = true;
+            shortenAdd(true);
+        }
+        if (oneLine && screen.fontScale > 1) {
+            // The keys are higher then. Above the keyboard, a field needs all the room there is.
+            View buttons = mBinding.bottom.buttons;
+            buttons.setPaddingRelative(
+                buttons.getPaddingStart(), 0, buttons.getPaddingEnd(), 0);
         }
         if (ExpenseFields.isTextLarge(context())) {
             // Or the name of the group would be cut off, also if it is only "May 2026".
@@ -347,6 +360,21 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             oldLeft, oldTop, oldRight, oldBottom) -> v.post(this::giveRoomToRows));
     }
 
+    /** Makes the button for another row its icon alone, or gives it its text back. */
+    private void shortenAdd(boolean isShort) {
+        MaterialButton add = mBinding.bottom.addRow;
+        if (isShort == (add.length() == 0)) return;
+        if (isShort) {
+            mAddIconSize = add.getIconSize();
+            mAddIconPadding = add.getIconPadding();
+        }
+        String text = getString(mDraft.isSplit ? R.string.split_add : R.string.rows_add);
+        add.setText(isShort ? null : text);
+        add.setContentDescription(isShort ? text : null);
+        add.setIconPadding(isShort ? 0 : mAddIconPadding);
+        add.setIconSize(isShort ? toPixels(24) : mAddIconSize);
+    }
+
     /** On a phone on its side the keyboard leaves almost nothing. */
     private void giveRoomToRows() {
         if (mBinding == null) return;
@@ -355,7 +383,11 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         }
         int room = mBinding.getRoot().getHeight() - mBinding.bottom.getRoot().getHeight()
             - mTopBarHeight;
+        mFullHeight = Math.max(mFullHeight, mBinding.getRoot().getHeight());
+        // Without the keyboard there is room to scroll, so nothing has to give way.
         boolean isTyping = mBinding.getRoot().isLaidOut()
+            && (isKeyboardOpen()
+                || mFullHeight - mBinding.getRoot().getHeight() >= toPixels(MIN_KEYBOARD_HEIGHT))
             && mBinding.getRoot().findFocus() instanceof EditText;
         if (mBand != null && mDraft.bill() != null) room -= shrinkBand(room, isTyping);
         boolean hide = isTyping && room < toPixels(MIN_LIST_HEIGHT);
@@ -363,7 +395,13 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             mBinding.band.getRoot().setVisibility(hide ? View.GONE : View.VISIBLE);
             boolean isShort = hide && mDraft.bill().totalMinor() != 0;
             mBinding.bottom.leftShort.setVisibility(isShort ? View.VISIBLE : View.GONE);
+            // Or a narrow phone would break the amount over two lines.
+            shortenAdd(isShort || mIsAddAlwaysShort);
             if (isShort) leaveRoomToKeys();
+            // Where the keys have a line of their own, it would take half of what is free.
+            if (!areKeysBesideButtons()) {
+                mBinding.bottom.between.setVisibility(isShort ? View.GONE : View.VISIBLE);
+            }
         }
         if (hide && mBinding.topBar.getVisibility() == View.VISIBLE) {
             // Until now there was hardly a place for the field.
@@ -392,10 +430,14 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
         return mIsBandCompact ? mCompactBandHeight : mBandHeight;
     }
 
+    /** On a phone on its side. */
+    private boolean areKeysBesideButtons() {
+        return mBinding.bottom.keys.getRoot().getParent() == mBinding.bottom.buttons;
+    }
+
     /** What is left of a split goes to a second line before it makes the keys beside it too narrow. */
     private void leaveRoomToKeys() {
-        View keys = mBinding.bottom.keys.getRoot();
-        if (keys.getParent() != mBinding.bottom.buttons) return;
+        if (!areKeysBesideButtons()) return;
         View buttons = mBinding.bottom.buttons;
         int width = buttons.getWidth() - buttons.getPaddingLeft() - buttons.getPaddingRight()
             - mBinding.bottom.addRow.getWidth() - mBinding.bottom.save.getWidth()
@@ -467,7 +509,9 @@ public class ExpenseRowsFragment extends EditorSheet implements RowsColumn.Liste
             showCount();
         });
         ExpenseFields.onTextChanged(mRow.expense.rate, text -> {
-            if (mDraft.open() != null) mDraft.open().rate = text;
+            if (mDraft.open() == null) return;
+            mDraft.open().rate = text;
+            showCount();
         });
         ExpenseFields.onTextChanged(mRow.extras.note, text -> {
             if (mDraft.open() == null) return;
