@@ -48,6 +48,17 @@ final class InsightsChoice {
             this.from = from;
             this.until = until;
         }
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof Days && from.equals(((Days) o).from)
+                && until.equals(((Days) o).until);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * from.hashCode() + until.hashCode();
+        }
     }
 
     /** The time of the charts by month. The key is stored, so it must never change. */

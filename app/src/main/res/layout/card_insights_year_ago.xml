@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Each month beside the same one a year before. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.SectionCard"
+    android:layout_marginTop="4dp"
+    android:layout_marginBottom="4dp">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingVertical="16dp">
+
+    <TextView
+        style="@style/RowTitle"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="16dp"
+        android:text="@string/insights_year_ago"
+        tools:targetApi="28" />
+  </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

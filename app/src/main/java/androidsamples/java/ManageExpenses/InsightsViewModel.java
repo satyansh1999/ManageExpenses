@@ -4,6 +4,7 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -11,6 +12,8 @@ import androidx.lifecycle.SavedStateHandle;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -20,19 +23,44 @@ public class InsightsViewModel extends AndroidViewModel {
 
     private final SavedStateHandle mState;
     private final MutableLiveData<InsightsChoice> mChoice;
+    private final MutableLiveData<InsightsLayout> mLayout;
+    private final MutableLiveData<LocalDate> mToday = new MutableLiveData<>(LocalDate.now());
     /** Null for the current month. */
     private final MutableLiveData<YearMonth> mCalendarMonth;
+    private final Map<InsightsSection, LiveData<?>> mNumbers = new EnumMap<>(InsightsSection.class);
 
-    final LiveData<Insights> insights;
+    /** Where the numbers come from. A card gets its own from {@link #numbers}. */
+    @VisibleForTesting final InsightsData data;
+
+    final LiveData<InsightsChoice> choice;
+    final LiveData<InsightsLayout> layout;
+    /** Whether the app has any expenses at all. */
+    final LiveData<Boolean> hasExpenses;
+    /** The time that several sections share. */
+    final LiveData<InsightsTime> time;
 
     public InsightsViewModel(@NonNull Application application, @NonNull SavedStateHandle state) {
         super(application);
         mState = state;
         mChoice = new MutableLiveData<>(InsightsChoice.load(application));
+        mLayout = new MutableLiveData<>(InsightsLayout.load(application));
         String month = state.get(CALENDAR_MONTH);
         mCalendarMonth = new MutableLiveData<>(month == null ? null : YearMonth.parse(month));
-        insights = ExpenseRepository.getInstance().getInsights(mChoice, mCalendarMonth,
-            Week.weekend(application.getResources().getConfiguration().getLocales().get(0)));
+        data = ExpenseRepository.getInstance().insightsData(mChoice, mCalendarMonth, mToday, mLayout,
+            Week.weekend(Currencies.locale(application)));
+        choice = mChoice;
+        layout = mLayout;
+        hasExpenses = data.hasExpenses;
+        time = data.time;
+    }
+
+    /**
+     * What a section shows. Always the same object, so that its last value is there at once when the
+     * user comes back to the tab.
+     */
+    @NonNull
+    LiveData<?> numbers(@NonNull InsightsSection section) {
+        return mNumbers.computeIfAbsent(section, wanted -> InsightsCards.load(wanted, data));
     }
 
     @NonNull
@@ -40,29 +68,46 @@ public class InsightsViewModel extends AndroidViewModel {
         return Objects.requireNonNull(mChoice.getValue());
     }
 
-    /** Changes what the charts show, and remembers it. */
+    @NonNull
+    InsightsLayout getLayout() {
+        return Objects.requireNonNull(mLayout.getValue());
+    }
+
+    /** Changes what the sections show, and remembers it. */
     void change(@NonNull Consumer<InsightsChoice> change) {
-        InsightsChoice choice = getChoice().with(change);
-        choice.save(getApplication());
-        mChoice.setValue(choice);
+        InsightsChoice changed = getChoice().with(change);
+        changed.save(getApplication());
+        mChoice.setValue(changed);
+    }
+
+    /** Reads the settings again, which another screen or a restored backup may have changed. */
+    void reload() {
+        InsightsChoice storedChoice = InsightsChoice.load(getApplication());
+        if (!storedChoice.equals(mChoice.getValue())) mChoice.setValue(storedChoice);
+        InsightsLayout storedLayout = InsightsLayout.load(getApplication());
+        if (!storedLayout.equals(mLayout.getValue())) mLayout.setValue(storedLayout);
     }
 
     /** Works everything out again if the day has changed, because "this month" may be another. */
     void refresh() {
-        Insights shown = insights.getValue();
-        if (shown != null && !shown.today.equals(LocalDate.now())) {
-            mChoice.setValue(getChoice());
-        }
+        LocalDate today = LocalDate.now();
+        if (!today.equals(mToday.getValue())) mToday.setValue(today);
     }
 
-    /** @return the month that is chosen in a chart, counted from 1, or 0 for none */
-    int getPlace(@NonNull String chart) {
-        Integer place = mState.get(PLACE + chart);
+    /**
+     * Small things that have to outlive the view, such as the month that is chosen in a chart, or
+     * whether a long list is open.
+     *
+     * @param name its own for each thing; the cards by month use the key of their section
+     * @return for a chart the month counted from 1, or 0 for none. 0 if it was never set
+     */
+    int getPlace(@NonNull String name) {
+        Integer place = mState.get(PLACE + name);
         return place == null ? 0 : place;
     }
 
-    void setPlace(@NonNull String chart, int place) {
-        mState.set(PLACE + chart, place);
+    void setPlace(@NonNull String name, int place) {
+        mState.set(PLACE + name, place);
     }
 
     /** @param month null for the current one */

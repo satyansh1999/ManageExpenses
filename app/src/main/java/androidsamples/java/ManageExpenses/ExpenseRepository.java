@@ -1254,29 +1254,21 @@ public class ExpenseRepository {
     }
 
     /**
-     * Works out the charts over time, again whenever the choice, the month or the data changes.
+     * What the sections of the tab Insights are made of. Nothing is read until it is observed.
      *
-     * @param choice what the charts show; emits nothing as long as this is null
+     * @param choice what the user has chosen inside the sections
      * @param calendarMonth the month of the calendar; null for the current one
+     * @param layout which sections are shown
      * @param weekend the days of the weekend
      */
     @NonNull
-    public LiveData<Insights> getInsights(@NonNull LiveData<InsightsChoice> choice,
-                                          @NonNull LiveData<YearMonth> calendarMonth,
-                                          @NonNull Set<DayOfWeek> weekend) {
-        LiveData<List<Spending>> spending = mDao.observeSpending();
-        LiveData<List<Category>> categories = getCategories();
-        LiveData<List<SpendType>> types = getTypes();
-        return new ComputedLiveData<>(mReadExecutor, () -> {
-            InsightsChoice chosen = choice.getValue();
-            List<Spending> s = spending.getValue();
-            List<Category> c = categories.getValue();
-            List<SpendType> t = types.getValue();
-            YearMonth month = calendarMonth.getValue();
-            LocalDate today = now().toLocalDate();
-            return chosen == null || s == null || c == null || t == null ? null
-                : () -> Insights.create(s, c, t, chosen, month, weekend, today);
-        }, choice, calendarMonth, spending, categories, types);
+    InsightsData insightsData(@NonNull LiveData<InsightsChoice> choice,
+                              @NonNull LiveData<YearMonth> calendarMonth,
+                              @NonNull LiveData<LocalDate> today,
+                              @NonNull LiveData<InsightsLayout> layout,
+                              @NonNull Set<DayOfWeek> weekend) {
+        return new InsightsData(mDao, mDatabase.recurringDao(), getRates(), mReadExecutor, choice,
+            calendarMonth, today, layout, weekend);
     }
 
     /** The total of the group of a month, in hundredths, once; 0 if there is none. For the widget. */

@@ -1,8 +1,11 @@
 package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
+import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.math.RoundingMode;
 import java.util.Arrays;
 
 /**
@@ -136,6 +139,26 @@ final class ChartMath {
         Arrays.sort(order, (a, b) -> remainders[b].compareTo(remainders[a])); // stable
         for (int i = 0; i < left; i++) percents[order[i]]++;
         return percents;
+    }
+
+    /** Rounded half up to the hundredth. */
+    static long average(long sum, long count) {
+        return count == 0 ? 0 : BigDecimal.valueOf(sum)
+            .divide(BigDecimal.valueOf(count), 0, RoundingMode.HALF_UP).longValue();
+    }
+
+    /**
+     * How much an amount has changed, in whole percent, rounded half away from zero: 50 for half as
+     * much again, -100 for nothing left.
+     *
+     * @return null if a percentage would say nothing: from zero or less, or to less than zero
+     */
+    @Nullable
+    static Long change(long before, long after) {
+        if (before <= 0 || after < 0) return null;
+        return BigDecimal.valueOf(after).subtract(BigDecimal.valueOf(before))
+            .multiply(BigDecimal.valueOf(100))
+            .divide(BigDecimal.valueOf(before), 0, RoundingMode.HALF_UP).longValue();
     }
 
     /**

@@ -27,6 +27,9 @@ public interface RecurringDao {
     @Query("SELECT * FROM recurring_rules ORDER BY created_at, id")
     List<RecurringRule> allRules();
 
+    @Query("SELECT * FROM recurring_rules ORDER BY created_at, id")
+    LiveData<List<RecurringRule>> observeRules();
+
     @Query("SELECT COUNT(*) FROM recurring_rules WHERE paused = 0")
     int countActiveRules();
 
@@ -62,6 +65,10 @@ public interface RecurringDao {
 
     @Query("SELECT * FROM recurring_occurrences ORDER BY rule_id, day")
     List<RecurringOccurrence> allOccurrences();
+
+    /** The records for the days after {@code day}, also those whose expense or rule was deleted. */
+    @Query("SELECT * FROM recurring_occurrences WHERE day > :day ORDER BY rule_id, day")
+    LiveData<List<RecurringOccurrence>> observeOccurrencesAfter(LocalDate day);
 
     /** Leaves days alone that are there already. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

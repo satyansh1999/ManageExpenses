@@ -46,8 +46,9 @@ public class InsightsTest {
     }
 
     private Insights insights(Consumer<InsightsChoice> change) {
-        return Insights.create(mSpending, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
-            new InsightsChoice().with(change), mCalendarMonth, WEEKEND, mToday);
+        return Insights.create(new SpendingHistory(mSpending), BuiltInLabels.CATEGORIES,
+            BuiltInLabels.TYPES, new InsightsChoice().with(change), mCalendarMonth, WEEKEND, mToday,
+            InsightsLayout.DEFAULT.shown());
     }
 
     private Insights insights() {

@@ -127,7 +127,17 @@
           android:layout_marginTop="8dp"
           android:paddingHorizontal="16dp"
           android:visibility="gone"
-          tools:text="@string/insights_months_hint"
+          tools:text="@string/compare_below_zero"
+          tools:visibility="visible" />
+
+      <!-- Only in the first card with such a chart. -->
+      <TextView
+          android:id="@+id/hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:paddingHorizontal="16dp"
+          android:text="@string/insights_months_hint"
+          android:visibility="gone"
           tools:visibility="visible" />
     </LinearLayout>
   </LinearLayout>

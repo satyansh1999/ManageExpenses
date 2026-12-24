@@ -138,6 +138,39 @@ public interface ExpenseDao {
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL")
     LiveData<List<Spending>> observeSpending();
 
+    /** Whether there are active expenses. */
+    @Query("SELECT EXISTS (SELECT 1 FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL)")
+    LiveData<Boolean> observeHasExpenses();
+
+    /**
+     * The ten active expenses of a time that are worth most, and more than nothing. Of equal ones the
+     * latest first.
+     *
+     * @param before the moment after the last one
+     */
+    @Query(ACTIVE_ITEMS + "AND e.main_minor > 0 AND e.date >= :from AND e.date < :before "
+        + "AND NOT (:withoutRecurring AND EXISTS "
+        + "(SELECT 1 FROM recurring_occurrences o WHERE o.expense_id = e.id)) "
+        + "ORDER BY e.main_minor DESC, e.date DESC, e.id LIMIT 10")
+    LiveData<List<ExpenseItem>> observeBiggest(LocalDateTime from, LocalDateTime before,
+                                               boolean withoutRecurring);
+
+    /** How many active expenses of a time are worth more than nothing. */
+    @Query("SELECT COUNT(*) FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL AND e.main_minor > 0 "
+        + "AND e.date >= :from AND e.date < :before")
+    LiveData<Integer> observeCountAboveZero(LocalDateTime from, LocalDateTime before);
+
+    /** The active expenses of a time by the currency that they were entered in. */
+    @Query("SELECT e.currency AS currency, SUM(e.amount_minor) AS sum_minor, "
+        + "SUM(e.main_minor) AS worth_minor, COUNT(*) AS expense_count "
+        + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
+        + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL "
+        + "AND e.date >= :from AND e.date < :before "
+        + "GROUP BY e.currency ORDER BY worth_minor DESC, e.currency")
+    LiveData<List<CurrencySum>> observeCurrencySums(LocalDateTime from, LocalDateTime before);
+
     /** Active expenses, oldest first. */
     @Query(ACTIVE_EXPENSES + "ORDER BY e.date, e.id")
     List<Expense> allExpenses();

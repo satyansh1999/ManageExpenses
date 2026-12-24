@@ -1,0 +1,64 @@
+package androidsamples.java.ManageExpenses;
+
+import android.content.Context;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+
+import androidx.annotation.NonNull;
+
+import com.google.android.material.chip.Chip;
+
+/**
+ * One section of the tab Insights on the screen. Made anew with the view of the tab, so it needs no
+ * cleaning up. What has to outlive it is in the {@link InsightsViewModel}.
+ *
+ * <p>Every card class also has {@code static LiveData<T> load(InsightsData)} for its numbers. It is
+ * static because the numbers outlive the card, and must not hold on to a view. It has to emit
+ * something in every case, also when there is nothing to show: the tab appears when all of its
+ * sections have their numbers.
+ *
+ * @param <T> the numbers that it shows
+ */
+abstract class InsightsCard<T> {
+    @NonNull final InsightsFragment mScreen;
+
+    InsightsCard(@NonNull InsightsFragment screen) {
+        mScreen = screen;
+    }
+
+    /**
+     * Makes the view. Called once, from {@code onViewCreated}, which is also where dialogs have to be
+     * listened to. The tab gives the view its id and adds it.
+     */
+    @NonNull
+    abstract View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent);
+
+    /** Shows the numbers, at first and whenever they have changed. */
+    abstract void show(@NonNull T numbers);
+
+    /**
+     * Shows or hides the sentence about moving the finger across the chart. Only for sections with
+     * {@link InsightsSection#monthChart}, of which the first one that is shown has it.
+     */
+    void showHint(boolean shown) {}
+
+    /** With the colours of the user. */
+    @NonNull
+    Context context() {
+        return mScreen.requireContext();
+    }
+
+    @NonNull
+    InsightsViewModel model() {
+        return mScreen.model();
+    }
+
+    /** A chip that opens choices and says what is chosen. */
+    static void showChip(@NonNull Chip chip, @NonNull String name, @NonNull String value) {
+        Context context = chip.getContext();
+        chip.setText(value);
+        chip.setContentDescription(context.getString(R.string.filter_chip_set, name, value));
+        chip.setCloseIconContentDescription(context.getString(R.string.filter_choose, name));
+    }
+}

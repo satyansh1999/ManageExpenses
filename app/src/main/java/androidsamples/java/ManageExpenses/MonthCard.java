@@ -72,6 +72,11 @@ final class MonthCard {
         });
     }
 
+    /** As above, with the {@link InsightsViewModel} to remember the month of a section. */
+    void keepPlace(@NonNull InsightsViewModel model, @NonNull InsightsSection section) {
+        keepPlace(model.getPlace(section.key), place -> model.setPlace(section.key, place));
+    }
+
     /** The two chips for how to show the numbers; {@code onSecond} receives whether it is the second. */
     void setWays(@StringRes int first, @StringRes int second,
                  @NonNull Consumer<Boolean> onSecond) {
@@ -149,6 +154,11 @@ final class MonthCard {
     void showNote(@StringRes int text) {
         mCard.note.setVisibility(text == 0 ? View.GONE : View.VISIBLE);
         if (text != 0) mCard.note.setText(text);
+    }
+
+    /** That moving the finger across the chart reads a month. */
+    void showHint(boolean shown) {
+        mCard.hint.setVisibility(shown ? View.VISIBLE : View.GONE);
     }
 
     private static List<long[]> amountsOf(List<Comparison.Part> parts) {

@@ -5,7 +5,7 @@
   <string name="insights_empty">Nothing to show yet</string>
   <string name="insights_empty_hint">Add some expenses to see how your spending changes over time.</string>
 
-  <!-- The time of the charts by month -->
+  <!-- The time that several sections share -->
   <string name="insights_6_months">6 months</string>
   <string name="insights_12_months">12 months</string>
   <string name="insights_choose_dates">Choose dates</string>
