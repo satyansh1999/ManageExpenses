@@ -278,6 +278,42 @@ public class QuickAddTest {
         assertTrue(AppLock.isLocked());
     }
 
+    /** TAG-25: with the lock off and on. */
+    @Test
+    public void nothingIsSaidAboutTags() {
+        Await.<Boolean>result(done -> mRepository.addExpense(new Expense(UUID.randomUUID(),
+                Screens.addGroup("Goa trip"), "Taxi", mToday.atTime(8, 0), 100),
+            new ArrayList<>(), List.of(TagInput.named("Secret hobby")), done));
+        open();
+        type(R.id.title, "Taxi");
+        view(R.id.amount).requestFocus();
+        assertNoTags(sheet().requireView());
+        mActivity.close();
+        LockTests.turnOn();
+        open();
+        type(R.id.title, "Taxi");
+        assertNoTags(sheet().requireView());
+    }
+
+    /** Also not in views that are gone. */
+    private void assertNoTags(View view) {
+        for (Object text : new Object[] {view.getContentDescription(), view.getTooltipText(),
+            view instanceof TextView ? ((TextView) view).getText() : null,
+            view instanceof TextView ? ((TextView) view).getHint() : null,
+            view instanceof TextInputLayout ? ((TextInputLayout) view).getHint() : null,
+            view instanceof TextInputLayout ? ((TextInputLayout) view).getHelperText() : null,
+            view.getId() == View.NO_ID ? null : view.getResources().getResourceName(view.getId())}) {
+            if (text == null) continue;
+            String said = text.toString().substring(text.toString().indexOf('/') + 1);
+            assertFalse(said, said.toLowerCase(java.util.Locale.ROOT).matches(
+                "(.*[^a-z])?tags?([^a-z].*)?|.*secret hobby.*"));
+        }
+        if (!(view instanceof ViewGroup)) return;
+        for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+            assertNoTags(((ViewGroup) view).getChildAt(i));
+        }
+    }
+
     @Test
     public void withTheLock_labelsWithOtherNames_areLeftOut() {
         Category food = BuiltInLabels.CATEGORIES.get(0);

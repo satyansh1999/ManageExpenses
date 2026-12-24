@@ -241,6 +241,7 @@ public class FoundExpensesTest {
     public void filters_canBeChanged_andWithoutAnyAllAreThere() {
         openInsights();
         openDecember();
+        Screens.waitUntil(() -> mActivity.findViewById(R.id.result_line).isShown());
         assertEquals("6 expenses", text(R.id.result_count));
         assertTrue(mActivity.findViewById(R.id.shares).isShown());
         mActivity.findViewById(R.id.filter_date).performClick();

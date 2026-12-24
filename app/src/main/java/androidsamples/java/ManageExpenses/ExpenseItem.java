@@ -2,11 +2,17 @@ package androidsamples.java.ManageExpenses;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.room.ColumnInfo;
 import androidx.room.Embedded;
 import androidx.room.Ignore;
 
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 /** An expense with everything that a row of a list shows. */
 public class ExpenseItem {
@@ -53,11 +59,21 @@ public class ExpenseItem {
     @ColumnInfo(name = "is_split")
     public final boolean isSplit;
 
+    /** The ids of the tags in any order, with commas between them; null without tags. */
+    @Nullable
+    @ColumnInfo(name = "tag_ids")
+    final String mTagIds;
+
+    /** From {@link #mTagIds}, once somebody has asked. */
+    @Ignore
+    @Nullable
+    private List<UUID> mSortedTagIds;
+
     public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
                        @Nullable String categoryName, @Nullable String categoryIcon,
                        @Nullable String categoryColour, @Nullable String typeName,
                        @Nullable String typeColour, int photoCount, boolean isRecurring,
-                       boolean isSplit) {
+                       boolean isSplit, @Nullable String tagIds) {
         this.expense = expense;
         this.groupName = groupName;
         this.categoryName = categoryName;
@@ -68,9 +84,21 @@ public class ExpenseItem {
         this.photoCount = photoCount;
         this.isRecurring = isRecurring;
         this.isSplit = isSplit;
+        mTagIds = tagIds;
     }
 
-    /** No part of a split. */
+    /** Without tags. */
+    @Ignore
+    public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
+                       @Nullable String categoryName, @Nullable String categoryIcon,
+                       @Nullable String categoryColour, @Nullable String typeName,
+                       @Nullable String typeColour, int photoCount, boolean isRecurring,
+                       boolean isSplit) {
+        this(expense, groupName, categoryName, categoryIcon, categoryColour, typeName, typeColour,
+            photoCount, isRecurring, isSplit, null);
+    }
+
+    /** No part of a split, and without tags. */
     @Ignore
     public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
                        @Nullable String categoryName, @Nullable String categoryIcon,
@@ -80,7 +108,7 @@ public class ExpenseItem {
             photoCount, isRecurring, false);
     }
 
-    /** Without photos, not repeated and no part of a split. */
+    /** Without photos and tags, not repeated and no part of a split. */
     @Ignore
     public ExpenseItem(@NonNull Expense expense, @NonNull String groupName,
                        @Nullable String categoryName, @Nullable String categoryIcon,
@@ -88,6 +116,34 @@ public class ExpenseItem {
                        @Nullable String typeColour) {
         this(expense, groupName, categoryName, categoryIcon, categoryColour, typeName, typeColour, 0,
             false);
+    }
+
+    /** The same expense with these tags. */
+    @VisibleForTesting
+    ExpenseItem withTags(@NonNull Collection<UUID> ids) {
+        List<String> texts = new ArrayList<>();
+        for (UUID id : ids) texts.add(id.toString());
+        return new ExpenseItem(expense, groupName, categoryName, categoryIcon, categoryColour,
+            typeName, typeColour, photoCount, isRecurring, isSplit,
+            texts.isEmpty() ? null : String.join(",", texts));
+    }
+
+    /**
+     * The tags, always in the same order, which means nothing: {@link Tags#among} has them in the order
+     * to show them. Can be called on any thread.
+     */
+    @NonNull
+    public List<UUID> tagIds() {
+        if (mTagIds == null) return Collections.emptyList();
+        List<UUID> ids = mSortedTagIds;
+        if (ids == null) {
+            List<UUID> sorted = new ArrayList<>();
+            for (String id : mTagIds.split(",")) sorted.add(UUID.fromString(id));
+            Collections.sort(sorted);
+            ids = Collections.unmodifiableList(sorted);
+            mSortedTagIds = ids;
+        }
+        return ids;
     }
 
     /** Whether the row should show the icon for a note or photos. */
@@ -106,7 +162,9 @@ public class ExpenseItem {
             && Objects.equals(typeName, other.typeName)
             && Objects.equals(typeColour, other.typeColour)
             && photoCount == other.photoCount && isRecurring == other.isRecurring
-            && isSplit == other.isSplit;
+            && isSplit == other.isSplit
+            // The database can return the same tags in another order.
+            && (Objects.equals(mTagIds, other.mTagIds) || tagIds().equals(other.tagIds()));
     }
 
     @Override

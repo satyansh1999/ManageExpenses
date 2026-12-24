@@ -828,6 +828,61 @@ public class SplitScreenTest {
         mScreen.type(R.id.amount, amount);
     }
 
+    // Tags
+
+    /** TAG-23, with the tags that were just typed, and Undo. */
+    @Test
+    public void split_ofASavedExpense_withTags() {
+        UUID id = add(new Expense(UUID.randomUUID(), mHome, "BigBasket", DATE, 1_200_00),
+            Collections.emptyList());
+        assertTrue(Await.<Boolean>result(d -> mRepository.updateExpense(stored(id).expense,
+            Collections.emptyList(), List.of(TagInput.named("Goa"), TagInput.named("Work")), d)));
+        split(id);
+        View rows = mScreen.fragment().requireView();
+        assertEquals(Arrays.asList("Goa", "Work"), TagSheet.chosen(rows));
+        mScreen.type(R.id.amount, "800");
+        TagSheet.tap(rows, R.id.tags_chosen, "Work");
+        mScreen.tap(R.id.tags_add);
+        TagSheet.type(rows, "Fun");
+        mScreen.tap(R.id.add_row);
+        assertEquals("as the first one now", Arrays.asList("Fun", "Goa"), TagSheet.chosen(rows));
+        TagSheet.tap(rows, R.id.tags_chosen, "Goa");
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        assertEquals("[Fun, Goa]", tagsOf(id));
+        assertEquals("[Fun]", tagsOf(RowsScreen.stored(mHome).get(0).id));
+        Taps.messageButton(mActivity).performClick();
+        Screens.waitUntil(() -> RowsScreen.stored(mHome).size() == 1);
+        assertEquals("[Goa, Work]", tagsOf(id));
+    }
+
+    @Test
+    public void split_ofANewExpense_takesTheTagsAlong_alsoUnfinishedOnes() {
+        Ui.navigate(Screens.screen(mActivity), NavGraphDirections.editExpense(mHome));
+        Screens.waitUntil(() -> Screens.screen(mActivity) instanceof ExpenseEditorFragment);
+        View editor = Screens.screen(mActivity).requireView();
+        ((TextView) editor.findViewById(R.id.title)).setText("BigBasket");
+        ((TextView) editor.findViewById(R.id.amount)).setText("10");
+        Screens.waitUntil(() -> editor.findViewById(R.id.tags).isEnabled());
+        editor.findViewById(R.id.tags).performClick();
+        TagSheet.type(editor, "Goa,Wo");
+        mScreen = SplitScreen.fromEditor(mActivity);
+        View rows = mScreen.fragment().requireView();
+        assertEquals(Arrays.asList("Goa", "Wo"), TagSheet.chosen(rows));
+        mScreen.type(R.id.amount, "4");
+        mScreen.tap(R.id.add_row);
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        List<Expense> parts = RowsScreen.stored(mHome);
+        assertEquals(2, parts.size());
+        for (Expense part : parts) assertEquals("[Goa, Wo]", tagsOf(part.id));
+    }
+
+    private String tagsOf(UUID id) {
+        return Await.value(mRepository.getTags())
+            .names(Await.<List<UUID>>result(d -> mRepository.loadTagIds(id, d))).toString();
+    }
+
     private void assertLeft(String text) {
         SplitScreen.assertLeft(mScreen, text);
     }

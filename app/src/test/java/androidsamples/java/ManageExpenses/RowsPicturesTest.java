@@ -30,8 +30,11 @@ public class RowsPicturesTest {
     }
 
     private void open() {
-        UUID may = Screens.addGroup("May 2026");
-        mScreen = RowsScreen.open(Screens.open(), may, "May 2026");
+        open("May 2026");
+    }
+
+    private void open(String name) {
+        mScreen = RowsScreen.open(Screens.open(), Screens.addGroup(name), name);
     }
 
     private void keyboard(int height) {
@@ -147,5 +150,33 @@ public class RowsPicturesTest {
         open();
         typeThree();
         picture("wide");
+    }
+
+    // Tags
+
+    @Test
+    public void tags() {
+        for (String look : new String[] {"light", "dark", "font", "side"}) {
+            Screens.close();
+            Screens.use(ColourTheme.NAVY,
+                look.equals("dark") ? ThemePrefs.Mode.DARK : ThemePrefs.Mode.LIGHT);
+            RuntimeEnvironment.setFontScale(look.equals("font") ? 2 : 1);
+            RuntimeEnvironment.setQualifiers(
+                look.equals("side") ? Screens.LANDSCAPE : Screens.PHONE);
+            mKeyboard = 0;
+            open("Trip " + look);
+            mScreen.type("Lunch", "12.50");
+            choose("Groceries", "Need");
+            mScreen.tap(R.id.add_note);
+            mScreen.type(R.id.note, "x");
+            mScreen.tap(R.id.tags);
+            TagSheet.type(mScreen.fragment().requireView(), "Goa 2026,Work");
+            mScreen.add("Taxi", "30");
+            mScreen.tap(R.id.tags);
+            TagSheet.type(mScreen.fragment().requireView(), "Goa 2026,Fu");
+            picture("tags_" + look);
+            keyboard(look.equals("side") ? LOW_KEYBOARD : 300);
+            picture("tags_" + look + "_keyboard");
+        }
     }
 }

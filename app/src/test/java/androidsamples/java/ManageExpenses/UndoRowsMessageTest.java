@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.res.Resources;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -132,5 +133,44 @@ public class UndoRowsMessageTest {
         assertEquals(2, expenses().size());
         assertTrue(expenses().stream().allMatch(
             e -> Arrays.asList(7L, 4L).contains(e.amountMinor)));
+    }
+
+    // Tags of several
+
+    private void changeTags(TagChange change, Expense... expenses) {
+        List<UUID> ids = new ArrayList<>();
+        for (Expense e : expenses) ids.add(e.id);
+        Undo undo = Undo.of(Screens.screen(mActivity));
+        undo.offer(Await.<TagsChanged>result(c -> mRepository.changeTags(ids, change, c)));
+    }
+
+    private List<UUID> tagsOf(Expense e) {
+        return Await.result(c -> mRepository.loadTagIds(e.id, c));
+    }
+
+    @Test
+    public void tagsChanged_andTakenBack() {
+        Expense a = addAndLoad(expense("a", 1)).expense;
+        Expense b = addAndLoad(expense("b", 2)).expense;
+        changeTags(new TagChange(RowsData.named("Goa"), Collections.emptyList()), a, b);
+        assertMessage(mTexts.getQuantityString(R.plurals.tags_changed, 2, 2));
+        tapUndo();
+        Screens.waitUntil(() -> tagsOf(a).isEmpty() && tagsOf(b).isEmpty());
+    }
+
+    /** TAG-30, and without Undo if there is nothing to take back. */
+    @Test
+    public void tagsThatWouldBeTooMany() {
+        Expense full = addAndLoad(expense("a", 1)).expense;
+        Expense other = addAndLoad(expense("b", 2)).expense;
+        changeTags(new TagChange(RowsData.named("a", "b", "c", "d", "e", "f", "g", "h", "i", "j"),
+            Collections.emptyList()), full);
+        TagChange one = new TagChange(RowsData.named("k"), Collections.emptyList());
+        changeTags(one, full, other);
+        String left = " " + mTexts.getQuantityString(R.plurals.tags_left_full, 1, 1, 10);
+        assertMessage(mTexts.getQuantityString(R.plurals.tags_changed, 1, 1) + left);
+        changeTags(one, full, other);
+        assertMessage(mTexts.getString(R.string.tags_nothing_changed) + left);
+        assertTrue(Taps.messageButton(mActivity).getVisibility() != View.VISIBLE);
     }
 }

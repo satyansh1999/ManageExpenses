@@ -36,6 +36,15 @@
         android:text="@string/type" />
 
     <com.google.android.material.chip.Chip
+        android:id="@+id/filter_tag"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/filter_tag"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <com.google.android.material.chip.Chip
         android:id="@+id/filter_amount"
         style="@style/Widget.ManageExpenses.Chip.Filter"
         android:layout_width="wrap_content"

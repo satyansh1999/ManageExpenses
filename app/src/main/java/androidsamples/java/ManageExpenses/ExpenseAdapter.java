@@ -18,6 +18,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
@@ -65,6 +66,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
     @Nullable private ExpenseSelection mSelection;
     @Nullable private UUID mThisExpense;
     private String mSearchedText = "";
+    private Tags mTags = Tags.NONE;
 
     /**
      * @param showsGroup whether the rows say which group the expense is in; without it, date,
@@ -92,7 +94,19 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         notifyItemRangeChanged(0, getItemCount(), IN_PLACE);
     }
 
-    /** Rows that match it only in their note show that part of the note. */
+    /** Shows the tags of the expenses, also after one gets another name. */
+    void observeTags(@NonNull LifecycleOwner view) {
+        ExpenseRepository.getInstance().getTags().observe(view, tags -> {
+            if (tags.equals(mTags)) return;
+            mTags = tags;
+            notifyItemRangeChanged(0, getItemCount(), IN_PLACE);
+        });
+    }
+
+    /**
+     * Rows that match it only in their note show that part of the note, and rows that match it only in
+     * a tag show that tag first.
+     */
     void setSearchedText(@NonNull String text) {
         if (text.equals(mSearchedText)) return;
         mSearchedText = text;
@@ -117,7 +131,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         ExpenseItem item = getItem(position);
         ItemExpenseBinding row = holder.binding;
         Context context = row.getRoot().getContext();
-        showContent(row, item, mLines, mSearchedText);
+        showContent(row, item, mLines, mSearchedText, mTags);
         if (item.expense.id.equals(mThisExpense)) markAsThisExpense(row, item);
 
         boolean selecting = mSelection != null && mSelection.isActive();
@@ -144,15 +158,22 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
      * Fills a row, except for what the card around it does.
      *
      * @param searchedText as in {@link #setSearchedText}
+     * @param tags all of the app
      */
     static void showContent(@NonNull ItemExpenseBinding row, @NonNull ExpenseItem item,
-                            @NonNull Lines lines, @NonNull String searchedText) {
+                            @NonNull Lines lines, @NonNull String searchedText,
+                            @NonNull Tags tags) {
         Context context = row.getRoot().getContext();
         row.title.setText(titleOf(context, item.expense.title));
         row.recurringIcon.setVisibility(item.isRecurring ? View.VISIBLE : View.GONE);
         row.splitIcon.setVisibility(item.isSplit ? View.VISIBLE : View.GONE);
         row.amount.setText(describeAmount(context, item.expense));
         showDateAndLabels(row, item, lines);
+        List<String> names = tags.names(item.tagIds());
+        row.tagsLine.setVisibility(names.isEmpty() ? View.GONE : View.VISIBLE);
+        if (!names.isEmpty()) {
+            row.tags.show(names, TagLine.reason(item.expense, searchedText));
+        }
         showNoteAndPhotos(row, item, searchedText);
     }
 

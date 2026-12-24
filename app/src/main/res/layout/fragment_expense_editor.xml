@@ -105,6 +105,10 @@
           tools:text="@string/quick_add_group_gone" />
 
       <include
+          android:id="@+id/tag_field"
+          layout="@layout/view_tags" />
+
+      <include
           android:id="@+id/extras"
           layout="@layout/view_note_photos"
           android:layout_width="match_parent"

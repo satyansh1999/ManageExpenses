@@ -33,13 +33,21 @@ public final class RowsRequest {
          * rate becomes the latest one of its currency, except in a split of an expense that exists.
          */
         public final boolean isRateTyped;
+        /** All tags that it has afterwards. Null for none, or for those that an existing one has. */
+        @Nullable public final List<TagInput> tags;
 
         public Row(@NonNull Expense expense, @NonNull List<UUID> photoIds, boolean getsReceipt,
                    boolean isRateTyped) {
+            this(expense, photoIds, getsReceipt, isRateTyped, null);
+        }
+
+        public Row(@NonNull Expense expense, @NonNull List<UUID> photoIds, boolean getsReceipt,
+                   boolean isRateTyped, @Nullable List<TagInput> tags) {
             this.expense = expense;
             this.photoIds = Collections.unmodifiableList(new ArrayList<>(photoIds));
             this.getsReceipt = getsReceipt;
             this.isRateTyped = isRateTyped;
+            this.tags = tags == null ? null : Collections.unmodifiableList(new ArrayList<>(tags));
         }
     }
 

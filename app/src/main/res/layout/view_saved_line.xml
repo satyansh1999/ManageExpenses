@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Between the filters and the results: which saved search is open, and saving this one. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="12dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+  <!-- Opens the list of all. Only this one is cut if there is too little room. -->
+  <com.google.android.material.button.MaterialButton
+      android:id="@+id/open_saved"
+      style="@style/Widget.Material3.Button.TextButton.Icon"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1"
+      android:ellipsize="end"
+      android:gravity="start|center_vertical"
+      android:maxLines="1"
+      android:minHeight="48dp"
+      app:icon="@drawable/ic_bookmark"
+      tools:text="@string/saved_searches" />
+
+  <Button
+      android:id="@+id/save_search"
+      style="@style/Widget.Material3.Button.TextButton"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:maxLines="1"
+      android:minHeight="48dp"
+      tools:text="@string/saved_search_save" />
+</LinearLayout>

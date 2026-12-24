@@ -124,6 +124,7 @@ While the lock is on, it shows nothing that the user has entered before (`QuickA
   the group.
 - Of the categories and types it offers only the built-in ones that still have their first name, so
   one that is missing tells that it was renamed or deleted.
+- Tags do not appear at all: no field, no names, no suggestions. This is so with the lock off, too.
 - Turning the lock on closes a sheet that is open, and one that Android had saved before does not come
   back.
 
@@ -312,7 +313,8 @@ four that need no consent: `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SE
 
 - Without a phone: `LockStateTest` (when it locks), `PinManagerTest` (waits, restarts, clock changes,
   failed writes), `AppLockTest` (guard, closed app, dialogs, quick-add, pickers), `LockScreensTest`
-  (setup, lock screen, forgotten PIN, changes), `SettingsLockTest` (settings and menu; also searches the
+  (setup, lock screen, forgotten PIN, changes), `QuickAddTest` (what the sheet shows while the lock is
+  on, and that nothing in it is about tags), `SettingsLockTest` (settings and menu; also searches the
   code for pickers that would lock the app and for dialogs that are not fragments), `BackupScreensTest`
   (passwords, also that none is in saved state), `AutoBackupScreenTest` (problems are told, also after
   unlocking), `BackupCryptoTest` (every attack listed above),

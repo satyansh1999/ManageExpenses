@@ -5,6 +5,7 @@ import static androidsamples.java.ManageExpenses.RowsData.GROCERIES;
 import static androidsamples.java.ManageExpenses.RowsData.HEALTH;
 import static androidsamples.java.ManageExpenses.RowsData.expense;
 import static androidsamples.java.ManageExpenses.RowsData.firstPart;
+import static androidsamples.java.ManageExpenses.RowsData.named;
 import static androidsamples.java.ManageExpenses.RowsData.part;
 import static androidsamples.java.ManageExpenses.RowsData.row;
 import static androidsamples.java.ManageExpenses.RowsData.splitOf;
@@ -249,5 +250,44 @@ public class UndoRowsTest {
         }
         assertTrue(data.undo(undo));
         assertEquals(original, data.stored(original.expense.id));
+    }
+
+    /** TAG-23: exactly the old tags, and those that were new stay in the app, unused (TAG-33). */
+    @Test
+    public void tagsOfTheOriginal_areAsBefore() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa", "Work");
+        RowsUndo undo = data.save(splitOf(original, null,
+            row(firstPart(original, 60), named("Work", "New")),
+            row(part(original, "b", 40), named("Goa"))));
+        assertTrue(!original.equals(data.stored(original.expense.id)));
+        assertTrue(data.undo(undo));
+        assertEquals(original, data.stored(original.expense.id));
+        assertEquals(Arrays.asList("Goa", "New", "Work"), data.allTags());
+        assertEquals("a part keeps them in the trash", Collections.singletonList("Goa"),
+            data.tagsOf(undo.addedIds.get(0)));
+    }
+
+    @Test
+    public void tagsChangedSince_changeNothing() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa");
+        RowsUndo undo = data.save(splitOf(original, null,
+            row(firstPart(original, 60)), row(part(original, "b", 40))));
+        Await.<Boolean>result(c -> data.repository.updateExpense(undo.after.expense,
+            Collections.emptyList(), named("Goa", "Work"), c));
+        Map<String, List<String>> before = data.everything();
+        assertTrue(!data.undo(undo));
+        assertEquals(before, data.everything());
+    }
+
+    /** One that the first part did not have any more, so that it is as the split has left it. */
+    @Test
+    public void tagDeletedSince_doesNotComeBack() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa", "Work");
+        RowsUndo undo = data.save(splitOf(original, null,
+            row(firstPart(original, 60), named("Work")), row(part(original, "b", 40), named())));
+        data.database.tagDao().delete(data.tag("Goa"));
+        assertTrue(data.undo(undo));
+        assertEquals(Collections.singletonList("Work"), data.tagsOf(original.expense.id));
+        assertEquals(Collections.singletonList("Work"), data.allTags());
     }
 }

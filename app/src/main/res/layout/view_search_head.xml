@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is below the search field. layout-land has the same views side by side. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <include
+      android:id="@+id/filters"
+      layout="@layout/view_filter_bar" />
+
+  <include
+      android:id="@+id/saved_line"
+      layout="@layout/view_saved_line" />
+</LinearLayout>

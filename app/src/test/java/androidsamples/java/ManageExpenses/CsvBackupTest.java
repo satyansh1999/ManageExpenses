@@ -32,6 +32,7 @@ public class CsvBackupTest {
     private static final String V12 =
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,"
             + "Currency,Rate,Rate currency,Split\n";
+    private static final String V13 = V12.replace("\n", ",Tags\n");
     private static final String V7 =
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note\n";
     private static final String V6 =
@@ -67,11 +68,11 @@ public class CsvBackupTest {
         Expense expense = new Expense(new UUID(0, 2), group.id, "a \"b\"\\", DAY.plusSeconds(5), -1250);
         StringWriter out = new StringWriter();
         CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense), NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
-        assertEquals(V12
+        assertEquals(V13
             + "\"Food, etc\",\"Mon, Jan 01, 2024 09:00:00\",0.00,_,00000000-0000-0000-0000-000000000001"
-            + ",,,Custom,,,,,,,\n"
+            + ",,,Custom,,,,,,,,\n"
             + "\"Food, etc\",\"Mon, Jan 01, 2024 00:00:05\",-12.50,\"a \"\"b\"\"\\\","
-            + "00000000-0000-0000-0000-000000000002,,,,,,,INR,,,\n", out.toString());
+            + "00000000-0000-0000-0000-000000000002,,,,,,,INR,,,,\n", out.toString());
     }
 
     @Test
@@ -84,10 +85,10 @@ public class CsvBackupTest {
         StringWriter out = new StringWriter();
         CsvBackup.write(out, groups, expenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES, Rates.NEW_APP);
         String date = "\"Mon, Jan 01, 2024 00:00:00\"";
-        assertEquals(V12
-            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,,,,,\n"
-            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,,,,,\n"
-            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,,INR,,,\n",
+        assertEquals(V13
+            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,,,,,,\n"
+            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,,,,,,\n"
+            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,,INR,,,,\n",
             out.toString());
         ImportPlan plan = ImportPlan.create(read(out.toString()), new ImportPlan.AppData(NO_GROUPS,
             Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
@@ -138,7 +139,7 @@ public class CsvBackupTest {
     private static final String SPLIT_TEXT = "0a1b2c3d4e5f4a6b8c7d9e0f1a2b3c4d";
 
     @Test
-    public void split_isTheLastColumn_withoutHyphens() throws Exception {
+    public void split_comesAfterTheRate_withoutHyphens() throws Exception {
         ExpenseGroup group = new ExpenseGroup(new UUID(0, 1), "Food", DAY);
         List<Expense> expenses = Arrays.asList(
             new Expense(new UUID(0, 2), group.id, "Milk", DAY, 100).withSplit(SPLIT),
@@ -148,11 +149,11 @@ public class CsvBackupTest {
         CsvBackup.write(out, Collections.singletonList(group), expenses, NO_CATEGORIES, NO_TYPES,
             Rates.NEW_APP);
         String[] lines = out.toString().split("\n");
-        assertTrue(lines[0], lines[0].endsWith(",Rate currency,Split"));
-        assertTrue("a group", lines[1].endsWith(",,,,,,"));
-        assertTrue(lines[2], lines[2].endsWith(",INR,,," + SPLIT_TEXT));
-        assertTrue(lines[3], lines[3].endsWith(",INR,,," + SPLIT_TEXT));
-        assertTrue(lines[4], lines[4].endsWith(",INR,,,"));
+        assertTrue(lines[0], lines[0].endsWith(",Rate currency,Split,Tags"));
+        assertTrue("a group", lines[1].endsWith(",,,,,,,"));
+        assertTrue(lines[2], lines[2].endsWith(",INR,,," + SPLIT_TEXT + ","));
+        assertTrue(lines[3], lines[3].endsWith(",INR,,," + SPLIT_TEXT + ","));
+        assertTrue(lines[4], lines[4].endsWith(",INR,,,,"));
         CsvBackup.Contents contents = read(out.toString());
         assertEquals(0, contents.unreadable);
         assertNull(contents.rows.get(0).splitId);

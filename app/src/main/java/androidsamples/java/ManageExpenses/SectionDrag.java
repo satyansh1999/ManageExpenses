@@ -17,13 +17,25 @@ import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Lets the user drag the shown sections of a {@link SectionAdapter}, at once by the handle or after a
- * long press on the row. They cannot leave their part of the list.
+ * Lets the user drag some rows of a list, for example the shown sections of a {@link SectionAdapter},
+ * at once by the handle or after a long press on the row. They cannot leave their part of the list.
  */
 final class SectionDrag extends ItemTouchHelper.Callback {
+    /** The adapter of such a list. The rows that can be dragged are cards, one after the other. */
+    interface Rows {
+        /** Position of the first row that can be dragged. */
+        int firstToDrag();
+
+        /** Position of the last one; before the first if there is none. */
+        int lastToDrag();
+
+        /** Moves a row while it is dragged. */
+        void drag(int from, int to);
+    }
+
     private final ItemTouchHelper mHelper = new ItemTouchHelper(this);
     private final RecyclerView mList;
-    private final SectionAdapter mAdapter;
+    private final Rows mRows;
     private final Consumer<Boolean> mOnEnd;
     /** Whether the last gesture has ended because the finger was lifted, and not in another way. */
     private boolean mLifted;
@@ -33,10 +45,9 @@ final class SectionDrag extends ItemTouchHelper.Callback {
      * @param onEnd is called at the end of a drag: with true if the finger was lifted, and with false
      *     if the gesture was cancelled, for example by a call. The new order counts only if true
      */
-    SectionDrag(@NonNull RecyclerView list, @NonNull SectionAdapter adapter,
-                @NonNull Consumer<Boolean> onEnd) {
+    SectionDrag(@NonNull RecyclerView list, @NonNull Rows rows, @NonNull Consumer<Boolean> onEnd) {
         mList = list;
-        mAdapter = adapter;
+        mRows = rows;
         mOnEnd = onEnd;
         watchFinger();
         mHelper.attachToRecyclerView(list);
@@ -71,10 +82,14 @@ final class SectionDrag extends ItemTouchHelper.Callback {
         return mDragging;
     }
 
+    private boolean canDrag(int position) {
+        return position >= mRows.firstToDrag() && position <= mRows.lastToDrag();
+    }
+
     @Override
     public int getMovementFlags(@NonNull RecyclerView list,
                                 @NonNull RecyclerView.ViewHolder holder) {
-        return makeMovementFlags(mAdapter.isShownSection(holder.getBindingAdapterPosition())
+        return makeMovementFlags(canDrag(holder.getBindingAdapterPosition())
             ? ItemTouchHelper.UP | ItemTouchHelper.DOWN : 0, 0);
     }
 
@@ -83,7 +98,7 @@ final class SectionDrag extends ItemTouchHelper.Callback {
         return false;
     }
 
-    /** A finger that is quickly beyond the shown sections means the first or the last place. */
+    /** A finger that is quickly beyond these rows means the first or the last place. */
     @Nullable
     @Override
     public RecyclerView.ViewHolder chooseDropTarget(
@@ -92,9 +107,9 @@ final class SectionDrag extends ItemTouchHelper.Callback {
         RecyclerView.ViewHolder target = super.chooseDropTarget(dragged, targets, x, y);
         if (target == null) return null;
         int position = target.getBindingAdapterPosition();
-        if (position == RecyclerView.NO_POSITION || mAdapter.isShownSection(position)) return target;
+        if (position == RecyclerView.NO_POSITION || canDrag(position)) return target;
         RecyclerView.ViewHolder last = mList.findViewHolderForAdapterPosition(
-            position < SectionAdapter.FIRST_SHOWN ? SectionAdapter.FIRST_SHOWN : mAdapter.lastShown());
+            position < mRows.firstToDrag() ? mRows.firstToDrag() : mRows.lastToDrag());
         return last == dragged ? null : last;
     }
 
@@ -103,17 +118,17 @@ final class SectionDrag extends ItemTouchHelper.Callback {
                           @NonNull RecyclerView.ViewHolder target) {
         int from = dragged.getBindingAdapterPosition();
         int to = target.getBindingAdapterPosition();
-        if (!mAdapter.isShownSection(from) || !mAdapter.isShownSection(to)) return false;
-        mAdapter.drag(from, to);
+        if (!canDrag(from) || !canDrag(to)) return false;
+        mRows.drag(from, to);
         return true;
     }
 
-    /** The list only scrolls until the first or last shown section is in sight. */
+    /** The list only scrolls until the first or last of these rows is in sight. */
     @Override
     public int interpolateOutOfBoundsScroll(@NonNull RecyclerView list, int viewSize, int beyond,
                                             int totalSize, long since) {
         RecyclerView.ViewHolder end = list.findViewHolderForAdapterPosition(
-            beyond < 0 ? SectionAdapter.FIRST_SHOWN : mAdapter.lastShown());
+            beyond < 0 ? mRows.firstToDrag() : mRows.lastToDrag());
         if (end != null && (beyond < 0 ? end.itemView.getTop() >= list.getPaddingTop()
             : end.itemView.getBottom() <= list.getHeight() - list.getPaddingBottom())) return 0;
         return super.interpolateOutOfBoundsScroll(list, viewSize, beyond, totalSize, since);
@@ -147,16 +162,16 @@ final class SectionDrag extends ItemTouchHelper.Callback {
         return mLifted ? super.getAnimationDuration(list, type, x, y) : 0;
     }
 
-    /** Keeps the row between the two headings, wherever the finger is. */
+    /** Keeps the row between what is above and below these rows, wherever the finger is. */
     @Override
     public void onChildDraw(@NonNull Canvas canvas, @NonNull RecyclerView list,
                             @NonNull RecyclerView.ViewHolder dragged, float x, float y, int state,
                             boolean isActive) {
         View row = dragged.itemView;
         RecyclerView.ViewHolder above =
-            list.findViewHolderForAdapterPosition(SectionAdapter.HEADING_SHOWN);
+            list.findViewHolderForAdapterPosition(mRows.firstToDrag() - 1);
         RecyclerView.ViewHolder below =
-            list.findViewHolderForAdapterPosition(mAdapter.positionOfHeadingHidden());
+            list.findViewHolderForAdapterPosition(mRows.lastToDrag() + 1);
         float inside = y;
         if (below != null) {
             inside = Math.min(inside, below.itemView.getTop() - row.getBottom());

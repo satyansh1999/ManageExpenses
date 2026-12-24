@@ -55,6 +55,14 @@
               app:icon="@drawable/ic_label"
               app:summary="@string/settings_types_hint"
               app:title="@string/settings_types" />
+
+          <androidsamples.java.ManageExpenses.SettingRow
+              android:id="@+id/tags"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              app:icon="@drawable/ic_tag"
+              app:summary="@string/tags_about"
+              app:title="@string/tags" />
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 

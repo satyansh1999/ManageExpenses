@@ -32,6 +32,7 @@ import java.nio.file.Files;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -249,6 +250,33 @@ public class ImportRowsScreenTest {
     }
 
     // Helpers
+
+    @Test
+    public void tagsOfTheRow_areShown_andGoToTheExpense() throws Exception {
+        String header = HEADER.replace("\n", ",Tags\n");
+        openRow(header, "Food,someday,12.50,Tea,,,,,,,\"#Work;goa, WORK\"\n");
+        assertTrue(view(R.id.tags).isShown());
+        String shown = mActivity.getString(R.string.tags_names, "Work, goa");
+        assertEquals(shown, text(R.id.tags));
+        view(R.id.date).performClick();
+        pick(LocalDate.of(2026, 3, 9));
+        mActivity = Screens.recreate();
+        assertEquals(shown, text(R.id.tags));
+        view(R.id.save).performClick();
+        waitUntilEmpty();
+        Tags tags = Await.value(ExpenseRepository.getInstance().getTags(), t -> !t.isEmpty());
+        Expense tea = Await.value(
+            ExpenseRepository.getInstance().getExpenses(groups().get(0).id)).get(0);
+        List<UUID> ids = Await.result(
+            c -> ExpenseRepository.getInstance().loadTagIds(tea.id, c));
+        assertEquals(Arrays.asList("goa", "Work"), tags.names(ids));
+    }
+
+    @Test
+    public void rowWithoutTags_showsNoLineForThem() throws Exception {
+        openRow(HEADER.replace("\n", ",Tags\n"), "Food,someday,12.50,Tea,,,,,,,\" , \"\n");
+        assertFalse(view(R.id.tags).isShown());
+    }
 
     private void openSettings() {
         Ui.navigate(Screens.screen(mActivity), NavGraphDirections.openSettings());

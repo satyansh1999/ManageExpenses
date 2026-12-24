@@ -35,8 +35,8 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Lets the user select expenses in a list and change them together: category and type, move, delete
- * with Undo, and duplicate if it is only one. A long press on a row starts it, and a bar with the
+ * Lets the user select expenses in a list and change them together: category and type, tags, move,
+ * delete with Undo, and duplicate if it is only one. A long press on a row starts it, and a bar with the
  * actions covers the toolbar. Survives rotation and process death.
  *
  * <p>Any screen with an {@link ExpenseAdapter} can have it. In {@code onViewCreated}, before the
@@ -58,6 +58,7 @@ import java.util.function.Consumer;
  */
 final class ExpenseSelection implements DefaultLifecycleObserver {
     private static final String LABELS = "selection_labels";
+    private static final String TAGS = "selection_tags";
     private static final String MOVE = "selection_move";
     private static final String DELETE = "selection_delete";
 
@@ -151,6 +152,7 @@ final class ExpenseSelection implements DefaultLifecycleObserver {
         LifecycleOwner view = screen.getViewLifecycleOwner();
         view.getLifecycle().addObserver(selection);
         LabelsSheet.onChosen(screen, LABELS, selection::setLabels);
+        TagsSheet.onChosen(screen, TAGS, selection::changeTags);
         PickerSheet.onPicked(screen, MOVE, selection::move);
         ConfirmDialog.onConfirmed(screen, DELETE, selection::delete);
         selection.mState.observable().observe(view, ids -> selection.show());
@@ -248,6 +250,7 @@ final class ExpenseSelection implements DefaultLifecycleObserver {
             if (action == R.id.selection_labels) askForLabels();
             else if (action == R.id.selection_all) selectAll();
             else if (action == R.id.selection_delete) askToDelete();
+            else if (action == R.id.selection_tags) TagsSheet.show(mScreen, TAGS);
             else if (action == R.id.selection_move) askWhereToMove();
             else if (action == R.id.selection_duplicate) duplicate();
             else return false;
@@ -279,6 +282,13 @@ final class ExpenseSelection implements DefaultLifecycleObserver {
         if (mState.mBusy || !isActive() || change.isNone()) return;
         ExpenseRepository.getInstance().setLabels(mState.ids(), change,
             mState.endingWith(count -> tell(plural(R.plurals.expenses_changed, count))));
+    }
+
+    private void changeTags(TagChange change) {
+        if (mState.mBusy || !isActive()) return;
+        Undo undo = Undo.of(mScreen);
+        ExpenseRepository.getInstance().changeTags(
+            mState.ids(), change, mState.endingWith(undo::offer));
     }
 
     private void askWhereToMove() {

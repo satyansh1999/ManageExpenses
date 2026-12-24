@@ -122,6 +122,46 @@ final class RowsData extends ExternalResource {
             .withCurrency(original.expense.currency, null, null);
     }
 
+    // Tags
+
+    /** What an editor hands over after these names were typed. */
+    static List<TagInput> named(String... names) {
+        List<TagInput> inputs = new ArrayList<>();
+        for (String name : names) inputs.add(TagInput.named(name));
+        return inputs;
+    }
+
+    static RowsRequest.Row row(Expense expense, List<TagInput> tags, UUID... photos) {
+        return new RowsRequest.Row(expense, Arrays.asList(photos), false, false, tags);
+    }
+
+    /** Adds an expense, as the editor does, with tags that are new or not. */
+    StoredExpense addTagged(Expense expense, String... names) {
+        assertTrue(Await.<Boolean>result(c -> repository.addExpense(
+            expense, Collections.emptyList(), named(names), c)));
+        return stored(expense.id);
+    }
+
+    /** The names of the tags of an expense, also in the trash, in alphabetical order. */
+    List<String> tagsOf(UUID expense) {
+        return tags().names(database.tagDao().of(expense));
+    }
+
+    Tags tags() {
+        return Tags.of(database.tagDao().all());
+    }
+
+    UUID tag(String name) {
+        return tags().named(name).id;
+    }
+
+    /** The names of all tags of the app, in alphabetical order. */
+    List<String> allTags() {
+        List<String> names = new ArrayList<>();
+        for (Tag tag : tags().all()) names.add(tag.name);
+        return names;
+    }
+
     // Calling the repository
 
     /** Adds an ordinary expense, as the editor does. */

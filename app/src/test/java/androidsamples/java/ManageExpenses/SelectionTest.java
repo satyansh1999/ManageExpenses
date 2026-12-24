@@ -148,6 +148,40 @@ public class SelectionTest {
         assertNull(expense("Lunch").typeId);
     }
 
+    /** TAG-27: neither changes what the other one is for. */
+    @Test
+    public void tags_areTheFirstEntryOfTheMenu_andLeaveCategoryAndTypeAlone() {
+        UUID food = BuiltInLabels.CATEGORIES.get(0).id;
+        row("Lunch").performLongClick();
+        row("Taxi").performClick();
+        Await.<Integer>result(done -> mRepository.setLabels(List.of(expense("Lunch").id),
+            LabelChange.NONE.category(food).type(BuiltInLabels.NEED), done));
+        MenuItem tags = action(R.id.selection_tags);
+        assertTrue(tags.isVisible());
+        assertEquals(mActivity.getString(R.string.tags), tags.getTitle().toString());
+        assertTrue(tags.getOrder() <= action(R.id.selection_move).getOrder());
+        tap(R.id.selection_tags);
+        tap(R.id.selection_tags);
+        assertEquals(1, screen().getChildFragmentManager().getFragments().size());
+        View sheet = Taps.dialogOf(screen()).requireView();
+        Screens.waitUntil(() -> sheet.findViewById(R.id.tags_layout).isEnabled());
+        TagSheet.type(sheet, "Goa");
+        sheet.findViewById(R.id.save).performClick();
+        assertEquals(mActivity.getResources().getQuantityString(R.plurals.tags_changed, 2, 2),
+            Taps.message(mActivity));
+        assertNull(barTitle());
+        assertEquals(food, expense("Lunch").categoryId);
+        assertEquals(BuiltInLabels.NEED, expense("Lunch").typeId);
+        for (ExpenseItem item : items(mTrip)) {
+            assertEquals(item.expense.title.equals("Hotel") ? 0 : 1, item.tagIds().size());
+        }
+        Await.<Integer>result(done -> mRepository.setLabels(List.of(expense("Lunch").id),
+            LabelChange.NONE.category(null), done));
+        for (ExpenseItem item : items(mTrip)) {
+            assertEquals(item.expense.title.equals("Hotel") ? 0 : 1, item.tagIds().size());
+        }
+    }
+
     @Test
     public void move_leavesOutTheGroupTheyAreIn() {
         row("Lunch").performLongClick();

@@ -24,14 +24,16 @@ final class RowsSaver {
     private final ExpenseDao mDao;
     private final CurrencyDao mCurrencies;
     private final PhotoStore mPhotos;
+    private final TagStore mTags;
     private final UnaryOperator<Expense> mWithExistingLabels;
 
     /** @param withExistingLabels takes away a category or type that has been deleted */
     RowsSaver(@NonNull ExpenseDatabase database, @NonNull PhotoStore photos,
-              @NonNull UnaryOperator<Expense> withExistingLabels) {
+              @NonNull TagStore tags, @NonNull UnaryOperator<Expense> withExistingLabels) {
         mDao = database.expenseDao();
         mCurrencies = database.currencyDao();
         mPhotos = photos;
+        mTags = tags;
         mWithExistingLabels = withExistingLabels;
     }
 
@@ -124,7 +126,8 @@ final class RowsSaver {
     @Nullable
     StoredExpense stored(@NonNull UUID id) {
         Expense expense = mDao.findExpense(id);
-        return expense == null ? null : new StoredExpense(expense, mPhotos.idsOf(id));
+        return expense == null ? null
+            : new StoredExpense(expense, mPhotos.idsOf(id), mTags.of(id));
     }
 
     /** What {@link #save} returns if it has nothing to write, or null if it has. Writes nothing. */
@@ -158,7 +161,9 @@ final class RowsSaver {
         RowsRequest.Row first = request.rows.get(0);
         UUID link = mDao.findExpenseOrTrash(existing.get(0)).splitId;
         StoredExpense after = new StoredExpense(
-            toStore(request, first.expense, link, rates), photosOf(request, first));
+            toStore(request, first.expense, link, rates), photosOf(request, first),
+            mTags.existing(first.tags != null ? first.tags
+                : TagInput.existing(request.original.tagIds)));
         return RowsResult.saved(new RowsUndo(newIds, request.original, after, rates.main));
     }
 
@@ -189,6 +194,9 @@ final class RowsSaver {
         mDao.insertExpenses(added);
         for (RowsRequest.Row row : request.rows) {
             mPhotos.assign(row.expense.id, photosOf(request, row));
+            if (row.tags != null) {
+                mTags.set(row.expense.id, row.tags, !isOriginal(request, row.expense));
+            }
         }
         mDao.deleteSettledImportRows();
         StoredExpense after =
@@ -240,6 +248,7 @@ final class RowsSaver {
             }
             mDao.updateExpense(mWithExistingLabels.apply(undo.before.expense));
             mPhotos.assign(id, undo.before.photoIds);
+            mTags.restore(id, undo.before.tagIds);
         }
         mDao.trashExpenses(mDao.activeAmong(undo.addedIds), now);
         return true;

@@ -30,7 +30,8 @@ import androidsamples.java.ManageExpenses.databinding.ItemInsightsSectionBinding
  * The list of the screen Customise: the shown sections in the order of the user, then the hidden
  * ones. It only shows an {@link InsightsLayout}; what a tap does is up to the {@link Listener}.
  */
-class SectionAdapter extends RecyclerView.Adapter<SectionAdapter.Holder> {
+class SectionAdapter extends RecyclerView.Adapter<SectionAdapter.Holder>
+    implements SectionDrag.Rows {
     interface Listener {
         /** A tap on a shown section. */
         void onTapped(@NonNull InsightsSection section);
@@ -176,15 +177,6 @@ class SectionAdapter extends RecyclerView.Adapter<SectionAdapter.Holder> {
         return FIRST_SHOWN + Math.max(1, mLayout.shown().size());
     }
 
-    /** Of the last shown section; before {@link #FIRST_SHOWN} if there is none. */
-    int lastShown() {
-        return FIRST_SHOWN + mLayout.shown().size() - 1;
-    }
-
-    boolean isShownSection(int position) {
-        return position >= FIRST_SHOWN && position <= lastShown();
-    }
-
     /** Whether it can be tapped, and not only read. */
     boolean isSection(int position) {
         return position >= 0 && position < mRows.size() && mRows.get(position).section != null;
@@ -192,11 +184,22 @@ class SectionAdapter extends RecyclerView.Adapter<SectionAdapter.Holder> {
 
     // Dragging
 
+    @Override
+    public int firstToDrag() {
+        return FIRST_SHOWN;
+    }
+
+    @Override
+    public int lastToDrag() {
+        return FIRST_SHOWN + mLayout.shown().size() - 1;
+    }
+
     /**
      * Moves a shown section while it is dragged. What the rows say about their places is right again
      * after the next {@link #show}.
      */
-    void drag(int from, int to) {
+    @Override
+    public void drag(int from, int to) {
         mLayout = mLayout.move(from - FIRST_SHOWN, to - FIRST_SHOWN);
         mRows.add(to, mRows.remove(from));
         notifyItemMoved(from, to);

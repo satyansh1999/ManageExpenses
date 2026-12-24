@@ -40,6 +40,11 @@ public class EmptyStateView extends NestedScrollView {
 
     /** For a list that can be empty for more than one reason. */
     void show(@DrawableRes int icon, @StringRes int title, @StringRes int hint) {
+        show(icon, title, getContext().getString(hint));
+    }
+
+    /** As above, for a hint that names something. */
+    void show(@DrawableRes int icon, @StringRes int title, @NonNull String hint) {
         mBinding.emptyIcon.setImageResource(icon);
         mBinding.emptyTitle.setText(title);
         mBinding.emptyHint.setText(hint);

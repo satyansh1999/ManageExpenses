@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texts for tags: entering them, in lists, in the filter, for several expenses, in the settings.
+     Used from other files: title_too_long, name_missing, set_labels_hint, expense_count,
+     labels_delete_title, labels_cannot_undo, chosen_count, choose_none, done, discard_changes,
+     list_separator between names. -->
+<resources xmlns:tools="http://schemas.android.com/tools">
+  <!-- The chip that opens the field, the heading of lists of tags, and the row in the settings -->
+  <string name="tags">Tags</string>
+
+  <!-- The field. Its helper line is one of the four texts after the hint. -->
+  <string name="tags_field">Add tags</string>
+  <string name="tags_field_help">Comma or Enter ends a tag</string>
+  <string name="tags_field_new">New tag: “%1$s”</string>
+  <string name="tags_field_existing">Tag “%1$s”</string>
+  <string name="tags_field_already">Already added</string>
+  <string name="tags_too_many" tools:ignore="PluralsCandidate">An expense can have up to %1$d tags</string>
+  <!-- A chip after those of the tags. Read aloud as tags_field. -->
+  <string name="tags_add">Add</string>
+  <!-- For the screen reader: the chip of a tag and what a tap does, a suggestion, and changes -->
+  <string name="tags_chip">%1$s, tag</string>
+  <string name="tags_chip_remove">remove</string>
+  <string name="tags_suggestion">Add tag: %1$s</string>
+  <string name="tags_added">%1$s added</string>
+  <string name="tags_removed">%1$s removed</string>
+
+  <!-- What is missing in a closed row while several expenses are added, as rows_title_too_long -->
+  <string name="rows_tag_too_long">Tag too long</string>
+  <string name="rows_too_many_tags">Too many tags</string>
+
+  <!-- In lists: all names, for the screen reader and for a row to fix, and how many more there are -->
+  <string name="tags_names">Tags: %1$s</string>
+  <string name="tags_more">+%1$d</string>
+
+  <!-- The filter. "Any of 2 tags" on its chip, "Any of Goa, Work" below a saved search -->
+  <string name="filter_tag">Tag</string>
+  <string name="filter_no_tag">No tag</string>
+  <string name="filter_deleted_tag">Deleted tag</string>
+  <plurals name="filter_any_tags">
+    <item quantity="one">Any of %1$d tag</item>
+    <item quantity="other">Any of %1$d tags</item>
+  </plurals>
+  <plurals name="filter_all_tags">
+    <item quantity="one">All of %1$d tag</item>
+    <item quantity="other">All of %1$d tags</item>
+  </plurals>
+  <string name="filter_any_of">Any of %1$s</string>
+  <string name="filter_all_of">All of %1$s</string>
+  <string name="filter_any_of_them">Any of them</string>
+  <string name="filter_all_of_them">All of them</string>
+  <!-- For the screen reader, when a choice changes by itself: "Any of them, selected" -->
+  <string name="filter_mode_selected">%1$s, selected</string>
+  <string name="filter_search_tags">Search tags</string>
+  <string name="filter_no_such_tag">No tag with this name</string>
+
+  <!-- Tags of several expenses. Below the name of a tag: who has it, and what will happen -->
+  <plurals name="tags_all_have_it">
+    <item quantity="one" tools:ignore="ImpliedQuantity">On this expense</item>
+    <item quantity="other">All %1$d</item>
+  </plurals>
+  <string name="tags_some_have_it">%1$d of %2$d</string>
+  <plurals name="tags_new_for_all">
+    <item quantity="one" tools:ignore="ImpliedQuantity">New for this expense</item>
+    <item quantity="other">New for all %1$d</item>
+  </plurals>
+  <!-- For the screen reader, of the box of a tag that only some have -->
+  <string name="tags_partially_checked">partially checked</string>
+  <string name="tags_will_be_added">Will be added to %1$d</string>
+  <string name="tags_will_be_removed">Will be removed from %1$d</string>
+  <plurals name="tags_none_has_any">
+    <item quantity="one" tools:ignore="ImpliedQuantity">This expense has no tag.</item>
+    <item quantity="other">None of these expenses has a tag.</item>
+  </plurals>
+  <!-- Afterwards. The parts are put together with spaces between them. -->
+  <plurals name="tags_changed">
+    <item quantity="one">Tags changed for %1$d expense.</item>
+    <item quantity="other">Tags changed for %1$d expenses.</item>
+  </plurals>
+  <string name="tags_nothing_changed">Nothing changed.</string>
+  <plurals name="tags_left_full">
+    <item quantity="one">%1$d would have more than %2$d tags and stays as before.</item>
+    <item quantity="other">%1$d would have more than %2$d tags and stay as before.</item>
+  </plurals>
+
+  <!-- Settings -->
+  <string name="tags_about">Your own words for expenses, such as a trip</string>
+  <string name="tags_none">No tags yet</string>
+  <string name="tags_none_hint">Type them when you add or change an expense.</string>
+  <string name="tags_edit">Edit tag</string>
+  <string name="tags_not_allowed">A tag cannot contain a comma or a semicolon</string>
+
+  <!-- Merging. The parts are put together with spaces between them, at the end labels_cannot_undo. -->
+  <string name="tags_merge">Merge</string>
+  <string name="tags_merge_title">Merge “%1$s” into “%2$s”?</string>
+  <plurals name="tags_merge_expenses">
+    <item quantity="one">%1$d expense has “%2$s”.</item>
+    <item quantity="other">%1$d expenses have “%2$s”.</item>
+  </plurals>
+  <plurals name="tags_merge_expenses_and_trash">
+    <item quantity="one">%1$d expense, and %2$d in the trash, have “%3$s”.</item>
+    <item quantity="other">%1$d expenses, and %2$d in the trash, have “%3$s”.</item>
+  </plurals>
+  <plurals name="tags_merge_trash">
+    <item quantity="one">%1$d expense in the trash has “%2$s”.</item>
+    <item quantity="other">%1$d expenses in the trash have “%2$s”.</item>
+  </plurals>
+  <!-- The number is that of all expenses, with those in the trash. First the tag that they get. -->
+  <plurals name="tags_merge_instead">
+    <item quantity="one" tools:ignore="ImpliedQuantity">It gets “%1$s” instead, and “%2$s” is gone.</item>
+    <item quantity="other">They get “%1$s” instead, and “%2$s” is gone.</item>
+  </plurals>
+  <string name="tags_merge_unused">No expense has “%1$s”. It will be gone.</string>
+  <string name="tags_merged">“%1$s” is now part of “%2$s”</string>
+
+  <!-- Deleting. The parts are put together with spaces between them, at the end labels_cannot_undo. -->
+  <string name="tags_delete">Delete tag</string>
+  <plurals name="tags_delete_expenses">
+    <item quantity="one">%1$d expense has this tag and will lose it.</item>
+    <item quantity="other">%1$d expenses have this tag and will lose it.</item>
+  </plurals>
+  <plurals name="tags_delete_expenses_and_trash">
+    <item quantity="one">%1$d expense, and %2$d in the trash, have this tag and will lose it.</item>
+    <item quantity="other">%1$d expenses, and %2$d in the trash, have this tag and will lose it.</item>
+  </plurals>
+  <plurals name="tags_delete_trash">
+    <item quantity="one">%1$d expense in the trash has this tag and will lose it.</item>
+    <item quantity="other">%1$d expenses in the trash have this tag and will lose it.</item>
+  </plurals>
+  <plurals name="tags_delete_recurring">
+    <item quantity="one">%1$d recurring expense uses it.</item>
+    <item quantity="other">%1$d recurring expenses use it.</item>
+  </plurals>
+  <plurals name="tags_delete_searches">
+    <item quantity="one">%1$d saved search uses it.</item>
+    <item quantity="other">%1$d saved searches use it.</item>
+  </plurals>
+  <string name="tags_delete_keeps_expenses">No expense is deleted.</string>
+  <string name="tags_delete_unused">No expense has this tag.</string>
+</resources>

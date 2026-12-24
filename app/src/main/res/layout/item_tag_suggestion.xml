@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.Chip.Choice"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:checkable="false"
+    android:ellipsize="end"
+    android:maxWidth="320dp"
+    android:saveEnabled="false"
+    app:chipBackgroundColor="@android:color/transparent"
+    app:chipSurfaceColor="@android:color/transparent"
+    tools:text="Goa 2026" />

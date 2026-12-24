@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -18,7 +19,7 @@ import java.util.UUID;
  *
  * <p>As {@link ImportPlan} does for CSV files: what the app has stays as it is, and what is in the
  * trash in the app but not in the backup is taken out of it. Everything is matched by its id. Only
- * groups, categories and types are also matched by name, because their names must stay unique.
+ * groups, categories, types and tags are also matched by name, because their names must stay unique.
  */
 final class RestorePlan {
     final List<SpendType> newTypes = new ArrayList<>();
@@ -39,6 +40,13 @@ final class RestorePlan {
     /** Photos that the app has in its database, but whose file only the backup has. */
     final Set<UUID> returnedPhotos = new HashSet<>();
     final List<RecurringRule> newRules = new ArrayList<>();
+    /** Those that something new has, and in an app that has nothing in it yet all of them. */
+    final List<Tag> newTags = new ArrayList<>();
+    /** The tags of {@link #newExpenses}. An expense that the app has keeps those it has there. */
+    final List<ExpenseTag> newExpenseTags = new ArrayList<>();
+    /** The tags of {@link #newRules}. */
+    final List<RuleTag> newRuleTags = new ArrayList<>();
+    final List<SavedSearch> newSearches = new ArrayList<>();
     /** All of the backup. The database leaves out those it has. */
     final List<RecurringOccurrence> occurrences;
     /** The currencies of the app afterwards. */
@@ -54,6 +62,12 @@ final class RestorePlan {
     private final Map<UUID, UUID> mTypeIds = new HashMap<>();
     private final Map<UUID, UUID> mCategoryIds = new HashMap<>();
     private final Map<UUID, UUID> mGroupIds = new HashMap<>();
+    /** As the others. Also has tags that the app does not get, because nothing would have them. */
+    private final Map<UUID, UUID> mTagIds = new HashMap<>();
+    /** The tags of the backup that the app does not have, by their ids. */
+    private final Map<UUID, Tag> mUnknownTags = new LinkedHashMap<>();
+    /** Ids of tags in the app that something new has. */
+    private final Set<UUID> mUsedTags = new HashSet<>();
     /** Groups that are not in the trash afterwards. */
     private final Set<UUID> mActiveGroups = new HashSet<>();
 
@@ -73,6 +87,10 @@ final class RestorePlan {
         plan.planExpenses();
         plan.planPhotos(availablePhotos);
         plan.planRules();
+        plan.matchTags();
+        plan.planLinks();
+        plan.planSearches(); // after everything whose ids they contain
+        plan.planTags(); // last, when it is known which ones are used
         return plan;
     }
 
@@ -344,6 +362,125 @@ final class RestorePlan {
             newRules.add(rule.edited(rule.title, rule.amountMinor, mCategoryIds.get(rule.categoryId),
                 mTypeIds.get(rule.typeId), rule.note, mGroupIds.get(rule.groupId), rule.unit,
                 rule.every, rule.startDate, rule.endDate));
+        }
+    }
+
+    private void matchTags() {
+        Map<String, UUID> byName = new HashMap<>();
+        Set<UUID> inApp = new HashSet<>();
+        for (Tag tag : Tags.of(mApp.tags).all()) {
+            inApp.add(tag.id);
+            byName.putIfAbsent(TagNames.key(tag.name), tag.id);
+        }
+        for (Tag tag : mBackup.tags) {
+            if (mTagIds.containsKey(tag.id)) continue;
+            if (inApp.contains(tag.id)) {
+                mTagIds.put(tag.id, tag.id);
+                continue;
+            }
+            String name = nameOf(tag);
+            if (name.isEmpty()) continue;
+            UUID sameName = byName.putIfAbsent(TagNames.key(name), tag.id);
+            mTagIds.put(tag.id, sameName == null ? tag.id : sameName);
+            if (sameName == null) mUnknownTags.put(tag.id, new Tag(tag.id, name));
+        }
+    }
+
+    /** Only a damaged backup has names that need this. */
+    private static String nameOf(Tag tag) {
+        StringBuilder name = new StringBuilder(tag.name);
+        for (int i = 0; i < name.length(); i++) {
+            if (TagNames.isSeparator(name.charAt(i))) name.setCharAt(i, ' ');
+        }
+        return TagNames.shorten(name.toString());
+    }
+
+    /** Links to something that is not in the backup are left out. */
+    private void planLinks() {
+        Set<UUID> expenses = new HashSet<>();
+        for (Expense expense : newExpenses) expenses.add(expense.id);
+        Set<ExpenseTag> links = new HashSet<>();
+        Map<UUID, Integer> counts = new HashMap<>();
+        for (ExpenseTag old : mBackup.expenseTags) {
+            UUID tag = mTagIds.get(old.tagId);
+            if (tag == null || !expenses.contains(old.expenseId)) continue;
+            ExpenseTag link = new ExpenseTag(old.expenseId, tag);
+            if (!links.add(link) || counts.merge(old.expenseId, 1, Integer::sum)
+                > FileTags.MAX_PER_EXPENSE) continue;
+            newExpenseTags.add(link);
+            mUsedTags.add(tag);
+        }
+        Set<UUID> rules = new HashSet<>();
+        for (RecurringRule rule : newRules) rules.add(rule.id);
+        Set<RuleTag> ruleLinks = new HashSet<>();
+        counts.clear();
+        for (RuleTag old : mBackup.ruleTags) {
+            UUID tag = mTagIds.get(old.tagId);
+            if (tag == null || !rules.contains(old.ruleId)) continue;
+            RuleTag link = new RuleTag(old.ruleId, tag);
+            if (!ruleLinks.add(link) || counts.merge(old.ruleId, 1, Integer::sum)
+                > FileTags.MAX_PER_EXPENSE) continue;
+            newRuleTags.add(link);
+            mUsedTags.add(tag);
+        }
+    }
+
+    private void planSearches() {
+        Set<UUID> known = new HashSet<>();
+        Map<String, SavedSearch> byName = new HashMap<>();
+        int position = 0;
+        for (SavedSearch search : mApp.searches) {
+            known.add(search.id);
+            byName.put(SavedSearch.nameKey(search.name), search);
+            position = Math.max(position, search.position + 1);
+        }
+        for (SavedSearch old : mBackup.searches) {
+            String name = SavedSearch.cleanName(
+                Texts.cut(SavedSearch.cleanName(old.name), SavedSearch.MAX_NAME_LENGTH));
+            if (name.isEmpty() || !known.add(old.id)) continue;
+            String content = translated(old.content);
+            SavedSearch sameName = byName.get(SavedSearch.nameKey(name));
+            if (sameName != null) {
+                if (isSameSearch(sameName.content, content)) continue;
+                name = freeName(name, byName.keySet());
+            }
+            SavedSearch search = new SavedSearch(old.id, name, position++, content);
+            newSearches.add(search);
+            byName.put(SavedSearch.nameKey(name), search);
+            mUsedTags.addAll(SearchContent.read(content).filter.tagIds());
+        }
+    }
+
+    /** With the ids that things have in the app. What was missing in the backup stays missing. */
+    private String translated(String content) {
+        content = SearchContent.withIds(content, SearchContent.CATEGORIES, mCategoryIds);
+        content = SearchContent.withIds(content, SearchContent.TYPES, mTypeIds);
+        content = SearchContent.withIds(content, SearchContent.GROUPS, mGroupIds);
+        return SearchContent.withIds(content, SearchContent.TAGS, mTagIds);
+    }
+
+    private static boolean isSameSearch(String a, String b) {
+        if (a.equals(b)) return true;
+        SearchContent first = SearchContent.read(a);
+        SearchContent second = SearchContent.read(b);
+        // What is damaged looks the same, whatever it was.
+        return !first.isDamaged && !second.isDamaged && first.equals(second);
+    }
+
+    /** "Trip (2)" and so on, shortened so that the number still fits. */
+    private static String freeName(String name, Set<String> takenKeys) {
+        for (int i = 2; ; i++) {
+            String number = " (" + i + ")";
+            String numbered = SavedSearch.cleanName(
+                Texts.cut(name, SavedSearch.MAX_NAME_LENGTH - number.length())) + number;
+            if (!takenKeys.contains(SavedSearch.nameKey(numbered))) return numbered;
+        }
+    }
+
+    /** A tag that was deleted in the app does not come back for nothing. */
+    private void planTags() {
+        for (Tag tag : mUnknownTags.values()) {
+            if (isAppEmpty() || mUsedTags.contains(tag.id)) newTags.add(tag);
         }
     }
 }

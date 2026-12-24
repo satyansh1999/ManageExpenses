@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The name of a saved search: a new one, or another name for one that is there. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <!-- Shrinks and scrolls when the keyboard leaves too little room, so that the buttons stay. -->
+  <androidx.core.widget.NestedScrollView
+      android:id="@+id/scroll"
+      android:layout_width="match_parent"
+      android:layout_height="0dp"
+      android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingTop="8dp">
+
+      <TextView
+          android:id="@+id/heading"
+          style="@style/SheetHeading"
+          android:text="@string/saved_search_save" />
+
+      <com.google.android.material.textfield.TextInputLayout
+          android:id="@+id/name_layout"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="4dp"
+          android:hint="@string/labels_name">
+
+        <com.google.android.material.textfield.TextInputEditText
+            android:id="@+id/name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:imeOptions="actionDone|flagNoExtractUi"
+            android:inputType="textCapSentences" />
+      </com.google.android.material.textfield.TextInputLayout>
+
+      <TextView
+          android:id="@+id/finds"
+          style="@style/RowDetail"
+          android:layout_marginTop="12dp"
+          tools:text="“lunch” · This month · Any of Goa, Work" />
+
+      <!-- About a date that moves on. -->
+      <TextView
+          android:id="@+id/note"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:visibility="gone"
+          tools:text="@string/saved_search_note_this_month"
+          tools:visibility="visible" />
+    </LinearLayout>
+  </androidx.core.widget.NestedScrollView>
+
+  <include
+      android:id="@+id/buttons"
+      layout="@layout/editor_buttons" />
+
+</LinearLayout>

@@ -6,6 +6,7 @@ import static androidsamples.java.ManageExpenses.RowsData.HEALTH;
 import static androidsamples.java.ManageExpenses.RowsData.dollars;
 import static androidsamples.java.ManageExpenses.RowsData.expense;
 import static androidsamples.java.ManageExpenses.RowsData.firstPart;
+import static androidsamples.java.ManageExpenses.RowsData.named;
 import static androidsamples.java.ManageExpenses.RowsData.part;
 import static androidsamples.java.ManageExpenses.RowsData.row;
 import static androidsamples.java.ManageExpenses.RowsData.splitOf;
@@ -17,6 +18,8 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+
+import android.os.Bundle;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -357,5 +360,73 @@ public class SplitSaveTest {
             data.failure(request);
             assertEquals(before, data.everything());
         }
+    }
+
+    // Tags
+
+    /** TAG-23: each part has its own, and later changes of one leave the others alone. */
+    @Test
+    public void tagsOfTheParts() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa");
+        Expense second = part(original, "b", 30);
+        Expense third = part(original, "c", 20);
+        RowsUndo undo = data.save(splitOf(original, null,
+            row(firstPart(original, 50), named("Goa", "New")), row(second, named("new")),
+            row(third)));
+        assertEquals(Arrays.asList("Goa", "New"), data.tagsOf(original.expense.id));
+        assertEquals(Collections.singletonList("New"), data.tagsOf(second.id));
+        assertTrue(data.tagsOf(third.id).isEmpty());
+        assertEquals(data.stored(original.expense.id), undo.after);
+        assertEquals(Arrays.asList("Goa", "New"), data.allTags());
+
+        Await.<Boolean>result(c -> data.repository.updateExpense(data.stored(second.id).expense,
+            Collections.emptyList(), named("Other"), c));
+        assertEquals(Arrays.asList("Goa", "New"), data.tagsOf(original.expense.id));
+        assertTrue(data.tagsOf(third.id).isEmpty());
+    }
+
+    /** A request that says nothing of tags leaves those of the original. */
+    @Test
+    public void withoutTagsInTheRequest_theOriginalKeepsThem() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa");
+        RowsRequest request = splitOf(original, null, row(firstPart(original, 60)),
+            row(part(original, "b", 40)));
+        RowsUndo undo = data.save(request);
+        assertEquals(Collections.singletonList("Goa"), data.tagsOf(original.expense.id));
+        assertEquals(undo.after, data.save(request).after); // asked again, after the app was closed
+    }
+
+    @Test
+    public void tagsChangedMeanwhile_refuseTheSplit() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa");
+        Await.<Boolean>result(c -> data.repository.updateExpense(
+            original.expense, Collections.emptyList(), named("Goa", "Work"), c));
+        assertEquals(RowsResult.Status.ORIGINAL_CHANGED, data.answer(splitOf(original, null,
+            row(firstPart(original, 60)), row(part(original, "b", 40)))).status);
+    }
+
+    /** What the screen hears if it asks again is what it heard, or would have heard, at first. */
+    @Test
+    public void savedAlready_withTagsThatWereNew() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa");
+        RowsRequest request = splitOf(original, null,
+            row(firstPart(original, 60), named("New", "goa")),
+            row(part(original, "b", 40), named("New")));
+        RowsUndo undo = data.save(request);
+        RowsResult again = Await.result(c -> data.repository.findSavedRows(request, c));
+        assertEquals(undo.after, again.undo.after);
+        assertTrue(data.undo(again.undo));
+        assertEquals(original, data.stored(original.expense.id));
+    }
+
+    /** UPD-4: the state of a screen of version 12 says nothing of tags. */
+    @Test
+    public void storedExpense_inTheStateOfAScreen() {
+        StoredExpense original = data.addTagged(expense(data.food, "Bill", 100), "Goa", "Work");
+        assertEquals(original, StoredExpense.fromBundle(original.toBundle()));
+        Bundle old = original.toBundle();
+        old.remove("tag_ids");
+        assertEquals(new StoredExpense(original.expense, original.photoIds),
+            StoredExpense.fromBundle(old));
     }
 }

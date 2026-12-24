@@ -247,7 +247,7 @@ public class ExpenseRowsViewModel extends ViewModel {
     /** Whether there is everything it takes to save, apart from what the user has to correct. */
     boolean canSave() {
         return canType() && !isOriginalChanged() && isGroupLoaded() && draft.rates() != null
-            && draft.count() > 0 && !draft.isAddingPhotos();
+            && draft.knowsTags() && draft.count() > 0 && !draft.isAddingPhotos();
     }
 
     /**

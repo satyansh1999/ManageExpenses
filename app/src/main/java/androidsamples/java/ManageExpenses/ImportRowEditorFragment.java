@@ -3,6 +3,7 @@ package androidsamples.java.ManageExpenses;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -130,6 +131,11 @@ public class ImportRowEditorFragment extends EditorSheet {
             mBinding.amountLayout.setPrefixText(
                 Currencies.symbol(requireContext(), row.currency) + " ");
         }
+        List<String> tags = FileTags.namesIn(row.tags);
+        mBinding.tags.setText(
+            getString(R.string.tags_names, TextUtils.join(getString(R.string.list_separator), tags)));
+        mBinding.tags.setVisibility(
+            tags.isEmpty() || ImportRowEditorViewModel.isGroup(row) ? View.GONE : View.VISIBLE);
         if (!mViewModel.isReady()) {
             mBinding.title.setText(ImportRowEditorViewModel.titleOf(row));
             if (amount != null) mBinding.amount.setText(Money.format(amount));

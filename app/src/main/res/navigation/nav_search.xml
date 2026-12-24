@@ -16,5 +16,18 @@
         android:defaultValue="@null"
         app:argType="androidsamples.java.ManageExpenses.SearchFilter"
         app:nullable="true" />
+    <action
+        android:id="@+id/open_saved_searches"
+        app:destination="@id/saved_searches"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
   </fragment>
+
+  <fragment
+      android:id="@+id/saved_searches"
+      android:name="androidsamples.java.ManageExpenses.SavedSearchesFragment"
+      android:label="@string/saved_searches"
+      tools:layout="@layout/fragment_saved_searches" />
 </navigation>

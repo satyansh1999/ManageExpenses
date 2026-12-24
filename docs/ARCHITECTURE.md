@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 12.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 13.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -19,14 +19,15 @@ The data layer:
 
 | Class | Purpose |
 |---|---|
-| `ExpenseGroup`, `Expense`, `Category`, `SpendType`, `ImportRow` | One row of each table. Immutable: to change an expense, build a new one with the same id |
-| `ExpenseDao` | All SQL queries |
+| `ExpenseGroup`, `Expense`, `Category`, `SpendType`, `Tag`, `SavedSearch`, `ImportRow` | One row of each table. Immutable: to change an expense, build a new one with the same id |
+| `ExpenseDao` | The SQL queries, except those of the DAOs below |
 | `ExpenseDatabase` | The Room database and its migrations |
 | `LegacyMigration` | From database 3 to 4: converts the single table to two |
 | `CategoriesMigration` | From database 4 to 5: adds categories, types, months, the trash and unreadable rows |
 | `NotesMigration` | From database 5 to 6: adds notes, photos and recurring expenses |
 | `CurrencyMigration` | From database 6 to 7: adds currencies |
 | `SplitMigration` | From database 7 to 8: adds the link between the parts of a split |
+| `TagsMigration` | From database 8 to 9: adds tags and saved searches |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
 | `GroupResult`, `LabelResult`, `RestoreResult`, `UndoToken` | What a change returns |
@@ -39,7 +40,16 @@ The data layer:
 | `LabelChange` | Which of category and type to set, for one or many expenses |
 | `Months` | Names of months, the next free month, the date of a new expense |
 | `Calculator` | Works out what is typed into the amount field |
-| `SearchFilter`, `SearchResult`, `TitleSuggestion` | Search, and titles suggested while typing |
+| `SearchFilter`, `SearchFacts`, `SearchResult`, `TitleSuggestion` | Search, and titles suggested while typing. The filter keeps what the user has chosen, `SearchFacts` what that depends on: the date, the rates and the tags |
+| `Today` | The date of today, which moves on by itself while a list is open |
+| `Tags`, `TagDao`, `ExpenseTag`, `RuleTag`, `TagItem` | All tags of the app, their queries, which expense or recurring expense has which, and a tag with the number of its expenses; see [Tags and saved searches](#tags-and-saved-searches) |
+| `TagNames` | The rules for the names of tags: how one is cleaned, which are the same, where one ends |
+| `TagStore` | Writes the tags of expenses and rules, changes those of several with Undo, renames, merges, counts and deletes. For the repository, inside its transactions |
+| `MergedTags` | Remembers in the preferences file `merged_tags` (only ids) which tag was merged into which, so that the filter of an open screen follows. The repository applies it to every filter that it stores |
+| `TagInput`, `TagSuggestions` | A tag that an editor has chosen, by id or as a new name; which ones to offer |
+| `TagChange`, `TagsChanged`, `TagResult`, `TagUses` | What to change on several expenses, what came of it, the result of a new name, and what uses a tag |
+| `SearchStore`, `SavedSearchDao`, `SavedSearchResult` | Saves, replaces, renames, orders and deletes saved searches |
+| `SearchContent` | What a saved search looks for, as JSON for the database and backups |
 | `Comparison` | Totals, shares and running totals of 2 to 12 groups |
 | `GroupShares` | The shares of the categories and types in one group, or in search results |
 | `PeriodTotal` | The total of the first screen, and how much of a month is in other groups |
@@ -55,6 +65,7 @@ The data layer:
 | `ComputedLiveData` | Computes a value in the background again whenever a table changes |
 | `CsvBackup` | Reads and writes CSV text |
 | `ImportPlan` | Decides which groups and expenses of a file are new |
+| `FileTags` | Finds the tags that a CSV file names, and makes the missing ones |
 | `Money` | Converts between amounts as text and hundredths |
 | `Rates` | The currency of the app and the rate of every other one. All conversions are here |
 | `CurrencyRate`, `CurrencyDao` | A row of the table `currencies`, and its queries |
@@ -75,7 +86,7 @@ The data layer:
 | `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
 | `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `SplitBill`, `SplitLink`, `ExpenseCheck`, `Comparison`, `Insights`, `InsightsTime`, `SpendingHistory`, the classes with the numbers of the other sections, and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `SearchFacts`, `Tags`, `TagNames`, `TagSuggestions`, `FileTags`, `NoteExcerpt`, `SplitBill`, `SplitLink`, `ExpenseCheck`, `Comparison`, `Insights`, `InsightsTime`, `SpendingHistory`, the classes with the numbers of the other sections, and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -93,6 +104,8 @@ The screens:
 | `HideOnScrollBehavior` | Moves the + button away while a list is scrolled down, but not with a screen reader |
 | `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
+| `TagsFragment`, `TagAdapter` | The list of tags in the settings, with the layouts of the labels |
+| `TagEditorFragment`, `TagEditorViewModel` | Sheet that renames, merges or deletes a tag |
 | `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
 | `ImportRowsFragment`, `ImportRowsViewModel`, `ImportRowAdapter` | The rows of imported files that could not be read |
 | `ImportRowEditorFragment`, `ImportRowEditorViewModel` | Sheet that corrects such a row and adds its expense |
@@ -105,14 +118,18 @@ The screens:
 | `CalendarCard`, `WeekdaysCard`, `EstimateCard`, `YearAgoCard`, `SharesCard`, `ChangesCard`, `BiggestCard`, `CategoryWeekdaysCard`, `NoSpendCard`, `CurrenciesCard` | The other sections |
 | `InsightsLine`, `WeekTimeChooser` | What several of them have: a line with a name, an amount and a bar; the chip with the time of a section by weekday |
 | `InsightsChoice` | What the sections show: times, categories, and how. Remembered across starts of the app |
-| `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag`, `RowButton` | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, and a card that a screen reader calls a button |
+| `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag`, `RowButton` | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, here and in the list of saved searches, and a card that a screen reader calls a button |
 | `ChartView`, `DayChartView`, `MonthChartView` | Charts with amounts at the side. `MonthChartView` draws bars, pairs of bars, lines or stacks. `ChartView` has the axis and the ways to choose a place: finger, keys, TalkBack. A new chart of this kind extends it |
 | `HeatmapView` | A month as a calendar, with a button for TalkBack on each day |
 | `WeekdayGridView` | A grid of categories and days of the week, in the shades of `HeatmapView`. TalkBack and the keyboard find each cell |
 | `BarView`, `LineKeyView`, `LineLook`, `ChartMath` | The other parts of charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
-| `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with |
+| `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with. Knows which saved search is open, and works out whether it is changed |
+| `SavedSearchSection`, `SavedSearchText` | The first saved searches on the start of the tab; one of them in words |
+| `SavedSearchesFragment`, `SavedSearchAdapter` | The list of all saved searches, ordered like the sections in Customise |
+| `SaveSearchSheet` | Asks for the name of a saved search |
 | `FoundExpensesFragment` | The search without its text field, for the expenses behind a bar, a day or a total. It is the destination `found_expenses` in the graphs of Groups, Insights and Compare, so Back returns to where it was opened |
 | `FilterBar` | The chips that filter a list, in the tab Search and in a group. The screen owns the `SearchFilter`; the bar shows it and hands back the changed one |
+| `FilterTexts` | The words on these chips, also used to describe saved searches |
 | `AmountRangeSheet`, `DateRangePicker` | Lowest and highest amount; first and last day |
 | `SettingsFragment`, `SettingsViewModel` | The settings, with export, import (`FileImport`) and delete all |
 | `TransferViewModel`, `TransferMessages` | A running export, import, backup or restore, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
@@ -128,7 +145,9 @@ The screens:
 | `ThemePrefs`, `ColourTheme`, `ColourThemeSheet`, `ThemeSwatchView` | Light or dark mode and the colour theme |
 | `CategoryLook` | The icons and colours for categories and types, with the keys that the database stores |
 | `ExpensesFragment`, `ExpensesViewModel`, `ExpenseAdapter` | The expenses of one group and their total. The search shows its results with the same adapter, and `ExpenseAdapter.showContent` fills a row outside of a list, as in Biggest expenses |
-| `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, move, duplicate, delete |
+| `TagLine`, `TagLineView` | The tags in a row of a list: as many whole names as fit, and the one that a search has found first |
+| `TagsSheet` | Adds and removes tags of the selected expenses |
+| `ExpenseSelection` | Selecting several expenses of a list, and what can be done with them: category and type, tags, move, duplicate, delete |
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense. Without the argument `groupId`, a new expense goes to the group of the month of its date |
 | `ExpenseRowsFragment`, `ExpenseRowsViewModel` | The screen that adds several expenses, or splits one, over the whole screen. It has one set of fields, which shows the row that is open. The view model loads what is split and saves |
@@ -139,6 +158,7 @@ The screens:
 | `SplitStart` | A new expense as its editor has left it, for the split that goes on with it |
 | `PartsLine`, `PartsSheet` | The line in the editor of a part, and all parts of a split with their sum. `PartsSheet` itself ignores the second tap of a double tap, because `Ui.navigate` cannot tell the editor below it from the one above |
 | `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
+| `TagField`, `EditedTags` | The field for tags with its chips and suggestions, in the editors, for several expenses and in `TagsSheet`; and what is chosen and typed there, in saved state |
 | `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
 | `Currencies` | Names, signs and the list of all currencies, from Android |
 | `RateSheet` | Asks for a rate in the settings, also when the currency of the app changes |
@@ -150,10 +170,10 @@ The screens:
 | `QuickAddActivity`, `QuickAddFragment`, `QuickAddViewModel` | Adds an expense over the launcher; see [Quick adding and the widget](#quick-adding-and-the-widget) |
 | `MonthWidget` | The widget |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
-| `PickerSheet`, `DatePicker` | Choosing categories, types, groups, currencies or a date |
-| `Undo` | Offers Undo after something was moved to the trash, added in several rows or split. Belongs to the activity, so the message outlives the screen and a rotation. It comes in the sheet that is still open after the change, if there is one, and moves on when that closes |
+| `PickerSheet`, `DatePicker` | Choosing categories, types, tags, groups, currencies or a date |
+| `Undo` | Offers Undo after something was moved to the trash, added in several rows or split, or after the tags of several expenses were changed. Belongs to the activity, so the message outlives the screen and a rotation. It comes in the sheet that is still open after the change, if there is one, and moves on when that closes |
 | `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident. One that says `fillsScreen` covers the whole screen |
-| `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing; lets the user choose one of a few options |
+| `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing, with the whole title however long it is; lets the user choose one of a few options |
 | `MessageBar` | What messages do beyond a plain snackbar: closing them, and moving the + button up meanwhile |
 | `Ui` | Safe navigation on double taps, also in place of a sheet (`navigateInstead`), opening a tab, messages, date format, updating lists |
 
@@ -173,11 +193,13 @@ GroupsFragment --tap--> ExpensesFragment InsightsFragment    CompareFragment    
 GroupEditorFragment (sheet)
 
 InsightsFragment --Customise--> CustomiseInsightsFragment
+SearchFragment   --bookmark---> SavedSearchesFragment --a tap opens it--> SearchFragment
 InsightsFragment --one of Biggest expenses--> ExpenseEditorFragment (sheet)
 
 From every tab:  ExpenseEditorFragment (sheet)    SettingsFragment (gear in the toolbar)
 
 SettingsFragment --> LabelsFragment (categories or types) --> LabelEditorFragment (sheet)
+                 --> TagsFragment --> TagEditorFragment (sheet)
                  --> PinSetupActivity, SecurityQuestionSheet (app lock)
                  --> BackupPasswordSheet (encrypted backup, restore)
                  --> AutoBackupFragment --> BackupPasswordSheet
@@ -242,8 +264,9 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
 | `Widget.ManageExpenses.Button.Chip` in a `ChipGroup` | The same as small as a chip, for values that usually need no change; see `view_expense_chips.xml`. It shows only the value, so its description must also say what it is |
 | `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. `guardsChanges`, `content` and `rememberContent` make Back ask before it discards changes. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
-| `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)`, `.currencies(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from. More than 10 groups have a search field and headings; `withShortcut` adds a chip above the list |
+| `PickerSheet.categories(key)`, `.types(key)`, `.tags(key)`, `.groups(key)`, `.currencies(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from. More than 10 groups or tags have a search field and headings; `withShortcut` adds a chip above the list |
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
+| `TagField` with `view_tags.xml` | The field for tags. Its suggestions are chips in the sheet, never a drop-down list, which would not be hidden from screenshots |
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
 | `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask`, `.askWhatToDo` | Questions. `askToDelete` has a red button, `askWhatToDo` a list of actions of which none is selected |
 | `Ui.showMessage`, `Ui.showLastingMessage`, `Ui.showFailure` | A message at the bottom, with a button if wanted. It stays when the screen changes, and waits while the app is locked. A lasting one also survives a rotation, because its reason is forgotten only when the message goes. A failure is shown inside the open sheet, which would cover it otherwise |
@@ -306,6 +329,19 @@ The app never adds up amounts of different currencies. Every expense has `amount
 
 The app has no internet permission, so rates always come from the user, from an imported file or from a backup.
 
+## Tags and saved searches
+
+An `Expense` knows nothing of its tags. They are in tables of their own, so no copy of an expense can lose them, and saving one leaves them alone unless the caller hands over a list of `TagInput`. `TagStore` is the only class that writes them.
+
+- `TagNames` alone knows the rules for names; the field, the settings, CSV files and backups all use it. The database does not check that names are unique, because SQLite only knows the letters a to z.
+- A list of expenses gets the ids of the tags with a sub-select in its query, not with a join, which would return an expense once for each tag and double the totals. The names come from `Tags`, so renaming one needs no new list.
+- A tag that has been deleted by the time an expense is saved is left out. A new name that exists by then becomes that tag.
+- Undo of a split and of a change to several expenses restores the tags by their ids, except for deleted ones.
+
+A saved search is content, not a setting: it is in the database and follows the rules of a restore for data. `SearchContent` writes it as JSON, because a later version must be able to read and extend it. **Whatever it cannot read finds nothing.** A part of a filter is never left out by itself, as the list and its total would then show more than was asked for.
+
+A `SearchFilter` with "This month" keeps the name of the `Period` and no days, and an amount keeps its currency. `SearchFacts` turns both into days and amounts of the main currency when the list is worked out. `Today` makes the list do that again after midnight. The names in `Period` and `SortOrder` are stored, so they never change. `SearchFilter` itself is only in the saved state of screens, also in that of older versions: `readResolve` fills in what they did not have.
+
 ## Trash and undo
 
 Deleting sets `trashed_at`. After 30 days, a start of the app removes the row for good.
@@ -357,7 +393,7 @@ A `RecurringRule` says what to add and when. Its days are counted from the first
 
 The widget and the launcher shortcut (`res/xml/shortcuts.xml`) open `QuickAddActivity`. It shows one sheet and opens no other screen. It has a task of its own, so "back" leads to the launcher and never into the app. The expense goes to the month group of its date, which is created if missing, or to a group that the user chooses.
 
-Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. Views that other screens use too, such as `PickerSheet` and `LabelFields`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
+Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. For tags it has no view at all, with the lock off either: `TagField` adds its chip itself, so the shared layout of the chips has none. Views that other screens use too, such as `PickerSheet` and `LabelFields`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
 
 `MonthWidget` shows the total of the month group, or "Amount hidden" while the lock is on. It is updated
 
@@ -382,7 +418,7 @@ The app asks for a password last, after the file or folder has been chosen. It t
 
 ## Database
 
-Version 8 of the database, used by version 12 of the app. The file is called `diary_table`.
+Version 9 of the database, used by version 13 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
@@ -428,7 +464,20 @@ Version 8 of the database, used by version 12 of the app. The file is called `di
 
 `currencies` has `code` (the primary key), `rate`, which is what one unit is worth in the main currency, and `is_main`, which is 1 in exactly one row.
 
-`import_rows` holds the rows of imported files that could not be read, until the user corrects or removes them: the line number, the text, the reason and whatever could be told apart. A corrected row stays, with the id of its expense in `fixed_expense_id`, so that importing the file again does not bring it up once more.
+`import_rows` holds the rows of imported files that could not be read, until the user corrects or removes them: the line number, the text, the reason and whatever could be told apart. A corrected row stays, with the id of its expense in `fixed_expense_id`, so that importing the file again does not bring it up once more. `tags` has the text of that column, for the expense that is made from the row.
+
+`tags` has `id`, a UUID and the primary key, and `name`.
+
+`expense_tags` has `expense_id` and `tag_id`, together the primary key, with an index on `tag_id`. A row goes when its expense or its tag is deleted for good. `rule_tags` is the same with `rule_id`, for recurring expenses.
+
+`saved_searches`
+
+| Column | Type | Content |
+|---|---|---|
+| `id` | TEXT, primary key | UUID |
+| `name` | TEXT | Name |
+| `position` | INTEGER | Order in the list |
+| `content` | TEXT | What it searches for, as JSON; see [DATA_FORMAT.md](DATA_FORMAT.md#saved-searches) |
 
 `expense_photos`
 
@@ -467,8 +516,9 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 6 | 7.0.0, 7.1.0 | Notes, photos, recurring expenses |
 | 7 | 8.0.0 to 11.0.0 | Currencies. All amounts that are there are in rupees |
 | 8 | 12.0.0 | The column `split_id` of `expenses`, with an index. Every expense that is there is part of no split |
+| 9 | 13.0.0 | The tables `tags`, `expense_tags`, `rule_tags` and `saved_searches`, and the column `tags` of `import_rows`. All are empty |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6, 7 and 8.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6, 7, 8 and 9.
 
 Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
 
@@ -487,7 +537,7 @@ Never change a migration or a schema file that has been released, and never use 
 
 Files exported by versions 2 to 4 may be the only copy of someone's expenses. Every later version must be able to import them.
 
-`OldExportsTest` guards this promise. It imports seven files in `app/src/test/resources/` and checks the number of expenses and their total:
+`OldExportsTest` guards this promise. It imports eight files in `app/src/test/resources/` and checks the number of expenses and their total:
 
 - `export-v4.csv` was exported by the real version 4.
 - `export-v3.csv` has the same data in the format of versions 2 and 3.
@@ -496,12 +546,13 @@ Files exported by versions 2 to 4 may be the only copy of someone's expenses. Ev
 - `export-v7.csv` was written by the export code of version 7.1.0, before version 8 changed it.
 - `export-v10.csv` was written by version 10.0.0, whose format is that of versions 8 to 11.
 - `export-v12.csv` was written by version 12.0.0 and has parts of splits.
+- `export-v13.csv` was written by version 13.0.0 and has tags.
 
 Never change these files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
 
 `MigrationTest` checks the other half: it updates databases of all older versions with difficult rows, and checks that their old exports add nothing afterwards.
 
-`OldBackupsTest` does the same for encrypted backups. `backup-v7.mebackup` was written by the code of version 7.1.0, `backup-v10.mebackup` by that of 10.0.0, `backup-v11.mebackup` by that of 11.0.0, with settings, and `backup-v12.mebackup` by that of 12.0.0, with parts of a split and a shared receipt. Never change these files either.
+`OldBackupsTest` does the same for encrypted backups. `backup-v7.mebackup` was written by the code of version 7.1.0, `backup-v10.mebackup` by that of 10.0.0, `backup-v11.mebackup` by that of 11.0.0, with settings, `backup-v12.mebackup` by that of 12.0.0, with parts of a split and a shared receipt, and `backup-v13.mebackup` by that of 13.0.0, with tags and saved searches. Never change these files either.
 
 ## Tests
 
@@ -520,6 +571,16 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `RandomUseV7Test` | Random use of everything together, and old databases that are moved to a new phone |
 | `DataOnScreenTest` | Amounts in several languages, the looks of the built-in categories, the message after a failed change |
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
+| `TagNamesTest`, `TagSuggestionsTest`, `SearchContentTest` | The names of tags, which ones are offered, and the stored form of saved searches, also a damaged one |
+| `TagStoreTest`, `TagsKeptTest`, `TagsOfSeveralTest`, `TagMergeTest`, `RecurringTagsTest`, `TagsInListsTest` | Tags in the real database: saving them, that whatever changes an expense keeps them, changing several with Undo, renaming, merging and deleting, recurring expenses, and lists with their totals |
+| `CsvTagsTest`, `BackupTagsTest` | Tags and saved searches in files, also damaged ones. `FilesWithTags` is their app |
+| `TagFieldTest`, `TagEditorTest`, `RecurringTagsScreenTest`, `TagsScreenTest` | The field for tags, the editors with it and the list in the settings, with Robolectric. `TagSheet` and `TagsData` help them |
+| `TagLineTest`, `TagRowsTest`, `TagsSheetTest` | The line with tags in a list, and changing the tags of selected expenses |
+| `TagScanTest`, `TagSpeedTest` | The measurements of `ScreenScanTest` for tags and saved searches; and that a search among 20,000 expenses with three tags each takes at most 100 ms more than without tags |
+| `TagsPicturesTest`, `ImportRowTagsPicturesTest` | How the tags in the settings, and in a row to fix, look |
+| `FilterPeriodTest`, `FilterAmountTest`, `FilterBarTest`, `TodayTest` | Filters over midnight and in another main currency, what their chips say, and the date that moves on |
+| `TagFilterTest`, `TagFilterScreenTest` | The filter by tag and the search in tags, without and with the screen |
+| `SearchStoreTest`, `SavedSearchesScreenTest` | Saved searches in the database and on the screen |
 | `NoteExcerptTest`, `PhotoZoomTest` | What a search shows of a note, and where a zoomed photo is |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |
 | `HomeScreenTest`, `CurrencyScreensTest` | The first screen with its total, years and menu; entering currencies, their settings, and the filters of a group, with Robolectric |

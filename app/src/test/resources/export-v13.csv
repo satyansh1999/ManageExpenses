@@ -1,0 +1,75 @@
+Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,Currency,Rate,Rate currency,Split,Tags
+Jan 2026,"Thu, Jan 01, 2026 08:00:00",0.00,_,00001313-0000-4000-8000-0000000003e9,,,Month,2026-01-01,2026-01-31,,,,,,
+"Lake trip, ""2026""","Sat, Jan 10, 2026 08:00:00",0.00,_,00001313-0000-4000-8000-0000000003eb,,,Custom,2026-02-05,2026-02-12,,,,,,
+Mar 2026,"Sun, Jan 11, 2026 08:00:00",0.00,_,00001313-0000-4000-8000-0000000003ec,,,Custom,,,,,,,,
+Home,"Mon, Jan 12, 2026 08:00:00",0.00,_,00001313-0000-4000-8000-0000000003ed,,,Custom,2025-06-01,,,,,,,
+Empty नमस्ते,"Tue, Jan 13, 2026 08:00:00",0.00,_,00001313-0000-4000-8000-0000000003ee,,,Custom,,,,,,,,
+february 26,"Sun, Feb 01, 2026 08:00:00",0.00,_,00001313-0000-4000-8000-0000000003ea,,,Month,2026-02-01,2026-02-28,,,,,,
+Jan 2026,"Thu, Jan 01, 2026 08:00:00",450.00,Lunch,00001313-0000-4000-8000-000000000001,,,,,,,INR,,,,
+february 26,"Sat, Jan 03, 2026 08:01:01",0.01,"a, b",00001313-0000-4000-8000-000000000002,Food,Need,,,,with Anna,USD,84.5,INR,,Goa 2026
+"Lake trip, ""2026""","Mon, Jan 05, 2026 08:02:02",-12.34,,00001313-0000-4000-8000-000000000003,Groceries,Want,,,,"two
+lines, ""quoted""",EUR,91.25,INR,,"Café, Goa 2026, Work"
+Mar 2026,"Wed, Jan 07, 2026 08:03:03",0.00,"say ""hi""",00001313-0000-4000-8000-000000000004,Travel,Savings/Investment,,,,_,INR,,,,
+Home,"Fri, Jan 09, 2026 08:04:04",9.99,"two
+lines",00001313-0000-4000-8000-000000000005,Rent,Shared,,,," spaces ",JPY,0.5625,INR,,"C#, say ""hi"""
+Jan 2026,"Sun, Jan 11, 2026 08:05:05",12000.50,back\slash,00001313-0000-4000-8000-000000000006,Bills,,,,,,USD,86.123456,INR,,"Cafe, नमस्ते 🍕"
+february 26,"Tue, Jan 13, 2026 08:06:06",-500.00," spaces ",00001313-0000-4000-8000-000000000007,Shopping,Need,,,,with Anna,EUR,91.25,INR,,
+"Lake trip, ""2026""","Thu, Jan 15, 2026 08:07:07",0.01,_,00001313-0000-4000-8000-000000000008,Health,Want,,,,"two
+lines, ""quoted""",INR,,,,"exactly thirty characters long, Work"
+Mar 2026,"Sat, Jan 17, 2026 08:08:08",-12.34,Café 🍕,00001313-0000-4000-8000-000000000009,Entertainment,Savings/Investment,,,,_,USD,84.5,INR,,"1, 10, 2, 3, 4, 5, 6, 7, 8, 9"
+Home,"Mon, Jan 19, 2026 08:09:09",0.00,00001313-0000-4000-8000-000000000fff,00001313-0000-4000-8000-00000000000a,Education,Shared,,,," spaces ",EUR,91.25,INR,,Work
+Jan 2026,"Wed, Jan 21, 2026 08:10:10",9.99,Lunch,00001313-0000-4000-8000-00000000000b,Investment,,,,,,INR,,,,
+february 26,"Fri, Jan 23, 2026 08:11:11",12000.50,"a, b",00001313-0000-4000-8000-00000000000c,Gifts,Need,,,,with Anna,JPY,0.5625,INR,,
+"Lake trip, ""2026""","Sun, Jan 25, 2026 08:12:12",-500.00,,00001313-0000-4000-8000-00000000000d,Other,Want,,,,"two
+lines, ""quoted""",USD,86.123456,INR,,Goa 2026
+Mar 2026,"Tue, Jan 27, 2026 08:13:13",450.00,"say ""hi""",00001313-0000-4000-8000-00000000000e,"Pets, ""small""",Savings/Investment,,,,_,EUR,91.25,INR,,"Café, Goa 2026, Work"
+Home,"Thu, Jan 29, 2026 08:14:14",-12.34,"two
+lines",00001313-0000-4000-8000-00000000000f,,Shared,,,," spaces ",INR,,,,
+Jan 2026,"Sat, Jan 31, 2026 08:15:15",0.00,back\slash,00001313-0000-4000-8000-000000000010,Food,,,,,,USD,84.5,INR,,"C#, say ""hi"""
+february 26,"Sun, Feb 01, 2026 00:00:00",600.00,Swimming,6b6ba07d-b0be-370b-994d-916cd34de0d9,Rent,Savings/Investment,,,,every month,INR,,,,"Club, Sport"
+february 26,"Mon, Feb 02, 2026 08:16:16",9.99," spaces ",00001313-0000-4000-8000-000000000011,Groceries,Need,,,,with Anna,EUR,91.25,INR,,"Cafe, नमस्ते 🍕"
+"Lake trip, ""2026""","Wed, Feb 04, 2026 08:17:17",12000.50,_,00001313-0000-4000-8000-000000000012,Travel,Want,,,,"two
+lines, ""quoted""",INR,,,,
+Mar 2026,"Fri, Feb 06, 2026 08:18:18",-500.00,Café 🍕,00001313-0000-4000-8000-000000000013,Rent,Savings/Investment,,,,_,JPY,0.5625,INR,,"exactly thirty characters long, Work"
+Home,"Sun, Feb 08, 2026 08:19:19",450.00,00001313-0000-4000-8000-000000000fff,00001313-0000-4000-8000-000000000014,Bills,Shared,,,," spaces ",USD,86.123456,INR,,"1, 10, 2, 3, 4, 5, 6, 7, 8, 9"
+"Lake trip, ""2026""","Tue, Feb 10, 2026 08:00:00",120.00,Boat,00001313-0000-4000-8000-00000000002b,Travel,Need,,,,in dollars,USD,83.25,INR,,Work
+Jan 2026,"Tue, Feb 10, 2026 08:20:20",0.01,Lunch,00001313-0000-4000-8000-000000000015,Shopping,,,,,,EUR,91.25,INR,,Work
+"Lake trip, ""2026""","Wed, Feb 11, 2026 08:00:00",8.50,Cheese,00001313-0000-4000-8000-00000000002c,Food,Want,,,,,EUR,1.08,USD,,
+Home,"Thu, Feb 12, 2026 08:00:00",40.00,Bread,00001313-0000-4000-8000-00000000002d,,,,,,,INR,0.0118,USD,,
+february 26,"Thu, Feb 12, 2026 08:21:21",0.00,"a, b",00001313-0000-4000-8000-000000000016,Health,Need,,,,with Anna,INR,,,,
+Home,"Fri, Feb 13, 2026 08:00:00",10.00,Map,00001313-0000-4000-8000-00000000002e,,,,,,,GBP,1.25,USD,,Goa 2026
+Jan 2026,"Sat, Feb 14, 2026 08:00:00",7.77,Last,00001313-0000-4000-8000-00000000002f,,Savings/Investment,,,,,INR,,,,"Café, Goa 2026, Work"
+"Lake trip, ""2026""","Sat, Feb 14, 2026 08:22:22",9.99,,00001313-0000-4000-8000-000000000017,Entertainment,Want,,,,"two
+lines, ""quoted""",USD,84.5,INR,,
+Mar 2026,"Mon, Feb 16, 2026 08:00:00",60.00,Harbour tour,00001313-0000-4000-8000-000000000030,Groceries,,,,,all of us,USD,83.25,INR,af099ac52618416785616526acb51bf9,"Boat, Goa 2026"
+Mar 2026,"Mon, Feb 16, 2026 08:00:01",25.60,"Dinner, on board",00001313-0000-4000-8000-000000000031,Food,Need,,,,"with
+coffee",USD,83.25,INR,af099ac52618416785616526acb51bf9,"Dinner, Goa 2026"
+Home,"Mon, Feb 16, 2026 08:00:02",14.40,Tips,00001313-0000-4000-8000-000000000032,,,,,,,USD,83.25,INR,af099ac52618416785616526acb51bf9,
+Mar 2026,"Mon, Feb 16, 2026 08:23:23",12000.50,"say ""hi""",00001313-0000-4000-8000-000000000018,Education,Savings/Investment,,,,_,EUR,91.25,INR,,Goa 2026
+Home,"Tue, Feb 17, 2026 08:00:00",120.00,Rice,00001313-0000-4000-8000-000000000033,Food,Need,,,,,INR,,,194199282dd04223821f4915a7f274b8,Work
+Jan 2026,"Tue, Feb 17, 2026 08:00:00",3.00,Tea,00001313-0000-4000-8000-000000000036,,,,,,,INR,,,,Work
+Home,"Tue, Feb 17, 2026 08:00:01",-5.00,Deposit back,00001313-0000-4000-8000-000000000034,,,,,,,INR,,,194199282dd04223821f4915a7f274b8,
+Jan 2026,"Tue, Feb 17, 2026 08:00:01",4.50,Cake,00001313-0000-4000-8000-000000000037,,,,,,,EUR,91.52542372881356,INR,,
+Home,"Wed, Feb 18, 2026 08:24:24",-500.00,"two
+lines",00001313-0000-4000-8000-000000000019,Investment,Shared,,,," spaces ",INR,,,,"Café, Goa 2026, Work"
+Jan 2026,"Fri, Feb 20, 2026 08:25:25",450.00,back\slash,00001313-0000-4000-8000-00000000001a,Gifts,,,,,,JPY,0.5625,INR,,
+february 26,"Sun, Feb 22, 2026 08:26:26",0.01," spaces ",00001313-0000-4000-8000-00000000001b,Other,Need,,,,with Anna,USD,86.123456,INR,,"C#, say ""hi"""
+"Lake trip, ""2026""","Tue, Feb 24, 2026 08:27:27",-12.34,_,00001313-0000-4000-8000-00000000001c,"Pets, ""small""",Want,,,,"two
+lines, ""quoted""",EUR,91.25,INR,,"Cafe, नमस्ते 🍕"
+Mar 2026,"Thu, Feb 26, 2026 08:28:28",9.99,Café 🍕,00001313-0000-4000-8000-00000000001d,,Savings/Investment,,,,_,INR,,,,
+Home,"Sat, Feb 28, 2026 08:29:29",12000.50,00001313-0000-4000-8000-000000000fff,00001313-0000-4000-8000-00000000001e,Food,Shared,,,," spaces ",USD,84.5,INR,,"exactly thirty characters long, Work"
+Jan 2026,"Mon, Mar 02, 2026 08:30:30",-500.00,Lunch,00001313-0000-4000-8000-00000000001f,Groceries,,,,,,EUR,91.25,INR,,"1, 10, 2, 3, 4, 5, 6, 7, 8, 9"
+february 26,"Wed, Mar 04, 2026 08:31:31",450.00,"a, b",00001313-0000-4000-8000-000000000020,Travel,Need,,,,with Anna,INR,,,,Work
+"Lake trip, ""2026""","Fri, Mar 06, 2026 08:32:32",0.01,,00001313-0000-4000-8000-000000000021,Rent,Want,,,,"two
+lines, ""quoted""",JPY,0.5625,INR,,
+Mar 2026,"Sun, Mar 08, 2026 08:33:33",-12.34,"say ""hi""",00001313-0000-4000-8000-000000000022,Bills,Savings/Investment,,,,_,USD,86.123456,INR,,
+Home,"Tue, Mar 10, 2026 08:34:34",0.00,"two
+lines",00001313-0000-4000-8000-000000000023,Shopping,Shared,,,," spaces ",EUR,91.25,INR,,Goa 2026
+Jan 2026,"Thu, Mar 12, 2026 08:35:35",12000.50,back\slash,00001313-0000-4000-8000-000000000024,Health,,,,,,INR,,,,"Café, Goa 2026, Work"
+february 26,"Sat, Mar 14, 2026 08:36:36",-500.00," spaces ",00001313-0000-4000-8000-000000000025,Entertainment,Need,,,,with Anna,USD,84.5,INR,,
+"Lake trip, ""2026""","Mon, Mar 16, 2026 08:37:37",450.00,_,00001313-0000-4000-8000-000000000026,Education,Want,,,,"two
+lines, ""quoted""",EUR,91.25,INR,,"C#, say ""hi"""
+Mar 2026,"Wed, Mar 18, 2026 08:38:38",0.01,Café 🍕,00001313-0000-4000-8000-000000000027,Investment,Savings/Investment,,,,_,INR,,,,"Cafe, नमस्ते 🍕"
+Home,"Fri, Mar 20, 2026 08:39:39",-12.34,00001313-0000-4000-8000-000000000fff,00001313-0000-4000-8000-000000000028,Gifts,Shared,,,," spaces ",JPY,0.5625,INR,,
+Jan 2026,"Sun, Mar 22, 2026 08:40:40",0.00,Lunch,00001313-0000-4000-8000-000000000029,Other,,,,,,USD,86.123456,INR,,"exactly thirty characters long, Work"
+february 26,"Tue, Mar 24, 2026 08:41:41",9.99,"a, b",00001313-0000-4000-8000-00000000002a,"Pets, ""small""",Need,,,,with Anna,EUR,91.25,INR,,"1, 10, 2, 3, 4, 5, 6, 7, 8, 9"

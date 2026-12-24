@@ -31,16 +31,16 @@ final class ScreenScan {
     private final TreeSet<String> mProblems = new TreeSet<>();
     private FragmentActivity mActivity;
     private String mTheme;
-    private String mMayBeCutOff = "";
+    private List<String> mMayBeCutOff = List.of();
 
     /** @param theme what the next screens look like, for the report */
     void setTheme(@NonNull String theme) {
         mTheme = theme;
     }
 
-    /** For a text that is known to end with "…". */
-    void ignoreCutOff(@NonNull String text) {
-        mMayBeCutOff = text;
+    /** For texts that are known to end with "…". */
+    void ignoreCutOff(@NonNull String... texts) {
+        mMayBeCutOff = List.of(texts);
     }
 
     void assertNoProblems() {
@@ -101,7 +101,7 @@ final class ScreenScan {
         CharSequence text = view.getText();
         if (text.length() == 0 || view.getAlpha() < 1) return;
         Layout layout = view.getLayout();
-        if (!(view instanceof EditText) && !mMayBeCutOff.contentEquals(text)
+        if (!(view instanceof EditText) && !mMayBeCutOff.contains(text.toString())
             && layout != null && layout.getLineCount() > 0
             && layout.getEllipsisCount(layout.getLineCount() - 1) > 0) {
             mProblems.add("cut off: “" + text + "” " + nameOf(view) + " on " + name

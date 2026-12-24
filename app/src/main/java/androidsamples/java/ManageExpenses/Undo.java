@@ -16,8 +16,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import java.util.function.Function;
 
 /**
- * Tells what has been deleted, or added by {@link ExpenseRepository#saveRows}, and offers to take it
- * back:
+ * Tells what has been deleted, or added by {@link ExpenseRepository#saveRows}, or changed by {@link
+ * ExpenseRepository#changeTags}, and offers to take it back:
  * <pre>
  * Undo undo = Undo.of(this); // before the call: the screen may be gone when the result arrives
  * repository.deleteExpenses(ids, undo::offer);
@@ -95,6 +95,29 @@ public class Undo extends ViewModel {
                 resources -> !done ? resources.getString(R.string.split_not_undone)
                     : hadOriginal ? resources.getString(R.string.split_undone)
                     : resources.getQuantityString(R.plurals.rows_undone, added, added)))));
+    }
+
+    /**
+     * Shows for how many expenses the tags have changed, with the button Undo, and how many are as
+     * before because they would have too many. If none has changed, there is no button.
+     */
+    void offer(@NonNull TagsChanged changed) {
+        if (changed.count() == 0) {
+            mAnswerInSheet = false;
+            mAnswer.setValue(resources -> describe(resources, changed));
+            return;
+        }
+        mOffer.setValue(new Offer(resources -> describe(resources, changed),
+            // Expenses that are gone by then need no tags, so there is nothing to say about them.
+            () -> ExpenseRepository.getInstance().undoTags(changed, complete -> {})));
+    }
+
+    private static String describe(Resources resources, TagsChanged changed) {
+        int count = changed.count();
+        String text = count == 0 ? resources.getString(R.string.tags_nothing_changed)
+            : resources.getQuantityString(R.plurals.tags_changed, count, count);
+        return changed.full == 0 ? text : text + " " + resources.getQuantityString(
+            R.plurals.tags_left_full, changed.full, changed.full, TagNames.MAX_PER_EXPENSE);
     }
 
     /** Called once by the activity. */

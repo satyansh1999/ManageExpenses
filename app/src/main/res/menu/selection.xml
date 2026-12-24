@@ -21,6 +21,11 @@
       android:title="@string/delete"
       app:showAsAction="always" />
   <item
+      android:id="@+id/selection_tags"
+      android:icon="@drawable/ic_tag"
+      android:title="@string/tags"
+      app:showAsAction="never" />
+  <item
       android:id="@+id/selection_move"
       android:icon="@drawable/ic_move"
       android:title="@string/move"

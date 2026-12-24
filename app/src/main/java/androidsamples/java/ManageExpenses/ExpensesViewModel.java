@@ -3,9 +3,12 @@ package androidsamples.java.ManageExpenses;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -16,10 +19,16 @@ public class ExpensesViewModel extends ViewModel {
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
     private final UUID mGroupId;
+    private final LiveData<LocalDate> mToday = mRepository.today();
+    private final LiveData<Rates> mRates = mRepository.getRates();
+    private final LiveData<Tags> mTags = mRepository.getTags();
 
     /** Null once the group has been deleted. */
     final LiveData<ExpenseGroup> group;
-    /** Newest first. */
+    /**
+     * Newest first. Emits them again when the day, a rate or a tag has changed, because then {@link
+     * #shown} may have changed as well.
+     */
     final LiveData<List<ExpenseItem>> expenses;
     /** All that are not in the trash. */
     final LiveData<List<ExpenseGroup>> groups;
@@ -29,15 +38,29 @@ public class ExpensesViewModel extends ViewModel {
         mState = state;
         mGroupId = ExpensesFragmentArgs.fromSavedStateHandle(state).getGroupId();
         group = mRepository.getGroup(mGroupId);
-        expenses = mRepository.getExpenseItems(mGroupId);
+        expenses = withFacts(mRepository.getExpenseItems(mGroupId));
         groups = mRepository.getGroups();
+    }
+
+    private LiveData<List<ExpenseItem>> withFacts(LiveData<List<ExpenseItem>> items) {
+        MediatorLiveData<List<ExpenseItem>> all = new MediatorLiveData<>();
+        Observer<Object> emit = changed -> {
+            boolean complete = items.getValue() != null && mToday.getValue() != null
+                && mRates.getValue() != null && mTags.getValue() != null;
+            if (complete) all.setValue(items.getValue());
+        };
+        all.addSource(items, emit);
+        all.addSource(mToday, emit);
+        all.addSource(mRates, emit);
+        all.addSource(mTags, emit);
+        return all;
     }
 
     /** Which of the expenses are shown. */
     @NonNull
     SearchFilter getFilter() {
         SearchFilter filter = mState.get(FILTER);
-        return filter == null ? SearchFilter.ALL : filter;
+        return filter == null ? SearchFilter.ALL : mRepository.withMergedTags(filter);
     }
 
     void setFilter(@NonNull SearchFilter filter) {
@@ -48,7 +71,8 @@ public class ExpensesViewModel extends ViewModel {
     @Nullable
     SearchResult shown(@NonNull String mainCurrency) {
         List<ExpenseItem> all = expenses.getValue();
-        return all == null ? null : SearchResult.of(getFilter(), all, mainCurrency);
+        return all == null ? null : SearchResult.of(getFilter(), all, mainCurrency,
+            new SearchFacts(mToday.getValue(), mRates.getValue(), mTags.getValue()));
     }
 
     @NonNull

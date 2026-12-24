@@ -121,13 +121,18 @@ public class ImportRow {
     @ColumnInfo(name = "rate_currency")
     public final String rateCurrency;
 
+    /** The names of the tags as they are in the file; see {@link TagNames#split}. */
+    @Nullable
+    @ColumnInfo(name = "tags")
+    public final String tags;
+
     public ImportRow(long id, int lineNumber, @NonNull String rawText, @NonNull Reason reason,
                      @Nullable String groupName, @Nullable String dateText,
                      @Nullable String amountText, @Nullable String title, @Nullable UUID expenseId,
                      @Nullable String categoryName, @Nullable String typeName,
                      @Nullable UUID fixedExpenseId, @Nullable String note,
                      @Nullable String currency, @Nullable String rate,
-                     @Nullable String rateCurrency) {
+                     @Nullable String rateCurrency, @Nullable String tags) {
         this.id = id;
         this.lineNumber = lineNumber;
         this.rawText = cut(rawText);
@@ -144,9 +149,24 @@ public class ImportRow {
         this.currency = currency;
         this.rate = rate;
         this.rateCurrency = rateCurrency;
+        // Without the sign for a cut, which would become a part of the last name.
+        this.tags = Texts.cut(tags, MAX_LENGTH);
     }
 
-    /** Without a note and a currency, as in all files from before v7. */
+    /** Without tags, as in all files from before v13. */
+    @Ignore
+    public ImportRow(long id, int lineNumber, @NonNull String rawText, @NonNull Reason reason,
+                     @Nullable String groupName, @Nullable String dateText,
+                     @Nullable String amountText, @Nullable String title, @Nullable UUID expenseId,
+                     @Nullable String categoryName, @Nullable String typeName,
+                     @Nullable UUID fixedExpenseId, @Nullable String note,
+                     @Nullable String currency, @Nullable String rate,
+                     @Nullable String rateCurrency) {
+        this(id, lineNumber, rawText, reason, groupName, dateText, amountText, title, expenseId,
+            categoryName, typeName, fixedExpenseId, note, currency, rate, rateCurrency, null);
+    }
+
+    /** Without a note, a currency and tags, as in all files from before v7. */
     @Ignore
     public ImportRow(long id, int lineNumber, @NonNull String rawText, @NonNull Reason reason,
                      @Nullable String groupName, @Nullable String dateText,
@@ -166,7 +186,7 @@ public class ImportRow {
     ImportRow withExpenseId(@NonNull UUID newExpenseId) {
         return new ImportRow(id, lineNumber, rawText, reason, groupName, dateText, amountText, title,
             newExpenseId, categoryName, typeName, fixedExpenseId, note, currency, rate,
-            rateCurrency);
+            rateCurrency, tags);
     }
 
     /** The date to start with in the screen, or null if that is what could not be read. */

@@ -95,6 +95,7 @@ public class PartsSheet extends BottomSheetDialogFragment {
             else open(part.expense);
         });
         adapter.setThisExpense(expenseId);
+        adapter.observeTags(getViewLifecycleOwner());
         mBinding.parts.setAdapter(adapter);
         ExpenseRepository.getInstance()
             .getParts(UUID.fromString(requireArguments().getString(ARG_SPLIT)))

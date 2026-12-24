@@ -35,6 +35,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     private PhotoSources mPhotoSources;
     private ExpenseFields mFields;
     private NotePhotoFields mNotePhotoFields;
+    private TagField mTagField;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -97,6 +98,12 @@ public class ExpenseEditorFragment extends EditorSheet {
         if (mViewModel.selectsAmount()) {
             mFields.selectAmountOnFirstFocus(mViewModel::onAmountFocused);
         }
+        mTagField = new TagField(this, mBinding.tagField, mBinding.chips.getRoot(), mViewModel.tags(),
+            mFields::title, () -> {});
+        mViewModel.tagsLoaded.observe(getViewLifecycleOwner(), loaded -> {
+            mTagField.show();
+            showReady();
+        });
         mNotePhotoFields = new NotePhotoFields(this, mBinding.extras, mBinding.bottom.addNote,
             mBinding.bottom.addPhoto, notePhotos(), mPhotoSources, this::showReady);
         setUpDateAndGroup();
@@ -217,6 +224,7 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.chips.group.setEnabled(canType);
         mBinding.chips.trip.setEnabled(canType);
         mBinding.chips.date.setEnabled(canType);
+        mTagField.setEnabled(mViewModel.canChangeTags());
         mNotePhotoFields.show();
         boolean canSave = mViewModel.canSave();
         mBinding.bottom.buttons.save.setEnabled(canSave);
@@ -300,10 +308,11 @@ public class ExpenseEditorFragment extends EditorSheet {
     /** Saves if nothing is wrong in the fields, else shows what is. */
     private void save(Saving saving) {
         if (!mViewModel.canSave()) return;
+        boolean tagsAreRight = mTagField.finish();
         // Old versions of the app allowed any title. It can stay when something else is changed.
         Long amount = mFields.check(mViewModel.getFilledTitle(),
             mViewModel.getUnchangedAmount(mFields.amount()));
-        if (amount == null) return;
+        if (amount == null || !tagsAreRight) return;
         saving.save(mFields.title(), amount, mBinding.extras.note.getText().toString());
     }
 
@@ -325,7 +334,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     private void split() {
         if (!mViewModel.canSave()) return;
         if (mViewModel.isNew()) {
-            mViewModel.splitNew();
+            if (mTagField.finish()) mViewModel.splitNew();
         } else if (isChanged()) {
             ConfirmDialog.ask(this, SAVE_AND_SPLIT, getString(R.string.split_save_first), null,
                 getString(R.string.split_save_and_split));

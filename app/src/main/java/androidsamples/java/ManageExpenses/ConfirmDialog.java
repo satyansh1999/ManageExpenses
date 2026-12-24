@@ -2,10 +2,13 @@ package androidsamples.java.ManageExpenses;
 
 import android.app.Dialog;
 import android.os.Bundle;
+import android.text.Layout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
@@ -20,6 +23,7 @@ public class ConfirmDialog extends DialogFragment {
     private static final String ARG_ACTION = "action";
     private static final String ARG_CANCEL = "cancel";
     private static final String ARG_DELETES = "deletes";
+    private static final int MAX_TITLE_LINES = 6;
 
     /**
      * @param key names the question; pass the same one to {@link #onConfirmed}
@@ -86,5 +90,20 @@ public class ConfirmDialog extends DialogFragment {
             .setPositiveButton(args.getString(ARG_ACTION), (dialog, which) ->
                 getParentFragmentManager().setFragmentResult(args.getString(ARG_KEY), Bundle.EMPTY))
             .create();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        TextView title = requireDialog().findViewById(androidx.appcompat.R.id.alertTitle);
+        if (title != null) OneShotPreDrawListener.add(title, () -> showWhole(title));
+    }
+
+    /** Two lines are too few for a long name in a large font, and the name is what matters. */
+    private static void showWhole(TextView title) {
+        Layout lines = title.getLayout();
+        if (lines != null && lines.getEllipsisCount(lines.getLineCount() - 1) > 0) {
+            title.setMaxLines(MAX_TITLE_LINES);
+        }
     }
 }

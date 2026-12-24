@@ -121,6 +121,8 @@ public class ExpenseRepository {
     private final Handler mMainThread = new Handler(Looper.getMainLooper());
     private final MutableLiveData<Exception> mFailure = new MutableLiveData<>();
     private final PhotoStore mPhotos;
+    private final TagStore mTags;
+    private final MergedTags mMerged;
     private final RecurringExpenses mRecurring;
     private final RowsSaver mRows;
     private final BackupJob mBackupJob;
@@ -137,8 +139,10 @@ public class ExpenseRepository {
         mCurrencies = database.currencyDao();
         mClock = clock;
         mPhotos = new PhotoStore(context, database.photoDao());
-        mRecurring = new RecurringExpenses(database);
-        mRows = new RowsSaver(database, mPhotos, this::withExistingLabels);
+        mTags = new TagStore(database);
+        mMerged = new MergedTags(context);
+        mRecurring = new RecurringExpenses(database, mTags);
+        mRows = new RowsSaver(database, mPhotos, mTags, this::withExistingLabels);
         mBackupJob = new BackupJob(context, database, mPhotos);
     }
 
@@ -149,6 +153,8 @@ public class ExpenseRepository {
         sInstance = new ExpenseRepository(app,
             ExpenseDatabase.builder(app, ExpenseDatabase.FILE_NAME).build(), LocalDateTime::now);
         sInstance.mOnRulesChanged = () -> Upkeep.schedule(app);
+        // If the process has ended in the middle of a merge.
+        sInstance.mExecutor.execute(sInstance::forgetMergesOfExistingTags);
         sInstance.syncCurrency();
         sInstance.purgeTrash();
         sInstance.mPhotos.cleanUp();
@@ -510,7 +516,8 @@ public class ExpenseRepository {
 
     /**
      * Prepares a duplicate for the editor, dated as {@link Months#dateForNewExpense} says. It is not
-     * saved: {@link #addExpense} does that. The result is null if the expense does not exist.
+     * saved: {@link #addExpense} does that. {@link #loadTagIds} says which tags the expense has. The
+     * result is null if it does not exist.
      */
     public void loadDuplicate(@NonNull UUID id, @NonNull Callback<Expense> callback) {
         change(callback, () -> {
@@ -533,7 +540,7 @@ public class ExpenseRepository {
     public void addExpense(@NonNull Expense expense, @NonNull Callback<Boolean> callback) {
         change(callback, () -> {
             if (mDao.findGroup(expense.groupId) == null) return false;
-            saveNew(expense, expense.groupId, null);
+            saveNew(expense, expense.groupId, null, null);
             return true;
         });
     }
@@ -550,7 +557,26 @@ public class ExpenseRepository {
         List<UUID> photos = new ArrayList<>(photoIds);
         changeWithPhotos(callback, photos, () -> {
             if (mDao.findGroup(expense.groupId) == null) return false;
-            saveNew(expense, expense.groupId, photos);
+            saveNew(expense, expense.groupId, photos, null);
+            return true;
+        });
+    }
+
+    /**
+     * Adds an expense with photos and tags. The second time, it has only those that are in the lists
+     * then. The methods without a list of tags add none, and leave those that the expense has.
+     *
+     * @param photoIds as for {@link #addExpense(Expense, List, Callback)}
+     * @param tags all that it has afterwards. Those that are new are added to the app
+     * @param callback receives false if its group has been deleted
+     */
+    public void addExpense(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                           @NonNull List<TagInput> tags, @NonNull Callback<Boolean> callback) {
+        List<UUID> photos = new ArrayList<>(photoIds);
+        List<TagInput> chosen = new ArrayList<>(tags);
+        changeWithPhotos(callback, photos, () -> {
+            if (mDao.findGroup(expense.groupId) == null) return false;
+            saveNew(expense, expense.groupId, photos, chosen);
             return true;
         });
     }
@@ -565,13 +591,26 @@ public class ExpenseRepository {
      */
     public void addExpenseToMonth(@NonNull Expense expense, @NonNull List<UUID> photoIds,
                                   @NonNull Callback<ExpenseGroup> callback) {
+        addExpenseToMonth(expense, photoIds, null, callback);
+    }
+
+    /**
+     * The same with tags, for the editor in the app.
+     *
+     * @param tags as for {@link #addExpense(Expense, List, List, Callback)}; null adds none, and
+     *     leaves those that the expense has
+     */
+    public void addExpenseToMonth(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                                  @Nullable List<TagInput> tags,
+                                  @NonNull Callback<ExpenseGroup> callback) {
         List<UUID> photos = new ArrayList<>(photoIds);
+        List<TagInput> chosen = tags == null ? null : new ArrayList<>(tags);
         changeWithPhotos(callback, photos, () -> {
             YearMonth month = YearMonth.from(expense.date);
             Expense known = mDao.findExpense(expense.id); // double tap
             ExpenseGroup group = known != null && YearMonth.from(known.date).equals(month)
                 ? mDao.findGroup(known.groupId) : mRecurring.monthGroup(month, now());
-            saveNew(expense, group.id, photos);
+            saveNew(expense, group.id, photos, chosen);
             return group;
         });
     }
@@ -580,9 +619,10 @@ public class ExpenseRepository {
      * Saves an expense that an editor regards as new. If it is there already, it is changed.
      *
      * @param photos all that it has afterwards; null leaves those that it has
+     * @param tags as {@code photos}
      */
-    private void saveNew(Expense expense, UUID groupId, @Nullable List<UUID> photos)
-        throws Rates.MissingException {
+    private void saveNew(Expense expense, UUID groupId, @Nullable List<UUID> photos,
+                         @Nullable List<TagInput> tags) throws Rates.MissingException {
         Expense stored = mDao.findExpenseOrTrash(expense.id);
         Expense saved = settle(withExistingLabels(withCleanNote(
             withStoredSplit(expense, stored).restoredTo(groupId),
@@ -590,6 +630,7 @@ public class ExpenseRepository {
         if (stored == null) mDao.insertExpenses(Collections.singletonList(saved));
         else mDao.updateExpense(saved);
         if (photos != null) mPhotos.assign(expense.id, photos);
+        if (tags != null) mTags.set(expense.id, tags, stored == null);
         mDao.deleteSettledImportRows();
     }
 
@@ -601,7 +642,7 @@ public class ExpenseRepository {
      * @param callback receives false if the expense or the group has been deleted
      */
     public void updateExpense(@NonNull Expense expense, @NonNull Callback<Boolean> callback) {
-        change(callback, () -> update(expense, null));
+        change(callback, () -> update(expense, null, null));
     }
 
     /**
@@ -614,16 +655,32 @@ public class ExpenseRepository {
     public void updateExpense(@NonNull Expense expense, @NonNull List<UUID> photoIds,
                               @NonNull Callback<Boolean> callback) {
         List<UUID> photos = new ArrayList<>(photoIds);
-        changeWithPhotos(callback, photos, () -> update(expense, photos));
+        changeWithPhotos(callback, photos, () -> update(expense, photos, null));
     }
 
-    private boolean update(Expense expense, @Nullable List<UUID> photos)
-        throws Rates.MissingException {
+    /**
+     * Changes an expense, its photos and its tags. The methods without a list of tags leave them as
+     * they are.
+     *
+     * @param photoIds as for {@link #updateExpense(Expense, List, Callback)}
+     * @param tags all that it has afterwards; see {@link #addExpense(Expense, List, List, Callback)}
+     * @param callback receives false if the expense or the group has been deleted
+     */
+    public void updateExpense(@NonNull Expense expense, @NonNull List<UUID> photoIds,
+                              @NonNull List<TagInput> tags, @NonNull Callback<Boolean> callback) {
+        List<UUID> photos = new ArrayList<>(photoIds);
+        List<TagInput> chosen = new ArrayList<>(tags);
+        changeWithPhotos(callback, photos, () -> update(expense, photos, chosen));
+    }
+
+    private boolean update(Expense expense, @Nullable List<UUID> photos,
+                           @Nullable List<TagInput> tags) throws Rates.MissingException {
         Expense stored = mDao.findExpense(expense.id);
         if (stored == null || mDao.findGroup(expense.groupId) == null) return false;
         mDao.updateExpense(settle(withExistingLabels(withCleanNote(
             withStoredSplit(expense, stored).restoredTo(expense.groupId), stored.note)), stored));
         if (photos != null) mPhotos.assign(expense.id, photos);
+        if (tags != null) mTags.set(expense.id, tags, false);
         return true;
     }
 
@@ -862,7 +919,8 @@ public class ExpenseRepository {
         return active;
     }
 
-    private static List<List<UUID>> inParts(List<UUID> ids) {
+    /** For statements with a list of ids; see {@link #MAX_IDS}. */
+    static List<List<UUID>> inParts(List<UUID> ids) {
         List<List<UUID>> parts = new ArrayList<>();
         for (int i = 0; i < ids.size(); i += MAX_IDS) {
             parts.add(ids.subList(i, Math.min(i + MAX_IDS, ids.size())));
@@ -1170,6 +1228,208 @@ public class ExpenseRepository {
         });
     }
 
+    // Tags
+
+    /** All tags. */
+    @NonNull
+    public LiveData<Tags> getTags() {
+        return Transformations.map(mDatabase.tagDao().observeAll(), Tags::of);
+    }
+
+    /** All tags with the number of their expenses, in alphabetical order. */
+    @NonNull
+    public LiveData<List<TagItem>> getTagItems() {
+        return Transformations.map(mDatabase.tagDao().observeItems(), items -> {
+            List<TagItem> sorted = new ArrayList<>(items);
+            sorted.sort((a, b) -> Tags.BY_NAME.compare(a.tag, b.tag));
+            return sorted;
+        });
+    }
+
+    /** Loads the tags of an expense once, for an editor to start with. */
+    public void loadTagIds(@NonNull UUID expenseId, @NonNull Callback<List<UUID>> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDatabase.tagDao().of(expenseId)));
+    }
+
+    /** Loads the tags of a recurring expense once, for an editor to start with. */
+    public void loadTagIdsOfRule(@NonNull UUID ruleId, @NonNull Callback<List<UUID>> callback) {
+        mExecutor.execute(() -> run(callback, () -> mDatabase.tagDao().ofRule(ruleId)));
+    }
+
+    /**
+     * Finds tags to offer while an expense is edited; see {@link TagSuggestions}. Results arrive in
+     * the order of the calls.
+     *
+     * @param typed what is in the field for tags
+     * @param title the title of the expense as it is typed; "" for several expenses
+     * @param chosen the tags that it has already
+     */
+    public void suggestTags(@NonNull String typed, @NonNull String title,
+                            @NonNull Collection<UUID> chosen, @NonNull Callback<List<Tag>> callback) {
+        List<UUID> known = new ArrayList<>(chosen);
+        mReadExecutor.execute(() -> run(callback, () -> {
+            TagDao dao = mDatabase.tagDao();
+            Tags tags = Tags.of(dao.all());
+            if (tags.isEmpty()) return new ArrayList<>();
+            Map<UUID, LocalDate> lastUsed = new HashMap<>();
+            LocalDateTime tomorrow = now().toLocalDate().plusDays(1).atStartOfDay();
+            for (TagDao.LastUse use : dao.lastUses(tomorrow)) {
+                lastUsed.put(use.tagId, use.date.toLocalDate());
+            }
+            Expense last = title.trim().isEmpty() ? null
+                : TagSuggestions.latestWithTitle(mDao.allExpensesNewestFirst(), title);
+            List<UUID> ofTitle = last == null ? Collections.emptyList() : dao.of(last.id);
+            return TagSuggestions.find(tags, lastUsed, ofTitle, typed, known);
+        }));
+    }
+
+    /**
+     * Counts how many of several expenses have each tag, without those in the trash.
+     *
+     * @param callback receives the number for each tag that any of them has
+     */
+    public void countTagsAmong(@NonNull Collection<UUID> expenseIds,
+                               @NonNull Callback<Map<UUID, Integer>> callback) {
+        List<UUID> requested = new ArrayList<>(new LinkedHashSet<>(expenseIds));
+        change(callback, () -> {
+            Map<UUID, Integer> counts = new HashMap<>();
+            for (List<UUID> part : inParts(requested)) {
+                for (TagDao.Count count : mDatabase.tagDao().countAmong(part)) {
+                    counts.merge(count.tagId, count.expenseCount, Integer::sum);
+                }
+            }
+            return counts;
+        });
+    }
+
+    /**
+     * Gives tags to several expenses, and takes others off them. Leaves an expense entirely as it is
+     * if it would have more than {@link TagNames#MAX_PER_EXPENSE}, and more than before.
+     */
+    public void changeTags(@NonNull Collection<UUID> expenseIds, @NonNull TagChange change,
+                           @NonNull Callback<TagsChanged> callback) {
+        List<UUID> requested = new ArrayList<>(new LinkedHashSet<>(expenseIds));
+        change(callback, () -> mTags.change(activeAmong(requested), change));
+    }
+
+    /**
+     * Takes back {@link #changeTags}: each expense has exactly the tags again that it had, except for
+     * tags that have been deleted. Tags that were new stay in the app.
+     *
+     * @param callback receives false if some of the expenses no longer exist
+     */
+    public void undoTags(@NonNull TagsChanged changed, @NonNull Callback<Boolean> callback) {
+        change(callback, () -> mTags.undo(changed));
+    }
+
+    /** Gives a tag another name, wherever it is used. Also if only capital letters change. */
+    public void renameTag(@NonNull UUID id, @NonNull String name,
+                          @NonNull Callback<TagResult> callback) {
+        change(callback, () -> mTags.rename(id, name));
+    }
+
+    /**
+     * Makes one tag of two: all that has {@code from} gets {@code into}, also in the trash, and
+     * {@code from} is gone. Saved searches look for {@code into} instead. This cannot be undone.
+     *
+     * @param callback receives false if one of them has been deleted, or if both are the same; then
+     *     nothing is changed
+     */
+    public void mergeTags(@NonNull UUID from, @NonNull UUID into,
+                          @NonNull Callback<Boolean> callback) {
+        mExecutor.execute(() -> run(callback, () -> {
+            try {
+                return inTransaction(() -> {
+                    boolean isMerged = mTags.merge(from, into);
+                    if (isMerged) mMerged.add(from, into);
+                    return isMerged;
+                });
+            } catch (Exception e) {
+                forgetMergesOfExistingTags();
+                throw e;
+            }
+        }));
+    }
+
+    private void forgetMergesOfExistingTags() {
+        mMerged.forget(mDatabase.tagDao().all());
+    }
+
+    /**
+     * The filter with the tags that others were merged into since it was made. Every filter that is
+     * kept for longer has to go through this when it is used.
+     */
+    @NonNull
+    SearchFilter withMergedTags(@NonNull SearchFilter filter) {
+        return mMerged.applyTo(filter);
+    }
+
+    /** Counts what uses a tag, to tell the user before {@link #deleteTag} or {@link #mergeTags}. */
+    public void countTag(@NonNull UUID id, @NonNull Callback<TagUses> callback) {
+        change(callback, () -> mTags.count(id));
+    }
+
+    /**
+     * Deletes a tag for good. Its expenses stay and lose it, also in the trash. Saved searches keep it
+     * and find nothing with it.
+     *
+     * @param callback receives false if it was gone already
+     */
+    public void deleteTag(@NonNull UUID id, @NonNull Callback<Boolean> callback) {
+        change(callback, () -> mTags.delete(id));
+    }
+
+    // Saved searches
+
+    /** In the order to show them. {@link SearchContent#read} says what they search for. */
+    @NonNull
+    public LiveData<List<SavedSearch>> getSavedSearches() {
+        return mDatabase.savedSearchDao().observeAll();
+    }
+
+    /**
+     * Saves a search at the end of the list, or in the place of the one that has this name.
+     *
+     * @param replaces whether it may do the latter; otherwise the result is NAME_TAKEN
+     */
+    public void addSavedSearch(@NonNull String name, @NonNull SearchFilter filter,
+                               @NonNull SortOrder order, boolean replaces,
+                               @NonNull Callback<SavedSearchResult> callback) {
+        change(callback, () ->
+            new SearchStore(mDatabase).add(
+                name, withMergedTags(filter), order, replaces));
+    }
+
+    /** Makes a saved search look for something else. */
+    public void updateSavedSearch(@NonNull UUID id, @NonNull SearchFilter filter,
+                                  @NonNull SortOrder order,
+                                  @NonNull Callback<SavedSearchResult> callback) {
+        change(callback, () ->
+            new SearchStore(mDatabase).update(id, withMergedTags(filter), order));
+    }
+
+    public void renameSavedSearch(@NonNull UUID id, @NonNull String name,
+                                  @NonNull Callback<SavedSearchResult> callback) {
+        change(callback, () -> new SearchStore(mDatabase).rename(id, name));
+    }
+
+    /** @param callback receives false if it was gone already */
+    public void deleteSavedSearch(@NonNull UUID id, @NonNull Callback<Boolean> callback) {
+        change(callback, () -> new SearchStore(mDatabase).delete(id));
+    }
+
+    /**
+     * Puts the saved searches in another order. Those that are not in the list go to the end.
+     *
+     * @param callback receives true
+     */
+    public void orderSavedSearches(@NonNull List<UUID> ids, @NonNull Callback<Boolean> callback) {
+        change(callback, () -> {
+            new SearchStore(mDatabase).order(ids);
+            return true;
+        });
+    }
+
     // Recurring expenses
 
     /** All rules for expenses that come again: first those that are not paused, oldest first. */
@@ -1190,7 +1450,8 @@ public class ExpenseRepository {
 
     /**
      * Prepares a rule that repeats an expense every month, for the editor. It is not saved: {@link
-     * #addRuleFrom} does that. The result is null if the expense does not exist.
+     * #addRuleFrom} does that. {@link #loadTagIds} says which tags the expense has. The result is
+     * null if it does not exist.
      */
     void loadNewRuleFrom(@NonNull UUID expenseId, @NonNull Callback<RecurringRule> callback) {
         change(callback, () -> {
@@ -1209,7 +1470,19 @@ public class ExpenseRepository {
      * changes the rule, as {@link #updateRule} does.
      */
     public void addRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, lastDay -> mRecurring.add(rule, null, lastDay, now()));
+        changeRules(callback, lastDay -> mRecurring.add(rule, null, null, lastDay, now()));
+    }
+
+    /**
+     * Adds a rule with tags, or changes it if it is there. All expenses that it adds get them.
+     *
+     * @param tags all that it has afterwards. The method without them adds none, and leaves those
+     *     that the rule has
+     */
+    public void addRule(@NonNull RecurringRule rule, @NonNull List<TagInput> tags,
+                        @NonNull Callback<RecurringResult> callback) {
+        List<TagInput> chosen = new ArrayList<>(tags);
+        changeRules(callback, lastDay -> mRecurring.add(rule, chosen, null, lastDay, now()));
     }
 
     /**
@@ -1218,7 +1491,19 @@ public class ExpenseRepository {
      */
     public void addRuleFrom(@NonNull UUID expenseId, @NonNull RecurringRule rule,
                             @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, lastDay -> mRecurring.add(rule, expenseId, lastDay, now()));
+        changeRules(callback, lastDay -> mRecurring.add(rule, null, expenseId, lastDay, now()));
+    }
+
+    /**
+     * As above, with tags for the rule. The expense that it was made from keeps its own.
+     *
+     * @param tags as for {@link #addRule(RecurringRule, List, Callback)}
+     */
+    public void addRuleFrom(@NonNull UUID expenseId, @NonNull RecurringRule rule,
+                            @NonNull List<TagInput> tags,
+                            @NonNull Callback<RecurringResult> callback) {
+        List<TagInput> chosen = new ArrayList<>(tags);
+        changeRules(callback, lastDay -> mRecurring.add(rule, chosen, expenseId, lastDay, now()));
     }
 
     /**
@@ -1226,7 +1511,18 @@ public class ExpenseRepository {
      * are, and nothing is added for days before today, even if the rule now starts earlier.
      */
     public void updateRule(@NonNull RecurringRule rule, @NonNull Callback<RecurringResult> callback) {
-        changeRules(callback, lastDay -> mRecurring.update(rule, lastDay, now()));
+        changeRules(callback, lastDay -> mRecurring.update(rule, null, lastDay, now()));
+    }
+
+    /**
+     * Changes a rule and its tags. Expenses that are due by now are added first, with the old ones.
+     *
+     * @param tags as for {@link #addRule(RecurringRule, List, Callback)}
+     */
+    public void updateRule(@NonNull RecurringRule rule, @NonNull List<TagInput> tags,
+                           @NonNull Callback<RecurringResult> callback) {
+        List<TagInput> chosen = new ArrayList<>(tags);
+        changeRules(callback, lastDay -> mRecurring.update(rule, chosen, lastDay, now()));
     }
 
     /** Pauses a rule or lets it go on. The days that pass during a pause are not made up for. */
@@ -1295,21 +1591,32 @@ public class ExpenseRepository {
 
     // Search, suggestions, comparison and charts over time
 
+    /** The date of today by the clock of this repository. Emits the next one after midnight. */
+    @NonNull
+    LiveData<LocalDate> today() {
+        return new Today(mContext, mClock);
+    }
+
     /**
-     * Searches all groups, again whenever the filter or the data changes. A newer result replaces an
-     * older one that is still being worked out.
+     * Searches all groups, again whenever the filter, the data or the day changes. A newer result
+     * replaces an older one that is still being worked out.
      *
      * @param filter emits nothing as long as this is null
      */
     @NonNull
     public LiveData<SearchResult> search(@NonNull LiveData<SearchFilter> filter) {
         LiveData<List<ExpenseItem>> all = mDao.observeAllItems();
+        LiveData<LocalDate> today = today();
+        LiveData<Rates> rates = getRates();
+        LiveData<Tags> tags = getTags();
         return new ComputedLiveData<>(mReadExecutor, () -> {
             SearchFilter chosen = filter.getValue();
             List<ExpenseItem> items = all.getValue();
+            SearchFacts facts =
+                new SearchFacts(today.getValue(), rates.getValue(), tags.getValue());
             return chosen == null || items == null ? null : () -> SearchResult.of(
-                chosen, items, AppCurrency.get(mContext));
-        }, filter, all);
+                chosen, items, AppCurrency.get(mContext), facts);
+        }, filter, all, today, rates, tags);
     }
 
     /**
@@ -1431,7 +1738,10 @@ public class ExpenseRepository {
                 return mBackupJob.restore(new UriFile(mContext, file), copy, now());
             });
             Arrays.fill(copy, '\0');
-            if (result.error == null) addDueAfterRestore();
+            if (result.error == null) {
+                forgetMergesOfExistingTags();
+                addDueAfterRestore();
+            }
             deliver(callback, result, result.settings);
         });
     }
@@ -1548,9 +1858,10 @@ public class ExpenseRepository {
     }
 
     private byte[] csv(List<Expense> expenses) throws IOException {
+        List<ExpenseTag> links = mDatabase.tagDao().allOfExpenses();
         StringWriter csv = new StringWriter();
         CsvBackup.write(csv, mDao.allGroups(), expenses, mDao.allCategories(), mDao.allTypes(),
-            mCurrencies.rates());
+            mCurrencies.rates(), Tags.of(mDatabase.tagDao().all()), links);
         return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
@@ -1572,7 +1883,8 @@ public class ExpenseRepository {
     private ImportPlan carryOut(CsvBackup.Contents contents) throws Rates.MissingException {
         ImportPlan plan = ImportPlan.create(contents, new ImportPlan.AppData(
             mDao.allGroupsAndTrash(), mDao.allExpensesAndTrash(), mDao.allCategories(),
-            mDao.allTypes(), mDao.allImportRows(), mCurrencies.rates()));
+            mDao.allTypes(), mDao.allImportRows(), mCurrencies.rates(),
+            mDatabase.tagDao().all()));
         mCurrencies.save(plan.rates);
         mDao.insertTypes(plan.newTypes);
         mDao.insertCategories(plan.newCategories);
@@ -1583,6 +1895,8 @@ public class ExpenseRepository {
         for (ExpenseGroup group : plan.newGroups) mDao.insertGroup(group);
         mDao.insertExpenses(plan.newExpenses);
         mDao.updateExpenses(plan.restoredExpenses);
+        mDatabase.tagDao().insert(plan.newTags());
+        mDatabase.tagDao().insertOfExpenses(plan.newExpenseTags);
         mDao.insertImportRows(plan.newImportRows);
         return plan;
     }
@@ -1595,8 +1909,8 @@ public class ExpenseRepository {
 
     /**
      * Adds the expense of an unreadable row as the user corrected it, and takes the row off the
-     * list. Keeps the id, category, type and note that the row has. Never changes an expense that is
-     * not in the trash: if one has the id of the row by now, the new expense gets another id.
+     * list. Keeps the id, category, type, note and tags that the row has. Never changes an expense
+     * that is not in the trash: if one has the id of the row by now, the new one gets another id.
      *
      * @param groupName a group with this name is created if there is none
      * @param callback receives false if the row is no longer on the list
@@ -1631,6 +1945,7 @@ public class ExpenseRepository {
             corrected.currency = currency;
             corrected.rate = stored.rate;
             corrected.rateCurrency = stored.rateCurrency;
+            corrected.tags = stored.tags;
             CsvBackup.Contents contents = new CsvBackup.Contents();
             contents.rows.add(corrected);
             ImportPlan plan = carryOut(contents);
@@ -1643,6 +1958,15 @@ public class ExpenseRepository {
                 .withCurrency(currency, stored.rate, stored.rateCurrency)
                 .withSplit(saved.splitId) // of one from the trash; the row itself has none
                 .settled(mCurrencies.rates(), null));
+            // One from the trash keeps its tags, as it keeps its note. If it has none, it gets those of
+            // the row.
+            TagDao tags = mDatabase.tagDao();
+            if (tags.of(id).isEmpty()) {
+                FileTags fromRow = new FileTags(tags.all());
+                List<ExpenseTag> links = fromRow.linksOf(id, stored.tags);
+                tags.insert(fromRow.newTags);
+                tags.insertOfExpenses(links);
+            }
             mDao.markImportRowFixed(stored.id, id);
             mDao.deleteSettledImportRows();
             return true;

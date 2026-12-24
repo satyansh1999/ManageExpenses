@@ -36,16 +36,26 @@ final class ImportPlan {
         /** Including the corrected ones. */
         final List<ImportRow> importRows;
         final Rates rates;
+        final List<Tag> tags;
 
+        /** Without tags. */
         AppData(@NonNull List<ExpenseGroup> groups, @NonNull List<Expense> expenses,
                 @NonNull List<Category> categories, @NonNull List<SpendType> types,
                 @NonNull List<ImportRow> importRows, @NonNull Rates rates) {
+            this(groups, expenses, categories, types, importRows, rates, Collections.emptyList());
+        }
+
+        AppData(@NonNull List<ExpenseGroup> groups, @NonNull List<Expense> expenses,
+                @NonNull List<Category> categories, @NonNull List<SpendType> types,
+                @NonNull List<ImportRow> importRows, @NonNull Rates rates,
+                @NonNull List<Tag> tags) {
             this.groups = groups;
             this.expenses = expenses;
             this.categories = categories;
             this.types = types;
             this.importRows = importRows;
             this.rates = rates;
+            this.tags = tags;
         }
     }
 
@@ -60,6 +70,11 @@ final class ImportPlan {
     final List<Expense> newExpenses = new ArrayList<>();
     /** Expenses to take out of the trash, as they are afterwards. */
     final List<Expense> restoredExpenses = new ArrayList<>();
+    /**
+     * The tags of {@link #newExpenses}. All other expenses keep those that they have in the app, also
+     * if the file has others: which ones were taken off on purpose cannot be known.
+     */
+    final List<ExpenseTag> newExpenseTags = new ArrayList<>();
     /** Unreadable rows that are not yet in the user's list. */
     final List<ImportRow> newImportRows = new ArrayList<>();
     /** Expenses in the file that the app already has, possibly edited since. */
@@ -82,8 +97,11 @@ final class ImportPlan {
     private final Map<String, UUID> mCategoryIds = new HashMap<>();
     private final Map<String, UUID> mTypeIds = new HashMap<>();
 
+    private final FileTags mTags;
+
     private ImportPlan(AppData app) {
         mApp = app;
+        mTags = new FileTags(app.tags);
         rates = app.rates;
         for (Category c : app.categories) mCategoryIds.put(Texts.nameKey(c.name), c.id);
         for (SpendType t : app.types) mTypeIds.put(Texts.nameKey(t.name), t.id);
@@ -122,6 +140,12 @@ final class ImportPlan {
     /** Expenses that are in the app because of the import and were not (visibly) there before. */
     int addedExpenses() {
         return newExpenses.size() + restoredExpenses.size();
+    }
+
+    /** Tags that new expenses have and the app does not. */
+    @NonNull
+    List<Tag> newTags() {
+        return mTags.newTags;
     }
 
     /** @return the group in the app for a group name in the file */
@@ -233,6 +257,7 @@ final class ImportPlan {
         for (CsvBackup.Row row : rows) {
             if (!row.isGroup && row.id != null) fileIds.add(row.id);
         }
+        for (CsvBackup.Row row : rows) if (!row.isGroup) mTags.read(row.tags);
         Map<UUID, String> namesInTrash = new HashMap<>();
         for (ExpenseGroup group : mApp.groups) {
             if (group.trashedAt != null) namesInTrash.put(group.id, group.name);
@@ -330,8 +355,10 @@ final class ImportPlan {
         mActiveExpenses.add(expense.id);
     }
 
+    /** Only for a row whose expense is added: this also makes its categories, types and tags. */
     private Expense expense(CsvBackup.Row row, UUID id, UUID groupId) {
         mActiveExpenses.add(id);
+        newExpenseTags.addAll(mTags.linksOf(id, row.tags));
         return new Expense(id, groupId, row.title, row.date, row.amountMinor,
             categoryNamed(row.category), typeNamed(row.type), null, row.note)
             .withCurrency(row.currency, row.rate, row.rateCurrency).withSplit(row.splitId);

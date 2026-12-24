@@ -37,6 +37,10 @@ import java.util.UUID;
  * data as the one of v10, and with what is new: {@code saveRows} had split a tour of 100 dollars in
  * three, of which one was moved to another group, had added a bill in three parts, of which one was
  * deleted, and two expenses that are not linked. The method that did it is no longer here.
+ *
+ * <p>{@code export-v13.csv} was made in the same way by the code of v13.0.0, with tags on many of the
+ * expenses and one that a recurring expense had added. Its app also had what is not in such a file: a
+ * tag that only an expense in the trash had, an unused one, and a saved search.
  */
 public class OldExportsTest {
     @Test
@@ -252,6 +256,64 @@ public class OldExportsTest {
         assertEquals(0, again.newExpenses.size());
         assertEquals(0, again.newGroups.size());
         assertEquals(54, again.alreadyPresent);
+    }
+
+    @Test
+    public void v13() throws Exception {
+        CsvBackup.Contents contents = read("export-v13.csv");
+        assertEquals(0, contents.unreadable);
+        ImportPlan plan = ImportPlan.create(contents, new ImportPlan.AppData(Collections.emptyList(),
+            Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
+            Collections.emptyList(), Rates.NEW_APP));
+        assertEquals(6, plan.newGroups.size());
+        assertEquals(55, plan.newExpenses.size());
+        long sum = 0;
+        Map<String, Long> worth = new TreeMap<>();
+        Map<UUID, List<String>> splits = new HashMap<>();
+        for (Expense expense : plan.newExpenses) {
+            sum += expense.amountMinor;
+            worth.merge(expense.currency, expense.mainMinor, Long::sum);
+            if (expense.splitId != null) {
+                splits.computeIfAbsent(expense.splitId, link -> new ArrayList<>()).add(expense.title);
+            }
+        }
+        // As v13.0.0 imported it. It has one expense more than the file of v12.
+        assertEquals(7_269_773, sum);
+        assertEquals("{EUR=108668023, GBP=105625, INR=2517443, JPY=672085, USD=201806599}",
+            worth.toString());
+        assertEquals(2, splits.size());
+
+        Tags tags = Tags.of(plan.newTags());
+        assertEquals("one spelling of each, and none that is only in the trash", 22, tags.all().size());
+        Map<UUID, List<UUID>> tagsOf = new HashMap<>();
+        for (ExpenseTag link : plan.newExpenseTags) {
+            tagsOf.computeIfAbsent(link.expenseId, id -> new ArrayList<>()).add(link.tagId);
+        }
+        Map<String, Integer> counts = new TreeMap<>();
+        for (Expense expense : plan.newExpenses) {
+            List<UUID> ids = tagsOf.getOrDefault(expense.id, Collections.emptyList());
+            counts.merge(String.join("|", tags.names(ids)), 1, Integer::sum);
+        }
+        Map<String, Integer> expected = new TreeMap<>();
+        expected.put("", 20);
+        expected.put("Goa 2026", 5);
+        expected.put("Work", 6);
+        expected.put("Caf\u00e9|Goa 2026|Work", 5);
+        expected.put("Cafe|\u0928\u092e\u0938\u094d\u0924\u0947 \ud83c\udf55", 4);
+        expected.put("C#|say \"hi\"", 4);
+        expected.put("exactly thirty characters long|Work", 4);
+        expected.put("1|10|2|3|4|5|6|7|8|9", 4);
+        expected.put("Boat|Goa 2026", 1); // the parts of a split
+        expected.put("Dinner|Goa 2026", 1);
+        expected.put("Club|Sport", 1); // from the recurring expense
+        assertEquals(expected, counts);
+
+        ImportPlan again = ImportPlan.create(contents, new ImportPlan.AppData(plan.newGroups,
+            plan.newExpenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
+            Collections.emptyList(), plan.rates, plan.newTags()));
+        assertEquals(0, again.newExpenses.size() + again.newGroups.size());
+        assertEquals(0, again.newTags().size() + again.newExpenseTags.size());
+        assertEquals(55, again.alreadyPresent);
     }
 
     private static void check(String file, int expenses, long total) throws Exception {

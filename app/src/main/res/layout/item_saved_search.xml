@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A saved search on the start of the tab Search. A tap opens it. -->
+<androidsamples.java.ManageExpenses.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Widget.ManageExpenses.RowCard">
+
+  <LinearLayout
+      style="@style/RowContent"
+      android:minHeight="56dp"
+      android:paddingVertical="8dp">
+
+    <androidsamples.java.ManageExpenses.CategoryIconView
+        android:id="@+id/icon"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginEnd="16dp" />
+
+    <include
+        android:id="@+id/search"
+        layout="@layout/view_saved_search"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1" />
+  </LinearLayout>
+</androidsamples.java.ManageExpenses.RowButton>

@@ -2,6 +2,34 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 13.0.0 (version code 14) - 2026-12-24
+
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
+
+This version changes the database, so an older version cannot be installed over it. Make an encrypted backup before you update.
+
+New:
+
+- Tags: your own words for expenses, such as "Goa 2026" or "Work". "Tags" in the editor of an expense opens a field for them; a comma or Enter ends a tag. The app suggests those you have used, first the ones of the last expense with the same title. An expense can have up to 10.
+- Parts of a split, each of several new expenses, and recurring expenses can have tags as well. A recurring expense hands its tags on to the expenses it adds.
+- Lists show the tags of an expense in a line of their own.
+- "Tags", behind ⋮ while expenses are selected, adds and removes tags for all of them, with "Undo".
+- A new chip filters by tag: any or all of the chosen ones, or expenses without a tag. The search also finds tags by their names.
+- "Tags" in the settings lists all of them with the number of their expenses. There you can rename and delete them, or merge two by giving one the name of the other.
+- Saved searches: "Save search" in the tab Search keeps the text, the filters and the order under a name. The first four are on the start of the tab. You can change, order, rename and delete them.
+
+Changed:
+
+- "This month", "Last month" and "This year" in a filter now move on with the calendar, also while a list is open. Before, "This month" chosen in December still showed December in January. The tab Search says "This month" only for these, and the dates for days that you have picked yourself.
+- An amount filter keeps the currency in which you typed it. If you change the main currency, the limits are converted, and are the same again when you change back.
+- Questions show a long name in their title completely, also with a very large font.
+
+Project:
+
+- The database has version 9: new tables for tags and saved searches, and a column for the tags of rows to fix. What was there stays as it is, and no tags are made from it.
+- CSV files have one more column at the end, `Tags`. Versions 8 to 12 import such a file and ignore it.
+- Backups have the tags and the saved searches. Versions 7 to 12 can still restore them, version 7 only if all amounts are in rupees; they leave both out.
+
 ## 12.0.0 (version code 13) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).

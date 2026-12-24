@@ -6,6 +6,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -23,6 +26,7 @@ final class SplitStart {
     private static final String LABELS = "labels";
     private static final String CURRENCY = "currency";
     private static final String PHOTOS = "photos";
+    private static final String TAGS = "tags";
 
     /** What it will be saved under. No expense has it yet. */
     @NonNull final UUID id;
@@ -38,10 +42,19 @@ final class SplitStart {
     @NonNull final Bundle currency;
     /** From {@link EditedPhotos#handOver}. */
     @NonNull final Bundle photos;
+    @NonNull final List<TagInput> tags;
 
+    /** Without tags. */
     SplitStart(@NonNull UUID id, @NonNull String title, @NonNull String amount, @NonNull String rate,
                @Nullable String note, @NonNull LocalDateTime date, @NonNull LabelChoice labels,
                @NonNull CurrencyChoice currency, @NonNull Bundle photos) {
+        this(id, title, amount, rate, note, date, labels, currency, photos, Collections.emptyList());
+    }
+
+    SplitStart(@NonNull UUID id, @NonNull String title, @NonNull String amount, @NonNull String rate,
+               @Nullable String note, @NonNull LocalDateTime date, @NonNull LabelChoice labels,
+               @NonNull CurrencyChoice currency, @NonNull Bundle photos,
+               @NonNull List<TagInput> tags) {
         this.id = id;
         this.title = title;
         this.amount = amount;
@@ -51,6 +64,7 @@ final class SplitStart {
         this.labels = labels.toBundle();
         this.currency = currency.toBundle();
         this.photos = photos;
+        this.tags = Collections.unmodifiableList(new ArrayList<>(tags));
     }
 
     /** @param saved from {@link #toBundle} */
@@ -64,6 +78,7 @@ final class SplitStart {
         labels = Objects.requireNonNull(saved.getBundle(LABELS));
         currency = Objects.requireNonNull(saved.getBundle(CURRENCY));
         photos = Objects.requireNonNull(saved.getBundle(PHOTOS));
+        tags = Collections.unmodifiableList(TagInput.fromStrings(saved.getStringArrayList(TAGS)));
     }
 
     private static String text(Bundle saved, String key) {
@@ -83,6 +98,7 @@ final class SplitStart {
         bundle.putBundle(LABELS, labels);
         bundle.putBundle(CURRENCY, currency);
         bundle.putBundle(PHOTOS, photos);
+        bundle.putStringArrayList(TAGS, TagInput.toStrings(tags));
         return bundle;
     }
 }

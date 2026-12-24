@@ -7,7 +7,10 @@ import androidx.annotation.StringRes;
 import java.time.LocalDate;
 import java.time.YearMonth;
 
-/** A span of time that moves on with the calendar. */
+/**
+ * A span of time that moves on with the calendar. A {@link SearchFilter} is saved with the name of
+ * its constant, so the names must never change.
+ */
 enum Period {
     THIS_MONTH(R.string.period_this_month),
     LAST_MONTH(R.string.period_last_month),

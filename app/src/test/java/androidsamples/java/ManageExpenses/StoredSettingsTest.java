@@ -116,14 +116,15 @@ public class StoredSettingsTest {
         }
         assertTrue("finds the classes: " + classes, classes.containsAll(List.of("AppCurrency",
             "AutoBackup", "CompareChoice", "ExpenseRepository", "HomeTotal", "InsightsChoice",
-            "InsightsLayout", "OpenSections", "PinManager", "ThemePrefs")));
+            "InsightsLayout", "MergedTags", "OpenSections", "PinManager", "ThemePrefs")));
         assertTrue("finds the keys: " + found, found.containsAll(in));
     }
 
-    /** There is no fifth file with settings. */
+    /** There is no sixth file with settings. */
     @Test
     public void theFilesAreKnown() {
-        assertEquals(Set.of(ThemePrefs.FILE, AutoBackup.PREFS_NAME, PinManager.PREFS_NAME, "trash"),
+        assertEquals(Set.of(ThemePrefs.FILE, AutoBackup.PREFS_NAME, PinManager.PREFS_NAME, "trash",
+                MergedTags.PREFS),
             SettingsBackup.LEFT_OUT.keySet());
     }
 }

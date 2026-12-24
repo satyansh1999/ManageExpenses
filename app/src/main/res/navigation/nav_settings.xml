@@ -19,6 +19,13 @@
         app:popEnterAnim="@anim/slide_in_left"
         app:popExitAnim="@anim/slide_out_right" />
     <action
+        android:id="@+id/open_tags"
+        app:destination="@id/tags_screen"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right" />
+    <action
         android:id="@+id/open_recurring"
         app:destination="@id/recurring"
         app:enterAnim="@anim/slide_in_right"
@@ -64,6 +71,26 @@
         android:defaultValue="@null"
         app:argType="java.util.UUID"
         app:nullable="true" />
+  </dialog>
+
+  <fragment
+      android:id="@+id/tags_screen"
+      android:name="androidsamples.java.ManageExpenses.TagsFragment"
+      android:label="@string/tags"
+      tools:layout="@layout/fragment_labels">
+    <action
+        android:id="@+id/edit_tag"
+        app:destination="@id/tag_editor" />
+  </fragment>
+
+  <!-- Renames a tag, merges it into another one or deletes it. -->
+  <dialog
+      android:id="@+id/tag_editor"
+      android:name="androidsamples.java.ManageExpenses.TagEditorFragment"
+      tools:layout="@layout/fragment_label_editor">
+    <argument
+        android:name="tagId"
+        app:argType="java.util.UUID" />
   </dialog>
 
   <fragment

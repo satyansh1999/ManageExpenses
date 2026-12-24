@@ -44,7 +44,9 @@ import java.util.zip.ZipOutputStream;
  * database can still read old backups. Unknown names are skipped. Raise {@link #FORMAT} only if an
  * older app would lose something important without noticing. Format 2 (v8) has currencies, which v7
  * would take for rupees; a backup with rupees only is still written as format 1. The link between the
- * parts of a split (v12) did not raise it: an older app loses only the link, and no amount.
+ * parts of a split (v12) did not raise it: an older app loses only the link, and no amount. Neither did
+ * tags and saved searches (v13), in lists of their own. They must not be lists inside an expense:
+ * {@link #readRows} skips those.
  */
 final class BackupContent {
     static final int FORMAT = 2;
@@ -61,6 +63,11 @@ final class BackupContent {
         final List<ExpensePhoto> photos = new ArrayList<>();
         final List<RecurringRule> rules = new ArrayList<>();
         final List<RecurringOccurrence> occurrences = new ArrayList<>();
+        final List<Tag> tags = new ArrayList<>();
+        final List<ExpenseTag> expenseTags = new ArrayList<>();
+        final List<RuleTag> ruleTags = new ArrayList<>();
+        /** In the order of the list. If they come from a file, their positions say no more than that. */
+        final List<SavedSearch> searches = new ArrayList<>();
         @NonNull Rates rates = Rates.NEW_APP;
         /** See {@link SettingsBackup}. Not checked if it comes from a file. */
         @NonNull Map<String, Object> settings = Collections.emptyMap();
@@ -236,6 +243,43 @@ final class BackupContent {
         }
         json.endArray();
 
+        json.name("tags").beginArray();
+        for (Tag t : data.tags) {
+            json.beginObject();
+            put(json, "id", t.id);
+            put(json, "name", t.name);
+            json.endObject();
+        }
+        json.endArray();
+
+        json.name("expenseTags").beginArray();
+        for (ExpenseTag link : data.expenseTags) {
+            json.beginObject();
+            put(json, "expense", link.expenseId);
+            put(json, "tag", link.tagId);
+            json.endObject();
+        }
+        json.endArray();
+
+        json.name("ruleTags").beginArray();
+        for (RuleTag link : data.ruleTags) {
+            json.beginObject();
+            put(json, "rule", link.ruleId);
+            put(json, "tag", link.tagId);
+            json.endObject();
+        }
+        json.endArray();
+
+        json.name("searches").beginArray();
+        for (SavedSearch s : data.searches) {
+            json.beginObject();
+            put(json, "id", s.id);
+            put(json, "name", s.name);
+            put(json, "content", s.content);
+            json.endObject();
+        }
+        json.endArray();
+
         if (!data.settings.isEmpty()) {
             json.name(SettingsBackup.NAME);
             SettingsBackup.write(json, data.settings);
@@ -376,6 +420,21 @@ final class BackupContent {
                     readRows(json, f -> data.occurrences.add(new RecurringOccurrence(
                         f.id("rule"), Converters.toDay(f.text("day")), f.id("expense"))));
                     break;
+                case "tags":
+                    readExtras(json, f -> data.tags.add(new Tag(f.id("id"), f.text("name"))));
+                    break;
+                case "expenseTags":
+                    readExtras(json, f -> data.expenseTags.add(
+                        new ExpenseTag(f.id("expense"), f.id("tag"))));
+                    break;
+                case "ruleTags":
+                    readExtras(json, f -> data.ruleTags.add(
+                        new RuleTag(f.id("rule"), f.id("tag"))));
+                    break;
+                case "searches":
+                    readExtras(json, f -> data.searches.add(new SavedSearch(f.id("id"),
+                        f.text("name"), data.searches.size(), f.text("content"))));
+                    break;
                 case SettingsBackup.NAME:
                     data.settings = SettingsBackup.read(json);
                     break;
@@ -440,6 +499,39 @@ final class BackupContent {
             }
             json.endObject();
             reader.read(fields);
+        }
+        json.endArray();
+    }
+
+    /**
+     * As {@link #readRows}, for things that no expense depends on, and which have only texts. One that
+     * is missing or wrong is left out: that is no reason to refuse the whole backup.
+     */
+    private static void readExtras(JsonReader json, RowReader reader) throws IOException {
+        if (json.peek() != JsonToken.BEGIN_ARRAY) {
+            json.skipValue();
+            return;
+        }
+        Fields fields = new Fields();
+        json.beginArray();
+        while (json.hasNext()) {
+            if (json.peek() != JsonToken.BEGIN_OBJECT) {
+                json.skipValue();
+                continue;
+            }
+            fields.values.clear();
+            json.beginObject();
+            while (json.hasNext()) {
+                String name = json.nextName();
+                if (json.peek() == JsonToken.STRING) fields.values.put(name, json.nextString());
+                else json.skipValue();
+            }
+            json.endObject();
+            try {
+                reader.read(fields);
+            } catch (IllegalArgumentException e) {
+                // A value is missing, or is no id.
+            }
         }
         json.endArray();
     }
