@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -10,6 +11,7 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.view.View;
+import android.view.Window;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -295,5 +297,86 @@ public class RowsStateTest {
         assertEquals("Bus", mScreen.text(R.id.title));
         assertTrue(mScreen.view(R.id.amount).hasFocus());
         assertEquals("Milk", mScreen.closedText(1, R.id.closed_title));
+    }
+
+    /** The group goes in the same moment as the user taps Save. */
+    @Test
+    public void ifTheGroupIsGoneWhileSaving_nothingIsLost() {
+        UUID food = Screens.addGroup("Food");
+        mScreen.type("Milk", "1");
+        mScreen.addPhotos(1);
+        mScreen.add("Bus", "2");
+        mScreen.addReceipt();
+        ExpenseRepository.getInstance().deleteGroup(mTrip, token -> {});
+        mScreen.fragment().requireView().findViewById(R.id.save).performClick();
+        Screens.waitUntil(() -> !mScreen.viewModel().isSaving() && mScreen.isShown(R.id.group_gone));
+        assertEquals("Bus", mScreen.text(R.id.title));
+        assertEquals(2, mScreen.draft().rows().size());
+        assertTrue(mScreen.draft().receipt().isActive());
+        mScreen.tap(R.id.choose_group);
+        Taps.pick(mScreen.fragment(), "Food");
+        Screens.waitUntil(() -> mScreen.view(R.id.save).isEnabled());
+        mScreen.tap(R.id.save);
+        mScreen.waitUntilClosed();
+        RowsScreen.assertStored(food, "Bus", "Milk");
+        assertEquals(1, RowsScreen.photosOf(RowsScreen.stored(food).get(0).id).size());
+        assertEquals(2, RowsScreen.photosOf(RowsScreen.stored(food).get(1).id).size());
+    }
+
+    // The app lock
+
+    /** ROW-34 */
+    @Test
+    public void withTheLock_nothingIsVisible_andAfterThePinAllIsThere() {
+        FakeSecurityClock clock = new FakeSecurityClock();
+        LockTests.startProcess(clock);
+        LockTests.turnOn();
+        AppLock.unlock();
+        mScreen.recreate(); // the lock begins with this activity
+        Window window = Objects.requireNonNull(mScreen.fragment().requireDialog().getWindow());
+        assertTrue("not in the recent apps", LockTests.isSecure(window));
+        mScreen.type("Milk", "1");
+        mScreen.add("Bus", "2");
+
+        // The picker does not lock the app.
+        mScreen.tap(R.id.add_photo);
+        Taps.choose(mScreen.fragment(), 1);
+        ShadowActivity.IntentForResult picker = mScreen.nextIntent();
+        Screens.leaveAndReturn(() -> clock.advance(60_000));
+        assertFalse(AppLock.isLocked());
+        mScreen.answer(picker, Activity.RESULT_OK, new Intent().setData(mScreen.picture()));
+        mScreen.waitForPhotos();
+        assertEquals("Photos: 1 of 5", mScreen.text(R.id.photo_count));
+
+        // Leaving does, also while the rows are being saved.
+        mScreen.fragment().requireView().findViewById(R.id.save).performClick();
+        Screens.leaveAndReturn(() -> clock.advance(60_000));
+        assertTrue(AppLock.isLocked());
+        Screens.waitUntil(() -> RowsScreen.stored(mTrip).size() == 2);
+        Screens.settle();
+        assertNull(mScreen.activity.findViewById(com.google.android.material.R.id.snackbar_text));
+        AppLock.unlock();
+        mScreen.waitUntilClosed();
+        assertEquals("2 expenses added", Taps.message(mScreen.activity));
+    }
+
+    @Test
+    public void whileLocked_theRowsAreCovered() {
+        FakeSecurityClock clock = new FakeSecurityClock();
+        LockTests.startProcess(clock);
+        LockTests.turnOn();
+        AppLock.unlock();
+        mScreen.recreate();
+        mScreen.type("Milk", "1");
+        Screens.leaveAndReturn(() -> clock.advance(60_000));
+        assertTrue(AppLock.isLocked());
+        View window = Objects.requireNonNull(
+            mScreen.fragment().requireDialog().getWindow()).getDecorView();
+        assertEquals(View.INVISIBLE, window.getVisibility());
+        AppLock.unlock();
+        Screens.settle();
+        assertEquals(View.VISIBLE, window.getVisibility());
+        assertEquals("Milk", mScreen.text(R.id.title));
+        assertEquals("1", mScreen.text(R.id.amount));
     }
 }

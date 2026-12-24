@@ -22,6 +22,7 @@ public class RowsPicturesTest {
     @Rule public final Screens screens = new Screens();
 
     private RowsScreen mScreen;
+    private int mKeyboard;
 
     @Before
     public void prepare() {
@@ -33,8 +34,14 @@ public class RowsPicturesTest {
         mScreen = RowsScreen.open(Screens.open(), may, "May 2026");
     }
 
+    private void keyboard(int height) {
+        mKeyboard = height;
+        mScreen.showKeyboard(height);
+    }
+
     private void picture(String name) {
-        Screens.settle();
+        // The simulated keyboard goes away as soon as Android asks for the insets again.
+        mScreen.showKeyboard(mKeyboard);
         Screens.picture(mScreen.activity, "rows_" + name);
     }
 
@@ -57,19 +64,19 @@ public class RowsPicturesTest {
 
     private void allPictures(String look) {
         open();
-        mScreen.showKeyboard(KEYBOARD);
+        keyboard(KEYBOARD);
         picture(look + "_1_opened");
         typeThree();
         picture(look + "_2_three");
-        mScreen.showKeyboard(0);
+        keyboard(0);
         picture(look + "_2_three_without_keyboard");
         mScreen.tap(R.id.save);
         Taps.message(mScreen.activity);
         picture(look + "_3_refused_without_keyboard");
-        mScreen.showKeyboard(KEYBOARD);
+        keyboard(KEYBOARD);
         picture(look + "_3_refused");
         mScreen.type(R.id.title, "Bus");
-        mScreen.showKeyboard(0);
+        keyboard(0);
         mScreen.tap(R.id.number);
         picture(look + "_all_closed");
         mScreen.openRow(1);
@@ -122,15 +129,15 @@ public class RowsPicturesTest {
 
     private void onSide(String look) {
         open();
-        mScreen.showKeyboard(LOW_KEYBOARD);
+        keyboard(LOW_KEYBOARD);
         picture(look + "_1_opened");
         typeThree();
         mScreen.view(R.id.amount).requestFocus();
         picture(look + "_1_amount");
-        mScreen.showKeyboard(0);
+        keyboard(0);
         picture(look + "_2_three");
         mScreen.tap(R.id.save);
-        mScreen.showKeyboard(LOW_KEYBOARD);
+        keyboard(LOW_KEYBOARD);
         picture(look + "_3_refused");
     }
 
