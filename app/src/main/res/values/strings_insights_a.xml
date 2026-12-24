@@ -1,4 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts of the screen Customise, and of the frame of the tab Insights. -->
 <resources>
+  <string name="customise">Customise</string>
+
+  <!-- At the end of the tab, and in place of its sections -->
+  <plurals name="insights_more_sections">
+    <item quantity="one">%1$d more section</item>
+    <item quantity="other">%1$d more sections</item>
+  </plurals>
+  <string name="insights_more_sections_about">Choose what this tab shows</string>
+  <string name="insights_none_shown">No sections are shown</string>
+  <string name="insights_none_shown_hint">Choose what you want to see here.</string>
+
+  <!-- The two lists of sections -->
+  <string name="customise_hint">Drag a section by its handle, or tap it to move it step by step.</string>
+  <string name="customise_shown">Shown · %1$d</string>
+  <string name="customise_hidden">Hidden · %1$d</string>
+  <string name="customise_none_shown">No sections are shown. Add some from the list below.</string>
+  <string name="customise_none_hidden">All sections are shown.</string>
+
+  <string name="customise_reset">Reset</string>
+  <string name="customise_reset_title">Reset the sections?</string>
+  <string name="customise_reset_message">The five standard sections are shown in their original order, and the others are hidden. What you have chosen inside the sections stays.</string>
+
+  <!-- Read aloud. The first is a shown section with its place, the second a hidden one with what it
+       shows. -->
+  <string name="customise_place">%1$s, %2$d of %3$d</string>
+  <string name="customise_hidden_section">%1$s. %2$s</string>
+  <string name="customise_hide">Hide</string>
+  <string name="customise_hide_section">Hide %1$s</string>
+  <!-- What a tap on a hidden section does -->
+  <string name="customise_show">show</string>
+  <string name="customise_moved">%1$s, now %2$d of %3$d</string>
+  <string name="customise_now_hidden">%1$s is hidden</string>
+  <string name="customise_now_shown">%1$s is shown, %2$d of %3$d</string>
 </resources>

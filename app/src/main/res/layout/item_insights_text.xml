@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sentence in Customise. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/RowDetail"
+    android:layout_marginTop="0dp"
+    android:paddingHorizontal="24dp"
+    android:paddingVertical="8dp"
+    tools:text="@string/customise_hint" />

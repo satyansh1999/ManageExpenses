@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A section that the tab Insights does not show. A tap anywhere shows it. -->
+<androidsamples.java.ManageExpenses.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/Widget.ManageExpenses.RowCard">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:gravity="center_vertical"
+      android:minHeight="56dp"
+      android:orientation="horizontal"
+      android:paddingStart="16dp"
+      android:paddingEnd="4dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:layout_weight="1"
+        android:importantForAccessibility="noHideDescendants"
+        android:orientation="vertical"
+        android:paddingVertical="8dp">
+
+      <TextView
+          android:id="@+id/name"
+          style="@style/RowTitle"
+          android:maxLines="4"
+          tools:text="@string/insights_biggest" />
+
+      <TextView
+          android:id="@+id/description"
+          style="@style/RowDetail"
+          tools:text="@string/insights_biggest_about" />
+    </LinearLayout>
+
+    <!-- Not a button of its own, because the whole row does the same. -->
+    <ImageView
+        android:id="@+id/show"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        app:srcCompat="@drawable/ic_add" />
+  </LinearLayout>
+</androidsamples.java.ManageExpenses.RowButton>
