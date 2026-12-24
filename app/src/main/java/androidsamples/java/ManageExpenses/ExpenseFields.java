@@ -1,6 +1,7 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.TextWatcher;
@@ -8,26 +9,31 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.ItemSuggestionBinding;
-import androidsamples.java.ManageExpenses.databinding.ViewLabelFieldsBinding;
 
 /**
  * What all editors of an expense have in common: the title and its suggestions, the amount, in which
  * a sum can be typed, and category and type. Create it in {@code onViewCreated}. The layout must have
- * the views of view_expense_fields.xml and expense_editor_bottom.xml.
+ * the views of view_expense_fields.xml and expense_editor_bottom.xml, and chips for category and type.
  */
 final class ExpenseFields {
     private static final int MAX_TITLE_LENGTH = 200;
+    /** In dp at the normal size of text. */
+    private static final float MIN_WIDTH_FOR_ROWS = 300;
     private static final String OPERATORS = "+-*/\u00D7\u00F7\u2212";
 
     final LabelFields labels;
@@ -51,9 +57,47 @@ final class ExpenseFields {
         mSuggestionRows = root.findViewById(R.id.suggestions);
         EditorSheet.prepareForErrors(mTitleLayout);
         EditorSheet.prepareForErrors(mAmountLayout);
-        labels = new LabelFields(screen,
-            ViewLabelFieldsBinding.bind(root.findViewById(R.id.labels)), labelChoice, () -> {});
-        setUpAmount(root.findViewById(R.id.keys));
+        labels = new LabelFields(screen, root.findViewById(R.id.category),
+            root.findViewById(R.id.type), true, labelChoice, () -> {});
+        setUpAmount(root.findViewById(R.id.keys), root.findViewById(R.id.add_buttons));
+        if (isTextLarge()) {
+            stack(root.findViewById(R.id.title_and_amount));
+            LinearLayout buttons = root.findViewById(R.id.button_row);
+            if (buttons != null) stack(buttons); // not on a phone on its side
+        }
+    }
+
+    /** Whether two things next to each other would have too little room. */
+    private boolean isTextLarge() {
+        Configuration configuration = context().getResources().getConfiguration();
+        return configuration.screenWidthDp / configuration.fontScale < MIN_WIDTH_FOR_ROWS;
+    }
+
+    /** Puts the views of a row below each other. */
+    private static void stack(LinearLayout row) {
+        row.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < row.getChildCount(); i++) {
+            LinearLayout.LayoutParams params =
+                (LinearLayout.LayoutParams) row.getChildAt(i).getLayoutParams();
+            params.width = LinearLayout.LayoutParams.MATCH_PARENT;
+            params.weight = 0;
+            params.topMargin = params.getMarginStart();
+            params.setMarginStart(0);
+        }
+    }
+
+    /** On a chip: "Today", or the date. */
+    static void showDate(@NonNull MaterialButton chip, @NonNull LocalDateTime date) {
+        Context context = chip.getContext();
+        String text = Ui.formatDate(context, date);
+        chip.setText(date.toLocalDate().equals(LocalDate.now())
+            ? context.getString(R.string.today) : text);
+        chip.setContentDescription(context.getString(R.string.expense_date, text));
+    }
+
+    static void showGroup(@NonNull MaterialButton chip, @NonNull String name) {
+        chip.setText(name);
+        chip.setContentDescription(chip.getContext().getString(R.string.group_field, name));
     }
 
     private Context context() {
@@ -78,7 +122,8 @@ final class ExpenseFields {
 
     // Amount
 
-    private void setUpAmount(ViewGroup keys) {
+    private void setUpAmount(ViewGroup keys, View addButtons) {
+        boolean shareRow = keys.getParent() == addButtons.getParent();
         EditorSheet.allowSums(mAmount);
         // After a suggestion the whole amount is selected, so that a digit replaces it. An operator,
         // of the keys here or of the keyboard, goes on with it.
@@ -87,8 +132,10 @@ final class ExpenseFields {
                 && OPERATORS.indexOf(typed.charAt(start)) >= 0
                 ? text.toString() + typed.charAt(start) : null});
         onTextChanged(mAmount, this::showResult);
-        mAmount.setOnFocusChangeListener((v, focused) ->
-            keys.setVisibility(focused ? View.VISIBLE : View.GONE));
+        mAmount.setOnFocusChangeListener((v, focused) -> {
+            keys.setVisibility(focused ? View.VISIBLE : View.GONE);
+            if (shareRow) addButtons.setVisibility(focused ? View.GONE : View.VISIBLE);
+        });
         for (int i = 0; i < keys.getChildCount(); i++) {
             Button key = (Button) keys.getChildAt(i);
             key.setOnClickListener(v -> type(key.getText()));
@@ -201,8 +248,8 @@ final class ExpenseFields {
 
     @Nullable
     private String findAmountError(Calculator.Result result) {
-        return result.status == Calculator.Status.OK && result.amountMinor <= 0
-            ? context().getString(R.string.amount_not_positive) : mScreen.describeError(result);
+        return result.status == Calculator.Status.OK && result.amountMinor == 0
+            ? context().getString(R.string.amount_zero) : mScreen.describeError(result);
     }
 
     private static void onTextChanged(EditText field, Consumer<String> action) {

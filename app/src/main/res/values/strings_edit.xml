@@ -2,12 +2,6 @@
 <!-- Texts for groups, expenses and selections. -->
 <resources>
   <!-- Groups -->
-  <string name="total_of_all_groups">Total of all groups</string>
-  <string name="count_in_groups">%1$s in %2$s</string>
-  <plurals name="group_count">
-    <item quantity="one">%1$d group</item>
-    <item quantity="other">%1$d groups</item>
-  </plurals>
   <string name="from_date">From %1$s</string>
   <string name="until_date">Until %1$s</string>
   <string name="edit_group">Edit group</string>
@@ -40,6 +34,7 @@
   <!-- One expense -->
   <string name="duplicate_expense">Duplicate expense</string>
   <string name="copy_hint">A copy to change as you like. The original stays as it is.</string>
+  <string name="today">Today</string>
   <string name="group_field">Group: %1$s</string>
   <string name="expense_gone">This expense or its group no longer exists</string>
   <string name="sum_result">= %1$s</string>

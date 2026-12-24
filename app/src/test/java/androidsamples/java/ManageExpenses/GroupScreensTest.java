@@ -63,8 +63,7 @@ public class GroupScreensTest {
         Screens.addExpense(trip, "Hotel", LocalDateTime.of(2026, 2, 11, 12, 0), 500_000);
         mActivity = Screens.open();
         waitForRows(8);
-        Screens.waitUntil(() -> "5,022.50".equals(text(R.id.total_header, R.id.total)));
-        assertEquals("3 expenses in 5 groups", text(R.id.total_header, R.id.total_detail));
+        assertNull("No total of everything", mActivity.findViewById(R.id.total_header));
         assertEquals("2026|22.50", describe(0));
         assertEquals("Mar 2026|2 expenses|22.50", describe(1));
         assertEquals("Feb 2026|0 expenses|0.00", describe(2));

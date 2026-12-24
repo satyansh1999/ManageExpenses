@@ -1,6 +1,6 @@
 # Features
 
-What ManageExpenses 7.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 7.1.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
@@ -15,15 +15,15 @@ Every expense belongs to a group. There are two kinds:
 - A **month**, such as "Mar 2026". You choose the month and the year; the app suggests the current month, or the next one that has no group yet.
 - A **custom** group, such as a trip or a household, with a name and, if you like, a first and a last day.
 
-The first screen shows the total of all groups, then every group with its own total. Months are sorted by year, the newest first; custom groups have a section of their own.
+The first screen shows every group with its own total. Months are sorted by year, the newest first; custom groups have a section of their own.
 
 Editing a group can change its name, its dates or its kind. Its expenses stay as they are. A group name is unique; the app says so if a name is taken. Upper and lower case count as different, so "Food" and "food" are two groups.
 
 ## Expenses
 
 - Opening a group shows its total and its expenses. The sort button switches between newest first and oldest first.
-- "+" adds an expense. Tapping an expense opens it for editing.
-- An expense needs a title of at most 200 characters and an amount above zero, up to 999,999,999.99. Amounts are stored as whole hundredths, so totals have no rounding errors.
+- "+" adds an expense. Tapping an expense opens it for editing. Below the title and the amount, small buttons show the category, the type, the date and the group; tapping one changes it. The two icons at the bottom add a note or a photo.
+- An expense needs a title of at most 200 characters and an amount other than zero, up to 999,999,999.99 on either side of it. A negative amount, such as `-50` for a refund, lowers the totals. Amounts are stored as whole hundredths, so totals have no rounding errors.
 - A new expense gets the current date and time. In the group of another month it gets the last day of a past month or the first day of a future one. A calendar changes the date; the time stays and decides the order within a day.
 - Dates are kept as local time without a time zone: travelling does not move an expense to another day.
 

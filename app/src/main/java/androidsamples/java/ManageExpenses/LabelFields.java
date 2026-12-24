@@ -2,6 +2,7 @@ package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.graphics.Color;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -16,17 +17,17 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-import androidsamples.java.ManageExpenses.databinding.ViewLabelFieldsBinding;
-
 /**
- * The two fields of view_label_fields.xml, which show a {@link LabelChoice} and open the pickers.
- * Create it in {@code onViewCreated}. The screen keeps the choice; see {@link LabelChoice#toBundle}.
+ * The two fields for category and type, which show a {@link LabelChoice} and open the pickers: large
+ * ones with their names (view_label_fields.xml), or chips (view_expense_chips.xml). Create it in {@code onViewCreated}. The screen keeps the choice; see {@link LabelChoice#toBundle}.
  */
 final class LabelFields {
     private static final String CATEGORY = "pick_category";
     private static final String TYPE = "pick_type";
 
-    private final ViewLabelFieldsBinding mBinding;
+    private final MaterialButton mCategory;
+    private final MaterialButton mType;
+    private final boolean mChips;
     private final Runnable mOnChanged;
     private final LabelChoice mChoice;
     private final boolean mHidesData;
@@ -34,10 +35,16 @@ final class LabelFields {
     private List<Category> mCategories = new ArrayList<>();
     private List<SpendType> mTypes = new ArrayList<>();
 
-    /** @param onChanged runs whenever the user has chosen something */
-    LabelFields(@NonNull Fragment screen, @NonNull ViewLabelFieldsBinding binding,
-                @NonNull LabelChoice choice, @NonNull Runnable onChanged) {
-        mBinding = binding;
+    /**
+     * @param chips whether the fields are chips, which have no room for their names
+     * @param onChanged runs whenever the user has chosen something
+     */
+    LabelFields(@NonNull Fragment screen, @NonNull MaterialButton category,
+                @NonNull MaterialButton type, boolean chips, @NonNull LabelChoice choice,
+                @NonNull Runnable onChanged) {
+        mCategory = category;
+        mType = type;
+        mChips = chips;
         mChoice = choice;
         mOnChanged = onChanged;
         ExpenseRepository repository = ExpenseRepository.getInstance();
@@ -51,9 +58,9 @@ final class LabelFields {
             mTypes = mHidesData ? BuiltInLabels.unchangedTypes(types) : types;
             show();
         });
-        binding.category.setOnClickListener(v -> pick(PickerSheet.categories(CATEGORY),
+        category.setOnClickListener(v -> pick(PickerSheet.categories(CATEGORY),
             mChoice.changesCategory(), mChoice.category(), screen));
-        binding.type.setOnClickListener(v -> pick(PickerSheet.types(TYPE),
+        type.setOnClickListener(v -> pick(PickerSheet.types(TYPE),
             mChoice.changesType(), mChoice.type(), screen));
         PickerSheet.onPicked(screen, CATEGORY, this::onCategoryPicked);
         PickerSheet.onPicked(screen, TYPE, this::onTypePicked);
@@ -66,8 +73,8 @@ final class LabelFields {
     }
 
     void setEnabled(boolean enabled) {
-        mBinding.category.setEnabled(enabled);
-        mBinding.type.setEnabled(enabled);
+        mCategory.setEnabled(enabled);
+        mType.setEnabled(enabled);
     }
 
     private void pick(PickerSheet.Request request, boolean changes, @Nullable UUID id,
@@ -118,22 +125,32 @@ final class LabelFields {
     /** Call this after changing the {@link LabelChoice} from outside. */
     void show() {
         Category category = category(mChoice.category());
-        show(mBinding.category, R.string.category_field, mChoice.changesCategory(),
+        show(mCategory, R.string.category, R.string.category_field, mChoice.changesCategory(),
             category == null ? null : category.name,
             category == null ? 0 : CategoryLook.Icon.of(category.icon).drawable,
             category == null ? null : CategoryLook.Colour.of(category.colour));
         SpendType type = type(mChoice.type());
-        show(mBinding.type, R.string.type_field, mChoice.changesType(),
+        show(mType, R.string.type, R.string.type_field, mChoice.changesType(),
             type == null ? null : type.name, R.drawable.ic_dot,
             type == null ? null : CategoryLook.Colour.of(type.colour));
     }
 
-    private static void show(MaterialButton field, @StringRes int text, boolean changes,
-                             @Nullable String name, @DrawableRes int icon,
-                             @Nullable CategoryLook.Colour colour) {
+    private void show(MaterialButton field, @StringRes int fieldName, @StringRes int text,
+                      boolean changes, @Nullable String name, @DrawableRes int icon,
+                      @Nullable CategoryLook.Colour colour) {
         Context context = field.getContext();
-        field.setText(context.getString(text, name != null ? name
-            : context.getString(changes ? R.string.not_set : R.string.no_change)));
+        String full = context.getString(text, name != null ? name
+            : context.getString(changes ? R.string.not_set : R.string.no_change));
+        if (mChips) {
+            field.setText(name != null ? name : context.getString(fieldName));
+            field.setContentDescription(full);
+            // Filled once something is chosen. All category colours stand out from this one.
+            field.setBackgroundTintList(ColorStateList.valueOf(name == null ? Color.TRANSPARENT
+                : MaterialColors.getColor(field,
+                    com.google.android.material.R.attr.colorSurfaceContainerHighest)));
+        } else {
+            field.setText(full);
+        }
         field.setIconResource(name != null ? icon
             : changes ? R.drawable.ic_not_set : R.drawable.ic_no_change);
         field.setIconTint(ColorStateList.valueOf(colour != null ? colour.in(context)

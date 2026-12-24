@@ -1,6 +1,0 @@
-<!-- Nothing, 8dp wide: the space between two views of a row, but only if both are visible. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-  <size
-      android:width="8dp"
-      android:height="8dp" />
-</shape>

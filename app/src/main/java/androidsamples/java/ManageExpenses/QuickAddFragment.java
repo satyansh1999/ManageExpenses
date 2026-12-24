@@ -10,6 +10,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentQuickAddBinding;
@@ -51,6 +52,7 @@ public class QuickAddFragment extends EditorSheet {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         mHidesData = QuickAddActivity.hidesData(requireActivity());
         keepFocusVisible(mBinding.fields);
+        ViewCompat.setAccessibilityPaneTitle(view, getString(R.string.new_expense));
         mFields = new ExpenseFields(this, view, mViewModel.labels());
         if (!mHidesData) mFields.suggestTitles(mViewModel.suggestions, () -> true);
         if (savedInstanceState == null) mBinding.expense.title.requestFocus();
@@ -99,15 +101,15 @@ public class QuickAddFragment extends EditorSheet {
             mViewModel.setDate(date);
             showDateAndGroup();
         });
-        mBinding.date.setOnClickListener(
+        mBinding.chips.date.setOnClickListener(
             v -> datePicker.show(mViewModel.getDateTime().toLocalDate()));
-        mBinding.group.setVisibility(mHidesData ? View.GONE : View.VISIBLE);
+        mBinding.chips.group.setVisibility(mHidesData ? View.GONE : View.VISIBLE);
         mBinding.groupHint.setVisibility(mHidesData ? View.VISIBLE : View.GONE);
         PickerSheet.onPicked(this, GROUP_PICKER, picked -> {
             mViewModel.chooseGroup(picked.id());
             showDateAndGroup();
         });
-        mBinding.group.setOnClickListener(v -> {
+        mBinding.chips.group.setOnClickListener(v -> {
             PickerSheet.Request request = PickerSheet.groups(GROUP_PICKER)
                 .withGroupOfDate(getString(R.string.group_of_date, month()));
             if (mViewModel.getGroupId() == null) request.selectedGroupOfDate();
@@ -127,11 +129,9 @@ public class QuickAddFragment extends EditorSheet {
     }
 
     private void showDateAndGroup() {
-        String date = Ui.formatDate(requireContext(), mViewModel.getDateTime());
-        mBinding.date.setText(date);
-        mBinding.date.setContentDescription(getString(R.string.expense_date, date));
+        ExpenseFields.showDate(mBinding.chips.date, mViewModel.getDateTime());
         ExpenseGroup group = mViewModel.group.getValue();
-        mBinding.group.setText(getString(R.string.group_field, group == null ? month() : group.name));
+        ExpenseFields.showGroup(mBinding.chips.group, group == null ? month() : group.name);
         mBinding.groupHint.setText(getString(R.string.group_of_date_hint, month()));
     }
 

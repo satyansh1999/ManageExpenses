@@ -1,6 +1,6 @@
 # Moving to version 7
 
-How to move from an older version to 7.0.0 without losing data. There are two ways:
+How to move from an older version to 7.1.0 without losing data. There are two ways:
 
 1. **Install over the old app.** Version 7 converts the database when you open it, from version 2, 3, 4, 5 or 6. This keeps every expense, and it is the way to try first.
 2. **Export, uninstall, install, import.** Only if Android refuses the first way.

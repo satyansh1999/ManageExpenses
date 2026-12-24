@@ -2,6 +2,21 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 7.1.0 (version code 8) - 2026-12-24
+
+New:
+
+- Expenses can have a negative amount, for example for a refund. It lowers the totals. Type a minus in front of the amount, or use the one in the row of keys above the keyboard. Only zero is still refused.
+
+Changed:
+
+- The sheet for an expense is about half as high: title and amount share a row, category, type, date and group are small chips, and note and photo are two icons beside the buttons. With the keyboard open, everything stays in view. The sheet that opens from the home screen looks the same, and recurring expenses have the same row and chips.
+- The first screen no longer shows the total of all groups. The totals of each year, of the custom groups and of each group stay.
+
+Project:
+
+- The database and the export files are the same as in 7.0.0.
+
 ## 7.0.0 (version code 7) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
