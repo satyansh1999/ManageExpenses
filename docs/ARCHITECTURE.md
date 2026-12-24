@@ -129,6 +129,7 @@ The screens:
 | `Undo` | Offers Undo after something was moved to the trash. Belongs to the activity, so the message outlives the screen and a rotation |
 | `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident |
 | `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing; lets the user choose one of a few options |
+| `MessageBar` | What messages do beyond a plain snackbar: closing them, and moving the + button up meanwhile |
 | `Ui` | Safe navigation on double taps, opening a tab, messages, date format, updating lists |
 
 The shared views are listed under [Design](#design).
@@ -474,6 +475,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |
 | `LabelsScreenTest`, `TrashScreenTest`, `ImportRowsScreenTest`, `ManagementPicturesTest` | The screens opened from the settings, with Robolectric |
 | `MessagesAndTabsTest` | Titles, tabs, messages and double taps, across several screens |
+| `MessageBarTest` | Where a message is, closing it, and the + button above it, with Robolectric |
 | `ProcessDeathTest`, `ScreenScanTest`, `SecondScreenScanTest` | All screens after Android has closed the app in the background; touch targets, descriptions, contrast and cut off text of all screens in all themes |
 | `DocumentsTest` | Claims of `LIMITATIONS.md` |
 | `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest`, `SecurePicturesTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |

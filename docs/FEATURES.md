@@ -147,7 +147,7 @@ The filters work together, also without a text. A chip that filters says by what
 
 ## Undo and trash
 
-- After deleting an expense, several or a group, a message offers "Undo" for 8 seconds. It brings back exactly what was there.
+- After deleting an expense, several or a group, a message at the bottom offers "Undo" for 8 seconds. It brings back exactly what was there. The cross, or a swipe to the side, closes the message earlier; what was deleted stays in the trash.
 - What you delete goes to the trash, in the settings under "Data". It no longer counts in any list, total or comparison, and it is not searched or exported.
 - The trash shows the day until which each entry is kept: 30 days after it was deleted. After that day the app removes it for good at one of its next starts. If you have not opened the app for more than 30 days, or the clock of the phone was wrong, the 30 days start again.
 - You can restore entries one by one. If the group of an expense is in the trash too, it comes back as well, together with the expenses it had when it was deleted. If its name has been taken in the meantime, it gets a number, such as "Trip (2)". The app tells you in both cases.

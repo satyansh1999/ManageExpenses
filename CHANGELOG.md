@@ -32,6 +32,7 @@ Changed:
 - Going back from a sheet with changes asks before they are discarded.
 - Tapping the amount of an existing expense selects it, so that typing replaces it.
 - "+" makes way while a list is scrolled down.
+- Messages, such as the one after a deletion, are at the bottom and "+" moves up for them, instead of the message floating above "+". Those with a button such as "Undo" also have a cross to close them, and all can be swiped away to both sides.
 - The settings are in the order of their use. "Lock now" is only at the top of the tabs, not there as well.
 - Many texts are shorter and clearer. A file is imported, and only the trash restores. "Currency of the app" is "Main currency", and "Unreadable rows" are "Rows to fix".
 - Better with a screen reader and with large fonts: headings, chips that grow with the text, and filters that say what they have found.

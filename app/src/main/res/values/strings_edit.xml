@@ -122,6 +122,7 @@
   </plurals>
 
   <!-- After a deletion -->
+  <string name="close_message">Close message</string>
   <string name="undo">Undo</string>
   <string name="undo_incomplete">Not everything could be restored, because some of it is no longer in the trash.</string>
   <string name="group_deleted">Group “%1$s” deleted</string>

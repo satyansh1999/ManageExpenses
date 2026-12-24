@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.IdRes;
@@ -100,7 +101,7 @@ final class Ui {
         showLastingMessage(activity, text, android.R.string.ok, () -> {}, onGone);
     }
 
-    /** As above, with another button. The user can also swipe the message away. */
+    /** As above, with another button, and a cross to close it. */
     static void showLastingMessage(@NonNull Activity activity, @NonNull CharSequence text,
                                    @StringRes int button, @NonNull Runnable action,
                                    @NonNull Runnable onGone) {
@@ -129,7 +130,7 @@ final class Ui {
         }
     }
 
-    /** Shows a message with a button, for example to undo what it tells. */
+    /** Shows a message with a button, for example to undo what it tells, and a cross to close it. */
     static void showMessage(@NonNull Activity activity, @NonNull CharSequence text,
                             @StringRes int button, @NonNull Runnable action) {
         showSnackbar(activity, text, Snackbar.LENGTH_LONG, button, action, null, false);
@@ -149,7 +150,7 @@ final class Ui {
     private static void showSnackbar(Activity activity, CharSequence text, int duration,
                                      @StringRes int button, @Nullable Runnable action,
                                      @Nullable Runnable onGone, boolean inSheet) {
-        View content = activity.findViewById(R.id.content);
+        ViewGroup content = activity.findViewById(R.id.content);
         // Posted, so that a screen that is just being opened or closed is there or gone.
         Runnable show = () -> {
             if (activity.isDestroyed()) return; // while it waited for the PIN
@@ -167,11 +168,16 @@ final class Ui {
                     }
                 });
             }
-            // Not over the + button, nor over the buttons of a sheet, which the keyboard moves.
-            View below = sheet == null ? content.findViewById(R.id.add)
-                : sheet.requireView().findViewById(R.id.buttons);
-            if (below != null && below.isShown()) message.setAnchorView(below);
-            message.setAnchorViewLayoutListenerEnabled(sheet != null);
+            MessageBar.swipeBothWays(message);
+            if (action != null && button != android.R.string.ok) MessageBar.addClose(message);
+            if (sheet == null) {
+                MessageBar.liftAdd(content, message);
+            } else {
+                // Not over the buttons of the sheet, which the keyboard moves.
+                View buttons = sheet.requireView().findViewById(R.id.buttons);
+                if (buttons != null && buttons.isShown()) message.setAnchorView(buttons);
+                message.setAnchorViewLayoutListenerEnabled(true);
+            }
             content.setTag(message); // for dismissMessage
             message.show();
         };
