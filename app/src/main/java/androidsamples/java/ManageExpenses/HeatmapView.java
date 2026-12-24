@@ -11,6 +11,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityEvent;
+import android.widget.Button;
 
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
@@ -287,6 +288,8 @@ public class HeatmapView extends View {
                 && day <= mMonth.amounts.length;
             // The helper asks for days that are gone, and wants an answer.
             node.setContentDescription(exists ? mDescribe.apply(day) : "");
+            node.setClassName(Button.class.getName());
+            node.setClickable(true);
             node.setBoundsInParent(exists ? cell(day) : new Rect(0, 0, 1, 1));
             node.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(
                 AccessibilityNodeInfoCompat.ACTION_CLICK,

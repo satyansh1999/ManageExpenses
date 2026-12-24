@@ -19,14 +19,18 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.viewbinding.ViewBinding;
 
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -35,6 +39,9 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 import androidsamples.java.ManageExpenses.databinding.ItemPickerBinding;
+import androidsamples.java.ManageExpenses.databinding.ItemPickerHeadingBinding;
+import androidsamples.java.ManageExpenses.databinding.ItemPickerShortcutBinding;
+import androidsamples.java.ManageExpenses.databinding.ItemPickerShortcutsBinding;
 import androidsamples.java.ManageExpenses.databinding.SheetPickerBinding;
 
 /**
@@ -49,6 +56,8 @@ import androidsamples.java.ManageExpenses.databinding.SheetPickerBinding;
  * PickerSheet.types("types").withNotSet().several().selected(typeIds).show(this);
  * // between 2 and 12
  * PickerSheet.groups("groups").several(2, 12).selected(groupIds).show(this);
+ * // the same, with chips at the top that choose at once; see Picked.shortcut
+ * PickerSheet.groups("groups").several(2, 12).withShortcut("latest", "Latest", false).show(this);
  * </pre>
  * A single choice closes the sheet at once; several are confirmed with a button. Closing the sheet
  * in another way changes nothing, and {@code onPicked} is then not called.
@@ -65,12 +74,17 @@ public class PickerSheet extends BottomSheetDialogFragment {
     private static final String ARG_WITHOUT = "without";
     private static final String ARG_IN_USE = "in_use";
     private static final String ARG_RATES = "rates";
+    private static final String ARG_SHORTCUTS = "shortcuts";
+    private static final String ARG_SHORTCUT_NAMES = "shortcut_names";
+    /** The shortcut that gives what is chosen at first, if one does. */
+    private static final String ARG_SHORTCUT_CHOSEN = "shortcut_chosen";
     private static final String ARG_SEVERAL = "several";
     private static final String ARG_MIN = "min";
     private static final String ARG_MAX = "max";
     /** In the arguments: what is chosen at first. In the saved state: by now. */
     private static final String CHOSEN = "chosen";
     private static final String RESULT_NAMES = "names";
+    private static final String RESULT_SHORTCUT = "shortcut";
 
     /** Stand for these choices among the ids of the chosen rows. */
     private static final String NOT_SET = "not_set";
@@ -78,6 +92,13 @@ public class PickerSheet extends BottomSheetDialogFragment {
     private static final String BY_DATE = "by_date";
 
     private static final int NO_LIMIT = Integer.MAX_VALUE;
+    /** With more groups than this, the list can be searched and has headings. */
+    private static final int MAX_WITHOUT_SEARCH = 10;
+    /** In dp. */
+    private static final int LOW_SCREEN = 480;
+
+    /** The line with the chips. */
+    private static final Object SHORTCUTS = new Object();
 
     private enum Kind { CATEGORY, TYPE, GROUP, CURRENCY }
 
@@ -89,6 +110,8 @@ public class PickerSheet extends BottomSheetDialogFragment {
         @NonNull final List<String> names = new ArrayList<>();
         /** For currencies, which have a code and no id. */
         @NonNull final List<String> codes = new ArrayList<>();
+        /** The key of the shortcut that was tapped, or null. Then nothing else is chosen. */
+        @Nullable final String shortcut;
         /** Whether "Not set" is chosen; only after {@link Request#withNotSet}. */
         final boolean notSet;
         /** Whether "No change" is chosen; only after {@link Request#withNoChange}. */
@@ -97,6 +120,7 @@ public class PickerSheet extends BottomSheetDialogFragment {
         private Picked(Bundle result) {
             List<String> chosen = strings(result, CHOSEN);
             List<String> allNames = strings(result, RESULT_NAMES);
+            shortcut = result.getString(RESULT_SHORTCUT);
             notSet = chosen.contains(NOT_SET);
             noChange = chosen.contains(NO_CHANGE);
             for (int i = 0; i < chosen.size(); i++) {
@@ -123,6 +147,8 @@ public class PickerSheet extends BottomSheetDialogFragment {
         private final Bundle mArgs = new Bundle();
         private final ArrayList<String> mChosen = new ArrayList<>();
         private final ArrayList<String> mWithout = new ArrayList<>();
+        private final ArrayList<String> mShortcuts = new ArrayList<>();
+        private final ArrayList<String> mShortcutNames = new ArrayList<>();
 
         private Request(String key, Kind kind) {
             mArgs.putString(ARG_KEY, key);
@@ -164,6 +190,20 @@ public class PickerSheet extends BottomSheetDialogFragment {
         @NonNull
         Request onlyCustom() {
             mArgs.putBoolean(ARG_ONLY_CUSTOM, true);
+            return this;
+        }
+
+        /**
+         * Adds a chip above the list. A tap on it is the answer and closes the sheet; what it stands
+         * for is up to the screen.
+         *
+         * @param isChosen whether it stands for what is chosen when the sheet opens
+         */
+        @NonNull
+        Request withShortcut(@NonNull String key, @NonNull String name, boolean isChosen) {
+            mShortcuts.add(key);
+            mShortcutNames.add(name);
+            if (isChosen) mArgs.putString(ARG_SHORTCUT_CHOSEN, key);
             return this;
         }
 
@@ -245,6 +285,8 @@ public class PickerSheet extends BottomSheetDialogFragment {
             if (fragments.findFragmentByTag(key) != null) return;
             mArgs.putStringArrayList(CHOSEN, mChosen);
             mArgs.putStringArrayList(ARG_WITHOUT, mWithout);
+            mArgs.putStringArrayList(ARG_SHORTCUTS, mShortcuts);
+            mArgs.putStringArrayList(ARG_SHORTCUT_NAMES, mShortcutNames);
             PickerSheet sheet = new PickerSheet();
             sheet.setArguments(mArgs);
             sheet.showNow(fragments, key);
@@ -258,23 +300,37 @@ public class PickerSheet extends BottomSheetDialogFragment {
         final String name;
         @Nullable final String detail;
         final Consumer<CategoryIconView> showIcon;
+        /** The heading it belongs below, if there are any. */
+        @Nullable final String section;
 
         Row(String key, String name, @Nullable String detail, Consumer<CategoryIconView> showIcon) {
+            this(key, name, detail, showIcon, null);
+        }
+
+        Row(String key, String name, @Nullable String detail, Consumer<CategoryIconView> showIcon,
+            @Nullable String section) {
             this.key = key;
             this.name = name;
             this.detail = detail;
             this.showIcon = showIcon;
+            this.section = section;
         }
 
+        /** Also by the code of a currency, but not by an id, which the user does not see. */
         boolean matches(String searchKey) {
-            return Texts.searchKey(name).contains(searchKey) || Texts.nameKey(key).contains(searchKey);
+            return Texts.searchKey(name).contains(searchKey)
+                || (Rates.isCode(key) && Texts.nameKey(key).contains(searchKey));
         }
     }
 
     /** Null until the database has answered. */
     @Nullable private List<Row> mRows;
-    /** Those of them that match what is typed in the search field. */
-    private List<Row> mShown = Collections.emptyList();
+    /**
+     * Those of them that match what is typed in the search field, each a {@link Row}. Between them
+     * headings, each a String, and at the top {@link #SHORTCUTS} if there are any.
+     */
+    private List<Object> mShown = Collections.emptyList();
+    @StringRes private int mIfEmpty = R.string.nothing_to_choose;
     private final Set<String> mChosen = new LinkedHashSet<>();
     private final Adapter mAdapter = new Adapter();
     private SheetPickerBinding mBinding;
@@ -362,7 +418,9 @@ public class PickerSheet extends BottomSheetDialogFragment {
         });
         mBinding.done.setOnClickListener(v -> finish());
         mBinding.choices.setAdapter(mAdapter);
-        if (kind == Kind.CURRENCY && !args.getBoolean(ARG_IN_USE)) setUpSearch();
+        if (kind == Kind.CURRENCY && !args.getBoolean(ARG_IN_USE)) {
+            setUpSearch(R.string.currency_search, WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
         observe(kind);
         showChosen();
     }
@@ -373,13 +431,21 @@ public class PickerSheet extends BottomSheetDialogFragment {
         mBinding = null;
     }
 
-    private void setUpSearch() {
+    private void setUpSearch(@StringRes int hint, int softInputMode) {
+        mBinding.searchLayout.setHint(getString(hint));
         mBinding.searchLayout.setVisibility(View.VISIBLE);
         ExpenseFields.onTextChanged(mBinding.search, text -> showChosen());
         // Else the sheet would get lower with every letter, and the field would run away.
         mBinding.getRoot().setMinimumHeight(getResources().getDisplayMetrics().heightPixels);
         Objects.requireNonNull(requireDialog().getWindow())
-            .setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            .setSoftInputMode(softInputMode);
+    }
+
+    /** On a phone on its side, heading, search and buttons would leave no room for the groups. */
+    private void giveRoomToTheList() {
+        if (getResources().getConfiguration().screenHeightDp >= LOW_SCREEN) return;
+        mBinding.heading.setVisibility(View.GONE);
+        ViewCompat.setAccessibilityPaneTitle(mBinding.getRoot(), mBinding.heading.getText());
     }
 
     private void observe(Kind kind) {
@@ -410,18 +476,39 @@ public class PickerSheet extends BottomSheetDialogFragment {
             repository.getGroupSummaries().observe(getViewLifecycleOwner(), groups -> {
                 List<Row> rows = new ArrayList<>();
                 boolean onlyCustom = requireArguments().getBoolean(ARG_ONLY_CUSTOM);
+                boolean isLong = !hidesData && isLong(groups, onlyCustom);
+                if (isLong && mBinding.searchLayout.getVisibility() != View.VISIBLE) {
+                    // Most look for a group near the top, so the keyboard does not cover the list.
+                    setUpSearch(R.string.search_groups,
+                        WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+                            | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+                    giveRoomToTheList();
+                }
                 for (GroupSummary g : groups) {
                     if (hidesData || (onlyCustom && g.group.isMonth())) continue;
                     rows.add(new Row(g.group.id.toString(), g.group.name,
                         getResources().getQuantityString(
                             R.plurals.expense_count, g.expenseCount, g.expenseCount),
                         icon -> icon.showPlain(
-                            g.group.isMonth() ? R.drawable.ic_calendar : R.drawable.ic_groups)));
+                            g.group.isMonth() ? R.drawable.ic_calendar : R.drawable.ic_groups),
+                        isLong && !onlyCustom ? sectionOf(g.group) : null));
                 }
                 showRows(rows, strings(requireArguments(), ARG_WITHOUT).isEmpty()
                     ? R.string.nothing_to_choose : R.string.no_other_group);
             });
         }
+    }
+
+    private static boolean isLong(List<GroupSummary> groups, boolean onlyCustom) {
+        int count = 0;
+        for (GroupSummary g : groups) if (!onlyCustom || !g.group.isMonth()) count++;
+        return count > MAX_WITHOUT_SEARCH;
+    }
+
+    /** The year or "Custom", as on the first screen. */
+    private String sectionOf(ExpenseGroup group) {
+        Integer year = OpenSections.yearOf(group);
+        return year == null ? getString(R.string.kind_custom) : String.valueOf(year);
     }
 
     private List<Row> currencyRows(Rates rates, boolean hidesData) {
@@ -468,7 +555,7 @@ public class PickerSheet extends BottomSheetDialogFragment {
         for (Row row : rows) keys.add(row.key);
         mChosen.retainAll(keys);
         mRows = rows;
-        mBinding.nothing.setText(ifEmpty);
+        mIfEmpty = ifEmpty;
         showChosen();
     }
 
@@ -477,11 +564,21 @@ public class PickerSheet extends BottomSheetDialogFragment {
         String wanted = Texts.searchKey(
             Objects.requireNonNull(mBinding.search.getText()).toString());
         mShown = new ArrayList<>();
-        if (mRows != null) {
-            for (Row row : mRows) if (row.matches(wanted)) mShown.add(row);
+        String section = null;
+        for (Row row : mRows == null ? Collections.<Row>emptyList() : mRows) {
+            if (!row.matches(wanted)) continue;
+            if (row.section != null && !row.section.equals(section)) mShown.add(row.section);
+            section = row.section;
+            mShown.add(row);
         }
         mBinding.nothing.setVisibility(
             mRows != null && mShown.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean noGroupFound = !wanted.isEmpty() && mIfEmpty != R.string.currency_none_found;
+        mBinding.nothing.setText(noGroupFound ? R.string.search_nothing : mIfEmpty);
+        if (mRows != null && wanted.isEmpty()
+            && !strings(requireArguments(), ARG_SHORTCUTS).isEmpty()) {
+            mShown.add(0, SHORTCUTS);
+        }
         mAdapter.notifyDataSetChanged();
         int count = mChosen.size();
         mBinding.count.setText(mMin > 0 || mMax != NO_LIMIT
@@ -511,10 +608,21 @@ public class PickerSheet extends BottomSheetDialogFragment {
             chosen.add(row.key);
             names.add(row.name);
         }
-        mRows = null; // a second tap finds nothing to choose from
         Bundle result = new Bundle();
         result.putStringArrayList(CHOSEN, chosen);
         result.putStringArrayList(RESULT_NAMES, names);
+        answer(result);
+    }
+
+    private void onShortcut(String key) {
+        if (mRows == null || isStateSaved()) return;
+        Bundle result = new Bundle();
+        result.putString(RESULT_SHORTCUT, key);
+        answer(result);
+    }
+
+    private void answer(Bundle result) {
+        mRows = null; // a second tap finds nothing to choose from
         getParentFragmentManager().setFragmentResult(
             requireArguments().getString(ARG_KEY, ""), result);
         dismiss();
@@ -525,19 +633,60 @@ public class PickerSheet extends BottomSheetDialogFragment {
         return list == null ? Collections.emptyList() : list;
     }
 
+    /** Fills the line with the chips. The one that stands for what is ticked is checked. */
+    private void showShortcuts(ChipGroup chips) {
+        chips.removeAllViews();
+        Bundle args = requireArguments();
+        List<String> keys = strings(args, ARG_SHORTCUTS);
+        List<String> names = strings(args, ARG_SHORTCUT_NAMES);
+        boolean unchanged = mChosen.equals(new HashSet<>(strings(args, CHOSEN)));
+        for (int i = 0; i < keys.size(); i++) {
+            String key = keys.get(i);
+            boolean chosen = unchanged && key.equals(args.getString(ARG_SHORTCUT_CHOSEN));
+            Chip chip = ItemPickerShortcutBinding.inflate(getLayoutInflater(), chips, false).getRoot();
+            chip.setText(names.get(i));
+            chip.setChecked(chosen);
+            chip.setOnClickListener(v -> {
+                chip.setChecked(chosen); // it is no switch
+                onShortcut(key);
+            });
+            chips.addView(chip);
+        }
+    }
+
     private final class Adapter extends RecyclerView.Adapter<Holder> {
+        @Override
+        public int getItemViewType(int position) {
+            Object line = mShown.get(position);
+            return line == SHORTCUTS ? R.layout.item_picker_shortcuts
+                : line instanceof Row ? R.layout.item_picker : R.layout.item_picker_heading;
+        }
+
         @NonNull
         @Override
         public Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new Holder(ItemPickerBinding.inflate(
-                LayoutInflater.from(parent.getContext()), parent, false));
+            LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+            return new Holder(
+                viewType == R.layout.item_picker ? ItemPickerBinding.inflate(inflater, parent, false)
+                : viewType == R.layout.item_picker_heading
+                    ? ItemPickerHeadingBinding.inflate(inflater, parent, false)
+                : ItemPickerShortcutsBinding.inflate(inflater, parent, false));
         }
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
-            Row row = mShown.get(position);
+            Object line = mShown.get(position);
+            if (line == SHORTCUTS) {
+                showShortcuts(((ItemPickerShortcutsBinding) holder.binding).shortcuts);
+            } else if (line instanceof Row) {
+                bind((ItemPickerBinding) holder.binding, (Row) line);
+            } else {
+                ((ItemPickerHeadingBinding) holder.binding).getRoot().setText((String) line);
+            }
+        }
+
+        private void bind(ItemPickerBinding view, Row row) {
             boolean chosen = mChosen.contains(row.key);
-            ItemPickerBinding view = holder.binding;
             row.showIcon.accept(view.icon);
             view.name.setText(row.name);
             view.detail.setText(row.detail);
@@ -580,9 +729,9 @@ public class PickerSheet extends BottomSheetDialogFragment {
     }
 
     private static final class Holder extends RecyclerView.ViewHolder {
-        final ItemPickerBinding binding;
+        final ViewBinding binding;
 
-        Holder(ItemPickerBinding binding) {
+        Holder(ViewBinding binding) {
             super(binding.getRoot());
             this.binding = binding;
         }

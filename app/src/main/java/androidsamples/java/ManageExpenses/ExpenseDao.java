@@ -70,12 +70,17 @@ public interface ExpenseDao {
      *
      * @param from the first moment, or null
      * @param before the moment after the last one, or null
+     * @param month if the time is a month, else null; see {@link PeriodTotal#elsewhereMinor}
      */
-    @Query("SELECT COALESCE(SUM(e.main_minor), 0) FROM expenses e "
-        + "JOIN expense_groups g ON g.id = e.group_id "
+    @Query("SELECT COALESCE(SUM(e.main_minor), 0) AS total_minor, COUNT(*) AS expense_count, "
+        + "COALESCE(SUM(CASE WHEN g.month IS :month THEN 0 ELSE e.main_minor END), 0) "
+        + "* EXISTS (SELECT 1 FROM expense_groups WHERE month = :month AND trashed_at IS NULL) "
+        + "AS elsewhere_minor FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL "
         + "AND (:from IS NULL OR e.date >= :from) AND (:before IS NULL OR e.date < :before)")
-    LiveData<Long> observeTotalBetween(@Nullable LocalDateTime from, @Nullable LocalDateTime before);
+    LiveData<PeriodTotal> observeTotalBetween(@Nullable LocalDateTime from,
+                                              @Nullable LocalDateTime before,
+                                              @Nullable YearMonth month);
 
     /** Emits null when the group does not exist or has been deleted. */
     @Query("SELECT * FROM expense_groups WHERE id = :id AND trashed_at IS NULL")

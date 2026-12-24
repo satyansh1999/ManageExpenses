@@ -27,12 +27,15 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.robolectric.RuntimeEnvironment;
+import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
@@ -41,7 +44,7 @@ import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** The tab Insights: what the cards say, what is remembered, and the ways to the search. */
+/** The tab Insights: what the cards say, what is remembered, and the ways to the expenses. */
 @RunWith(AndroidJUnit4.class)
 public class InsightsScreenTest {
     private static final UUID FOOD = BuiltInLabels.CATEGORIES.get(0).id;
@@ -210,7 +213,8 @@ public class InsightsScreenTest {
         mActivity = Screens.recreate();
         pickDates(LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31));
         Screens.waitUntil(() -> "Total of 1 month".equals(text(R.id.months, R.id.time)));
-        assertEquals("Dec 1, 2024 – Dec 31, 2024",
+        assertEquals(
+            Ui.formatDateRange(mActivity, LocalDate.of(2024, 12, 1), LocalDate.of(2024, 12, 31)),
             ((TextView) mActivity.findViewById(R.id.span_dates)).getText().toString());
         assertTrue(((Chip) mActivity.findViewById(R.id.span_dates)).isChecked());
         assertFalse("no average of one month", view(R.id.months, R.id.average).isShown());
@@ -218,9 +222,60 @@ public class InsightsScreenTest {
         Taps.choose(Screens.screen(mActivity), view(R.id.weekdays, R.id.duration),
             InsightsChoice.WeekSpan.DATES.ordinal());
         pickDates(LocalDate.of(2024, 12, 2), LocalDate.of(2024, 12, 8));
-        waitForText(R.id.weekdays, R.id.duration, "Dec 2, 2024 – Dec 8, 2024");
+        waitForText(R.id.weekdays, R.id.duration,
+            Ui.formatDateRange(mActivity, LocalDate.of(2024, 12, 2), LocalDate.of(2024, 12, 8)));
         assertEquals("On average ₹40.00 on a weekday and ₹0.00 on a day of the weekend.",
             text(R.id.weekdays, R.id.summary));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // else the texts have no real width
+    public void periods_areInOneRow_scrolledToTheChosenOne() {
+        RuntimeEnvironment.setFontScale(1.5f);
+        open(choice -> choice.span = InsightsChoice.Span.SIX_MONTHS);
+        assertEquals(0, scrolled());
+        Screens.close();
+        open(choice -> {}); // the dates are the last chip
+        assertTrue("the chosen one can be seen", isInView(R.id.span_dates));
+        assertTrue(scrolled() > 0);
+        int row = mActivity.findViewById(R.id.span_six_months).getTop();
+        for (InsightsChoice.Span span : InsightsChoice.Span.values()) {
+            assertEquals(row, mActivity.findViewById(span.chip).getTop());
+        }
+        // The user looks at the others. Only another choice moves the row.
+        mActivity.findViewById(R.id.spans_scroll).scrollTo(0, 0);
+        add(LocalDate.of(2025, 1, 5), 100_000, FOOD, null);
+        waitForText(R.id.months, R.id.amount, "₹1,320.00");
+        assertEquals(0, scrolled());
+        mActivity.findViewById(R.id.span_this_year).performClick();
+        Screens.waitUntil(() -> isInView(R.id.span_this_year));
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    public void chipsOfTheCategories_fitIntoOneRow() {
+        open(choice -> {
+            choice.categories = new ArrayList<>(Collections.singleton(SearchFilter.NOT_SET));
+            for (int i = 1; i < Insights.MAX_CATEGORIES; i++) {
+                choice.categories.add(BuiltInLabels.CATEGORIES.get(i).id);
+            }
+        });
+        assertEquals(mActivity.getResources().getQuantityString(R.plurals.filter_categories,
+            Insights.MAX_CATEGORIES, Insights.MAX_CATEGORIES), text(R.id.categories, R.id.choose));
+        View last = view(R.id.categories, R.id.second_way);
+        assertTrue(last.isShown());
+        assertEquals(view(R.id.categories, R.id.choose).getTop(), last.getTop());
+    }
+
+    private int scrolled() {
+        Screens.settle();
+        return mActivity.findViewById(R.id.spans_scroll).getScrollX();
+    }
+
+    private boolean isInView(int chip) {
+        View view = mActivity.findViewById(chip);
+        int width = mActivity.findViewById(R.id.spans_scroll).getWidth();
+        return view.getLeft() >= scrolled() && view.getRight() <= scrolled() + width;
     }
 
     @Test
@@ -243,6 +298,8 @@ public class InsightsScreenTest {
         assertNotNull(day);
         assertEquals(Ui.formatDate(mActivity, first.atTime(12, 0)) + ": ₹123.45",
             day.getContentDescription().toString());
+        assertEquals("android.widget.Button", day.getClassName().toString());
+        assertTrue(day.isClickable());
         nodes.performAction(1, AccessibilityNodeInfo.ACTION_CLICK, null);
         assertFilter(dates(first, first));
         back();
@@ -306,11 +363,17 @@ public class InsightsScreenTest {
 
     private void openTab() {
         mActivity = Screens.open();
-        back();
+        Ui.openTab(Screens.screen(mActivity), R.id.nav_insights, null);
+        waitForCharts();
     }
 
+    /** From the expenses of a chart. */
     private void back() {
-        Ui.openTab(Screens.screen(mActivity), R.id.nav_insights, null);
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        waitForCharts();
+    }
+
+    private void waitForCharts() {
         Screens.waitUntil(() -> mActivity.findViewById(R.id.charts) != null
             && mActivity.findViewById(R.id.charts).isShown());
     }
@@ -371,7 +434,7 @@ public class InsightsScreenTest {
 
     private void assertFilter(SearchFilter expected) {
         Screens.settle();
-        assertTrue(Screens.screen(mActivity) instanceof SearchFragment);
+        assertTrue(Screens.screen(mActivity) instanceof FoundExpensesFragment);
         assertEquals(expected, new ViewModelProvider(Screens.screen(mActivity))
             .get(SearchViewModel.class).getFilter());
     }

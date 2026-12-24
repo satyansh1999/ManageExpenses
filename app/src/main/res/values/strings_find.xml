@@ -5,6 +5,23 @@
   <!-- Between names in a list, for example of the groups that are compared -->
   <string name="list_separator">,\u0020</string>
   <string name="compare_groups_button">Compared groups: %1$s</string>
+  <!-- What to compare, without choosing each group. The groups change with the calendar. -->
+  <string name="compare_latest_3">Latest 3 months</string>
+  <string name="compare_latest_6">Latest 6 months</string>
+  <string name="compare_year_ago">This month and a year ago</string>
+  <!-- "Oct – Dec 2025 · 3 months" -->
+  <string name="compare_months_in_a_row">%1$s · %2$s</string>
+  <plurals name="compare_months">
+    <item quantity="one">%1$d month</item>
+    <item quantity="other">%1$d months</item>
+  </plurals>
+  <!-- More than fit into the box: "5 groups: Goa trip, Jan 2026, …" -->
+  <plurals name="compare_many_groups">
+    <item quantity="one">%1$d group: %2$s</item>
+    <item quantity="other">%1$d groups: %2$s</item>
+  </plurals>
+  <!-- In a list of more than 10 groups to choose from -->
+  <string name="search_groups">Search groups</string>
   <string name="compare_view_totals">Totals</string>
   <string name="compare_view_categories">Categories</string>
   <string name="compare_view_types">Types</string>
@@ -32,6 +49,10 @@
   <string name="search_hint">Title or note</string>
   <string name="search_nothing">Nothing found</string>
   <string name="search_nothing_hint">Try another word, or remove a filter.</string>
+  <!-- Title of the screen with the expenses behind a bar, a day or a total -->
+  <string name="found_expenses">Expenses</string>
+  <!-- Heading of what the search shows before anything is searched -->
+  <string name="search_latest">Latest expenses</string>
   <!-- What a filter is set to. Date ranges and amount ranges can be open at one end. -->
   <string name="filter_remove">Remove filter: %1$s</string>
   <string name="filter_range">%1$s – %2$s</string>
@@ -100,6 +121,8 @@
   <string name="home_total_all">Total of all time</string>
   <!-- What a tap on it does, read aloud -->
   <string name="home_total_change">choose the period</string>
+  <!-- Below the total of a month: "3 expenses, ₹50.00 of it in other groups" -->
+  <string name="home_total_elsewhere">%1$s, %2$s of it in other groups</string>
 
   <!-- The groups on the first screen -->
   <string name="group_menu">open the menu</string>

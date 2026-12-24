@@ -169,11 +169,11 @@ public class CurrencyTest {
         Await.<UndoToken>result(
             c -> mRepository.deleteExpenses(Collections.singletonList(gone.id), c));
         LocalDate day = DAY.toLocalDate();
-        assertEquals(81_00L, (long) Await.value(mRepository.getTotalBetween(day, day)));
-        assertEquals(81_00L, (long) Await.value(mRepository.getTotalBetween(null, null)));
-        assertEquals(81_00L, (long) Await.value(mRepository.getTotalBetween(day, null)));
-        assertEquals(0L, (long) Await.value(mRepository.getTotalBetween(day.plusDays(1), null)));
-        assertEquals(0L, (long) Await.value(mRepository.getTotalBetween(null, day.minusDays(1))));
+        assertEquals(81_00L, Await.value(mRepository.getTotalBetween(day, day)).totalMinor);
+        assertEquals(81_00L, Await.value(mRepository.getTotalBetween(null, null)).totalMinor);
+        assertEquals(81_00L, Await.value(mRepository.getTotalBetween(day, null)).totalMinor);
+        assertEquals(0L, Await.value(mRepository.getTotalBetween(day.plusDays(1), null)).totalMinor);
+        assertEquals(0L, Await.value(mRepository.getTotalBetween(null, day.minusDays(1))).totalMinor);
     }
 
     // Backups and files

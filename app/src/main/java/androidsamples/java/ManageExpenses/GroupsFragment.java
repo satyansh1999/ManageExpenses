@@ -60,7 +60,13 @@ public class GroupsFragment extends Fragment implements MenuProvider {
 
         HomeTotalChooser chooser = new HomeTotalChooser(this, this::showTotal);
         mBinding.totalHeader.setOnChange(getString(R.string.home_total_change), chooser::show);
-        mViewModel.total.observe(getViewLifecycleOwner(), mBinding.totalHeader::setAmount);
+        mBinding.totalHeader.setOnOpen(getString(R.string.show_expenses), () -> Ui.navigate(this,
+            GroupsFragmentDirections.openFound(
+                HomeTotal.get(requireContext()).filter(LocalDate.now()))));
+        mViewModel.total.observe(getViewLifecycleOwner(), total -> {
+            mBinding.totalHeader.setAmount(total.totalMinor);
+            mBinding.totalHeader.setDetail(describe(total));
+        });
 
         mViewModel.groups.observe(getViewLifecycleOwner(), groups -> {
             showGroups();
@@ -91,6 +97,14 @@ public class GroupsFragment extends Fragment implements MenuProvider {
         mBinding.totalHeader.setLabel(total.title(requireContext()));
         LocalDate today = LocalDate.now();
         mViewModel.setDays(total.from(today), total.until(today));
+    }
+
+    /** Also tells why it can differ from the total of the month group below it. */
+    private String describe(PeriodTotal total) {
+        String count = getResources().getQuantityString(
+            R.plurals.expense_count, total.expenseCount, total.expenseCount);
+        return total.elsewhereMinor == 0 ? count : getString(R.string.home_total_elsewhere, count,
+            Ui.formatAmount(requireContext(), total.elsewhereMinor));
     }
 
     private void showGroups() {

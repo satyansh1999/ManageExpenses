@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentCompareBinding;
@@ -21,6 +22,8 @@ import androidsamples.java.ManageExpenses.databinding.FragmentCompareBinding;
 /** Compares groups with each other: totals, categories, types, and spending by day. */
 public class CompareFragment extends Fragment implements CompareAdapter.Listener {
     private static final String CHOOSE_GROUPS = "choose_groups";
+    /** With more groups than this, the box that opens the picker says how many they are. */
+    private static final int MAX_NAMES = 3;
 
     private CompareViewModel mViewModel;
     private FragmentCompareBinding mBinding;
@@ -51,9 +54,18 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
             mBinding.getRoot().findViewById(each.chip).setOnClickListener(v -> openView(each));
         }
         mBinding.groups.setOnClickListener(v -> chooseGroups());
-        PickerSheet.onPicked(this, CHOOSE_GROUPS,
-            picked -> mViewModel.setGroups(picked.ids));
+        PickerSheet.onPicked(this, CHOOSE_GROUPS, picked -> {
+            CompareChoice.Rule rule = CompareChoice.Rule.of(picked.shortcut);
+            if (rule != null) mViewModel.setRule(rule);
+            else mViewModel.setGroups(picked.ids);
+        });
         mViewModel.comparison.observe(getViewLifecycleOwner(), this::show);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        mViewModel.refresh();
     }
 
     @Override
@@ -70,15 +82,29 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
 
         List<String> names = new ArrayList<>();
         for (ExpenseGroup group : comparison.groups) names.add(group.name);
-        String text = TextUtils.join(getString(R.string.list_separator), names);
-        mBinding.groups.setText(text);
-        mBinding.groups.setContentDescription(getString(R.string.compare_groups_button, text));
+        String all = TextUtils.join(getString(R.string.list_separator), names);
+        mBinding.groups.setText(describe(comparison, all));
+        mBinding.groups.setContentDescription(getString(R.string.compare_groups_button, all));
 
         CompareChoice.View shown = CompareViewModel.possible(mViewModel.getView(), comparison);
         mBinding.viewDays.setVisibility(comparison.isAllMonths() ? View.VISIBLE : View.GONE);
         mBinding.views.check(shown.chip);
         Integer day = mViewModel.getDay();
         mAdapter.show(comparison, shown, day == null ? 0 : day);
+    }
+
+    /** Says what is compared in the little room of the box, which cuts off a long text. */
+    private String describe(Comparison comparison, String names) {
+        List<ExpenseGroup> groups = comparison.groups;
+        int count = groups.size();
+        if (comparison.isMonthsInARow()) {
+            return getString(R.string.compare_months_in_a_row,
+                Ui.formatMonthRange(requireContext(), Objects.requireNonNull(groups.get(0).month),
+                    Objects.requireNonNull(groups.get(count - 1).month)),
+                getResources().getQuantityString(R.plurals.compare_months, count, count));
+        }
+        return count <= MAX_NAMES ? names
+            : getResources().getQuantityString(R.plurals.compare_many_groups, count, count, names);
     }
 
     private void openView(CompareChoice.View view) {
@@ -94,16 +120,22 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
         if (comparison == null) return;
         List<UUID> compared = new ArrayList<>();
         for (ExpenseGroup group : comparison.groups) compared.add(group.id);
-        PickerSheet.groups(CHOOSE_GROUPS).title(getString(R.string.compare_choose_groups))
-            .several(Comparison.MIN_GROUPS, Comparison.MAX_GROUPS).selected(compared).show(this);
+        PickerSheet.Request request = PickerSheet.groups(CHOOSE_GROUPS)
+            .title(getString(R.string.compare_choose_groups))
+            .several(Comparison.MIN_GROUPS, Comparison.MAX_GROUPS).selected(compared);
+        CompareChoice.Rule now = CompareChoice.rule(requireContext());
+        for (CompareChoice.Rule rule : CompareChoice.Rule.values()) {
+            if (!mViewModel.isPossible(rule)) continue;
+            request.withShortcut(rule.key, getString(rule.label), rule == now);
+        }
+        request.show(this);
     }
 
     @Override
     public void onBarTapped(@Nullable UUID category, @NonNull List<UUID> groups) {
         SearchFilter filter = SearchFilter.ALL.withGroups(groups);
         if (category != null) filter = filter.withCategories(Collections.singleton(category));
-        Ui.openTab(this, R.id.nav_search,
-            new SearchFragmentArgs.Builder().setFilter(filter).build().toBundle());
+        Ui.navigate(this, CompareFragmentDirections.openFound(filter));
     }
 
     @Override

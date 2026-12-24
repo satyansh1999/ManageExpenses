@@ -104,6 +104,12 @@ final class HomeTotal {
         return kind.period != null ? kind.period.lastDay(today) : null;
     }
 
+    /** The expenses that it is the total of. */
+    @NonNull
+    SearchFilter filter(@NonNull LocalDate today) {
+        return SearchFilter.ALL.withDates(from(today), until(today));
+    }
+
     @Nullable
     LocalDate sinceDate() {
         return mSince;
