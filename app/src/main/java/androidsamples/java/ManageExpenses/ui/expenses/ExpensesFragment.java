@@ -49,6 +49,7 @@ import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
 import androidsamples.java.ManageExpenses.ui.groups.GroupMenuSheet;
 import androidsamples.java.ManageExpenses.ui.groups.GroupsFragment;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 import androidsamples.java.ManageExpenses.ui.search.FilterBar;
 
 /** The expenses of one group and their total. */
@@ -90,6 +91,7 @@ public class ExpensesFragment extends Fragment implements MenuProvider, SharesSh
             NavGraphDirections.editExpense(mArgs.getGroupId()).setExpenseId(item.expense.id)));
         mAdapter.observeTags(getViewLifecycleOwner());
         mBinding.list.setAdapter(mAdapter);
+        RowAnimator.moveRowsOf(mBinding.list);
         mSelection = ExpenseSelection.attach(this, mAdapter);
         mSelection.setOnModeChanged(active ->
             mBinding.add.setVisibility(active ? View.GONE : View.VISIBLE));

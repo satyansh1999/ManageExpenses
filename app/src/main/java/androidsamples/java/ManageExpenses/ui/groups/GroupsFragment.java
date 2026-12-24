@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,6 +33,7 @@ import androidsamples.java.ManageExpenses.ui.common.ConfirmDialog;
 import androidsamples.java.ManageExpenses.ui.common.ExternalPicker;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.common.Undo;
+import androidsamples.java.ManageExpenses.ui.motion.RowAnimator;
 
 /** The first screen: a total that the user can choose, and all groups with theirs. */
 public class GroupsFragment extends Fragment implements MenuProvider {
@@ -63,6 +65,7 @@ public class GroupsFragment extends Fragment implements MenuProvider {
             group -> GroupMenuSheet.show(this, group),
             header -> OpenSections.setOpen(requireContext(), header.year, !header.isOpen));
         mBinding.list.setAdapter(mAdapter);
+        RowAnimator.moveRowsOf(mBinding.list);
         mBinding.add.setOnClickListener(
             v -> Ui.navigate(this, NavGraphDirections.editExpense(null)));
         requireActivity().addMenuProvider(this, getViewLifecycleOwner(), Lifecycle.State.RESUMED);
@@ -108,6 +111,7 @@ public class GroupsFragment extends Fragment implements MenuProvider {
         if (!show) return;
         mBinding.totalHeader.setLabel(total.title(requireContext()));
         LocalDate today = LocalDate.now();
+        mBinding.totalHeader.setSubject(Arrays.asList(total, total.from(today)));
         mViewModel.setDays(total.from(today), total.until(today));
     }
 
