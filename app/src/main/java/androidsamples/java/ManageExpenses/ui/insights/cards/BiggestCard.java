@@ -18,6 +18,7 @@ import androidx.lifecycle.Transformations;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import androidsamples.java.ManageExpenses.NavGraphDirections;
 import androidsamples.java.ManageExpenses.R;
@@ -32,6 +33,7 @@ import androidsamples.java.ManageExpenses.logic.tags.Tags;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseAdapter;
 import androidsamples.java.ManageExpenses.ui.insights.InsightsFragment;
+import androidsamples.java.ManageExpenses.ui.motion.MovingRows;
 
 /** The largest single expenses. */
 public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
@@ -53,8 +55,19 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
         }
     }
 
+    /** The content of a row as in every list of expenses, but without the card around it. */
+    private static final class Row {
+        final ItemExpenseBinding binding;
+        final View content;
+
+        Row(ItemExpenseBinding binding, View content) {
+            this.binding = binding;
+            this.content = content;
+        }
+    }
+
     private CardInsightsBiggestBinding mCard;
-    private final List<ItemExpenseBinding> mRows = new ArrayList<>();
+    private MovingRows<Row> mRows;
     private Tags mTags = Tags.NONE;
     /** Null until it is loaded. */
     @Nullable private Biggest mBiggest;
@@ -97,6 +110,7 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
     @Override
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         mCard = CardInsightsBiggestBinding.inflate(inflater, parent, false);
+        mRows = new MovingRows<>(mCard.expenses, row -> new View[] {row.content});
         // Its state comes from the choice, and other sections have a switch with the same id.
         mCard.withoutRecurring.setSaveEnabled(false);
         mCard.withoutRecurring.setOnClickListener(v -> {
@@ -120,22 +134,19 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
         mCard.nothing.setVisibility(biggest.nothing == 0 ? View.GONE : View.VISIBLE);
         if (biggest.nothing != 0) mCard.nothing.setText(biggest.nothing);
 
-        while (mRows.size() < biggest.expenses.size()) mRows.add(addRow());
-        while (mRows.size() > biggest.expenses.size()) {
-            mRows.remove(mRows.size() - 1);
-            mCard.expenses.removeViewAt(mRows.size());
-        }
-        for (int i = 0; i < mRows.size(); i++) {
+        List<UUID> keys = new ArrayList<>();
+        for (ExpenseItem item : biggest.expenses) keys.add(item.expense.id);
+        List<Row> rows = mRows.show(keys, joins -> addRow());
+        for (int i = 0; i < rows.size(); i++) {
             ExpenseItem item = biggest.expenses.get(i);
             ExpenseAdapter.showContent(
-                mRows.get(i), item, ExpenseAdapter.Lines.WITH_FULL_DATE, "", mTags);
-            mCard.expenses.getChildAt(i).setOnClickListener(v -> Ui.navigate(mScreen,
+                rows.get(i).binding, item, ExpenseAdapter.Lines.WITH_FULL_DATE, "", mTags);
+            rows.get(i).content.setOnClickListener(v -> Ui.navigate(mScreen,
                 NavGraphDirections.editExpense(item.expense.groupId).setExpenseId(item.expense.id)));
         }
     }
 
-    /** The content of a row as in every list of expenses, but without the card around it. */
-    private ItemExpenseBinding addRow() {
+    private Row addRow() {
         Context context = context();
         ItemExpenseBinding row = ItemExpenseBinding.inflate(
             LayoutInflater.from(context), mCard.expenses, false);
@@ -149,6 +160,6 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
         ViewCompat.replaceAccessibilityAction(content, AccessibilityActionCompat.ACTION_CLICK,
             context.getString(R.string.edit_expense), null);
         mCard.expenses.addView(content);
-        return row;
+        return new Row(row, content);
     }
 }

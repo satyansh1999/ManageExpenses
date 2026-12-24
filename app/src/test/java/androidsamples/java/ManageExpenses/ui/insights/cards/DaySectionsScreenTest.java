@@ -118,6 +118,10 @@ public class DaySectionsScreenTest {
         assertEquals("Groceries, Saturday: ₹2,000.00",
             view(GRID, R.id.chosen).getContentDescription().toString());
         assertTrue("still here", Screens.screen(mActivity) instanceof InsightsFragment);
+        tap(cells(0), column(DayOfWeek.SATURDAY));
+        assertEquals("taken back", "Tap a square to read its amount.", text(GRID, R.id.cell));
+        assertFalse(view(GRID, R.id.amount).isShown());
+        tap(cells(0), column(DayOfWeek.SATURDAY));
 
         mActivity = Screens.recreate();
         waitForCharts();

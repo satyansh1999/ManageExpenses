@@ -92,4 +92,12 @@
   <string name="insights_none_above_zero">No expense above zero in this time.</string>
   <!-- When a section leaves out recurring expenses, but the expenses that it opens cannot -->
   <string name="insights_list_has_recurring">The list behind a name also has recurring expenses.</string>
+
+  <!-- Below a chart in which something is chosen -->
+  <string name="see_expenses">See expenses</string>
+  <!-- For screen readers: what is chosen, such as a date or a group -->
+  <string name="see_expenses_of">See expenses: %1$s</string>
+  <!-- What a tap on a part of a chart does. Screen readers say "double-tap to" before it -->
+  <string name="chart_select">select</string>
+  <string name="chart_unselect">clear the selection</string>
 </resources>

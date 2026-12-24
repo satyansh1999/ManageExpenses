@@ -19,6 +19,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -32,6 +33,7 @@ import androidsamples.java.ManageExpenses.logic.insights.GroupShares;
 import androidsamples.java.ManageExpenses.ui.common.CategoryLook;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.compare.CompareAdapter;
+import androidsamples.java.ManageExpenses.ui.motion.MovingRows;
 
 /**
  * What the expenses in the list of a screen were spent on, by category and by type. Opened by a
@@ -50,6 +52,8 @@ public class SharesSheet extends BottomSheetDialogFragment {
     }
 
     private SheetSharesBinding mBinding;
+    private MovingRows<ItemShareBinding> mCategories;
+    private MovingRows<ItemShareBinding> mTypes;
 
     static <F extends Fragment & Source> void show(@NonNull F screen) {
         FragmentManager fragments = screen.getChildFragmentManager();
@@ -84,6 +88,8 @@ public class SharesSheet extends BottomSheetDialogFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
         mBinding = SheetSharesBinding.inflate(inflater, container, false);
+        mCategories = new MovingRows<>(mBinding.categories, row -> new View[] {row.getRoot()});
+        mTypes = new MovingRows<>(mBinding.types, row -> new View[] {row.getRoot()});
         return mBinding.getRoot();
     }
 
@@ -97,11 +103,13 @@ public class SharesSheet extends BottomSheetDialogFragment {
     public void onDestroyView() {
         super.onDestroyView();
         mBinding = null;
+        mCategories = null;
+        mTypes = null;
     }
 
     private void show(GroupShares shares) {
-        boolean belowZero = showRows(mBinding.categories, shares.categories, false);
-        belowZero |= showRows(mBinding.types, shares.types, true);
+        boolean belowZero = showRows(mCategories, shares.categories, false);
+        belowZero |= showRows(mTypes, shares.types, true);
         // For those who do not use types it would only say "Not set".
         boolean hasTypes = !shares.types.isEmpty() && shares.types.get(0).id != null;
         mBinding.typesHeading.setVisibility(hasTypes ? View.VISIBLE : View.GONE);
@@ -110,12 +118,18 @@ public class SharesSheet extends BottomSheetDialogFragment {
     }
 
     /** @return whether any of them is below zero and therefore has no share */
-    private boolean showRows(ViewGroup rows, List<Comparison.Part> parts, boolean areTypes) {
-        Context context = rows.getContext();
-        rows.removeAllViews();
+    private boolean showRows(MovingRows<ItemShareBinding> rows, List<Comparison.Part> parts,
+                             boolean areTypes) {
+        Context context = requireContext();
+        List<UUID> keys = new ArrayList<>();
+        for (Comparison.Part part : parts) keys.add(part.filterId());
+        ViewGroup parent = areTypes ? mBinding.types : mBinding.categories;
+        List<ItemShareBinding> shown = rows.show(keys, joins ->
+            ItemShareBinding.inflate(getLayoutInflater(), parent, true));
         boolean belowZero = false;
-        for (Comparison.Part part : parts) {
-            ItemShareBinding row = ItemShareBinding.inflate(getLayoutInflater(), rows, true);
+        for (int i = 0; i < shown.size(); i++) {
+            Comparison.Part part = parts.get(i);
+            ItemShareBinding row = shown.get(i);
             if (part.id == null) {
                 row.icon.showNotSet();
             } else if (areTypes) {

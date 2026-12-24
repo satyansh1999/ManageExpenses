@@ -3,6 +3,7 @@ package androidsamples.java.ManageExpenses.ui.compare;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.view.MotionEvent;
@@ -217,7 +218,12 @@ public class CompareScreenTest {
         ViewGroup rows = card.findViewById(R.id.rows);
         assertEquals("Food, Mar 2025: ₹400.00", rows.getChildAt(1).getContentDescription().toString());
         assertFalse("nothing to show", rows.getChildAt(2).isClickable());
-        Taps.twice(rows.getChildAt(1));
+        rows.getChildAt(1).performClick();
+        Screens.settle();
+        assertTrue(rows.getChildAt(1).isSelected());
+        View button = card.findViewById(R.id.see_expenses);
+        assertEquals("See expenses: Food, Mar 2025", button.getContentDescription().toString());
+        Taps.twice(button);
         assertFilter(SearchFilter.ALL.withGroups(List.of(mMar))
             .withCategories(Collections.singleton(FOOD)));
 
@@ -233,8 +239,47 @@ public class CompareScreenTest {
     @Test
     public void barOfAGroup_opensItsExpenses() {
         openCompare();
+        View button = list().getChildAt(0).findViewById(R.id.see_expenses);
+        assertFalse(button.isShown());
         bar(0).performClick();
+        bar(1).performClick();
+        bar(0).performClick();
+        assertTrue(bar(0).isSelected());
+        assertFalse(bar(1).isSelected());
+        button.performClick();
         assertFilter(SearchFilter.ALL.withGroups(List.of(mFeb)));
+
+        mActivity.getOnBackPressedDispatcher().onBackPressed();
+        waitForCompare();
+        assertTrue("still chosen", bar(0).isSelected());
+        bar(0).performClick();
+        Screens.settle();
+        assertFalse(bar(0).isSelected());
+        assertFalse(list().getChildAt(0).findViewById(R.id.see_expenses).isShown());
+    }
+
+    @Test
+    public void chosenBar_staysWithItsGroup() {
+        openCompare();
+        View mar = bar(1);
+        mar.performClick();
+        choose("Jan 2025");
+        waitForGroups("Jan 2025, Feb 2025, Mar 2025, Apr 2025");
+        assertSame("its row has moved", mar, bar(2));
+        assertTrue(mar.isSelected());
+        assertFalse(bar(1).isSelected());
+        mActivity = Screens.restart();
+        waitForCompare();
+        assertTrue(bar(2).isSelected());
+        View button = list().getChildAt(0).findViewById(R.id.see_expenses);
+        assertEquals("See expenses: Mar 2025", button.getContentDescription().toString());
+        choose("Mar 2025");
+        waitForGroups("Jan 2025, Feb 2025, Apr 2025");
+        assertFalse(button.isShown());
+        for (int i = 0; i < 3; i++) {
+            assertFalse(bar(i).isSelected());
+            assertEquals(1, bar(i).findViewById(R.id.bar).getAlpha(), 0);
+        }
     }
 
     // Choices that follow the calendar
