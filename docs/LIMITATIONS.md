@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 13.0.0.
+Known limitations of version 13.1.0.
 
 ## Expenses
 

@@ -2,6 +2,15 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 13.1.0 (version code 15) - 2026-12-24
+
+The app does the same as 13.0.0, and the database is the same.
+
+Project:
+
+- The code is sorted into folders by layer (`data`, `logic`, `lock`, `ui`) and feature, and the tests into the same ones. Before, all 309 classes were in one folder. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#structure) says what is where.
+- The classes that Android remembers by name stay where they were, so the icon, the widget, the shortcut and the background work survive the update. A new test checks this.
+
 ## 13.0.0 (version code 14) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).

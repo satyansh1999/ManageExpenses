@@ -1,7 +1,8 @@
 # App lock and encrypted backups
 
 How the optional app lock and the encrypted backup file (`.mebackup`) work, and what they cannot do.
-Class names refer to `app/src/main/java/androidsamples/java/ManageExpenses/`.
+The classes of the lock are in the folder `lock` and those of the backup in `data/backup`, below
+`app/src/main/java/androidsamples/java/ManageExpenses/`.
 
 ## 1. What is protected, and from whom
 
