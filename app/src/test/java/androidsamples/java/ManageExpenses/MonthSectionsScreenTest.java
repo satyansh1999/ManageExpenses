@@ -178,7 +178,7 @@ public class MonthSectionsScreenTest {
         assertEquals("Apr 1 – 10, 2026: ₹12,000.00, Apr 1 – 10, 2025: ₹7,000.00, "
             + "₹5,000.00 more, +71%", state());
         previousMonth();
-        assertEquals("March 2026: ₹35,000.00, March 2025: ₹40,000.00, ₹5,000.00 less, −13%",
+        assertEquals("March 2026: ₹35,000.00, March 2025: ₹40,000.00, ₹5,000.00 less, -13%",
             state());
         assertLine(0, "March 2026", "₹35,000.00", true);
         previousMonth();
@@ -237,7 +237,7 @@ public class MonthSectionsScreenTest {
         previousMonth();
         previousMonth();
         previousMonth();
-        assertEquals("December 2024: ₹500.00, December 2023: ₹700.00, ₹200.00 less, −29%",
+        assertEquals("December 2024: ₹500.00, December 2023: ₹700.00, ₹200.00 less, -29%",
             state());
         chart().performClick();
         mActivity = Screens.recreate();
