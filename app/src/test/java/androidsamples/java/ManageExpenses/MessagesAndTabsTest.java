@@ -124,7 +124,7 @@ public class MessagesAndTabsTest {
     @Test
     public void aGroupDeletedWhileItsEditorIsOpen_closesTheEditor() {
         openTrip();
-        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.edit_group);
         waitUntilReady();
         Await.<UndoToken>result(done ->
             ExpenseRepository.getInstance().deleteGroup(mTrip, done));
@@ -296,7 +296,7 @@ public class MessagesAndTabsTest {
     @Test
     public void theErrorOfTheGroupDates_isStillShownAfterARotation() {
         openTrip();
-        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.edit_group);
         waitUntilReady();
         GroupEditorViewModel editor = new ViewModelProvider(screen()).get(GroupEditorViewModel.class);
         editor.setStart(java.time.LocalDate.of(2026, 2, 10));
@@ -360,7 +360,7 @@ public class MessagesAndTabsTest {
     }
 
     private void rename(String name) {
-        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.edit_group);
         waitUntilReady();
         ((TextView) view(R.id.name)).setText(name);
         view(R.id.save).performClick();

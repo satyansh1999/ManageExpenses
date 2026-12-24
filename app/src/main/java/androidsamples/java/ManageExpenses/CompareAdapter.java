@@ -263,12 +263,14 @@ class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> {
         card.amount.setText(amount);
     }
 
-    private static String nameOf(Context context, Comparison.Part part) {
+    /** As a text for the user, also for "Not set". */
+    static String nameOf(Context context, Comparison.Part part) {
         return part.name == null ? context.getString(R.string.not_set) : part.name;
     }
 
+    /** Of its bar. */
     @ColorInt
-    private static int colourOf(View view, Comparison.Part part) {
+    static int colourOf(View view, Comparison.Part part) {
         return part.colour == null ? MaterialColors.getColor(view, attr.colorOnSurfaceVariant)
             : CategoryLook.Colour.of(part.colour).in(view.getContext());
     }

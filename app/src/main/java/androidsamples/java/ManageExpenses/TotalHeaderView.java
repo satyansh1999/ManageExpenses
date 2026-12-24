@@ -12,6 +12,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
+import androidx.core.widget.TextViewCompat;
 
 import androidsamples.java.ManageExpenses.databinding.ViewTotalHeaderBinding;
 
@@ -24,10 +25,14 @@ public class TotalHeaderView extends LinearLayout {
         super(context, attrs);
         setOrientation(VERTICAL);
         int side = dp(24);
-        setPadding(side, dp(8), side, dp(20));
+        // A screen can ask for less height.
+        setPadding(side, getPaddingTop() > 0 ? getPaddingTop() : dp(8),
+            side, getPaddingBottom() > 0 ? getPaddingBottom() : dp(20));
         mBinding = ViewTotalHeaderBinding.inflate(LayoutInflater.from(context), this);
-        mLargestTextSize = mBinding.total.getTextSize();
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.TotalHeaderView);
+        int appearance = a.getResourceId(R.styleable.TotalHeaderView_amountAppearance, 0);
+        if (appearance != 0) TextViewCompat.setTextAppearance(mBinding.total, appearance);
+        mLargestTextSize = mBinding.total.getTextSize();
         setLabel(a.getText(R.styleable.TotalHeaderView_label));
         a.recycle();
         // Read aloud as one thing: "Total, 1250.00, 12 expenses".

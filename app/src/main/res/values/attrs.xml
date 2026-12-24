@@ -20,5 +20,7 @@
 
   <declare-styleable name="TotalHeaderView">
     <attr name="label" format="string" />
+    <!-- Of the amount, instead of the large one. -->
+    <attr name="amountAppearance" format="reference" />
   </declare-styleable>
 </resources>

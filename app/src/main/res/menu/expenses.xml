@@ -4,16 +4,12 @@
   <item
       android:id="@+id/sort"
       android:icon="@drawable/ic_sort"
-      android:title="@string/show_oldest_first"
+      android:title="@string/sort"
       app:showAsAction="ifRoom" />
+  <!-- Opens a GroupMenuSheet, the same menu as a long press on the first screen. -->
   <item
-      android:id="@+id/edit_group"
-      android:icon="@drawable/ic_edit"
-      android:title="@string/edit_group"
-      app:showAsAction="ifRoom" />
-  <item
-      android:id="@+id/delete_group"
-      android:icon="@drawable/ic_delete"
-      android:title="@string/delete_group"
+      android:id="@+id/more"
+      android:icon="@drawable/ic_more"
+      android:title="@string/more"
       app:showAsAction="ifRoom" />
 </menu>

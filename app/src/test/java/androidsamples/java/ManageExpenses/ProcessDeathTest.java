@@ -158,7 +158,7 @@ public class ProcessDeathTest {
     @Test
     public void openQuestionOfAGroup_stillDeletes() {
         openTrip();
-        toolbar().getMenu().performIdentifierAction(R.id.delete_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.delete_group);
         Screens.waitUntil(() -> Taps.hasDialog(screen()));
         restart();
         Taps.confirm(screen());
@@ -218,7 +218,7 @@ public class ProcessDeathTest {
     @Test
     public void changedGroup_isNotFilledAgain() {
         openTrip();
-        toolbar().getMenu().performIdentifierAction(R.id.edit_group, 0);
+        Taps.inGroupMenu(mActivity, R.id.edit_group);
         waitUntilReady();
         set(R.id.name, "Goa again");
         restart();
@@ -356,11 +356,12 @@ public class ProcessDeathTest {
     public void oldestFirst_isKept() {
         openTrip();
         toolbar().getMenu().performIdentifierAction(R.id.sort, 0);
-        Screens.settle();
-        String before = toolbar().getMenu().findItem(R.id.sort).getTitle().toString();
-        assertEquals("Show newest first", before);
+        restart(); // with the question open
+        Taps.choose(screen(), SortOrder.OLDEST_FIRST.ordinal());
         restart();
-        assertEquals(before, toolbar().getMenu().findItem(R.id.sort).getTitle().toString());
+        toolbar().getMenu().performIdentifierAction(R.id.sort, 0);
+        assertEquals(SortOrder.OLDEST_FIRST.ordinal(),
+            Taps.options(screen()).getCheckedItemPosition());
     }
 
     @Test

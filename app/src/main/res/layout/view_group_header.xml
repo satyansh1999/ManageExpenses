@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What is above the expenses of a group. layout-w600dp has the same views side by side. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:baselineAligned="false"
+      android:orientation="horizontal">
+
+    <androidsamples.java.ManageExpenses.TotalHeaderView
+        android:id="@+id/total_header"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp"
+        app:label="@string/total" />
+
+    <include
+        android:id="@+id/month_steps"
+        layout="@layout/view_month_steps" />
+  </LinearLayout>
+
+  <include
+      android:id="@+id/shares"
+      layout="@layout/view_group_shares" />
+
+  <!-- Selects the expenses without a category, to give them one. -->
+  <Button
+      android:id="@+id/without_category"
+      style="@style/Widget.Material3.Button.TonalButton.Icon"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginHorizontal="24dp"
+      android:layout_marginBottom="4dp"
+      android:visibility="gone"
+      app:icon="@drawable/ic_label"
+      tools:text="3 without a category"
+      tools:visibility="visible" />
+</LinearLayout>

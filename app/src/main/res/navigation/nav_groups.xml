@@ -46,5 +46,24 @@
     <argument
         android:name="groupName"
         app:argType="string" />
+    <!-- Take the place of this month, so that Back still leads to the groups. -->
+    <action
+        android:id="@+id/open_previous_month"
+        app:destination="@id/expenses"
+        app:enterAnim="@anim/slide_in_left"
+        app:exitAnim="@anim/slide_out_right"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right"
+        app:popUpTo="@id/expenses"
+        app:popUpToInclusive="true" />
+    <action
+        android:id="@+id/open_next_month"
+        app:destination="@id/expenses"
+        app:enterAnim="@anim/slide_in_right"
+        app:exitAnim="@anim/slide_out_left"
+        app:popEnterAnim="@anim/slide_in_left"
+        app:popExitAnim="@anim/slide_out_right"
+        app:popUpTo="@id/expenses"
+        app:popUpToInclusive="true" />
   </fragment>
 </navigation>

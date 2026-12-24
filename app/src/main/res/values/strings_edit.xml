@@ -29,6 +29,21 @@
     <item quantity="one">%1$d without a category</item>
     <item quantity="other">%1$d without a category</item>
   </plurals>
+  <string name="sort">Sort</string>
+  <string name="largest_first">Largest first</string>
+  <!-- The button with three dots, which opens the menu of the group -->
+  <string name="more">More</string>
+  <!-- The buttons that lead to another month group, read aloud: "Previous month: Nov 2026" -->
+  <string name="previous_month">Previous month: %1$s</string>
+  <string name="next_month">Next month: %1$s</string>
+  <!-- A category and its share of the group, among others in one line: "Food 30%" -->
+  <string name="share_short">%1$s\u00A0%2$d%%</string>
+  <!-- The bar of the categories read aloud: "By category: Food 30%, Travel 11%" -->
+  <string name="shares_spoken">By category: %1$s</string>
+  <!-- What a tap on it does, read aloud -->
+  <string name="shares_open">show all categories and types</string>
+  <string name="by_category">By category</string>
+  <string name="by_type">By type</string>
 
   <!-- One expense -->
   <string name="duplicate_expense">Duplicate expense</string>

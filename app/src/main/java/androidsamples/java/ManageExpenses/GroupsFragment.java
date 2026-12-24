@@ -19,7 +19,6 @@ import androidsamples.java.ManageExpenses.databinding.FragmentGroupsBinding;
 /** The first screen: a total that the user can choose, and all groups with theirs. */
 public class GroupsFragment extends Fragment {
     private static final String CONFIRM_DELETE = "delete_group";
-    private static final String CHOOSE_COMPARED = "compare_with";
 
     private GroupsViewModel mViewModel;
     private FragmentGroupsBinding mBinding;
@@ -104,18 +103,14 @@ public class GroupsFragment extends Fragment {
                     Ui.navigate(this, GroupsFragmentDirections.editGroup().setGroupId(id));
                     break;
                 case COMPARE:
-                    PickerSheet.groups(CHOOSE_COMPARED).title(getString(R.string.compare_choose_groups))
-                        .several(Comparison.MIN_GROUPS, Comparison.MAX_GROUPS).selected(id).show(this);
+                    GroupMenuSheet.askToCompare(this, id);
                     break;
                 case DELETE:
                     confirmDelete(id);
                     break;
             }
         });
-        PickerSheet.onPicked(this, CHOOSE_COMPARED, picked -> {
-            CompareChoice.setGroups(requireContext(), picked.ids);
-            Ui.openTab(this, R.id.nav_compare, Bundle.EMPTY);
-        });
+        GroupMenuSheet.openComparison(this);
         ConfirmDialog.onConfirmed(this, CONFIRM_DELETE, () -> {
             GroupSummary summary = mViewModel.groupToDelete();
             if (summary != null) mViewModel.delete(summary.group, Undo.of(this));

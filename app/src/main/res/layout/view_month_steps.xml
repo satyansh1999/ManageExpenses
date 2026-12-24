@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lead from a month group to the ones before and after it. Not in custom groups. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+  <Button
+      android:id="@+id/previous_month"
+      style="@style/Widget.Material3.Button.IconButton"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:contentDescription="@string/insights_previous_month"
+      android:enabled="false"
+      app:icon="@drawable/ic_previous" />
+
+  <Button
+      android:id="@+id/next_month"
+      style="@style/Widget.Material3.Button.IconButton"
+      android:layout_width="48dp"
+      android:layout_height="48dp"
+      android:contentDescription="@string/insights_next_month"
+      android:enabled="false"
+      app:icon="@drawable/ic_next" />
+</LinearLayout>
