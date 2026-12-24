@@ -40,6 +40,7 @@ import androidsamples.java.ManageExpenses.testing.Await;
 import androidsamples.java.ManageExpenses.testing.Screens;
 import androidsamples.java.ManageExpenses.testing.Taps;
 import androidsamples.java.ManageExpenses.ui.editor.CurrencyChoice;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
 import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
 import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
 
@@ -135,6 +136,37 @@ public class SplitBandTest {
         show(500_00, 0, "300");
         wait(SplitBand.QUIET_MILLIS);
         assertEquals(List.of(), announced(manager));
+    }
+
+    /** Not while the amount is typed, and not again: it is no reward for every correction. */
+    @Test
+    public void whenAllIsAssigned_theBandNodsOnce() {
+        open(false);
+        show(50_00, 0, "50");
+        Screens.watchFrames();
+        assertEquals("from the start", 1, bounce(), 0);
+        show(50_00, 0, "5");
+        show(50_00, 0, "50");
+        show(50_00, 0, "500");
+        assertEquals("only on the way to another amount", 1, bounce(), 0);
+        show(50_00, 0, "50");
+        assertEquals("All assigned", mBinding.left.getText().toString());
+        assertTrue(bounce() < 1);
+        Screens.pass(Motion.CHANGE + 50);
+        assertEquals(1, mBinding.left.getScaleX(), 0);
+        show(50_00, 0, "5");
+        show(50_00, 0, "50");
+        assertEquals("the second time", 1, bounce(), 0);
+    }
+
+    /** How small the text is shortly after the user has stopped typing. */
+    private float bounce() {
+        float smallest = 1;
+        for (int i = 0; i < SplitBand.SETTLED_MILLIS + 60; i += 15) {
+            Screens.pass(15);
+            smallest = Math.min(smallest, mBinding.left.getScaleX());
+        }
+        return smallest;
     }
 
     @Test

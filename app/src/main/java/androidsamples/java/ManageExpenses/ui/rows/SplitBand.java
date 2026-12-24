@@ -20,6 +20,7 @@ import androidsamples.java.ManageExpenses.databinding.ViewSplitBandBinding;
 import androidsamples.java.ManageExpenses.logic.money.AppCurrency;
 import androidsamples.java.ManageExpenses.logic.money.SplitBill;
 import androidsamples.java.ManageExpenses.ui.common.Ui;
+import androidsamples.java.ManageExpenses.ui.motion.Motion;
 
 /**
  * The band above the rows of a split, view_split_band.xml: the total of the bill, and what is left of
@@ -28,6 +29,9 @@ import androidsamples.java.ManageExpenses.ui.common.Ui;
 final class SplitBand {
     /** A screen reader says what is left once the user has stopped typing for this long. */
     static final int QUIET_MILLIS = 1_000;
+    /** An amount on its way through the right one, such as 45 to 450, is no moment to celebrate. */
+    static final int SETTLED_MILLIS = 400;
+    private static final float SMALL = 0.85f;
 
     private final ViewSplitBandBinding mBinding;
     /** The same text as what is left here, for when the band is hidden; or null. */
@@ -36,6 +40,10 @@ final class SplitBand {
     /** What a screen reader has said last; null before the first time. */
     @Nullable private String mSaid;
     private String mSpoken = "";
+    private final Runnable mCelebrate = this::celebrate;
+    private boolean mHasCelebrated;
+    /** Null before the first time. */
+    @Nullable private SplitBill.State mState;
 
     /**
      * @param onTotal changes the total; null if it is fixed
@@ -86,6 +94,7 @@ final class SplitBand {
         boolean isKnown = totalMinor != 0;
         mBinding.leftPart.setVisibility(isKnown ? View.VISIBLE : View.GONE);
         mBinding.assigned.setVisibility(isKnown ? View.VISIBLE : View.INVISIBLE);
+        followState(isKnown ? bill.state : null);
         if (!isKnown) return;
 
         boolean tooMuch = bill.state == SplitBill.State.TOO_MUCH;
@@ -122,6 +131,38 @@ final class SplitBand {
         if (mSaid == null) mSaid = mSpoken; // the user has not done anything yet
         mBinding.getRoot().removeCallbacks(mSay);
         mBinding.getRoot().postDelayed(mSay, QUIET_MILLIS);
+    }
+
+    /** Waits until the user has stopped typing, and only the first time that everything fits. */
+    private void followState(@Nullable SplitBill.State state) {
+        boolean isAssigned = state == SplitBill.State.ASSIGNED;
+        // From the start, or after a rotation, there is nothing that the user has done.
+        boolean isReached = isAssigned && mState != null;
+        boolean isNew = state != mState;
+        mState = state;
+        if (!isNew) return;
+        mBinding.getRoot().removeCallbacks(mCelebrate);
+        if (isReached && !mHasCelebrated) {
+            mBinding.getRoot().postDelayed(mCelebrate, SETTLED_MILLIS);
+        }
+    }
+
+    private void celebrate() {
+        mHasCelebrated = true;
+        bounce(mBinding.left);
+        if (mShort != null) bounce(mShort);
+    }
+
+    private static void bounce(View view) {
+        if (!Motion.canBeSeen(view)) return;
+        // Towards the edge that the text is at, or it would leave it for a moment.
+        boolean isRtl = view.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        view.setPivotX(isRtl ? 0 : view.getWidth());
+        view.setPivotY(view.getHeight() / 2f);
+        view.setScaleX(SMALL);
+        view.setScaleY(SMALL);
+        view.animate().scaleX(1).scaleY(1)
+            .setDuration(Motion.CHANGE).setInterpolator(Motion.SPRING);
     }
 
     /** With a sum of money, without a sign. */
