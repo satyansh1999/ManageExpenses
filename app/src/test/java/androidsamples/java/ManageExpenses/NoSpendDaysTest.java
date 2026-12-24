@@ -106,7 +106,7 @@ public class NoSpendDaysTest {
     public void ofEquallyLongRuns_theLatest_cutAtTheEdges() {
         choose(LocalDate.of(2026, 2, 25), march(6));
         add(LocalDate.of(2026, 1, 1), 100);
-        add(march(2), 100); // Feb 25 to Mar 1, and Mar 3 to 6: five and four days
+        add(march(2), 100); // five days before it, and four after it
         assertEquals("across months", days(LocalDate.of(2026, 2, 25), march(1)), numbers().longest);
         choose(LocalDate.of(2026, 2, 26), march(6));
         assertEquals(days(march(3), march(6)), numbers().longest);
