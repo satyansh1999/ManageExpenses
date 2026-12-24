@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.net.Uri;
@@ -38,13 +39,15 @@ import java.util.UUID;
  * the files in {@code src/test/resources}; if one of these tests fails, the restore is wrong.
  *
  * <p>{@code backup-v7.mebackup} was written by the code of v7.1.0 and {@code backup-v10.mebackup} by
- * that of v10.0.0, whose format is the same as in v8 and v9. The data is invented: {@link #contentOfV7}
- * and {@link #contentOfV10} have all of it.
+ * that of v10.0.0, whose format is the same as in v8 and v9. {@code backup-v11.mebackup}, by that of
+ * v11.0.0, also has settings. The data is invented: {@link #contentOfV7}, {@link #contentOfV10},
+ * {@link #contentOfV11} and {@link #SETTINGS_OF_V11} have all of it.
  */
 @RunWith(AndroidJUnit4.class)
 public class OldBackupsTest {
     private static final char[] PASSWORD = "invented password".toCharArray();
     private static final LocalDateTime MADE = LocalDateTime.of(2026, 3, 15, 12, 0);
+    private static final String[] SETTINGS_FILES = {ThemePrefs.FILE, AutoBackup.PREFS_NAME};
 
     private final Context mContext = ApplicationProvider.getApplicationContext();
     private ExpenseDatabase mDatabase;
@@ -72,22 +75,64 @@ public class OldBackupsTest {
         check("backup-v10.mebackup", contentOfV10(), RATES);
     }
 
+    /** Also brings the settings to a phone where nothing was set. */
+    @Test
+    public void v11() throws IOException {
+        for (String name : SettingsBackup.LEFT_OUT.keySet()) {
+            mContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+        Content expected = contentOfV11();
+        File file = fileOf("backup-v11.mebackup");
+        BackupResult result = restore(file);
+        assertTrue(result.settingsTakenOver);
+        assertRestored(expected, RATES, result);
+        Map<String, Object> stored = new TreeMap<>();
+        for (String name : SETTINGS_FILES) {
+            stored.putAll(mContext.getSharedPreferences(name, Context.MODE_PRIVATE).getAll());
+        }
+        // A later version may store more, but these stay what they were.
+        SETTINGS_OF_V11.forEach((key, value) -> assertEquals(key, value, stored.get(key)));
+
+        List<Object> settings = settings();
+        BackupResult again = restore(file);
+        assertFalse(again.settingsTakenOver);
+        assertEquals(0, again.expenses + again.photos + again.rules);
+        assertEquals(expected.expenses.size(), again.alreadyPresent);
+        assertRestored(expected, RATES, result);
+        assertEquals(settings, settings());
+    }
+
     /** Everything is there afterwards, and no setting has changed. */
     private void check(String name, Content expected, Rates rates) throws IOException {
         // One that is set and one that is not.
         ThemePrefs.setColourTheme(mContext, ColourTheme.NORD);
         List<Object> settings = settings();
-        File file = new File(mContext.getCacheDir(), name);
-        try (InputStream in = getClass().getClassLoader().getResourceAsStream(name)) {
+        File file = fileOf(name);
+        BackupResult result = restore(file);
+        assertFalse(result.settingsTakenOver);
+        assertEquals(settings, settings());
+        assertRestored(expected, rates, result);
+
+        BackupResult again = restore(file);
+        assertEquals(0, again.expenses + again.photos + again.rules);
+        assertEquals(expected.expenses.size(), again.alreadyPresent);
+        assertEquals(settings, settings());
+    }
+
+    private File fileOf(String resource) throws IOException {
+        File file = new File(mContext.getCacheDir(), resource);
+        try (InputStream in = getClass().getClassLoader().getResourceAsStream(resource)) {
             Files.write(file.toPath(), in.readAllBytes());
         }
-        BackupResult result = restore(file);
+        return file;
+    }
+
+    /** The app, which was empty before, has all of it, and none of it is part of a split. */
+    private void assertRestored(Content expected, Rates rates, BackupResult result)
+        throws IOException {
         assertEquals(expected.expenses.size(), result.expenses);
         assertEquals(expected.photos.size(), result.photos);
         assertEquals(expected.rules.size(), result.rules);
-        assertFalse(result.settingsTakenOver);
-        assertEquals(settings, settings());
-
         ExpenseDao dao = mDatabase.expenseDao();
         List<SpendType> types = new ArrayList<>(BuiltInLabels.TYPES);
         types.add(new SpendType(expected.type.id, expected.type.name, expected.type.colour,
@@ -109,11 +154,7 @@ public class OldBackupsTest {
             assertArrayEquals(expected.picture(photo),
                 Files.readAllBytes(mRepository.photos().file(photo.id).toPath()));
         }
-
-        BackupResult again = restore(file);
-        assertEquals(0, again.expenses + again.photos + again.rules);
-        assertEquals(expected.expenses.size(), again.alreadyPresent);
-        assertEquals(settings, settings());
+        for (Expense expense : dao.allExpensesAndTrash()) assertNull(expense.splitId);
     }
 
     private BackupResult restore(File file) {
@@ -126,7 +167,7 @@ public class OldBackupsTest {
     /** All that a restore could change, apart from the copy of the currency. */
     private List<Object> settings() {
         List<Object> all = new ArrayList<>();
-        for (String name : new String[] {ThemePrefs.FILE, AutoBackup.PREFS_NAME}) {
+        for (String name : SETTINGS_FILES) {
             Map<String, Object> values = new TreeMap<>(
                 mContext.getSharedPreferences(name, Context.MODE_PRIVATE).getAll());
             values.remove("currency");
@@ -211,14 +252,49 @@ public class OldBackupsTest {
 
     /** Also has other currencies. */
     private static Content contentOfV10() {
-        Content content = new Content(10);
+        return withCurrencies(10);
+    }
+
+    /** The same kinds of things as in v10. */
+    private static Content contentOfV11() {
+        return withCurrencies(11);
+    }
+
+    /** As the app stores them: with its own category and two of its groups. */
+    private static final Map<String, Object> SETTINGS_OF_V11 = Map.ofEntries(
+        Map.entry("mode", "dark"),
+        Map.entry("colour_theme", "dracula"),
+        Map.entry("home_total", "since"),
+        Map.entry("home_total_from", "2026-01-15"),
+        Map.entry("insights_sections", "types,estimate,months"),
+        Map.entry("insights_span", "dates"),
+        Map.entry("insights_from", "2025-10-01"),
+        Map.entry("insights_until", "2026-03-31"),
+        Map.entry("insights_categories", id(11, 2) + "," + SearchFilter.NOT_SET),
+        Map.entry("insights_combined", true),
+        Map.entry("insights_shares", true),
+        Map.entry("insights_week_span", "all"),
+        Map.entry("insights_without_recurring", true),
+        Map.entry("insights_biggest_without_recurring", false),
+        Map.entry("insights_grid_span", "dates"),
+        Map.entry("insights_grid_from", "2026-02-01"),
+        Map.entry("insights_grid_until", "2026-02-28"),
+        Map.entry("insights_grid_without_recurring", false),
+        Map.entry("insights_no_spend_without_recurring", false),
+        Map.entry("compare_groups", id(11, 10) + "," + id(11, 11)),
+        Map.entry("compare_view", "categories"),
+        Map.entry("frequency", "weekly"),
+        Map.entry("keep", 10));
+
+    private static Content withCurrencies(int version) {
+        Content content = new Content(version);
         UUID trip = content.groups.get(1).id;
         LocalDateTime day = LocalDateTime.of(2026, 2, 5, 10, 0);
-        content.expenses.add(new Expense(id(10, 26), trip, "Map", day, 1_200, null, null, null, null,
-            "USD", "84.5", "INR", 101_400));
-        content.expenses.add(new Expense(id(10, 27), trip, "Cheese", day, 800, null, null, null, null,
-            "EUR", "90", "INR", 72_000));
-        content.rules.add(new RecurringRule(id(10, 42), "Web space", 600, null, null, null, null,
+        content.expenses.add(new Expense(id(version, 26), trip, "Map", day, 1_200, null, null, null,
+            null, "USD", "84.5", "INR", 101_400));
+        content.expenses.add(new Expense(id(version, 27), trip, "Cheese", day, 800, null, null, null,
+            null, "EUR", "90", "INR", 72_000));
+        content.rules.add(new RecurringRule(id(version, 42), "Web space", 600, null, null, null, null,
             RecurringRule.Unit.YEAR, 1, LocalDate.of(2026, 1, 1), null, LocalDate.of(2026, 1, 1),
             true, MADE, "USD"));
         return content;
