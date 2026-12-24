@@ -5,6 +5,7 @@ import android.content.res.Resources;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
@@ -19,6 +20,8 @@ import androidsamples.java.ManageExpenses.databinding.CardInsightsEstimateBindin
 final class EstimateCard extends InsightsCard<MonthEstimate> {
     /** Shades of {@link HeatmapView#colourOf} for the four parts: the paler, the less certain. */
     private static final int[] LEVELS = {5, 4, 3, 1};
+    /** Of the name of a line. These are sentences, which must not be cut off in a large font. */
+    private static final int MAX_LINES = 4;
 
     private CardInsightsEstimateBinding mCard;
     private final List<InsightsLine> mLines = new ArrayList<>();
@@ -85,6 +88,7 @@ final class EstimateCard extends InsightsCard<MonthEstimate> {
             InsightsLine line = mLines.get(i);
             line.showTexts(names[part], Ui.formatAmount(context, parts[part]), null);
             line.showSwatch(colours[part]);
+            line.view().<TextView>findViewById(R.id.name).setMaxLines(MAX_LINES);
             line.setOnOpen(opens[part]);
         }
 

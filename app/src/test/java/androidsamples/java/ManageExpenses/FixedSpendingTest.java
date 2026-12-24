@@ -38,7 +38,7 @@ public class FixedSpendingTest {
         for (int month = 1; month <= 4; month++) {
             add(month, 1, 2_000_000, true);
             add(month, 5, 200_000, true);
-            add(month, 30 - 2 * (month % 2 + 1), flexible[month - 1], false);
+            add(month, 20, flexible[month - 1], false);
         }
         FixedSpending result = thisYear();
         assertTrue(result.hasExpenses && result.hasRecurring);

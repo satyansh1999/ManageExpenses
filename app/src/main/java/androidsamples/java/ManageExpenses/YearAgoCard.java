@@ -118,6 +118,8 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
     private void showNumbers() {
         if (mYearAgo == null || !mYearAgo.hasComparison()) return;
         int month = mCard.chart.mPlace - 1;
+        // The texts of a month can be shorter. The chart must not move below the finger.
+        mCard.texts.setMinimumHeight(month < 0 ? 0 : mCard.texts.getHeight());
         boolean compared = month < 0 || mYearAgo.isCompared(month);
         Context context = context();
         String ownName = nameOf(mYearAgo.ownDays(month));
@@ -133,8 +135,7 @@ final class YearAgoCard extends InsightsCard<YearAgo> {
         List<String> spoken = new ArrayList<>();
         spoken.add(context.getString(R.string.compare_group_bar, ownName, own));
         spoken.add(context.getString(R.string.compare_group_bar, beforeName, before));
-        // It keeps its place, or the chart would move below the finger.
-        mCard.difference.setVisibility(compared ? View.VISIBLE : View.INVISIBLE);
+        mCard.difference.setVisibility(compared ? View.VISIBLE : View.GONE);
         if (compared) {
             String difference = difference(beforeAmount(month), ownAmount(month));
             mCard.difference.setText(difference);
