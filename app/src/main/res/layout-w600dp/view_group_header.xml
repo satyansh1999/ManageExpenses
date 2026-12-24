@@ -41,7 +41,7 @@
         <!-- Selects the expenses without a category, to give them one. -->
         <Button
             android:id="@+id/without_category"
-            style="@style/Widget.Material3.Button.TonalButton.Icon"
+            style="@style/Widget.ManageExpenses.Button.Tonal.Icon"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="end"
