@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Above search results, before the actions of main.xml. -->
+<!-- Above the search, before the actions of main.xml. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
   <item
@@ -8,4 +8,11 @@
       android:orderInCategory="1"
       android:title="@string/sort"
       app:showAsAction="ifRoom" />
+  <!-- Only in the tab Search. -->
+  <item
+      android:id="@+id/open_saved"
+      android:icon="@drawable/ic_bookmarks"
+      android:orderInCategory="2"
+      android:title="@string/saved_searches"
+      app:showAsAction="always" />
 </menu>

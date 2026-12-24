@@ -5,11 +5,11 @@
     android:id="@+id/nav_search"
     app:startDestination="@id/search">
 
-  <!-- "filter" is what the search starts with. FoundExpensesFragment is the same for other tabs. -->
+  <!-- "filter" is what the search starts with. FoundExpensesFragment is the same for other tabs. There
+       is no label: the screen sets its title, which can be the name of a saved search. -->
   <fragment
       android:id="@+id/search"
       android:name="androidsamples.java.ManageExpenses.ui.search.SearchFragment"
-      android:label="@string/tab_search"
       tools:layout="@layout/fragment_search">
     <argument
         android:name="filter"

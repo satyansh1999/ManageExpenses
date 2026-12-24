@@ -1,6 +1,6 @@
 # Features
 
-What ManageExpenses 14.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 14.1.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
@@ -217,7 +217,7 @@ All amounts can also be read as text, and a screen reader gets a description of 
 
 ## Search
 
-Finds expenses in all groups by their title, their note and their tags. Capital letters and accents make no difference. If only a tag contains the text, the row shows that one first and marks it. Before you search, it shows your [saved searches](#saved-searches) and the 20 latest expenses. Below the search field is a row of chips, which scrolls to the side. Each opens its choices:
+Finds expenses in all groups by their title, their note and their tags. Capital letters and accents make no difference. If only a tag contains the text, the row shows that one first and marks it. Before you search, it shows the 20 latest expenses. The bookmarks at the top open your [saved searches](#saved-searches). Below the search field is a row of chips, which scrolls to the side. Each opens its choices:
 
 - **Date**: this month, last month, this year, from a date, or between two dates. The first three move on with the calendar, also while a list is open: "This month" is always the current one,
 - **Category** and **Type**: one or several, also "Not set",
@@ -232,12 +232,12 @@ The filters work together, also without a text. An expense that has several of t
 
 ### Saved searches
 
-"Save search", above the results in the tab Search, keeps the text, the filters and the order under a name. The app suggests one. What is saved is the question, not the result: opened later, it finds what matches then. "This month", "Last month" and "This year" move on with the calendar; dates that you have picked stay as they are.
+"Save search", a floating button in the tab Search that is there as soon as you search, keeps the text, the filters and the order under a name. The app suggests one. What is saved is the question, not the result: opened later, it finds what matches then. "This month", "Last month" and "This year" move on with the calendar; dates that you have picked stay as they are.
 
-- The first four are on the start of the tab, each with what it looks for. The button below them opens the list of all. During a search, the bookmark above the results leads there.
-- A tap opens one, in place of what was searched before. Its name is above the results.
-- If you change something afterwards, "Changed" stands beside the name, and "Save…" offers to update the saved search or to save a new one. Nothing is stored by itself.
-- In the list, drag one by its handle to move it, or use ⋮, which also renames and deletes it. Deleting asks first; no expense is deleted.
+- The bookmarks at the top of the tab open a sheet with all of them, each with what it looks for.
+- A tap opens one, in place of what was searched before. Its name is then the title of the screen.
+- If you change something afterwards, the button comes back as "Save…" and offers to update the saved search or to save a new one. Nothing is stored by itself.
+- "Edit", in the sheet, opens the list of all. There, drag one by its handle to move it, or use ⋮, which also renames and deletes it. Deleting asks first; no expense is deleted.
 - If something that it looks for has been deleted, such as a tag, a sign marks it, and that part finds nothing. A group that comes back from the trash is found again.
 - There can be up to 50. After that, one has to be deleted before another can be saved; those that are there can still be updated.
 

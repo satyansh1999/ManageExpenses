@@ -28,7 +28,7 @@ import androidsamples.java.ManageExpenses.ui.motion.Motion;
 
 /**
  * What the messages of {@link Ui} do beyond a plain {@link Snackbar}: they can be swiped away to both
- * sides, have a button to close them if wanted, and lift the + button of the screen above them.
+ * sides, have a button to close them if wanted, and lift the floating button of the screen above them.
  */
 final class MessageBar {
     private static final int MILLIS = 150;
@@ -79,7 +79,7 @@ final class MessageBar {
     }
 
     /**
-     * Keeps the + button above the message as long as that is there. Call before it is shown.
+     * Keeps the + button, or the one that saves a search, above the message as long as that is there. Call before it is shown.
      *
      * @param content holds the screens and the message, which stays when the screen changes
      */
@@ -115,6 +115,7 @@ final class MessageBar {
         @Override
         public boolean onPreDraw() {
             View add = mContent.findViewById(R.id.add);
+            if (add == null) add = mContent.findViewById(R.id.save_search);
             if (add == null || mBar.getHeight() == 0) return true;
             float place = mBar.getTop() - mContent.getHeight();
             if (add == mAdd && place == mPlace) return true;

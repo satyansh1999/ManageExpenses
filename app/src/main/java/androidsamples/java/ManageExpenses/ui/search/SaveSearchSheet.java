@@ -127,6 +127,14 @@ public class SaveSearchSheet extends EditorSheet {
         return true;
     }
 
+    /** Of a new one the button on the screen below. In the list of all there is none. */
+    @Nullable
+    @Override
+    protected View opener() {
+        View button = requireActivity().findViewById(R.id.save_search);
+        return button != null && button.isShown() ? button : null;
+    }
+
     @NonNull
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,

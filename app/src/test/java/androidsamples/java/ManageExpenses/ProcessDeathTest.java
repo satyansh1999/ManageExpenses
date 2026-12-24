@@ -409,8 +409,7 @@ public class ProcessDeathTest {
                 name, SearchFilter.ALL.withText(name), SortOrder.NEWEST_FIRST, false, done));
         }
         openSearch("lunch");
-        Screens.waitUntil(() -> view(R.id.open_saved).isShown());
-        click(R.id.open_saved);
+        Taps.editSavedSearches(mActivity);
         row("Second").findViewById(R.id.more).performClick();
         Screens.settle();
         row("Second").findViewById(R.id.delete).performClick();

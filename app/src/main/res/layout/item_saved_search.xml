@@ -1,24 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A saved search on the start of the tab Search. A tap opens it. -->
-<androidsamples.java.ManageExpenses.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/Widget.ManageExpenses.RowCard">
+<!-- A saved search in a SavedSearchesSheet. A tap opens it. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="?attr/selectableItemBackground"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="56dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="24dp"
+    android:paddingVertical="8dp">
 
-  <LinearLayout
-      style="@style/RowContent"
-      android:minHeight="56dp"
-      android:paddingVertical="8dp">
+  <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
+      android:id="@+id/icon"
+      android:layout_width="40dp"
+      android:layout_height="40dp"
+      android:layout_marginEnd="16dp" />
 
-    <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
-        android:id="@+id/icon"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="16dp" />
-
-    <include
-        android:id="@+id/search"
-        layout="@layout/view_saved_search"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1" />
-  </LinearLayout>
-</androidsamples.java.ManageExpenses.ui.common.RowButton>
+  <include
+      android:id="@+id/search"
+      layout="@layout/view_saved_search"
+      android:layout_width="0dp"
+      android:layout_height="wrap_content"
+      android:layout_weight="1" />
+</LinearLayout>

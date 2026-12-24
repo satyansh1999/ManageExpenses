@@ -1,6 +1,6 @@
 # Moving to version 13
 
-How to move from an older version to 14.0.0 without losing data. There are two ways:
+How to move from an older version to 14.1.0 without losing data. There are two ways:
 
 1. **Install over the old app.** Version 13 converts the database when you open it, from every version since 2. This keeps every expense, and it is the way to try first.
 2. **Export, uninstall, install, import.** Only if Android refuses the first way.

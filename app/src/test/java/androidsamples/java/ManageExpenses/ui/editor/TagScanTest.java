@@ -39,7 +39,6 @@ import androidsamples.java.ManageExpenses.ui.common.Ui;
 import androidsamples.java.ManageExpenses.ui.expenses.ExpenseSelection;
 import androidsamples.java.ManageExpenses.ui.expenses.TagsSheet;
 import androidsamples.java.ManageExpenses.ui.groups.GroupsFragmentDirections;
-import androidsamples.java.ManageExpenses.ui.search.SavedSearchesFragment;
 import androidsamples.java.ManageExpenses.ui.search.SavedSearchesScreenTest;
 import androidsamples.java.ManageExpenses.ui.theme.ColourTheme;
 import androidsamples.java.ManageExpenses.ui.theme.ThemePrefs;
@@ -208,8 +207,9 @@ public class TagScanTest {
     private void searching() {
         Ui.openTab(screen(), R.id.nav_search, null);
         Screens.waitUntil(() -> isShown(R.id.filter_tag));
-        row("Gone");
-        scan("saved searches on the start");
+        Taps.rowIn(Taps.openSavedSearches(mActivity), R.id.searches, "Gone");
+        scan("sheet of saved searches");
+        closeDialog();
         type(R.id.text, "goa");
         Screens.waitUntil(() -> isShown(R.id.save_search));
         row("Taxi");
@@ -222,8 +222,7 @@ public class TagScanTest {
         Taps.pick(screen(), "Work");
         scan("filter by tag");
         closeDialog();
-        view(R.id.open_saved).performClick();
-        Screens.waitUntil(() -> screen() instanceof SavedSearchesFragment);
+        Taps.editSavedSearches(mActivity);
         row("Gone").findViewById(R.id.more).performClick();
         Screens.waitUntil(() -> row("Gone").findViewById(R.id.delete).isShown());
         scan("list of saved searches");

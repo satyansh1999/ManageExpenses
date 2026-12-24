@@ -190,10 +190,10 @@ public class QaTagsAndSearchesTest {
         return shown;
     }
 
-    private String line() {
-        TextView line = view(R.id.open_saved);
-        return line.getContentDescription() == null
-            ? line.getText().toString() : line.getContentDescription().toString();
+    /** The name of the saved search that is open. */
+    private String title() {
+        Screens.settle();
+        return mActivity.<androidx.appcompat.widget.Toolbar>findViewById(R.id.toolbar).getTitle().toString();
     }
 
     private String chip() {
@@ -213,9 +213,9 @@ public class QaTagsAndSearchesTest {
         add("Taxi", 400, 5, "Work");
         store("Trip", by(false, "Goa"));
         openSearch();
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Flight");
-        assertEquals("Trip", line());
+        assertEquals("Trip", title());
         UUID goa = tag("Goa");
         UUID work = tag("Work");
         Ui.openTab(screen(), R.id.nav_groups, null); // on the way to the settings
@@ -223,10 +223,10 @@ public class QaTagsAndSearchesTest {
         assertTrue(Await.<Boolean>result(c -> mRepository.mergeTags(goa, work, c)));
         assertEquals("the stored one is right", by(false, "Work"), stored("Trip"));
         Ui.openTab(screen(), R.id.nav_search, null);
-        Screens.waitUntil(() -> view(R.id.open_saved) != null && view(R.id.open_saved).isShown());
+        Screens.waitUntil(() -> title().equals("Trip"));
         Screens.settle();
-        String shown = line() + " | " + chip() + " | " + titles();
-        if (view(R.id.save_search).isShown()) { // what the line then offers
+        String shown = title() + " | " + chip() + " | " + titles();
+        if (view(R.id.save_search).isShown()) { // what the button then offers
             view(R.id.save_search).performClick();
             Taps.choose(screen(), 0);
             assertEquals("“Trip” updated", Taps.message(mActivity));
@@ -249,20 +249,21 @@ public class QaTagsAndSearchesTest {
         add("Bus", 90, 6, "Trip");
         store("Trips", by(true, "Goa", "Work"));
         openSearch();
-        row("Trips").performClick();
+        Taps.openSavedSearch(mActivity, "Trips");
         waitForTitles("Flight");
         type("fl");
-        assertEquals("Trips · Changed", line());
+        assertEquals("Trips", title());
+        assertTrue("changed", view(R.id.save_search).isShown());
         Ui.openTab(screen(), R.id.nav_groups, null);
         Screens.settle();
         merge("Goa", "Work");
         merge("Work", "Trip");
         Ui.openTab(screen(), R.id.nav_search, null);
         waitForTitles("Flight");
-        assertEquals("Trips · Changed | Trip", line() + " | " + chip());
+        assertEquals("Trips | Trip", title() + " | " + chip());
         view(R.id.save_search).performClick();
         Taps.choose(screen(), 0);
-        Screens.waitUntil(() -> line().equals("Trips"));
+        Screens.waitUntil(() -> title().equals("Trips"));
         assertEquals(by(false, "Trip").withText("fl"), stored("Trips"));
         type("");
         waitForTitles("Bus", "Taxi", "Flight");
@@ -275,7 +276,7 @@ public class QaTagsAndSearchesTest {
         add("Taxi", 400, 5, "Work");
         store("Trip", by(false, "Goa"));
         openSearch();
-        row("Trip").performClick();
+        Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Flight");
         SearchFilter old = viewModel().getFilter();
         Bundle state = Screens.leaveAndSaveState();
@@ -285,7 +286,7 @@ public class QaTagsAndSearchesTest {
         ExpenseRepository.setInstance(mRepository);
         mActivity = Screens.restartFrom(state);
         waitForTitles("Taxi", "Flight");
-        Screens.waitUntil(() -> line().equals("Trip"));
+        Screens.waitUntil(() -> title().equals("Trip"));
         assertEquals("Work", chip());
         assertFalse(view(R.id.save_search).isShown());
         // Whoever stores the old filter, for example a sheet that was open all the time.
@@ -444,14 +445,13 @@ public class QaTagsAndSearchesTest {
         store("Work", by(false, "Work"));
         store("Both", by(false, "Goa", "Work"));
         openSearch();
-        row("Work").performClick();
+        Taps.openSavedSearch(mActivity, "Work");
         Screens.waitUntil(() -> !titles().isEmpty() && titles().get(0).equals("Bus 23"));
         this.<RecyclerView>view(R.id.list).scrollToPosition(11);
         Screens.waitUntil(() -> titles().contains("Bus 1"));
-        view(R.id.open_saved).performClick();
-        Screens.waitUntil(() -> screen() instanceof SavedSearchesFragment);
+        Taps.editSavedSearches(mActivity);
         row("Both").performClick();
-        Screens.waitUntil(() -> screen() instanceof SearchFragment && line().equals("Both"));
+        Screens.waitUntil(() -> screen() instanceof SearchFragment && title().equals("Both"));
         Screens.waitUntil(() -> !titles().isEmpty() && titles().get(0).equals("Bus 24"));
     }
 
@@ -466,12 +466,12 @@ public class QaTagsAndSearchesTest {
         assertEquals(1, screen().getChildFragmentManager().getFragments().size());
         Taps.twice(inSheet(R.id.save));
         Screens.waitUntil(() -> !Taps.hasDialog(screen()));
-        assertEquals("This month, Goa", line());
+        assertEquals("This month, Goa", title());
         assertEquals(1, mDatabase.savedSearchDao().all().size());
         mNow = LocalDateTime.of(2027, 1, 2, 9, 0);
         mActivity = Screens.restart();
         Screens.waitUntil(() -> view(R.id.empty).isShown());
-        assertEquals("This month, Goa", line());
+        assertEquals("This month, Goa", title());
         assertEquals("This month", this.<TextView>view(R.id.filter_date).getText().toString());
         assertEquals(View.GONE, view(R.id.save_search).getVisibility());
     }

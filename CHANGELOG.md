@@ -2,6 +2,25 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 14.1.0 (version code 17) - 2026-12-25
+
+Improvements to 14.0.0. The database, the backups and the CSV files have not changed.
+
+Saved searches:
+
+- **Changed:** "Save search" is a floating button at the bottom right, there as soon as you search. While you scroll down, it shrinks to its icon.
+- **Changed:** the bookmarks at the top of the tab Search open a sheet with all saved searches, also during a search. A tap opens one, and "Edit" leads to the list that orders, renames and deletes them. They are no longer above the latest expenses, and the line below the filters is gone, so that more expenses fit on the screen.
+- The name of the saved search that is open is the title of the screen. If you have changed something, the button is there again and says "Save…".
+
+Movement:
+
+- Totals roll more slowly, one digit after another, so that you can see them roll. While a finger moves across a chart, they still follow it at once.
+- A group opens and closes more smoothly: the card starts and ends gently, while the texts and the list around it fade.
+
+Charts:
+
+- **Changed:** a tap on a day of the calendar opens its expenses at once, as before 14.0.0. To read the days, hold for a moment and move your finger.
+
 ## 14.0.0 (version code 16) - 2026-12-25
 
 This version is about how the app feels. What it stores is the same as in 13.1.0: the database, the backups and the CSV files have not changed.
@@ -19,7 +38,7 @@ Deleting an expense:
 
 Charts, in Insights and Compare:
 
-- **Changed:** a tap on a bar or a month chooses it. "See expenses", which appears below the chart, opens what is chosen. A second tap on it takes the choice back. Before, a tap opened the expenses at once. A tap on a day of the calendar still does.
+- **Changed:** a tap on a bar, a day or a month chooses it. "See expenses", which appears below the chart, opens what is chosen. A second tap on it takes the choice back. Before, a tap opened the expenses at once.
 - Move a finger across a chart to read it: the large amount follows. When you let go, it goes back to the total or to what is chosen.
 - A tap on a name below a chart by month follows that category or type alone.
 - The chosen month stays when you change the time or switch between amounts and shares.
@@ -28,7 +47,7 @@ Charts, in Insights and Compare:
 Movement:
 
 - Totals roll, bars and lines move to their new amounts, and rows move to their new places, so that you can see what has changed.
-- The card of a group opens into its screen and closes back into it, while the texts and the list around it fade. All other screens share one short movement.
+- The card of a group opens into its screen and closes back into it. All other screens share one short movement.
 - From Android 14 on, the back gesture shows where it leads before you let go.
 - Buttons and cards give way under the finger. The phone vibrates briefly when an expense is saved, when a swipe is far enough to delete, and for each step in a chart, if touch vibration is turned on in the phone.
 - If animations are turned off in the phone, nothing moves and everything is there at once.

@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 14.0.0.
+Known limitations of version 14.1.0.
 
 ## Expenses
 
