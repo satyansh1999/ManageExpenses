@@ -29,6 +29,8 @@ import androidsamples.java.ManageExpenses.databinding.FragmentSettingsBinding;
  */
 public class SettingsFragment extends Fragment {
     private static final String CHOOSE_MODE = "mode";
+    private static final String CHOOSE_CURRENCY = "currency";
+    private static final String CHOOSE_RATE = "rate_of";
     private static final String CONFIRM_IMPORT = "import";
     private static final String CONFIRM_DELETE_ALL = "delete_all";
     private static final DateTimeFormatter FILE_NAME_DATE =
@@ -85,6 +87,8 @@ public class SettingsFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         setUpAppearance();
+        setUpMoney();
+        setUpHomeTotal();
         setUpOrganise();
         setUpAppLock();
         setUpBackup();
@@ -116,6 +120,47 @@ public class SettingsFragment extends Fragment {
 
         mBinding.colourTheme.setSummary(getString(ThemePrefs.colourTheme(requireContext()).label));
         mBinding.colourTheme.setOnClickListener(v -> ColourThemeSheet.show(this));
+    }
+
+    private void setUpMoney() {
+        mViewModel.rates.observe(getViewLifecycleOwner(), rates -> mBinding.currency.setSummary(
+            getString(R.string.settings_currency_summary,
+                Currencies.name(requireContext(), rates.main), rates.main)));
+        mBinding.currency.setOnClickListener(v -> {
+            Rates rates = mViewModel.rates.getValue();
+            if (rates == null) return;
+            PickerSheet.currencies(CHOOSE_CURRENCY).title(getString(R.string.settings_currency))
+                .selectedCurrency(rates.main).show(this);
+        });
+        PickerSheet.onPicked(this, CHOOSE_CURRENCY, picked -> {
+            if (!picked.codes.isEmpty()) changeCurrency(picked.codes.get(0));
+        });
+        mBinding.rates.setOnClickListener(v -> PickerSheet.currencies(CHOOSE_RATE)
+            .title(getString(R.string.settings_rates)).withRates().show(this));
+        PickerSheet.onPicked(this, CHOOSE_RATE, picked -> {
+            Rates rates = mViewModel.rates.getValue();
+            if (rates == null || picked.codes.isEmpty()) return;
+            RateSheet.show(this, rates, picked.codes.get(0), false);
+        });
+    }
+
+    private void setUpHomeTotal() {
+        Runnable show = () -> mBinding.homeTotal.setSummary(
+            HomeTotal.get(requireContext()).describe(requireContext()));
+        HomeTotalChooser chooser = new HomeTotalChooser(this, show);
+        mBinding.homeTotal.setOnClickListener(v -> chooser.show());
+        show.run();
+    }
+
+    /** Asks what the new currency is worth, unless there is nothing to convert yet. */
+    private void changeCurrency(String currency) {
+        ExpenseRepository repository = ExpenseRepository.getInstance();
+        repository.isEmpty(empty -> {
+            Rates rates = mViewModel.rates.getValue();
+            if (rates == null || currency.equals(rates.main)) return;
+            if (empty) repository.changeCurrency(currency, null, done -> {});
+            else if (isAdded() && !isStateSaved()) RateSheet.show(this, rates, currency, true);
+        });
     }
 
     private void setUpOrganise() {

@@ -31,8 +31,10 @@ import java.util.UUID;
 /**
  * Reads and writes the CSV files used for export and import. Has no Android dependencies.
  *
- * <p>Five layouts exist:
+ * <p>Six layouts exist:
  * <ul>
+ *   <li>v8: as v7, with the columns {@code Currency,Rate,Rate currency} at the end. Files without
+ *       them are in rupees.
  *   <li>v7: as v6, with the column {@code Note} at the end.
  *   <li>v6: header {@code Group,Date,Amount,Description,ID,Category,Type,Kind,From,To}. Expenses have
  *       a category and a type, groups have the last three.
@@ -45,7 +47,7 @@ import java.util.UUID;
  */
 public final class CsvBackup {
     private static final String[] HEADER = {"Group", "Date", "Amount", "Description", "ID",
-        "Category", "Type", "Kind", "From", "To", "Note"};
+        "Category", "Type", "Kind", "From", "To", "Note", "Currency", "Rate", "Rate currency"};
     /** Columns that every file with a header has. */
     private static final int V4_COLUMNS = 4;
     private static final int TITLE = 3;
@@ -90,6 +92,10 @@ public final class CsvBackup {
         String type = "";
         /** Of an expense; null if it has none and in files from before v7. */
         @Nullable String note;
+        /** Of an expense, as in {@link Expense}. Files from before v8 have only rupees. */
+        String currency = Rates.RUPEE;
+        @Nullable String rate;
+        @Nullable String rateCurrency;
         /** Of a group in a file from v6 on; null if the file does not say it. */
         @Nullable ExpenseGroup.Kind kind;
         /** Month of a month group. */
@@ -117,10 +123,16 @@ public final class CsvBackup {
         int unreadable;
     }
 
-    /** Writes all groups and then all expenses, in the given order. */
+    /**
+     * Writes all groups and then all expenses, in the given order.
+     *
+     * @param rates for expenses that have no rate of their own, because they are from a time when
+     *     their currency was that of the app
+     */
     static void write(@NonNull Writer out, @NonNull List<ExpenseGroup> groups,
                       @NonNull List<Expense> expenses, @NonNull List<Category> categories,
-                      @NonNull List<SpendType> types) throws IOException {
+                      @NonNull List<SpendType> types, @NonNull Rates rates)
+        throws IOException {
         writeRow(out, HEADER);
         Map<UUID, String> labels = new HashMap<>();
         labels.put(null, "");
@@ -133,13 +145,18 @@ public final class CsvBackup {
             writeRow(out, group.name, DATE.format(group.createdAt), Money.format(0), GROUP_MARK,
                 group.id.toString(), "", "", group.isMonth() ? KIND_MONTH : KIND_CUSTOM,
                 dayOrEmpty(group.month != null ? group.month.atDay(1) : group.startDate),
-                dayOrEmpty(group.month != null ? group.month.atEndOfMonth() : group.endDate), "");
+                dayOrEmpty(group.month != null ? group.month.atEndOfMonth() : group.endDate), "",
+                "", "", "");
         }
         for (Expense expense : expenses) {
+            boolean own = expense.rate != null || expense.currency.equals(rates.main);
+            String rate = own ? expense.rate : rates.of(expense.currency);
             writeRow(out, names.get(expense.groupId), DATE.format(expense.date),
                 Money.format(expense.amountMinor), expense.title, expense.id.toString(),
                 labels.get(expense.categoryId), labels.get(expense.typeId), "", "", "",
-                expense.note == null ? "" : expense.note);
+                expense.note == null ? "" : expense.note, expense.currency,
+                rate == null ? "" : rate,
+                rate == null ? "" : own ? expense.rateCurrency : rates.main);
         }
     }
 
@@ -216,7 +233,7 @@ public final class CsvBackup {
     }
 
     /**
-     * Reads a file in any of the five layouts.
+     * Reads a file in any of the six layouts.
      *
      * @throws UnknownFormatException if nothing in it looks like an export. A file with a header is
      *     never refused: if all its rows are bad, they are only counted as unreadable.
@@ -321,6 +338,9 @@ public final class CsvBackup {
             String category = "";
             String type = "";
             String note = null;
+            String currency = null;
+            String rate = null;
+            String rateCurrency = null;
             int year = findYear(fields);
             if (year > 0) { // the layout of v2 and v3, with a date in three pieces
                 group = join(fields, 0, year - 2);
@@ -335,6 +355,10 @@ public final class CsvBackup {
                 category = extra(fields, titleEnd, "Category");
                 type = extra(fields, titleEnd, "Type");
                 note = emptyToNull(extra(fields, titleEnd, "Note"));
+                currency = readCurrency(extra(fields, titleEnd, "Currency"));
+                rate = readRate(fields, titleEnd);
+                rateCurrency = rate == null ? null
+                    : readCurrency(extra(fields, titleEnd, "Rate currency"));
             }
             boolean badDate = LegacyDate.parse(date) == null;
             boolean badAmount = parseAmount(amount) == null;
@@ -342,7 +366,22 @@ public final class CsvBackup {
                 : !badAmount ? ImportRow.Reason.DATE
                 : badDate ? ImportRow.Reason.DATE_AND_AMOUNT : ImportRow.Reason.AMOUNT;
             return new ImportRow(0, line, raw, reason, LegacyMigration.groupName(group), date.trim(),
-                amount.trim(), title, id, category, type, null, note);
+                amount.trim(), title, id, category, type, null, note, currency, rate, rateCurrency);
+        }
+
+        /** @return null if it is not the code of a currency */
+        @Nullable
+        private static String readCurrency(String text) {
+            String code = text.trim().toUpperCase(Locale.ROOT);
+            return code.isEmpty() ? Rates.RUPEE : Rates.isCode(code) ? code : null;
+        }
+
+        /** @return null if there is none, or it does not say in which currency it is */
+        @Nullable
+        private String readRate(String[] fields, int titleEnd) {
+            String currency = extra(fields, titleEnd, "Rate currency").trim();
+            return currency.isEmpty() || readCurrency(currency) == null ? null
+                : Rates.parse(extra(fields, titleEnd, "Rate"));
         }
 
         /** @return the position of the year in a date that is split at its commas, or 0 */
@@ -447,6 +486,12 @@ public final class CsvBackup {
                 parseId(extra(fields, titleEnd, "ID")), !kind.isEmpty());
             row.hasTime = fields[1].indexOf(':') >= 0;
             if (!row.isGroup) {
+                row.currency = readCurrency(extra(fields, titleEnd, "Currency"));
+                if (row.currency == null) return null;
+                row.rate = readRate(fields, titleEnd);
+                if (row.rate != null) {
+                    row.rateCurrency = readCurrency(extra(fields, titleEnd, "Rate currency"));
+                }
                 row.category = extra(fields, titleEnd, "Category").trim();
                 row.type = extra(fields, titleEnd, "Type").trim();
                 row.note = emptyToNull(extra(fields, titleEnd, "Note"));

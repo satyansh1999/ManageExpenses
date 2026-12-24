@@ -70,6 +70,7 @@ public final class BackupResult {
     @StringRes
     public static int describeRestoreFailure(@NonNull Exception error) {
         if (ExpenseRepository.isStorageFull(error)) return R.string.restore_storage_full;
+        if (error instanceof Rates.MissingException) return R.string.rate_missing;
         if (!(error instanceof BackupException)) return R.string.restore_failed;
         switch (((BackupException) error).reason) {
             case NOT_A_BACKUP: return R.string.restore_not_a_backup;

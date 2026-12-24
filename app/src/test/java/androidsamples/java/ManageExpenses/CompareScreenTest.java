@@ -57,8 +57,8 @@ public class CompareScreenTest {
     public void startsWithTheLatestThree() {
         openCompare();
         assertEquals("Feb 2025, Mar 2025, Apr 2025", groups());
-        assertEquals("Feb 2025: 150.00", bar(0).getContentDescription().toString());
-        assertEquals("400.00", Taps.find(bar(1), "400.00").getText().toString());
+        assertEquals("Feb 2025: ₹150.00", bar(0).getContentDescription().toString());
+        assertEquals("₹400.00", Taps.find(bar(1), "₹400.00").getText().toString());
         assertEquals("Compared groups: Feb 2025, Mar 2025, Apr 2025",
             mActivity.findViewById(R.id.groups).getContentDescription().toString());
     }
@@ -144,16 +144,16 @@ public class CompareScreenTest {
         CompareChoice.setView(app(), CompareChoice.View.DAYS);
         openCompare();
         View chart = mActivity.findViewById(R.id.chart);
-        assertEquals("Spent in the whole month, Feb 2025: 150.00, Mar 2025: 400.00", state(chart));
+        assertEquals("Spent in the whole month, Feb 2025: ₹150.00, Mar 2025: ₹400.00", state(chart));
         assertEquals(View.INVISIBLE, mActivity.findViewById(R.id.reset).getVisibility());
         chart.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, null);
-        assertEquals("Spent until day 30, Feb 2025: 150.00, Mar 2025: 400.00", state(chart));
+        assertEquals("Spent until day 30, Feb 2025: ₹150.00, Mar 2025: ₹400.00", state(chart));
 
         touch(chart, chart.getWidth() / 6f);
         TextView title = mActivity.findViewById(R.id.title);
         String chosen = title.getText().toString();
         assertTrue(chosen, chosen.matches("Spent until day [3-9]"));
-        assertEquals(chosen + ", Feb 2025: 100.00, Mar 2025: 0.00", state(chart));
+        assertEquals(chosen + ", Feb 2025: ₹100.00, Mar 2025: ₹0.00", state(chart));
 
         mActivity = Screens.recreate();
         Screens.waitUntil(() -> mActivity.findViewById(R.id.title) != null);
@@ -174,7 +174,7 @@ public class CompareScreenTest {
 
         View card = Taps.rowIn(list(), R.id.list, "Food");
         ViewGroup rows = card.findViewById(R.id.rows);
-        assertEquals("Food, Mar 2025: 400.00", rows.getChildAt(1).getContentDescription().toString());
+        assertEquals("Food, Mar 2025: ₹400.00", rows.getChildAt(1).getContentDescription().toString());
         assertFalse("nothing to show", rows.getChildAt(2).isClickable());
         Taps.twice(rows.getChildAt(1));
         assertFilter(SearchFilter.ALL.withGroups(List.of(mMar))
@@ -186,7 +186,7 @@ public class CompareScreenTest {
         Taps.rowIn(list(), R.id.list, "Not set").findViewById(R.id.heading).performClick();
         assertFilter(SearchFilter.ALL.withGroups(List.of(mFeb, mMar, mApr))
             .withCategories(Collections.singleton(SearchFilter.NOT_SET)));
-        Screens.waitUntil(() -> Taps.find(mActivity.findViewById(R.id.total_header), "75.00") != null);
+        Screens.waitUntil(() -> Taps.find(mActivity.findViewById(R.id.result_line), "₹75.00") != null);
     }
 
     @Test

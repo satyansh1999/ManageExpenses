@@ -155,6 +155,12 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
     /** Why this is not an amount, or null if it is one. */
     @Nullable
     final String describeError(@NonNull Calculator.Result result) {
+        return describeError(result, AppCurrency.get(requireContext()));
+    }
+
+    /** @param currency of the amount */
+    @Nullable
+    final String describeError(@NonNull Calculator.Result result, @NonNull String currency) {
         switch (result.status) {
             case OK:
                 return null;
@@ -166,7 +172,7 @@ abstract class EditorSheet extends BottomSheetDialogFragment {
                 return getString(R.string.amount_division_by_zero);
             case TOO_LARGE:
                 return getString(R.string.amount_too_large,
-                    Ui.formatAmount(requireContext(), Money.MAX_MINOR));
+                    Ui.formatAmount(requireContext(), Money.MAX_MINOR, currency));
             default:
                 return getString(R.string.amount_invalid);
         }

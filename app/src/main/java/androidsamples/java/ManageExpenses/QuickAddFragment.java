@@ -53,7 +53,7 @@ public class QuickAddFragment extends EditorSheet {
         mHidesData = QuickAddActivity.hidesData(requireActivity());
         keepFocusVisible(mBinding.fields);
         ViewCompat.setAccessibilityPaneTitle(view, getString(R.string.new_expense));
-        mFields = new ExpenseFields(this, view, mViewModel.labels());
+        mFields = new ExpenseFields(this, view, mViewModel.labels(), mViewModel.currency());
         if (!mHidesData) mFields.suggestTitles(mViewModel.suggestions, () -> true);
         if (savedInstanceState == null) mBinding.expense.title.requestFocus();
         setUpDateAndGroup();

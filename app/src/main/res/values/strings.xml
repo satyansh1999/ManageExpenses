@@ -43,6 +43,7 @@
 
   <!-- Expenses of a group -->
   <string name="total">Total</string>
+  <string name="total_of_filtered">Total of these expenses</string>
   <string name="no_expenses">No expenses in this group yet</string>
   <!-- Expenses from old versions of the app may have no title. -->
   <string name="no_title">(no title)</string>

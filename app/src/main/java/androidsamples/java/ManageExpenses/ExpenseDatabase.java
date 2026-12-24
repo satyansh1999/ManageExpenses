@@ -21,8 +21,8 @@ import java.util.concurrent.Callable;
  */
 @Database(
     entities = {ExpenseGroup.class, Expense.class, Category.class, SpendType.class, ImportRow.class,
-        ExpensePhoto.class, RecurringRule.class, RecurringOccurrence.class},
-    version = 6)
+        ExpensePhoto.class, RecurringRule.class, RecurringOccurrence.class, CurrencyRate.class},
+    version = 7)
 @TypeConverters(Converters.class)
 public abstract class ExpenseDatabase extends RoomDatabase {
     /** Odd, but it must stay: installed apps already have their data in a file with this name. */
@@ -33,6 +33,8 @@ public abstract class ExpenseDatabase extends RoomDatabase {
     public abstract PhotoDao photoDao();
 
     public abstract RecurringDao recurringDao();
+
+    public abstract CurrencyDao currencyDao();
 
     /**
      * Runs several steps completely or not at all.
@@ -76,12 +78,13 @@ public abstract class ExpenseDatabase extends RoomDatabase {
 
     static final Migration[] MIGRATIONS =
         {MIGRATION_1_2, MIGRATION_2_3, new LegacyMigration(), new CategoriesMigration(),
-            new NotesMigration()};
+            new NotesMigration(), new CurrencyMigration()};
 
     private static final Callback FILL_NEW_DATABASE = new Callback() {
         @Override
         public void onCreate(@NonNull SupportSQLiteDatabase db) {
             BuiltInLabels.insertInto(db);
+            CurrencyMigration.insertRupee(db);
         }
     };
 

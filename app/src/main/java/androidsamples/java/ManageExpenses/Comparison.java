@@ -163,11 +163,11 @@ public final class Comparison {
         for (Expense expense : expenses) {
             Integer i = indexes.get(expense.groupId);
             if (i == null) continue;
-            totals[i] += expense.amountMinor;
+            totals[i] += expense.mainMinor;
             counts[i]++;
             byGroup.get(i).add(expense);
-            add(byCategory, expense.categoryId, i, expense.amountMinor, groups.size());
-            add(byType, expense.typeId, i, expense.amountMinor, groups.size());
+            add(byCategory, expense.categoryId, i, expense.mainMinor, groups.size());
+            add(byType, expense.typeId, i, expense.mainMinor, groups.size());
         }
 
         List<Part> categoryParts = new ArrayList<>();
@@ -245,7 +245,7 @@ public final class Comparison {
             LocalDate date = expense.date.toLocalDate();
             int day = date.isBefore(month.atDay(1)) ? 1
                 : date.isAfter(month.atEndOfMonth()) ? days.length : date.getDayOfMonth();
-            days[day - 1] += expense.amountMinor;
+            days[day - 1] += expense.mainMinor;
             lastDay = Math.max(lastDay, day);
         }
         YearMonth thisMonth = YearMonth.from(today);

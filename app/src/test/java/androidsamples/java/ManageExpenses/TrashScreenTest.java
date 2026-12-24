@@ -51,8 +51,8 @@ public class TrashScreenTest {
         deleteExpense(bus);
         deleteGroup(mFood);
         openTrash(2);
-        assertRow(0, "Food", "Group with 1 expense", "12.50");
-        assertRow(1, "Bus", "From “Food”, which is in the trash too", "3.00");
+        assertRow(0, "Food", "Group with 1 expense", "₹12.50");
+        assertRow(1, "Bus", "From “Food”, which is in the trash too", "₹3.00");
         String date = Ui.formatDate(mActivity, LocalDateTime.now().plusDays(30));
         assertEquals("Removed for good after " + date, textOf(0, R.id.removal));
         assertEquals("Restore Food", button(0, R.id.keep).getContentDescription().toString());

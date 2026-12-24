@@ -68,7 +68,7 @@ class RecurringAdapter extends ListAdapter<RecurringItem, RecurringAdapter.Holde
                 CategoryLook.Colour.of(item.categoryColour));
         }
         row.title.setText(rule.title);
-        row.amount.setText(Ui.formatAmount(context, rule.amountMinor));
+        row.amount.setText(Ui.formatAmount(context, rule.amountMinor, rule.currency));
         String interval = RecurringText.interval(context.getResources(), rule);
         row.interval.setText(item.groupName == null ? interval
             : context.getString(R.string.interval_and_group, interval, item.groupInTrash

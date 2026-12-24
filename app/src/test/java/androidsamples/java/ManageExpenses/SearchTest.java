@@ -109,7 +109,7 @@ public class SearchTest {
             all.add(new ExpenseItem(expense(i % 2 == 0 ? "Tea" : "Bus", DAY.minusDays(i), i),
                 "Mar 2026", null, null, null, null, null));
         }
-        SearchResult result = SearchResult.of(SearchFilter.ALL.withText("tea"), all);
+        SearchResult result = SearchResult.of(SearchFilter.ALL.withText("tea"), all, "INR");
         assertEquals(Arrays.asList(all.get(0), all.get(2), all.get(4)), result.items);
         assertEquals(6, result.totalMinor);
     }
@@ -130,5 +130,19 @@ public class SearchTest {
         assertEquals(2, TitleSuggestion.find(newestFirst, "te", 2).size());
         assertTrue(TitleSuggestion.find(newestFirst, " ", 10).isEmpty());
         assertTrue(TitleSuggestion.find(newestFirst, "xyz", 10).isEmpty());
+    }
+
+    /** Android may bring back what v7 had saved when the app is updated behind an open search. */
+    @Test
+    public void aFilterSavedByV7_stillWorks() throws Exception {
+        SearchFilter old = SearchFilter.ALL.withText("tea");
+        java.lang.reflect.Field currencies = SearchFilter.class.getDeclaredField("mCurrencies");
+        currencies.setAccessible(true);
+        currencies.set(old, null);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+        new java.io.ObjectOutputStream(bytes).writeObject(old);
+        Object read = new java.io.ObjectInputStream(
+            new java.io.ByteArrayInputStream(bytes.toByteArray())).readObject();
+        assertEquals(SearchFilter.ALL.withText("tea"), read);
     }
 }

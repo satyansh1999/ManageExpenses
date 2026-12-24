@@ -59,7 +59,9 @@ class TrashAdapter extends ListAdapter<TrashItem, TrashAdapter.Holder> {
         String name = nameOf(context, item);
         row.title.setText(name);
         row.detail.setText(describe(context, item));
-        row.amount.setText(Ui.formatAmount(context, item.amountMinor));
+        row.amount.setText(item.currency == null
+            ? Ui.formatAmount(context, item.amountMinor)
+            : Ui.formatAmount(context, item.amountMinor, item.currency));
         row.removal.setText(context.getString(
             R.string.trash_removed_after, Ui.formatDate(context, item.removalDate())));
         row.buttons.remove.setContentDescription(

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The chips of a FilterBar. They scroll to the side, so that they never take more than a line. -->
+<HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:requiresFadingEdge="horizontal"
+    android:scrollbars="none">
+
+  <com.google.android.material.chip.ChipGroup
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:paddingHorizontal="16dp"
+      app:singleLine="true">
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/filter_date"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/filter_dates" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/filter_category"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/category" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/filter_type"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/type" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/filter_amount"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/expense_amount" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/filter_group"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/choose_group"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/filter_currency"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/currency"
+        android:visibility="gone"
+        tools:visibility="visible" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/filter_clear"
+        style="@style/Widget.ManageExpenses.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/filter_clear"
+        android:visibility="gone"
+        app:chipStrokeWidth="0dp"
+        app:closeIconVisible="false"
+        tools:visibility="visible" />
+  </com.google.android.material.chip.ChipGroup>
+
+</HorizontalScrollView>

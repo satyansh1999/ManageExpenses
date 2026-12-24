@@ -76,28 +76,28 @@ public class MonthWidgetTest {
 
     @Test
     public void everyChangeOfTheData_isShown() {
-        waitFor("Mar 2026", "0.00");
+        waitFor("Mar 2026", "₹0.00");
         Expense tea = addExpense("2026-03-05", 125_050);
-        waitFor("Mar 2026", "1,250.50");
+        waitFor("Mar 2026", "₹1,250.50");
         addExpense("2026-02-05", 700); // another month
         Expense lunch = addExpense("2026-03-06", 100_000);
-        waitFor("Mar 2026", "2,250.50");
+        waitFor("Mar 2026", "₹2,250.50");
         UndoToken undo = Await.result(done ->
             mRepository.deleteExpenses(Collections.singletonList(lunch.id), done));
-        waitFor("Mar 2026", "1,250.50");
+        waitFor("Mar 2026", "₹1,250.50");
         Await.<Boolean>result(done -> mRepository.undo(undo, done));
-        waitFor("Mar 2026", "2,250.50");
-        assertEquals("Mar 2026, spent: 2,250.50",
+        waitFor("Mar 2026", "₹2,250.50");
+        assertEquals("Mar 2026, spent: ₹2,250.50",
             widget().findViewById(R.id.widget_texts).getContentDescription());
         Await.<UndoToken>result(done -> mRepository.deleteGroup(groupOf(tea), done));
-        waitFor("Mar 2026", "0.00");
+        waitFor("Mar 2026", "₹0.00");
     }
 
     @Test
     public void aNewDay_mayBringANewMonth() {
         addExpense("2026-03-05", 500);
         addExpense("2026-04-05", 900);
-        waitFor("Mar 2026", "5.00");
+        waitFor("Mar 2026", "₹5.00");
         AlarmManager alarms = mContext.getSystemService(AlarmManager.class);
         long midnight = LocalDateTime.of(2026, 4, 1, 0, 0)
             .atZone(ZoneId.systemDefault()).toInstant().toEpochMilli();
@@ -108,34 +108,34 @@ public class MonthWidgetTest {
             .getSavedIntent();
         assertEquals(MonthWidget.class.getName(), alarm.getComponent().getClassName());
         new MonthWidget().onReceive(mContext, alarm);
-        waitFor("Apr 2026", "9.00");
+        waitFor("Apr 2026", "₹9.00");
     }
 
     @Test
     public void theSystemsNews_updateIt() {
         addExpense("2026-03-05", 500);
         addExpense("2026-04-05", 900);
-        waitFor("Mar 2026", "5.00");
+        waitFor("Mar 2026", "₹5.00");
         for (String action : new String[] {Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_LOCALE_CHANGED}) {
             assertFalse(action, mContext.getPackageManager().queryBroadcastReceivers(
                 new Intent(action).setPackage(mContext.getPackageName()), 0).isEmpty());
             mNow = LocalDateTime.of(2026, 4, 2, 9, 0);
             new MonthWidget().onReceive(mContext, new Intent(action));
-            waitFor("Apr 2026", "9.00");
+            waitFor("Apr 2026", "₹9.00");
             mNow = LocalDateTime.of(2026, 3, 2, 9, 0);
             new MonthWidget().onReceive(mContext, new Intent(action));
-            waitFor("Mar 2026", "5.00");
+            waitFor("Mar 2026", "₹5.00");
         }
     }
 
     @Test
     public void theAmount_followsTheLanguage() {
         addExpense("2026-03-05", 123_456_750);
-        waitFor("Mar 2026", "1,234,567.50");
+        waitFor("Mar 2026", "₹1,234,567.50");
         RuntimeEnvironment.setQualifiers("+de");
         new MonthWidget().onReceive(mContext, new Intent(Intent.ACTION_LOCALE_CHANGED));
-        waitFor("Mar 2026", "1.234.567,50");
+        waitFor("Mar 2026", "1.234.567,50\u00A0₹");
     }
 
     // The lock
@@ -143,7 +143,7 @@ public class MonthWidgetTest {
     @Test
     public void withTheLock_noAmountIsLeft_andNoneComesBack() {
         addExpense("2026-03-05", 125_050);
-        waitFor("Mar 2026", "1,250.50");
+        waitFor("Mar 2026", "₹1,250.50");
         LockTests.turnOn();
         assertHidden();
         addExpense("2026-03-06", 100);
@@ -153,13 +153,13 @@ public class MonthWidgetTest {
         AppLock.unlock(); // the app is open: the widget is still for everyone to see
         assertHidden();
         AppLock.pins().turnOff(LockTests.PIN.toCharArray());
-        waitFor("Mar 2026", "1,251.50");
+        waitFor("Mar 2026", "₹1,251.50");
     }
 
     @Test
     public void aTotalThatWasBeingLoaded_isNotShownOnceTheLockIsOn() {
         addExpense("2026-03-05", 125_050);
-        waitFor("Mar 2026", "1,250.50");
+        waitFor("Mar 2026", "₹1,250.50");
         new MonthWidget().onReceive(mContext, new Intent(Intent.ACTION_TIME_CHANGED));
         LockTests.turnOn();
         Await.<Long>result(done -> mRepository.loadMonthTotal(MARCH, done));
@@ -169,7 +169,7 @@ public class MonthWidgetTest {
     @Test
     public void ifTheProcessEndedRightAfterTurningOn_theNextOneHidesTheAmount() {
         addExpense("2026-03-05", 125_050);
-        waitFor("Mar 2026", "1,250.50");
+        waitFor("Mar 2026", "₹1,250.50");
         LockTests.turnOn();
         LockTests.startProcess(new FakeSecurityClock());
         MonthWidget.init(mContext);
@@ -181,14 +181,14 @@ public class MonthWidgetTest {
         assertEquals("Amount hidden", text(R.id.widget_amount));
         assertEquals("Mar 2026, Amount hidden",
             widget().findViewById(R.id.widget_texts).getContentDescription());
-        assertNull(Taps.find(widget(), "1,250.50"));
+        assertNull(Taps.find(widget(), "₹1,250.50"));
     }
 
     // Taps
 
     @Test
     public void aTap_opensTheApp_andTheButtonOnlyQuickAdd() {
-        waitFor("Mar 2026", "0.00");
+        waitFor("Mar 2026", "₹0.00");
         widget().findViewById(android.R.id.background).performClick();
         Intent app = shadowOf(mContext).getNextStartedActivity();
         assertEquals(MainActivity.class.getName(), app.getComponent().getClassName());

@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 7.1.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
+How the code of ManageExpenses 8.0.0 is organised. The app is a single Gradle module, `app`, with one Java package, `androidsamples.java.ManageExpenses`.
 
 ## Structure
 
@@ -25,6 +25,7 @@ The data layer:
 | `LegacyMigration` | From database 3 to 4: converts the single table to two |
 | `CategoriesMigration` | From database 4 to 5: adds categories, types, months, the trash and unreadable rows |
 | `NotesMigration` | From database 5 to 6: adds notes, photos and recurring expenses |
+| `CurrencyMigration` | From database 6 to 7: adds currencies |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `ExpenseRepository` | The only way the screens reach the data. Also opens the files for export and import |
 | `GroupResult`, `LabelResult`, `RestoreResult`, `UndoToken` | What a change returns |
@@ -38,6 +39,9 @@ The data layer:
 | `CsvBackup` | Reads and writes CSV text |
 | `ImportPlan` | Decides which groups and expenses of a file are new |
 | `Money` | Converts between amounts as text and hundredths |
+| `Rates` | The currency of the app and the rate of every other one. All conversions are here |
+| `CurrencyRate`, `CurrencyDao` | A row of the table `currencies`, and its queries |
+| `AppCurrency` | A copy of the main currency in the preferences, for screens that need it at once |
 | `Texts` | Compares names and titles: capital letters, accents, unique names |
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
 | `Converters` | Tells Room how to store dates and ids |
@@ -53,7 +57,7 @@ The data layer:
 | `AutoBackup`, `BackupFolder`, `PasswordBox` | The automatic backup, its folder and its stored password |
 | `Upkeep` | What has to be done each day, when the app is opened and in the background |
 
-`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `SearchFilter`, `NoteExcerpt`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
+`CsvBackup`, `ImportPlan`, `RestorePlan`, `RecurringDates`, `Months`, `Calculator`, `Rates`, `SearchFilter`, `NoteExcerpt`, `Comparison` and `LegacyDate` use nothing from Android except annotations and ids of texts. Keep it that way: their tests need no Android and take milliseconds.
 
 The screens:
 
@@ -61,7 +65,10 @@ The screens:
 |---|---|
 | `ManageExpensesApp` | The `Application` class. Creates the repository, applies light or dark mode, and starts the app lock, the background work and the widget |
 | `MainActivity` | Toolbar, current screen and tabs. Handles system bars and keyboard. All screens are in it, except those of the app lock and quick adding |
-| `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: the groups with their totals, the months below a header for each year |
+| `GroupsFragment`, `GroupsViewModel`, `GroupAdapter` | First screen: a total, and the groups with theirs, the months below a header for each year |
+| `OpenSections` | Which years are open on the first screen |
+| `HomeTotal`, `HomeTotalChooser`, `Period` | Which total the first screen shows, and choosing it. `Period` is shared with the filters |
+| `GroupMenuSheet` | What a long press on a group offers |
 | `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
 | `TrashFragment`, `TrashViewModel`, `TrashAdapter` | The trash |
@@ -70,8 +77,9 @@ The screens:
 | `CompareFragment`, `CompareViewModel`, `CompareAdapter` | The tab Compare. A tap on a bar opens its expenses in the tab Search |
 | `CompareChoice` | Remembers the compared groups and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
 | `BarView`, `DayChartView`, `LineKeyView`, `LineLook`, `ChartMath` | The charts. `ChartMath` has the calculations, in plain Java. Lines differ in colour, dashes and number, because twelve colours cannot all be told apart |
-| `SearchFragment`, `SearchViewModel`, `ActiveFilters` | The tab Search, and the texts of its filter chips. Its argument `filter` is what the search starts with |
-| `FilterSheet`, `FilterViewModel` | Sets all filters except the text |
+| `SearchFragment`, `SearchViewModel` | The tab Search. Its argument `filter` is what the search starts with |
+| `FilterBar` | The chips that filter a list, in the tab Search and in a group. The screen owns the `SearchFilter`; the bar shows it and hands back the changed one |
+| `AmountRangeSheet`, `DateRangePicker` | Lowest and highest amount; first and last day |
 | `SettingsFragment`, `SettingsViewModel` | The settings, with export, import and delete all |
 | `TransferViewModel`, `TransferMessages` | A running export, import, backup or restore, and the message with its result. They belong to the activity, so the user may leave the settings meanwhile |
 | `BackupPasswordSheet`, `KeptSecrets` | Asks for the password of a backup. `KeptSecrets` carries what was typed over a rotation, but not into saved state |
@@ -90,6 +98,9 @@ The screens:
 | `GroupEditorFragment`, `GroupEditorViewModel`, `MonthPickerView` | Sheet that adds, edits or deletes a group. It can turn a month group into a custom one and back |
 | `ExpenseEditorFragment`, `ExpenseEditorViewModel` | Sheet that adds, edits, duplicates, moves or deletes an expense |
 | `ExpenseFields`, `TitleSuggestions` | What every editor of an expense has: title with suggestions, amount with sums, category and type, and the checks before saving |
+| `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
+| `Currencies` | Names, signs and the list of all currencies, from Android |
+| `RateSheet` | Asks for a rate in the settings, also when the currency of the app changes |
 | `NotePhotoFields`, `PhotoStrip`, `NoteLimit` | The note and the photos in that sheet, and the limit for the length of a note |
 | `EditedPhotos`, `PhotoSources` | Which photos the edited expense will have, and how they come from the camera or the photo picker; see [Photos](#photos) |
 | `PhotoViewer`, `ZoomView`, `PhotoZoom` | The photos on the full screen. `PhotoZoom` has the calculations, in plain Java |
@@ -98,7 +109,7 @@ The screens:
 | `QuickAddActivity`, `QuickAddFragment`, `QuickAddViewModel` | Adds an expense over the launcher; see [Quick adding and the widget](#quick-adding-and-the-widget) |
 | `MonthWidget` | The widget |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
-| `PickerSheet`, `DatePicker` | Choosing categories, types, groups or a date |
+| `PickerSheet`, `DatePicker` | Choosing categories, types, groups, currencies or a date |
 | `Undo` | Offers Undo after something was moved to the trash. Belongs to the activity, so the message outlives the screen and a rotation |
 | `EditorSheet` | What the sheets with text fields have in common: keyboard, focus, errors, no closing by accident |
 | `ConfirmDialog`, `ChoiceDialog` | Asks before deleting or importing; lets the user choose one of a few options |
@@ -111,7 +122,7 @@ The shared views are listed under [Design](#design).
 ```
 Tab Groups                               Tab Compare        Tab Search
 GroupsFragment --tap--> ExpensesFragment CompareFragment    SearchFragment
-      | + or pencil
+      | +, or long press --> GroupMenuSheet --Edit-->
       v
 GroupEditorFragment (sheet)
 
@@ -165,18 +176,19 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 
 | Part | What it is for |
 |---|---|
-| `TotalHeaderView` | The total at the top of a screen: `setLabel`, `setAmount`, `setDetail`. Put it in an `AppBarLayout`, as in `fragment_expenses.xml`, so that it scrolls away |
+| `TotalHeaderView` | The total at the top of a screen: `setLabel`, `setAmount`, `setDetail`, and `setOnChange` if a tap changes what it is about. Put it in an `AppBarLayout`, as in `fragment_expenses.xml`, so that it scrolls away |
 | `Widget.ManageExpenses.RowCard` with `RowContent`, `RowTitle`, `RowDetail`, `RowAmount` | A row of a list; see `item_expense.xml`. For a selection, call `setChecked` on the card and `setRowSelected` on its `CategoryIconView` |
 | `AmountRow` | Holds the texts and the amount of a row. Moves the amount below the texts when it needs too much room |
-| `item_section_header.xml` | Title of a section in a list, with an optional subtotal |
+| `item_section_header.xml` | Title of a section in a list, with an optional subtotal and an arrow if it can be closed |
 | `SectionHeader`, `Widget.ManageExpenses.SectionCard` | Title and card of a section on a fixed screen |
 | `CategoryIconView` | The round icon of a category, 40dp in rows: `show(icon, colour)` or `showNotSet()` |
 | `EmptyStateView` | In place of an empty list: `app:icon`, `app:title`, `app:hint`, or `show(...)` |
-| `Widget.ManageExpenses.Chip.Choice`, `.Chip.Filter` | Chips to choose from; chips that show an active filter and remove it |
+| `Widget.ManageExpenses.Chip.Choice` | Chips to choose from, as in Compare |
+| `Widget.ManageExpenses.Chip.Filter` in `view_filter_bar.xml` | Chips that open choices, and show and remove what is chosen |
 | `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
 | `Widget.ManageExpenses.Button.Chip` in a `ChipGroup` | The same as small as a chip, for values that usually need no change; see `view_expense_chips.xml`. It shows only the value, so its description must also say what it is |
 | `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
-| `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from |
+| `PickerSheet.categories(key)`, `.types(key)`, `.groups(key)`, `.currencies(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from |
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
 | `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask`, `.askWhatToDo` | Questions. `askToDelete` has a red button, `askWhatToDo` a list of actions of which none is selected |
@@ -214,7 +226,20 @@ An import reads the whole file, then compares it with the database and adds what
 
 The repository is a singleton that `ManageExpensesApp` creates at the start of the app.
 
-`Money.display`, or `Ui.formatAmount` in a screen, formats amounts to read, with the separators of the language. `Money.format` is for CSV files and the amount field.
+`Money.display`, or `Ui.formatAmount` in a screen, formats amounts to read, with the sign of the currency and the separators of the language. `Money.format` is for CSV files and the amount field.
+
+## Currencies
+
+The app never adds up amounts of different currencies. Every expense has `amount_minor` in its own currency, as the user entered it, and `main_minor`, which is what it is worth in the currency of the app. **Every sum, comparison and filter by amount uses `main_minor`**; only the row and the editor of an expense show `amount_minor`.
+
+- `Rates` holds the main currency and what one unit of every other one is worth in it. It is built from the table `currencies`, in which exactly one row is the main one. Every currency that an expense or a rule uses has a row there.
+- Rates are decimal text such as "84.5" and are multiplied as `BigDecimal`, so nothing depends on how a `double` rounds. Each expense is rounded once, half up.
+- `rate` and `rate_currency` of an expense say what the user entered: one unit was worth so much, in the currency that the app had then. They never change afterwards. `Expense.settled` decides which rate an expense gets when it is saved, and `ExpenseRepository.settle` remembers a new one as the latest.
+- Changing the currency of the app calculates `main_minor` of every expense anew, also in the trash, in one transaction. It starts from `rate` again and not from the last result, so changing there and back gives the same totals.
+- If there is no way from one currency to another, `Rates.MissingException` stops the change and nothing is saved.
+- The widget and the lists read the main currency from `AppCurrency`. The table has the last word: the copy is set in the same step and checked at each start.
+
+The app has no internet permission, so rates always come from the user, from an imported file or from a backup.
 
 ## Trash and undo
 
@@ -268,7 +293,7 @@ Quick adding never asks for the PIN. While the app lock is on, it must therefore
 
 `MonthWidget` shows the total of the month group, or "Amount hidden" while the lock is on. It is updated
 
-- after every change of the tables `expenses` and `expense_groups` (`ExpenseRepository.onTotalsChanged`),
+- after every change of the tables `expenses`, `expense_groups` and `currencies` (`ExpenseRepository.onTotalsChanged`),
 - when the lock is turned on or off, and when the process starts,
 - shortly after midnight, with an alarm that does not wake up the phone,
 - when the time, the time zone, the language or the size of the widget changes.
@@ -287,7 +312,7 @@ The app asks for a password last, after the file or folder has been chosen. It t
 
 ## Database
 
-Version 6 of the database, used by version 7 of the app. The file is called `diary_table`.
+Version 7 of the database, used by version 8 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
@@ -309,11 +334,14 @@ Version 6 of the database, used by version 7 of the app. The file is called `dia
 | `group_id` | TEXT, index | `expense_groups.id`. Deleting a group deletes its expenses |
 | `title` | TEXT | May be empty in data from older versions |
 | `date` | TEXT, index | When the money was spent |
-| `amount_minor` | INTEGER | Amount in hundredths: 12.50 is 1250 |
+| `amount_minor` | INTEGER | Amount in hundredths, in the currency of the expense: 12.50 is 1250 |
 | `category_id` | TEXT or null, index | `categories.id`; null is "Not set". Deleting a category sets it to null |
 | `type_id` | TEXT or null, index | `spend_types.id`, in the same way |
 | `trashed_at` | TEXT or null | When the expense itself was deleted |
 | `note` | TEXT or null | Up to 2,000 characters. Never empty |
+| `currency` | TEXT | Code of the currency, such as `INR` |
+| `rate`, `rate_currency` | TEXT or null | What one unit was worth, and in which currency. Null for an expense in the currency of the app |
+| `main_minor` | INTEGER | What the amount is worth in the currency of the app, in hundredths |
 
 `categories`
 
@@ -326,6 +354,8 @@ Version 6 of the database, used by version 7 of the app. The file is called `dia
 | `position` | INTEGER | Order in lists |
 
 `spend_types` has `id`, `name`, `colour` and `position`, with the same meaning.
+
+`currencies` has `code` (the primary key), `rate`, which is what one unit is worth in the main currency, and `is_main`, which is 1 in exactly one row.
 
 `import_rows` holds the rows of imported files that could not be read, until the user corrects or removes them: the line number, the text, the reason and whatever could be told apart. A corrected row stays, with the id of its expense in `fixed_expense_id`, so that importing the file again does not bring it up once more.
 
@@ -342,7 +372,7 @@ Version 6 of the database, used by version 7 of the app. The file is called `dia
 | Column | Type | Content |
 |---|---|---|
 | `id` | TEXT, primary key | UUID |
-| `title`, `amount_minor`, `category_id`, `type_id`, `note` | as in `expenses` | What each expense gets |
+| `title`, `amount_minor`, `currency`, `category_id`, `type_id`, `note` | as in `expenses` | What each expense gets |
 | `group_id` | TEXT or null, index | A fixed group; null is the month group of each date. Deleting the group sets it to null |
 | `unit`, `every` | TEXT, INTEGER | `DAY`, `WEEK`, `MONTH` or `YEAR`, and 2 for every second one |
 | `start_date`, `end_date` | TEXT, TEXT or null | The first day, and the last possible one |
@@ -364,8 +394,9 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 4 | 5.0.0 | Separate tables for groups and expenses, exact amounts, sortable dates |
 | 5 | 6.0.0 | Categories, types, month groups, trash, unreadable rows. Groups named like a month, such as "Mar 2026", become month groups and keep their name |
 | 6 | 7.0.0, 7.1.0 | Notes, photos, recurring expenses |
+| 7 | 8.0.0 | Currencies. All amounts that are there are in rupees |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5 and 6.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6 and 7.
 
 Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
 
@@ -384,12 +415,13 @@ Never change a migration or a schema file that has been released, and never use 
 
 Files exported by versions 2 to 4 may be the only copy of someone's expenses. Every later version must be able to import them.
 
-`OldExportsTest` guards this promise. It imports four files in `app/src/test/resources/` and checks the number of expenses and their total:
+`OldExportsTest` guards this promise. It imports five files in `app/src/test/resources/` and checks the number of expenses and their total:
 
 - `export-v4.csv` was exported by the real version 4.
 - `export-v3.csv` has the same data in the format of versions 2 and 3.
 - `export-v5.csv` was written by the export code of version 5.0.0, before version 6 changed it.
 - `export-v6.csv` was written by the export code of version 6.0.0, before version 7 changed it.
+- `export-v7.csv` was written by the export code of version 7.1.0, before version 8 changed it.
 
 Never change these files. If the test fails, the import code is wrong, not the file. When a new version changes the export format, add an export of the version before it as another file and test it in the same way.
 
@@ -399,9 +431,10 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 | Test | What it checks |
 |---|---|
-| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest` | The logic without Android |
+| `MonthsTest`, `CalculatorTest`, `SearchTest`, `ComparisonTest`, `MoneyTest`, `LegacyDateTest`, `RecurringDatesTest`, `RatesTest` | The logic without Android |
 | `CsvBackupTest`, `ImportPlanTest`, `OldExportsTest` | Reading, writing and importing files |
 | `MigrationTest`, `ExpenseRepositoryTest`, `RepositoryV6Test` | The real database, with Robolectric |
+| `CurrencyTest` | Expenses in several currencies: totals, another currency of the app and back, backups and files |
 | `NotesTest`, `PhotoStoreTest`, `RecurringTest` | Notes, real pictures, and that recurring expenses are added exactly once |
 | `BackupTest`, `AutoBackupTest`, `UpkeepTest` | Backups that are damaged, fail half way or meet other data; the automatic backup with a folder that can disappear; the background work |
 | `DataSafetyTest`, `EditorSafetyTest` | That nothing is lost or changed: random use of the app, failures in the middle, wrong clocks, odd files, 10,000 expenses |
@@ -411,6 +444,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 | `ChartMathTest`, `CompareChoiceTest` | The calculations of the charts, and which groups are compared |
 | `NoteExcerptTest`, `PhotoZoomTest` | What a search shows of a note, and where a zoomed photo is |
 | `GroupScreensTest`, `ExpenseEditorTest`, `SelectionTest`, `LabelChoiceTest` | Groups, the two editors and changing several expenses, with Robolectric |
+| `HomeScreenTest`, `CurrencyScreensTest` | The first screen with its total, years and menu; entering currencies, their settings, and the filters of a group, with Robolectric |
 | `NotePhotoEditorTest`, `ZoomViewTest` | Note and photos in the editor, the camera and the picker with their failures, and the viewer, with Robolectric |
 | `CompareScreenTest`, `SearchScreenTest`, `FindPicturesTest` | The tabs Compare and Search, with Robolectric |
 | `NavigationTest`, `PaletteTest`, `AppearanceTest`, `ScreenPicturesTest`, `ComponentPicturesTest` | The screens, with Robolectric |

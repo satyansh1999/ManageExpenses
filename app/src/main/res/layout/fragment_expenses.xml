@@ -34,6 +34,13 @@
         app:layout_scrollFlags="scroll"
         tools:text="3 without a category"
         tools:visibility="visible" />
+
+    <!-- Stays when the rest has scrolled away. -->
+    <include
+        android:id="@+id/filters"
+        layout="@layout/view_filter_bar"
+        android:visibility="gone"
+        tools:visibility="visible" />
   </com.google.android.material.appbar.AppBarLayout>
 
   <!-- The bottom padding lets the last row scroll clear of the + button. -->

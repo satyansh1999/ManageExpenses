@@ -82,11 +82,11 @@ public class ExpenseEditorTest {
         view(R.id.key_divide).performClick();
         append("3");
         assertEquals("100+(10\u22125)\u00D72\u00F73", text(R.id.amount));
-        assertEquals("= 103.33", helper());
+        assertEquals("= ₹103.33", helper());
         Screens.picture(mActivity, "sum");
         mActivity = Screens.recreate();
         assertEquals("100+(10\u22125)\u00D72\u00F73", text(R.id.amount));
-        assertEquals("= 103.33", helper());
+        assertEquals("= ₹103.33", helper());
         assertEquals(View.VISIBLE, view(R.id.keys).getVisibility());
         Taps.twice(view(R.id.save));
         assertClosed();
@@ -100,7 +100,7 @@ public class ExpenseEditorTest {
         ((EditText) view(R.id.amount)).setSelection(4, 2);
         view(R.id.key_plus).performClick();
         assertEquals("12+5", text(R.id.amount));
-        assertEquals("= 17.00", helper());
+        assertEquals("= ₹17.00", helper());
     }
 
     @Test
@@ -114,7 +114,7 @@ public class ExpenseEditorTest {
         assertAmountError("0", "Enter an amount other than zero");
         assertAmountError("8-8", "Enter an amount other than zero");
         assertAmountError("1,20,000", "Enter a number or a sum, such as 120+35");
-        assertAmountError("999999999*9", "Enter an amount up to 999,999,999.99");
+        assertAmountError("999999999*9", "Enter an amount up to ₹999,999,999.99");
         type(R.id.title, "");
         save();
         assertEquals("Enter a title", error(R.id.title_layout));
@@ -155,7 +155,7 @@ public class ExpenseEditorTest {
         openExisting(refund.id);
         assertEquals("-25.50", text(R.id.amount));
         type(R.id.amount, "5-8");
-        assertEquals("= -3.00", helper());
+        assertEquals("= -₹3.00", helper());
         save();
         assertClosed();
         assertEquals(9_700L, (long) Await.value(mRepository.getOverallTotal()));

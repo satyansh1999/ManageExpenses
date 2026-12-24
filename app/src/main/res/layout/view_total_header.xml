@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The content of a TotalHeaderView. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -9,10 +10,12 @@
 
   <TextView
       android:id="@+id/total_label"
-      android:layout_width="match_parent"
+      android:layout_width="wrap_content"
       android:layout_height="wrap_content"
+      android:gravity="center_vertical"
       android:textAppearance="?attr/textAppearanceTitleSmall"
       android:textColor="?attr/colorOnSurfaceVariant"
+      app:drawableTint="?attr/colorOnSurfaceVariant"
       tools:text="@string/total" />
 
   <TextView

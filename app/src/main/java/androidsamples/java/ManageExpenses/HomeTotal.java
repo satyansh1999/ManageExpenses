@@ -1,0 +1,136 @@
+package androidsamples.java.ManageExpenses;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Objects;
+
+/**
+ * Which total the first screen shows above the groups, if any. It is about the dates of the
+ * expenses, whatever group they are in. Kept in the settings of the app.
+ */
+final class HomeTotal {
+    private static final String KEY = "home_total";
+    private static final String KEY_FROM = "home_total_from";
+
+    /** In the order of the choices. The key is stored in the settings, so it must never change. */
+    enum Kind {
+        THIS_MONTH("this_month", Period.THIS_MONTH, R.string.period_this_month,
+            R.string.home_total_this_month),
+        LAST_MONTH("last_month", Period.LAST_MONTH, R.string.period_last_month,
+            R.string.home_total_last_month),
+        THIS_YEAR("this_year", Period.THIS_YEAR, R.string.period_this_year,
+            R.string.home_total_this_year),
+        SINCE("since", null, R.string.period_from_date, R.string.home_total_since),
+        ALL("all", null, R.string.period_all, R.string.home_total_all),
+        OFF("off", null, R.string.home_total_off, 0);
+
+        private final String key;
+        @Nullable private final Period period;
+        /** Of the choice. */
+        @StringRes final int name;
+        /** Above the amount. */
+        @StringRes private final int title;
+
+        Kind(String key, @Nullable Period period, @StringRes int name, @StringRes int title) {
+            this.key = key;
+            this.period = period;
+            this.name = name;
+            this.title = title;
+        }
+    }
+
+    @NonNull final Kind kind;
+    /** The first day; only for {@link Kind#SINCE}. */
+    @Nullable private final LocalDate mSince;
+
+    private HomeTotal(Kind kind, @Nullable LocalDate since) {
+        this.kind = kind;
+        mSince = since;
+    }
+
+    @NonNull
+    static HomeTotal of(@NonNull Kind kind) {
+        if (kind == Kind.SINCE) throw new IllegalArgumentException("Needs a date");
+        return new HomeTotal(kind, null);
+    }
+
+    @NonNull
+    static HomeTotal since(@NonNull LocalDate date) {
+        return new HomeTotal(Kind.SINCE, date);
+    }
+
+    /** This month, until the user has chosen something else. */
+    @NonNull
+    static HomeTotal get(@NonNull Context context) {
+        String key = prefs(context).getString(KEY, null);
+        for (Kind kind : Kind.values()) {
+            if (!kind.key.equals(key)) continue;
+            if (kind != Kind.SINCE) return of(kind);
+            try {
+                return since(LocalDate.parse(prefs(context).getString(KEY_FROM, "")));
+            } catch (DateTimeParseException e) {
+                break; // damaged
+            }
+        }
+        return of(Kind.THIS_MONTH);
+    }
+
+    void save(@NonNull Context context) {
+        SharedPreferences.Editor editor = prefs(context).edit().putString(KEY, kind.key);
+        if (mSince != null) editor.putString(KEY_FROM, mSince.toString());
+        editor.apply();
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return context.getSharedPreferences(ThemePrefs.FILE, Context.MODE_PRIVATE);
+    }
+
+    /** Null if there is no first day. */
+    @Nullable
+    LocalDate from(@NonNull LocalDate today) {
+        return kind.period != null ? kind.period.firstDay(today) : mSince;
+    }
+
+    /** Null if there is no last day. */
+    @Nullable
+    LocalDate until(@NonNull LocalDate today) {
+        return kind.period != null ? kind.period.lastDay(today) : null;
+    }
+
+    @Nullable
+    LocalDate sinceDate() {
+        return mSince;
+    }
+
+    /** For the settings, for example "This month" or "From Feb 1, 2026". */
+    @NonNull
+    String describe(@NonNull Context context) {
+        return mSince == null ? context.getString(kind.name)
+            : context.getString(R.string.from_date, Ui.formatShortDate(context, mSince));
+    }
+
+    /** For above the amount, for example "Total this month". Not for {@link Kind#OFF}. */
+    @NonNull
+    String title(@NonNull Context context) {
+        return mSince == null ? context.getString(kind.title)
+            : context.getString(kind.title, Ui.formatShortDate(context, mSince));
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof HomeTotal && kind == ((HomeTotal) o).kind
+            && Objects.equals(mSince, ((HomeTotal) o).mSince);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(kind, mSince);
+    }
+}

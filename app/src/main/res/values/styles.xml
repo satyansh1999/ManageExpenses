@@ -131,12 +131,35 @@
     <item name="android:textColor">@color/chip_content</item>
   </style>
 
-  <!-- Chips that show an active filter and remove it with their cross. -->
-  <style name="Widget.ManageExpenses.Chip.Filter" parent="Widget.Material3.Chip.Input">
+  <!-- Chips of a FilterBar. Selected while they filter, never checked. -->
+  <style name="Widget.ManageExpenses.Chip.Filter" parent="Widget.Material3.Chip.Filter">
     <item name="ensureMinTouchTargetSize">true</item>
+    <item name="android:checkable">false</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:maxWidth">240dp</item>
+    <item name="chipBackgroundColor">@color/filter_chip_background</item>
+    <item name="chipStrokeColor">@color/filter_chip_stroke</item>
+    <item name="closeIcon">@drawable/ic_drop_down</item>
+    <item name="closeIconTint">@color/filter_chip_content</item>
     <item name="closeIconVisible">true</item>
-    <item name="closeIconTint">?attr/colorOnSurfaceVariant</item>
+    <item name="android:textColor">@color/filter_chip_content</item>
+  </style>
+
+  <!-- A thing to do in a sheet, with an icon at the start. -->
+  <style name="SheetAction">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">?attr/selectableItemBackground</item>
+    <item name="android:drawablePadding">24dp</item>
+    <item name="android:gravity">center_vertical</item>
+    <item name="android:minHeight">56dp</item>
+    <item name="android:paddingStart">24dp</item>
+    <item name="android:paddingTop">8dp</item>
+    <item name="android:paddingEnd">24dp</item>
+    <item name="android:paddingBottom">8dp</item>
+    <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
     <item name="android:textColor">?attr/colorOnSurface</item>
+    <item name="drawableTint">?attr/colorOnSurfaceVariant</item>
   </style>
 
   <!-- A field that opens a picker instead of the keyboard. Looks like the text fields around it. -->

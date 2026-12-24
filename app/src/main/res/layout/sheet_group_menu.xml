@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The menu of a group: a GroupMenuSheet. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+  <LinearLayout
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:orientation="vertical"
+      android:paddingTop="16dp"
+      android:paddingBottom="16dp">
+
+    <TextView
+        android:id="@+id/heading"
+        style="@style/SheetHeading"
+        android:accessibilityHeading="true"
+        android:paddingHorizontal="24dp"
+        tools:ignore="UnusedAttribute"
+        tools:text="Goa trip" />
+
+    <TextView
+        android:id="@+id/edit_group"
+        style="@style/SheetAction"
+        android:text="@string/group_menu_edit"
+        app:drawableStartCompat="@drawable/ic_edit" />
+
+    <TextView
+        android:id="@+id/compare_group"
+        style="@style/SheetAction"
+        android:text="@string/group_menu_compare"
+        app:drawableStartCompat="@drawable/ic_compare" />
+
+    <TextView
+        android:id="@+id/delete_group"
+        style="@style/SheetAction"
+        android:text="@string/delete"
+        android:textColor="?attr/colorError"
+        app:drawableStartCompat="@drawable/ic_delete"
+        app:drawableTint="?attr/colorError" />
+  </LinearLayout>
+</androidx.core.widget.NestedScrollView>

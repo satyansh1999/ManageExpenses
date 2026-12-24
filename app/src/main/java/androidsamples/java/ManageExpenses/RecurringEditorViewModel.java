@@ -29,6 +29,7 @@ public class RecurringEditorViewModel extends ViewModel {
     /** Null for the group of the month of each expense. */
     private static final String GROUP = "group";
     private static final String LABELS = "labels";
+    private static final String CURRENCY = "currency";
     /** The date of the expense that the rule is made from. */
     private static final String FIRST_EXPENSE = "first_expense";
 
@@ -36,6 +37,7 @@ public class RecurringEditorViewModel extends ViewModel {
     private final SavedStateHandle mState;
     @Nullable private final UUID mExpenseId;
     private final LabelChoice mLabels;
+    private final CurrencyChoice mCurrency;
     private final MutableLiveData<RecurringRule> mLoaded = new MutableLiveData<>();
 
     /** The chosen group. Null for the month groups, and if it is in the trash. */
@@ -62,6 +64,8 @@ public class RecurringEditorViewModel extends ViewModel {
         Bundle labels = state.get(LABELS);
         mLabels = labels == null ? LabelChoice.forOne(null, null) : new LabelChoice(labels);
         state.setSavedStateProvider(LABELS, () -> mLabels.toBundle());
+        mCurrency = new CurrencyChoice(state.get(CURRENCY));
+        state.setSavedStateProvider(CURRENCY, () -> mCurrency.toBundle());
         group = Transformations.switchMap(state.<String>getLiveData(GROUP), id ->
             id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
         if (isReady()) return;
@@ -114,6 +118,7 @@ public class RecurringEditorViewModel extends ViewModel {
     /** From now on the fields belong to the user and must not be filled again. */
     void onFieldsFilled(@NonNull RecurringRule rule) {
         mLabels.set(rule.categoryId, rule.typeId);
+        mCurrency.choose(rule.currency);
         mState.set(UNIT, rule.unit.name());
         mState.set(START, rule.startDate.toString());
         setEnd(rule.endDate);
@@ -124,6 +129,11 @@ public class RecurringEditorViewModel extends ViewModel {
     @NonNull
     LabelChoice labels() {
         return mLabels;
+    }
+
+    @NonNull
+    CurrencyChoice currency() {
+        return mCurrency;
     }
 
     @NonNull
@@ -184,7 +194,7 @@ public class RecurringEditorViewModel extends ViewModel {
         // The repository keeps or sets the rest: whether it is paused, and from when it counts.
         RecurringRule rule = new RecurringRule(id, title, amountMinor, mLabels.category(),
             mLabels.type(), note, getGroupId(), getUnit(), every, start, getEnd(), start, false,
-            start.atStartOfDay());
+            start.atStartOfDay(), mCurrency.settledCurrency());
         if (isNew() && !pastConfirmed) {
             int count = countPast(rule);
             if (count > 1) {
@@ -194,6 +204,9 @@ public class RecurringEditorViewModel extends ViewModel {
         }
         busy.setValue(true);
         savedRule = rule;
+        if (mCurrency.settledRate() != null) { // before the rule, which needs it
+            mRepository.saveRate(rule.currency, mCurrency.settledRate(), done -> {});
+        }
         ExpenseRepository.Callback<RecurringResult> callback = new ExpenseRepository.Callback<>() {
             @Override
             public void onResult(RecurringResult result) {

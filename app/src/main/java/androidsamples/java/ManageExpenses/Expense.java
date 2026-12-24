@@ -79,11 +79,43 @@ public class Expense {
     @ColumnInfo(name = "note")
     public final String note;
 
-    /** For Room. Elsewhere use one of the shorter constructors, and {@link #withNote}. */
+    /** Code of the currency of {@link #amountMinor}, such as "INR". */
+    @NonNull
+    @ColumnInfo(name = "currency", defaultValue = Rates.RUPEE)
+    public final String currency;
+
+    /**
+     * What one unit was worth when the expense was entered, in {@link #rateCurrency}; see
+     * {@link Rates}. Kept as it was, so that a later rate does not change old totals. In a change,
+     * null means that the expense keeps its rate, or gets the latest one if it has none. In the
+     * database, null means that it was entered in the currency of the app.
+     */
+    @Nullable
+    @ColumnInfo(name = "rate")
+    public final String rate;
+
+    /** The currency of the app at that time. Null if there is no {@link #rate}. */
+    @Nullable
+    @ColumnInfo(name = "rate_currency")
+    public final String rateCurrency;
+
+    /**
+     * What the expense is worth in the currency of the app, in hundredths. All totals are made of
+     * this. Set by the {@link ExpenseRepository} whenever it saves; before that, it is only right if
+     * the amount is in the currency of the app.
+     */
+    @ColumnInfo(name = "main_minor", defaultValue = "0")
+    public final long mainMinor;
+
+    /**
+     * For Room. Elsewhere use one of the shorter constructors, {@link #withNote} and {@link
+     * #withCurrency}.
+     */
     public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
                    @NonNull LocalDateTime date, long amountMinor, @Nullable UUID categoryId,
                    @Nullable UUID typeId, @Nullable LocalDateTime trashedAt,
-                   @Nullable String note) {
+                   @Nullable String note, @NonNull String currency, @Nullable String rate,
+                   @Nullable String rateCurrency, long mainMinor) {
         this.id = id;
         this.groupId = groupId;
         this.title = title;
@@ -93,6 +125,20 @@ public class Expense {
         this.typeId = typeId;
         this.trashedAt = trashedAt;
         this.note = Texts.cut(note, MAX_NOTE_LENGTH);
+        this.currency = currency;
+        this.rate = rate;
+        this.rateCurrency = rateCurrency;
+        this.mainMinor = mainMinor;
+    }
+
+    /** An expense in rupees, as are those of all shorter constructors. */
+    @Ignore
+    public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
+                   @NonNull LocalDateTime date, long amountMinor, @Nullable UUID categoryId,
+                   @Nullable UUID typeId, @Nullable LocalDateTime trashedAt,
+                   @Nullable String note) {
+        this(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note, Rates.RUPEE,
+            null, null, amountMinor);
     }
 
     @Ignore
@@ -120,20 +166,68 @@ public class Expense {
     @NonNull
     public Expense copy(@NonNull UUID newId, @NonNull LocalDateTime newDate) {
         return new Expense(newId, groupId, title, newDate, amountMinor, categoryId, typeId, null,
-            note);
+            note, currency, rate, rateCurrency, mainMinor);
     }
 
     @NonNull
     Expense withLabels(@Nullable UUID newCategoryId, @Nullable UUID newTypeId) {
         return new Expense(id, groupId, title, date, amountMinor, newCategoryId, newTypeId, trashedAt,
-            note);
+            note, currency, rate, rateCurrency, mainMinor);
     }
 
-    /** The same expense with another note; "" for none. */
+    /**
+     * The same expense with its amount in a currency.
+     *
+     * @param newRate what one unit is worth, from {@link Rates#parse}; null as for {@link #rate}
+     * @param newRateCurrency the currency of the app; null if there is no rate
+     */
     @NonNull
-    public Expense withNote(@NonNull String newNote) {
+    public Expense withCurrency(@NonNull String newCurrency, @Nullable String newRate,
+                                @Nullable String newRateCurrency) {
+        return worth(newCurrency, newRate, newRateCurrency, amountMinor);
+    }
+
+    private Expense worth(String newCurrency, @Nullable String newRate,
+                          @Nullable String newRateCurrency, long newMainMinor) {
+        return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note,
+            newCurrency, newRate, newRate == null ? null : newRateCurrency, newMainMinor);
+    }
+
+    /**
+     * The same expense as it has to be stored: with a rate, if it needs one, and its worth in the
+     * currency of the app.
+     *
+     * @param stored what the database has under this id, or null
+     */
+    @NonNull
+    Expense settled(@NonNull Rates rates, @Nullable Expense stored) throws Rates.MissingException {
+        if (rate == null && stored != null && stored.currency.equals(currency)) {
+            if (stored.amountMinor == amountMinor) {
+                return worth(currency, stored.rate, stored.rateCurrency, stored.mainMinor);
+            }
+            if (stored.rate != null) {
+                return withCurrency(currency, stored.rate, stored.rateCurrency).revalued(rates);
+            }
+        }
+        if (rate == null && !currency.equals(rates.main)) {
+            return withCurrency(currency, rates.of(currency), rates.main).revalued(rates);
+        }
+        return revalued(rates);
+    }
+
+    /** The same expense, worth what these rates say. Its own rate stays and comes first. */
+    @NonNull
+    Expense revalued(@NonNull Rates rates) throws Rates.MissingException {
+        Long worth = rates.convert(amountMinor, currency, rate, rateCurrency);
+        if (worth == null) throw new Rates.MissingException(currency);
+        return worth(currency, rate, rateCurrency, worth);
+    }
+
+    /** The same expense with another note; "" for none, null as for {@link #note}. */
+    @NonNull
+    public Expense withNote(@Nullable String newNote) {
         return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
-            newNote);
+            newNote, currency, rate, rateCurrency, mainMinor);
     }
 
     public boolean hasNote() {
@@ -143,7 +237,8 @@ public class Expense {
     /** The same expense outside the trash. */
     @NonNull
     Expense restoredTo(@NonNull UUID newGroupId) {
-        return new Expense(id, newGroupId, title, date, amountMinor, categoryId, typeId, null, note);
+        return new Expense(id, newGroupId, title, date, amountMinor, categoryId, typeId, null, note,
+            currency, rate, rateCurrency, mainMinor);
     }
 
     @Override
@@ -153,13 +248,15 @@ public class Expense {
         return amountMinor == other.amountMinor && id.equals(other.id)
             && groupId.equals(other.groupId) && title.equals(other.title) && date.equals(other.date)
             && Objects.equals(categoryId, other.categoryId) && Objects.equals(typeId, other.typeId)
-            && Objects.equals(trashedAt, other.trashedAt) && Objects.equals(note, other.note);
+            && Objects.equals(trashedAt, other.trashedAt) && Objects.equals(note, other.note)
+            && currency.equals(other.currency) && Objects.equals(rate, other.rate)
+            && Objects.equals(rateCurrency, other.rateCurrency) && mainMinor == other.mainMinor;
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
-            note);
+            note, currency, rate, mainMinor);
     }
 
     /** Without the content, so that no user data can end up in a log. */

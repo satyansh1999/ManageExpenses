@@ -15,6 +15,7 @@ import com.google.android.material.button.MaterialButton;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.Collections;
 import java.util.Objects;
 
 import androidsamples.java.ManageExpenses.databinding.FragmentGroupEditorBinding;
@@ -169,6 +170,9 @@ public class GroupEditorFragment extends EditorSheet {
         boolean isMonth = mViewModel.isMonthGroup();
         switch (result.status) {
             case SAVED:
+                OpenSections.reveal(requireContext(), Objects.requireNonNull(result.group),
+                    mViewModel.groups.getValue() == null ? Collections.emptyList()
+                        : mViewModel.groups.getValue());
                 dismiss();
                 break;
             case NAME_MISSING:

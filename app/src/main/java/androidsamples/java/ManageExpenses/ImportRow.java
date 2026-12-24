@@ -107,11 +107,27 @@ public class ImportRow {
     @ColumnInfo(name = "note")
     public final String note;
 
+    /** Code of the currency of {@link #amountText}; null in files from before v8. */
+    @Nullable
+    @ColumnInfo(name = "currency")
+    public final String currency;
+
+    /** As {@link Expense#rate}. */
+    @Nullable
+    @ColumnInfo(name = "rate")
+    public final String rate;
+
+    @Nullable
+    @ColumnInfo(name = "rate_currency")
+    public final String rateCurrency;
+
     public ImportRow(long id, int lineNumber, @NonNull String rawText, @NonNull Reason reason,
                      @Nullable String groupName, @Nullable String dateText,
                      @Nullable String amountText, @Nullable String title, @Nullable UUID expenseId,
                      @Nullable String categoryName, @Nullable String typeName,
-                     @Nullable UUID fixedExpenseId, @Nullable String note) {
+                     @Nullable UUID fixedExpenseId, @Nullable String note,
+                     @Nullable String currency, @Nullable String rate,
+                     @Nullable String rateCurrency) {
         this.id = id;
         this.lineNumber = lineNumber;
         this.rawText = cut(rawText);
@@ -125,9 +141,12 @@ public class ImportRow {
         this.typeName = cut(typeName);
         this.fixedExpenseId = fixedExpenseId;
         this.note = Texts.cut(note, Expense.MAX_NOTE_LENGTH);
+        this.currency = currency;
+        this.rate = rate;
+        this.rateCurrency = rateCurrency;
     }
 
-    /** Without a note, as in all files from before v7. */
+    /** Without a note and a currency, as in all files from before v7. */
     @Ignore
     public ImportRow(long id, int lineNumber, @NonNull String rawText, @NonNull Reason reason,
                      @Nullable String groupName, @Nullable String dateText,
@@ -135,7 +154,7 @@ public class ImportRow {
                      @Nullable String categoryName, @Nullable String typeName,
                      @Nullable UUID fixedExpenseId) {
         this(id, lineNumber, rawText, reason, groupName, dateText, amountText, title, expenseId,
-            categoryName, typeName, fixedExpenseId, null);
+            categoryName, typeName, fixedExpenseId, null, null, null, null);
     }
 
     private static String cut(@Nullable String text) {
@@ -146,7 +165,8 @@ public class ImportRow {
     @NonNull
     ImportRow withExpenseId(@NonNull UUID newExpenseId) {
         return new ImportRow(id, lineNumber, rawText, reason, groupName, dateText, amountText, title,
-            newExpenseId, categoryName, typeName, fixedExpenseId, note);
+            newExpenseId, categoryName, typeName, fixedExpenseId, note, currency, rate,
+            rateCurrency);
     }
 
     /** The date to start with in the screen, or null if that is what could not be read. */

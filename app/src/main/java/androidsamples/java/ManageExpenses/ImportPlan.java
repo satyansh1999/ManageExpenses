@@ -35,15 +35,17 @@ final class ImportPlan {
         final List<SpendType> types;
         /** Including the corrected ones. */
         final List<ImportRow> importRows;
+        final Rates rates;
 
         AppData(@NonNull List<ExpenseGroup> groups, @NonNull List<Expense> expenses,
                 @NonNull List<Category> categories, @NonNull List<SpendType> types,
-                @NonNull List<ImportRow> importRows) {
+                @NonNull List<ImportRow> importRows, @NonNull Rates rates) {
             this.groups = groups;
             this.expenses = expenses;
             this.categories = categories;
             this.types = types;
             this.importRows = importRows;
+            this.rates = rates;
         }
     }
 
@@ -64,6 +66,8 @@ final class ImportPlan {
     int alreadyPresent;
     /** Rows of the file that the user has to look at, whether new in the list or not. */
     int unreadable;
+    /** The currencies of the app afterwards. */
+    @NonNull Rates rates;
 
     private final AppData mApp;
     /** The groups that are not in the trash now. */
@@ -80,6 +84,7 @@ final class ImportPlan {
 
     private ImportPlan(AppData app) {
         mApp = app;
+        rates = app.rates;
         for (Category c : app.categories) mCategoryIds.put(Texts.nameKey(c.name), c.id);
         for (SpendType t : app.types) mTypeIds.put(Texts.nameKey(t.name), t.id);
     }
@@ -96,15 +101,17 @@ final class ImportPlan {
     /** For an app without categories, types and unreadable rows. */
     @NonNull
     static ImportPlan create(@NonNull List<CsvBackup.Row> rows, @NonNull List<ExpenseGroup> appGroups,
-                             @NonNull List<Expense> appExpenses) {
+                             @NonNull List<Expense> appExpenses) throws Rates.MissingException {
         CsvBackup.Contents contents = new CsvBackup.Contents();
         contents.rows.addAll(rows);
         return create(contents, new AppData(appGroups, appExpenses, Collections.emptyList(),
-            Collections.emptyList(), Collections.emptyList()));
+            Collections.emptyList(), Collections.emptyList(), Rates.NEW_APP));
     }
 
+    /** @throws Rates.MissingException if neither the app nor the file has a rate that is needed */
     @NonNull
-    static ImportPlan create(@NonNull CsvBackup.Contents contents, @NonNull AppData app) {
+    static ImportPlan create(@NonNull CsvBackup.Contents contents, @NonNull AppData app)
+        throws Rates.MissingException {
         ImportPlan plan = new ImportPlan(app);
         plan.planGroups(contents.rows);
         plan.planExpenses(contents.rows);
@@ -219,7 +226,7 @@ final class ImportPlan {
         return expense.trashedAt == null && mActiveGroups.contains(expense.groupId);
     }
 
-    private void planExpenses(List<CsvBackup.Row> rows) {
+    private void planExpenses(List<CsvBackup.Row> rows) throws Rates.MissingException {
         // Rows with an id go first: the expense that such a row stands for must not also be taken
         // for a row without id that happens to be equal.
         Set<UUID> fileIds = new HashSet<>();
@@ -252,6 +259,7 @@ final class ImportPlan {
         }
 
         List<CsvBackup.Row> withoutId = new ArrayList<>();
+        List<Expense> added = new ArrayList<>();
         for (CsvBackup.Row row : rows) {
             if (row.isGroup) continue;
             if (row.id == null) {
@@ -266,7 +274,7 @@ final class ImportPlan {
                 restore(inApp.restoredTo(
                     groupsAfterwards.contains(inApp.groupId) ? inApp.groupId : groupId));
             } else {
-                add(row, row.id, groupId);
+                added.add(expense(row, row.id, groupId));
             }
         }
         // Equal times first, for all rows, so that no row takes the expense of another one.
@@ -274,7 +282,10 @@ final class ImportPlan {
         withoutId = match(withoutId, unmatched, false, e -> alreadyPresent++);
         withoutId = match(withoutId, unmatchedTrash, true, this::restore);
         withoutId = match(withoutId, unmatchedTrash, false, this::restore);
-        for (CsvBackup.Row row : withoutId) add(row, UUID.randomUUID(), groupIdOf(row.group));
+        for (CsvBackup.Row row : withoutId) {
+            added.add(expense(row, UUID.randomUUID(), groupIdOf(row.group)));
+        }
+        settle(added, rows);
     }
 
     /**
@@ -291,7 +302,7 @@ final class ImportPlan {
         for (CsvBackup.Row row : rows) {
             Expense found = null;
             List<Expense> sameDay = exact || !row.hasTime ? app.get(contentOf(
-                groupIdOf(row.group), row.date, row.amountMinor, row.title)) : null;
+                groupIdOf(row.group), row.date, row.amountMinor, row.currency, row.title)) : null;
             for (int i = 0; sameDay != null && found == null && i < sameDay.size(); i++) {
                 if (!exact || sameDay.get(i).date.equals(row.date)) found = sameDay.remove(i);
             }
@@ -302,7 +313,7 @@ final class ImportPlan {
     }
 
     private static void addTo(Map<List<Object>, List<Expense>> map, Expense e) {
-        List<Object> content = contentOf(e.groupId, e.date, e.amountMinor, e.title);
+        List<Object> content = contentOf(e.groupId, e.date, e.amountMinor, e.currency, e.title);
         List<Expense> equal = map.get(content);
         if (equal == null) map.put(content, equal = new ArrayList<>());
         equal.add(e);
@@ -310,8 +321,8 @@ final class ImportPlan {
 
     /** What must be equal, apart from the time. */
     private static List<Object> contentOf(UUID groupId, LocalDateTime date, long amount,
-                                          String title) {
-        return Arrays.asList(groupId, date.toLocalDate(), amount, title);
+                                          String currency, String title) {
+        return Arrays.asList(groupId, date.toLocalDate(), amount, currency, title);
     }
 
     private void restore(Expense expense) {
@@ -319,10 +330,43 @@ final class ImportPlan {
         mActiveExpenses.add(expense.id);
     }
 
-    private void add(CsvBackup.Row row, UUID id, UUID groupId) {
-        newExpenses.add(new Expense(id, groupId, row.title, row.date, row.amountMinor,
-            categoryNamed(row.category), typeNamed(row.type), null, row.note));
+    private Expense expense(CsvBackup.Row row, UUID id, UUID groupId) {
         mActiveExpenses.add(id);
+        return new Expense(id, groupId, row.title, row.date, row.amountMinor,
+            categoryNamed(row.category), typeNamed(row.type), null, row.note)
+            .withCurrency(row.currency, row.rate, row.rateCurrency);
+    }
+
+    /** Works out what the new expenses are worth in the currency of the app. */
+    private void settle(List<Expense> expenses, List<CsvBackup.Row> rows)
+        throws Rates.MissingException {
+        boolean learned = false;
+        for (Expense expense : expenses) {
+            Expense settled;
+            try {
+                settled = expense.settled(rates, null);
+            } catch (Rates.MissingException e) {
+                if (learned) throw e;
+                learned = true;
+                learnFrom(rows);
+                settled = expense.settled(rates, null);
+            }
+            rates = rates.knowing(settled);
+            newExpenses.add(settled);
+        }
+    }
+
+    /** Takes over rates that only the file has: the latest of each currency. */
+    private void learnFrom(List<CsvBackup.Row> rows) {
+        List<CsvBackup.Row> newestFirst = new ArrayList<>();
+        for (CsvBackup.Row row : rows) if (row.rate != null) newestFirst.add(row);
+        Collections.sort(newestFirst, (a, b) -> b.date.compareTo(a.date));
+        // Twice, as one rate can be the way to another.
+        for (int i = 0; i < 2; i++) {
+            for (CsvBackup.Row row : newestFirst) {
+                rates = rates.learnFrom(row.currency, row.rate, row.rateCurrency);
+            }
+        }
     }
 
     /** Finds or creates a category; null for an empty name. */

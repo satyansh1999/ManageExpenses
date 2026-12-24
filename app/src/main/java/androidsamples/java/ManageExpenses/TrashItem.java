@@ -56,10 +56,15 @@ public class TrashItem {
     @ColumnInfo(name = "all_expense_count")
     public final int allExpenseCount;
 
+    /** Of the amount of an expense. Null for a group, whose total is in the currency of the app. */
+    @Nullable
+    @ColumnInfo(name = "currency")
+    public final String currency;
+
     public TrashItem(@NonNull UUID id, boolean isGroup, @NonNull String name,
                      @Nullable String groupName, boolean groupInTrash,
                      @NonNull LocalDateTime trashedAt, long amountMinor, int expenseCount,
-                     int allExpenseCount) {
+                     int allExpenseCount, @Nullable String currency) {
         this.id = id;
         this.isGroup = isGroup;
         this.name = name;
@@ -69,6 +74,7 @@ public class TrashItem {
         this.amountMinor = amountMinor;
         this.expenseCount = expenseCount;
         this.allExpenseCount = allExpenseCount;
+        this.currency = currency;
     }
 
     /**
@@ -87,7 +93,8 @@ public class TrashItem {
         return id.equals(other.id) && isGroup == other.isGroup && name.equals(other.name)
             && Objects.equals(groupName, other.groupName) && groupInTrash == other.groupInTrash
             && trashedAt.equals(other.trashedAt) && amountMinor == other.amountMinor
-            && expenseCount == other.expenseCount && allExpenseCount == other.allExpenseCount;
+            && expenseCount == other.expenseCount && allExpenseCount == other.allExpenseCount
+            && Objects.equals(currency, other.currency);
     }
 
     @Override

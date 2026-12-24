@@ -57,7 +57,7 @@ Back up `~/.android/debug.keystore` if you use debug builds for your real data. 
 
 ## Installing over an older version
 
-Export your data first, then install version 7 over the old app without uninstalling it. [MIGRATING.md](MIGRATING.md) has the steps, including what to do if Android refuses.
+Export your data first, then install version 8 over the old app without uninstalling it. [MIGRATING.md](MIGRATING.md) has the steps, including what to do if Android refuses.
 
 ## Common problems
 

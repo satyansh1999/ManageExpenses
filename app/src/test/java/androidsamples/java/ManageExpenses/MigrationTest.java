@@ -308,6 +308,42 @@ public class MigrationTest {
         assertEquals(2, dao.allExpenses().size());
     }
 
+    // From v7 of the app
+
+    @Test
+    public void from6_everythingIsInRupees_andWorthTheSame() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 6);
+        String day = "2026-03-01 08:00:01";
+        UUID trip = UUID.randomUUID();
+        db.execSQL("INSERT INTO expense_groups (id, name, created_at, kind) VALUES (?,'Goa',?,'CUSTOM')",
+            new Object[] {trip.toString(), day});
+        UUID[] ids = {UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()};
+        long[] amounts = {12_345, -700, 5};
+        for (int i = 0; i < ids.length; i++) {
+            db.execSQL("INSERT INTO expenses (id, group_id, title, date, amount_minor, trashed_at, note)"
+                + " VALUES (?,?,?,?,?,?,?)", new Object[] {ids[i].toString(), trip.toString(),
+                "Tea " + i, day, amounts[i], i == 2 ? day : null, i == 0 ? "with Sam" : null});
+        }
+        db.execSQL("INSERT INTO import_rows VALUES "
+            + "(5,3,'raw','DATE','g','d','1.00','t',NULL,'c','y',NULL,NULL)");
+        db.close();
+
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        LocalDateTime date = LocalDateTime.of(2026, 3, 1, 8, 0, 1);
+        for (int i = 0; i < ids.length; i++) {
+            Expense expense = mDatabase.expenseDao().findExpenseOrTrash(ids[i]);
+            assertEquals(new Expense(ids[i], trip, "Tea " + i, date, amounts[i], null, null,
+                i == 2 ? date : null, i == 0 ? "with Sam" : null), expense);
+            assertEquals("INR", expense.currency);
+            assertEquals(amounts[i], expense.mainMinor);
+            assertNull(expense.rate);
+        }
+        assertNull(mDatabase.expenseDao().findImportRow(5).currency);
+        assertEquals(Rates.NEW_APP, mDatabase.currencyDao().rates());
+        ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase, () -> date);
+        assertEquals(11_645, Await.value(repository.getGroupSummaries()).get(0).totalMinor);
+    }
+
     /** A new database and an upgraded one must have the same tables. */
     @Test
     public void newDatabaseStartsWithTheBuiltInLabels() throws Exception {

@@ -104,6 +104,11 @@ final class TransferMessages {
             if (ExpenseRepository.isStorageFull(result.error)) {
                 return activity.getString(R.string.save_failed_storage_full);
             }
+            if (result.error instanceof Rates.MissingException) {
+                String currency = ((Rates.MissingException) result.error).currency;
+                return activity.getString(
+                    R.string.import_rate_missing, Currencies.name(activity, currency));
+            }
             return activity.getString(R.string.import_failed);
         }
         String text = count(activity, R.plurals.imported, result.expenses);

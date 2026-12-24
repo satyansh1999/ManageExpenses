@@ -35,6 +35,7 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** The group whose month the date of a new expense was made for. */
     private static final String DATE_FOR_GROUP = "date_for_group";
     private static final String LABELS = "labels";
+    private static final String CURRENCY = "currency";
     private static final String PHOTOS = "photos";
     /** Whether the user has opened the field for the note. */
     private static final String NOTE_OPEN = "note_open";
@@ -46,6 +47,7 @@ public class ExpenseEditorViewModel extends ViewModel {
     private final SavedStateHandle mState;
     private final MutableLiveData<Expense> mLoaded = new MutableLiveData<>();
     private final LabelChoice mLabels;
+    private final CurrencyChoice mCurrency;
     private final EditedPhotos mPhotos;
     /** True only while a change is on its way to the database. */
     private boolean mChanging;
@@ -73,6 +75,8 @@ public class ExpenseEditorViewModel extends ViewModel {
         Bundle labels = state.get(LABELS);
         mLabels = labels == null ? LabelChoice.forOne(null, null) : new LabelChoice(labels);
         state.setSavedStateProvider(LABELS, () -> mLabels.toBundle());
+        mCurrency = new CurrencyChoice(state.get(CURRENCY));
+        state.setSavedStateProvider(CURRENCY, () -> mCurrency.toBundle());
         Bundle photos = state.get(PHOTOS);
         PhotoStore store = mRepository.photos();
         mPhotos = photos == null ? new EditedPhotos(store) : new EditedPhotos(store, photos);
@@ -151,6 +155,8 @@ public class ExpenseEditorViewModel extends ViewModel {
         mState.set(DATE_FOR_GROUP, expense.groupId.toString());
         mState.set(DATE, expense.date.toString());
         mLabels.set(expense.categoryId, expense.typeId);
+        mCurrency.set(expense);
+        if (isCopy()) mCurrency.forgetOwnRate();
         if (expense.hasNote()) openNote();
     }
 
@@ -178,6 +184,11 @@ public class ExpenseEditorViewModel extends ViewModel {
     @NonNull
     LabelChoice labels() {
         return mLabels;
+    }
+
+    @NonNull
+    CurrencyChoice currency() {
+        return mCurrency;
     }
 
     @NonNull
@@ -236,6 +247,7 @@ public class ExpenseEditorViewModel extends ViewModel {
         mState.remove(STORED_ID);
         mState.set(IS_COPY, true);
         mPhotos.turnIntoCopy();
+        mCurrency.forgetOwnRate();
         mState.remove(DATE_BY_HAND);
         mState.remove(DATE_FOR_GROUP);
         onGroupLoaded(current, now);
@@ -245,8 +257,8 @@ public class ExpenseEditorViewModel extends ViewModel {
         if (!canSave()) return;
         startChange();
         UUID id = UUID.fromString(mState.get(isNew() ? NEW_ID : STORED_ID));
-        Expense expense = new Expense(id, getGroupId(), title, getDateTime(), amountMinor,
-            mLabels.category(), mLabels.type()).withNote(note);
+        Expense expense = mCurrency.applyTo(new Expense(id, getGroupId(), title, getDateTime(),
+            amountMinor, mLabels.category(), mLabels.type()).withNote(note));
         ExpenseRepository.Callback<Boolean> callback =
             closing(saved -> saved ? Outcome.SAVED : Outcome.GONE);
         if (isNew()) mRepository.addExpense(expense, mPhotos.idsToSave(), callback);

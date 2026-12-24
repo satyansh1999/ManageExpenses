@@ -41,6 +41,8 @@ final class RestorePlan {
     final List<RecurringRule> newRules = new ArrayList<>();
     /** All of the backup. The database leaves out those it has. */
     final List<RecurringOccurrence> occurrences;
+    /** The currencies of the app afterwards. */
+    @NonNull Rates rates;
     int alreadyPresent;
     int photosMissing;
     int photosTooMany;
@@ -58,11 +60,12 @@ final class RestorePlan {
     /**
      * @param availablePhotos photos whose file is missing in the app and could be read from the backup
      * @throws BackupException if an expense of the backup has no group
+     * @throws Rates.MissingException if neither side has a rate between the two main currencies
      */
     @NonNull
     static RestorePlan create(@NonNull BackupContent.Data backup, @NonNull BackupContent.Data app,
                               @NonNull Set<UUID> availablePhotos, @NonNull LocalDateTime now)
-        throws BackupException {
+        throws BackupException, Rates.MissingException {
         RestorePlan plan = new RestorePlan(backup, app, now);
         plan.planTypes();
         plan.planCategories();
@@ -78,6 +81,9 @@ final class RestorePlan {
         mApp = app;
         mNow = now;
         occurrences = backup.occurrences;
+        // A new phone gets the currency of the backup, unless the user has already chosen one.
+        rates = isAppEmpty() && app.rates.equals(Rates.NEW_APP)
+            ? backup.rates : app.rates.completedBy(backup.rates);
     }
 
     int addedExpenses() {
@@ -245,7 +251,7 @@ final class RestorePlan {
             && !trashedAt.isAfter(mNow)) ? trashedAt : mNow;
     }
 
-    private void planExpenses() throws BackupException {
+    private void planExpenses() throws BackupException, Rates.MissingException {
         Map<UUID, LocalDateTime> groupTrashedInBackup = new HashMap<>();
         for (ExpenseGroup group : mBackup.groups) {
             groupTrashedInBackup.put(group.id, group.trashedAt);
@@ -267,9 +273,10 @@ final class RestorePlan {
                 LocalDateTime trashedAt = expense.trashedAt;
                 // In the trash with its group, but the app has the group outside the trash.
                 if (trashedAt == null && mActiveGroups.contains(groupId)) trashedAt = trashedWithGroup;
-                newExpenses.add(new Expense(expense.id, groupId, expense.title, expense.date,
+                newExpenses.add(valued(new Expense(expense.id, groupId, expense.title, expense.date,
                     expense.amountMinor, mCategoryIds.get(expense.categoryId),
-                    mTypeIds.get(expense.typeId), inTrashSince(trashedAt), expense.note));
+                    mTypeIds.get(expense.typeId), inTrashSince(trashedAt), expense.note,
+                    expense.currency, expense.rate, expense.rateCurrency, expense.mainMinor)));
             } else if (!trashed
                 && (known.trashedAt != null || groupTrashedInApp.get(known.groupId) != null)) {
                 restoredExpenses.add(known.restoredTo(
@@ -278,6 +285,13 @@ final class RestorePlan {
                 alreadyPresent++;
             }
         }
+    }
+
+    /** With the same currency, nothing is worth more or less than when the backup was made. */
+    private Expense valued(Expense expense) throws Rates.MissingException {
+        Expense valued = rates.main.equals(mBackup.rates.main) ? expense : expense.revalued(rates);
+        rates = rates.knowing(valued);
+        return valued;
     }
 
     private void planPhotos(Set<UUID> available) {
@@ -308,11 +322,12 @@ final class RestorePlan {
         }
     }
 
-    private void planRules() {
+    private void planRules() throws Rates.MissingException {
         Set<UUID> known = new HashSet<>();
         for (RecurringRule rule : mApp.rules) known.add(rule.id);
         for (RecurringRule rule : mBackup.rules) {
             if (!known.add(rule.id)) continue;
+            if (rates.of(rule.currency) == null) throw new Rates.MissingException(rule.currency);
             newRules.add(rule.edited(rule.title, rule.amountMinor, mCategoryIds.get(rule.categoryId),
                 mTypeIds.get(rule.typeId), rule.note, mGroupIds.get(rule.groupId), rule.unit,
                 rule.every, rule.startDate, rule.endDate));

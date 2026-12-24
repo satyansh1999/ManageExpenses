@@ -1,6 +1,6 @@
 # Features
 
-What ManageExpenses 7.1.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What ManageExpenses 8.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
@@ -15,7 +15,11 @@ Every expense belongs to a group. There are two kinds:
 - A **month**, such as "Mar 2026". You choose the month and the year; the app suggests the current month, or the next one that has no group yet.
 - A **custom** group, such as a trip or a household, with a name and, if you like, a first and a last day.
 
-The first screen shows every group with its own total. Months are sorted by year, the newest first; custom groups have a section of their own.
+The first screen shows every group with its own total. Months are sorted by year, the newest first; custom groups have a section of their own. Tapping the title of a year or of the custom groups closes or opens it. At first the latest year and the custom groups are open. A closed one shows how many groups it has.
+
+**Total.** Above the groups is the total of this month. Tapping it changes it to last month, this year, since a date of your choice or all time, or hides it. The settings have the same choice, under "Money", and bring it back. It counts expenses by their own date, whatever group they are in, so it can differ from the total of a month group.
+
+**Menu.** Pressing a group for a moment opens a menu: edit its name and dates, compare it with others, or delete it. The screen of a group has buttons for editing and deleting as well.
 
 Editing a group can change its name, its dates or its kind. Its expenses stay as they are. A group name is unique; the app says so if a name is taken. Upper and lower case count as different, so "Food" and "food" are two groups.
 
@@ -27,7 +31,9 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 - A new expense gets the current date and time. In the group of another month it gets the last day of a past month or the first day of a future one. A calendar changes the date; the time stays and decides the order within a day.
 - Dates are kept as local time without a time zone: travelling does not move an expense to another day.
 
-**Suggestions.** While you type a title, the app offers earlier titles that contain it, the latest first, each with its last amount. Choosing one fills in the title, the category and the type, and the amount if it is still empty.
+**Filters.** The chips above the expenses filter them by date, category, type, amount and, if there are several, currency. The total and the number then are those of the expenses that are shown. They work as in the [search](#search).
+
+**Suggestions.** While you type a title, the app offers earlier titles that contain it, the latest first, each with its last amount. Choosing one fills in the title, the category and the type, and the amount with its currency if it is still empty.
 
 **Sums.** The amount field works as a calculator: type `120+35` or `(80+40)/3`. A row above the keyboard has the keys for `+`, `-`, `×`, `÷` and brackets. The result is shown while you type and is saved rounded to two decimals.
 
@@ -40,11 +46,20 @@ Editing a group can change its name, its dates or its kind. Its expenses stay as
 - A small icon in the list marks expenses that have a note or photos.
 - Photos stay with their expense in the trash and are deleted together with it.
 
+## Currencies
+
+- An expense is in rupees unless you choose another currency: tap the sign at the start of the amount field and pick one from the list, which has a search field.
+- For a foreign currency there is a field for what one unit of it is worth. You type the rate; the app never goes online. It remembers the rate and suggests it the next time. Below the field you see what the amount is worth.
+- Each expense keeps the rate it was entered with. Changing the rate later, in another expense or in the settings, does not change it.
+- Lists show the amount as you entered it, and below it what it is worth. The total of a group says how many of its expenses are converted.
+- "Currency of the app", in the settings under "Money", is the currency of all totals, comparisons and the widget. If you change it, the app asks what the new one is worth and works out every total again. The amounts of the expenses stay as they are, so you can change back.
+- "Exchange rates" lists what every currency is worth and lets you change it for expenses that are still to come.
+
 ## Recurring expenses
 
 Rent, subscriptions and whatever else comes again. The settings have a list of them, under "Organise". It says how often each one comes and when next, or that it is paused or has ended.
 
-- A recurring expense has a title, an amount and, if you like, a category, a type and a note. It comes every day, week, month or year, or every so many of them, from a first day on and, if you like, until a last one.
+- A recurring expense has a title, an amount in any currency and, if you like, a category, a type and a note. It comes every day, week, month or year, or every so many of them, from a first day on and, if you like, until a last one.
 - The expense goes to the group of its month, which is created if it does not exist, or always to the same custom group.
 - The app adds it when its day has come. If the phone was off, or you have not opened the app for a while, it adds what is missing. Each one is added only once, also after restoring a backup or if you delete one of them.
 - One that comes on the 31st comes on the last day of shorter months.
@@ -99,13 +114,15 @@ All amounts can also be read as text, and a screen reader gets a description of 
 
 ## Search
 
-Finds expenses in all groups by their title and their note. Capital letters and accents make no difference. Filters narrow the result:
+Finds expenses in all groups by their title and their note. Capital letters and accents make no difference. Below the search field is a row of chips, which scrolls to the side. Each opens its choices:
 
-- first and last date,
-- lowest and highest amount,
-- groups, categories and types, also those that are "Not set".
+- **Date**: this month, last month, this year, from a date, or between two dates,
+- **Category** and **Type**: one or several, also "Not set",
+- **Amount**: lowest and highest, in the currency of the app,
+- **Group**: one or several,
+- **Currency**, if there is more than one.
 
-Filters work together. Each active filter is shown above the results and can be removed there. The number and the total of the results are at the top. Tapping a result opens it for editing.
+The filters work together, also without a text. A chip that filters says by what, and its cross takes the filter away. "Clear all" takes all of them away and keeps the text. The number and the total of the results are above the list. Tapping a result opens it for editing.
 
 ## Undo and trash
 
@@ -136,7 +153,7 @@ There are two kinds of files. Both are in the settings, under "Backup".
 
 | | Encrypted backup (`.mebackup`) | CSV file |
 |---|---|---|
-| Content | Everything except the settings: also photos, recurring expenses, the looks of categories and the trash | Groups and expenses with their categories, types and notes |
+| Content | Everything except the settings: also photos, recurring expenses, the looks of categories and the trash | Groups and expenses with their categories, types, notes, currencies and rates |
 | Who can read it | Only someone with the password | Every program, and everyone who has the file |
 | Good for | Keeping, and moving to a new phone | Working with the numbers in a spreadsheet |
 

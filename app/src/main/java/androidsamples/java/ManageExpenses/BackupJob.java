@@ -30,6 +30,7 @@ final class BackupJob {
     /** Has no type of its own, and with a wrong one some file apps would append another extension. */
     static final String MIME_TYPE = "application/octet-stream";
 
+    private final Context mContext;
     private final ExpenseDatabase mDatabase;
     private final PhotoStore mPhotos;
     /** Photos of a backup that is being restored. In the same storage as the others, to move them. */
@@ -37,6 +38,7 @@ final class BackupJob {
 
     BackupJob(@NonNull Context context, @NonNull ExpenseDatabase database,
               @NonNull PhotoStore photos) {
+        mContext = context;
         mDatabase = database;
         mPhotos = photos;
         mRestoreDirectory = new File(context.getFilesDir(), "restore");
@@ -54,6 +56,7 @@ final class BackupJob {
             data.photos.addAll(mDatabase.photoDao().all());
             data.rules.addAll(mDatabase.recurringDao().allRules());
             data.occurrences.addAll(mDatabase.recurringDao().allOccurrences());
+            data.rates = mDatabase.currencyDao().rates();
             return data;
         });
     }
@@ -228,6 +231,7 @@ final class BackupJob {
                     return p;
                 });
                 done = true;
+                AppCurrency.remember(mContext, plan.rates.main);
                 return plan;
             } finally {
                 if (!done) for (UUID id : moved) mPhotos.file(id).delete();
@@ -237,6 +241,7 @@ final class BackupJob {
 
     private void carryOut(RestorePlan plan) {
         ExpenseDao dao = mDatabase.expenseDao();
+        mDatabase.currencyDao().save(plan.rates);
         for (SpendType type : plan.changedTypes) dao.updateType(type);
         dao.insertTypes(plan.newTypes);
         for (Category category : plan.changedCategories) dao.updateCategory(category);

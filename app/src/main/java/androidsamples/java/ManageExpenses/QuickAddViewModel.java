@@ -31,10 +31,12 @@ public class QuickAddViewModel extends ViewModel {
     private static final String DATE = "date";
     private static final String DATE_BY_HAND = "date_by_hand";
     private static final String LABELS = "labels";
+    private static final String CURRENCY = "currency";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
     private final LabelChoice mLabels;
+    private final CurrencyChoice mCurrency;
 
     final TitleSuggestions suggestions;
     /** The chosen group. Null for the group of the month, and if it has been deleted. */
@@ -57,6 +59,8 @@ public class QuickAddViewModel extends ViewModel {
         Bundle labels = state.get(LABELS);
         mLabels = labels == null ? LabelChoice.forOne(null, null) : new LabelChoice(labels);
         state.setSavedStateProvider(LABELS, () -> mLabels.toBundle());
+        mCurrency = new CurrencyChoice(state.get(CURRENCY));
+        state.setSavedStateProvider(CURRENCY, () -> mCurrency.toBundle());
         group = Transformations.switchMap(state.<String>getLiveData(GROUP), id ->
             id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
     }
@@ -68,6 +72,11 @@ public class QuickAddViewModel extends ViewModel {
     @NonNull
     LabelChoice labels() {
         return mLabels;
+    }
+
+    @NonNull
+    CurrencyChoice currency() {
+        return mCurrency;
     }
 
     @NonNull
@@ -132,8 +141,8 @@ public class QuickAddViewModel extends ViewModel {
         UUID groupId = getGroupId();
         ExpenseGroup chosen = group.getValue();
         // Without a group, the repository finds or adds the one of the month and ignores this id.
-        Expense expense = new Expense(id, groupId == null ? id : groupId, title, getDateTime(),
-            amountMinor, mLabels.category(), mLabels.type());
+        Expense expense = mCurrency.applyTo(new Expense(id, groupId == null ? id : groupId, title,
+            getDateTime(), amountMinor, mLabels.category(), mLabels.type()));
         if (groupId == null) {
             mRepository.addExpenseToMonth(expense, Collections.emptyList(), new Saving<>() {
                 @Override

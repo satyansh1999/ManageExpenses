@@ -205,20 +205,13 @@ public class FindPicturesTest {
         Screens.settle();
         Ui.openTab(Screens.screen(mActivity), R.id.nav_search, new SearchFragmentArgs.Builder()
             .setFilter(filter).build().toBundle());
-        Screens.waitUntil(() -> list() != null && list().isShown() && list().getChildCount() > 0
-            && ((ViewGroup) mActivity.findViewById(R.id.filters)).getChildCount() == 5);
+        Screens.waitUntil(() -> list() != null && list().isShown() && list().getChildCount() > 0);
         Screens.picture(mActivity, name + "_results");
-        mActivity.findViewById(R.id.filter).performClick();
-        Screens.waitUntil(() -> ((ViewGroup) sheet().requireView().findViewById(R.id.types))
-            .getChildCount() == 4);
-        Screens.picture(mActivity, name + "_filter");
-        View scroll = (View) sheet().requireView().findViewById(R.id.clear).getParent().getParent()
-            .getParent();
-        scroll.scrollTo(0, 5000);
-        Screens.picture(mActivity, name + "_filter_end");
+        mActivity.findViewById(R.id.filter_amount).performClick();
+        Screens.picture(mActivity, name + "_amounts");
         ((TextView) sheet().requireView().findViewById(R.id.max)).setText("5");
         sheet().requireView().findViewById(R.id.save).performClick();
-        Screens.picture(mActivity, name + "_filter_error");
+        Screens.picture(mActivity, name + "_amounts_error");
         sheet().dismiss();
         Screens.settle();
         ((TextView) mActivity.findViewById(R.id.text)).setText("xyz");

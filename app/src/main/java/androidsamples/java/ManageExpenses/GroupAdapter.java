@@ -8,6 +8,8 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
@@ -20,6 +22,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import androidsamples.java.ManageExpenses.databinding.ItemGroupBinding;
 import androidsamples.java.ManageExpenses.databinding.ItemSectionHeaderBinding;
@@ -34,11 +37,22 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
         @Nullable final Integer year;
         /** For a header: what was spent in its section. */
         final long totalMinor;
+        /** For a header: the number of groups in its section. */
+        final int groupCount;
+        /** For a header: whether these groups are shown. */
+        final boolean isOpen;
 
-        private Row(@Nullable GroupSummary group, @Nullable Integer year, long totalMinor) {
+        private Row(@NonNull GroupSummary group) {
+            this(group, null, 0, 0, true);
+        }
+
+        private Row(@Nullable GroupSummary group, @Nullable Integer year, long totalMinor,
+                    int groupCount, boolean isOpen) {
             this.group = group;
             this.year = year;
             this.totalMinor = totalMinor;
+            this.groupCount = groupCount;
+            this.isOpen = isOpen;
         }
 
         @Override
@@ -46,12 +60,13 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
             if (!(o instanceof Row)) return false;
             Row other = (Row) o;
             return Objects.equals(group, other.group) && Objects.equals(year, other.year)
-                && totalMinor == other.totalMinor;
+                && totalMinor == other.totalMinor && groupCount == other.groupCount
+                && isOpen == other.isOpen;
         }
 
         @Override
         public int hashCode() {
-            return Objects.hash(group, year, totalMinor);
+            return Objects.hash(group, year, totalMinor, groupCount, isOpen);
         }
     }
 
@@ -71,19 +86,32 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
     };
 
     private final Consumer<ExpenseGroup> mOnOpen;
-    private final Consumer<ExpenseGroup> mOnEdit;
+    private final Consumer<ExpenseGroup> mOnMenu;
+    private final Consumer<Row> mOnHeader;
 
-    GroupAdapter(@NonNull Consumer<ExpenseGroup> onOpen, @NonNull Consumer<ExpenseGroup> onEdit) {
+    /**
+     * @param onMenu receives the group after a long press
+     * @param onHeader receives the header that was tapped
+     */
+    GroupAdapter(@NonNull Consumer<ExpenseGroup> onOpen, @NonNull Consumer<ExpenseGroup> onMenu,
+                 @NonNull Consumer<Row> onHeader) {
         super(DIFF);
         mOnOpen = onOpen;
-        mOnEdit = onEdit;
+        mOnMenu = onMenu;
+        mOnHeader = onHeader;
         // Keeps the scroll position after a rotation: the list arrives after the first layout.
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
 
-    /** Puts a header before every section. The groups come in the order of the repository. */
+    /**
+     * Puts a header before every section, and leaves out the groups of the closed ones.
+     *
+     * @param groups in the order of the repository
+     * @param isOpen receives the year of a section, or null for the custom groups
+     */
     @NonNull
-    static List<Row> withHeaders(@NonNull List<GroupSummary> groups) {
+    static List<Row> withHeaders(@NonNull List<GroupSummary> groups,
+                                 @NonNull Predicate<Integer> isOpen) {
         List<Row> rows = new ArrayList<>();
         int start = 0;
         while (start < groups.size()) {
@@ -93,8 +121,9 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
             for (; end < groups.size() && Objects.equals(year, yearOf(groups.get(end))); end++) {
                 total += groups.get(end).totalMinor;
             }
-            rows.add(new Row(null, year, total));
-            for (GroupSummary group : groups.subList(start, end)) rows.add(new Row(group, null, 0));
+            boolean open = isOpen.test(year);
+            rows.add(new Row(null, year, total, end - start, open));
+            if (open) for (GroupSummary group : groups.subList(start, end)) rows.add(new Row(group));
             start = end;
         }
         return rows;
@@ -102,7 +131,7 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
 
     @Nullable
     private static Integer yearOf(GroupSummary summary) {
-        return summary.group.month == null ? null : summary.group.month.getYear();
+        return OpenSections.yearOf(summary.group);
     }
 
     @Override
@@ -123,14 +152,29 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
     public void onBindViewHolder(@NonNull Holder holder, int position) {
         Row row = getItem(position);
         if (row.group == null) {
-            ItemSectionHeaderBinding header = (ItemSectionHeaderBinding) holder.binding;
-            Context context = header.getRoot().getContext();
-            header.sectionTitle.setText(row.year == null
-                ? context.getString(R.string.kind_custom) : String.valueOf(row.year));
-            header.sectionAmount.setText(Ui.formatAmount(context, row.totalMinor));
+            bind((ItemSectionHeaderBinding) holder.binding, row);
         } else {
             bind((ItemGroupBinding) holder.binding, row.group);
         }
+    }
+
+    private void bind(ItemSectionHeaderBinding header, Row row) {
+        View view = header.getRoot();
+        Context context = view.getContext();
+        String name = row.year == null
+            ? context.getString(R.string.kind_custom) : String.valueOf(row.year);
+        header.sectionTitle.setText(row.isOpen ? name
+            : context.getString(R.string.section_closed, name, context.getResources()
+                .getQuantityString(R.plurals.filter_groups, row.groupCount, row.groupCount)));
+        header.sectionAmount.setText(Ui.formatAmount(context, row.totalMinor));
+        // Down, or in the direction of reading.
+        boolean leftToRight = context.getResources().getConfiguration().getLayoutDirection()
+            == View.LAYOUT_DIRECTION_LTR;
+        header.sectionArrow.setRotation(row.isOpen ? 0 : leftToRight ? -90 : 90);
+        ViewCompat.setAccessibilityHeading(view, true);
+        ViewCompat.setStateDescription(view, context.getString(
+            row.isOpen ? R.string.section_is_open : R.string.section_is_closed));
+        view.setOnClickListener(v -> mOnHeader.accept(row));
     }
 
     private void bind(ItemGroupBinding row, GroupSummary summary) {
@@ -140,12 +184,16 @@ class GroupAdapter extends ListAdapter<GroupAdapter.Row, GroupAdapter.Holder> {
         String dates = describeDates(context, group.startDate, group.endDate);
         row.dates.setText(dates);
         row.dates.setVisibility(dates == null ? View.GONE : View.VISIBLE);
-        row.count.setText(context.getResources().getQuantityString(
-            R.plurals.expense_count, summary.expenseCount, summary.expenseCount));
+        row.count.setText(Ui.describeCount(
+            context, R.plurals.expense_count, summary.expenseCount, summary.converted));
         row.groupTotal.setText(Ui.formatAmount(context, summary.totalMinor));
-        row.edit.setContentDescription(context.getString(R.string.edit_group_named, group.name));
         row.getRoot().setOnClickListener(v -> mOnOpen.accept(group));
-        row.edit.setOnClickListener(v -> mOnEdit.accept(group));
+        row.getRoot().setOnLongClickListener(v -> {
+            mOnMenu.accept(group);
+            return true;
+        });
+        ViewCompat.replaceAccessibilityAction(row.getRoot(),
+            AccessibilityActionCompat.ACTION_LONG_CLICK, context.getString(R.string.group_menu), null);
     }
 
     /** For example "Feb 10 – 14, 2026", or null if there are no dates. */

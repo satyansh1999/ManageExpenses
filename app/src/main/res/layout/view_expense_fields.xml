@@ -9,7 +9,7 @@
     android:orientation="vertical">
 
   <!-- Below each other when the text is large: ExpenseFields. Below the amount appears the result of
-       a sum. -->
+       a sum. The sign of the currency at its start is set by CurrencyFields. -->
   <LinearLayout
       android:id="@+id/title_and_amount"
       android:layout_width="match_parent"
@@ -21,7 +21,7 @@
         android:id="@+id/title_layout"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="3"
+        android:layout_weight="5"
         android:hint="@string/expense_title">
 
       <!-- nextFocus: "Next" on the keyboard skips the suggestions. -->
@@ -39,7 +39,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:layout_weight="2"
+        android:layout_weight="4"
         android:hint="@string/expense_amount"
         app:errorIconDrawable="@null"
         app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
@@ -53,6 +53,24 @@
           android:inputType="numberDecimal|numberSigned" />
     </com.google.android.material.textfield.TextInputLayout>
   </LinearLayout>
+
+  <!-- Only for an amount in a foreign currency. -->
+  <com.google.android.material.textfield.TextInputLayout
+      android:id="@+id/rate_layout"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:visibility="gone"
+      tools:hint="@string/rate_field"
+      tools:visibility="visible">
+
+    <com.google.android.material.textfield.TextInputEditText
+        android:id="@+id/rate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:inputType="numberDecimal" />
+  </com.google.android.material.textfield.TextInputLayout>
 
   <!-- Earlier titles that match (item_suggestion.xml). Part of the sheet and not a popup, which would
        cover what is below. -->

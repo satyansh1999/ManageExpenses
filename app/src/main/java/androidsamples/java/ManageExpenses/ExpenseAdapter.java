@@ -1,12 +1,14 @@
 package androidsamples.java.ManageExpenses;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.content.res.Resources;
 import android.graphics.Typeface;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -21,6 +23,7 @@ import androidx.recyclerview.widget.ListAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.color.MaterialColors;
 
 import java.time.LocalDateTime;
@@ -100,7 +103,7 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         row.title.setText(titleOf(context, item.expense.title));
         showDate(row, item);
         row.recurringIcon.setVisibility(item.isRecurring ? View.VISIBLE : View.GONE);
-        row.amount.setText(Ui.formatAmount(context, item.expense.amountMinor));
+        row.amount.setText(describeAmount(context, item.expense));
         showLabels(row, item);
         showNoteAndPhotos(row, item);
 
@@ -122,6 +125,21 @@ class ExpenseAdapter extends ListAdapter<ExpenseItem, ExpenseAdapter.Holder> {
         });
         ViewCompat.replaceAccessibilityAction(card, AccessibilityActionCompat.ACTION_LONG_CLICK,
             context.getString(R.string.select_expense), null);
+    }
+
+    /** As it was entered. For a foreign currency, what it is worth in that of the app comes below. */
+    private static CharSequence describeAmount(Context context, Expense expense) {
+        String amount = Ui.formatAmount(context, expense.amountMinor, expense.currency);
+        if (expense.currency.equals(AppCurrency.get(context))) return amount;
+        SpannableStringBuilder text = new SpannableStringBuilder(amount).append('\n');
+        int start = text.length();
+        text.append(Ui.formatAmount(context, expense.mainMinor));
+        text.setSpan(new RelativeSizeSpan(0.8f), start, text.length(),
+            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(MaterialColors.getColor(context,
+                com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY)),
+            start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     private void showDate(ItemExpenseBinding row, ExpenseItem item) {

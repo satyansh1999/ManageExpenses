@@ -190,7 +190,7 @@ public class MonthWidget extends AppWidgetProvider {
         if (paint.measureText(full) > width) {
             // Better "1.2M" than an amount whose end is missing.
             text = total == null ? context.getString(R.string.widget_hidden_short)
-                : formatShort(resources, total);
+                : formatShort(context, total);
         }
         float labelHeight = lineHeight(paint, sp(resources, LABEL_SP));
         boolean showLabel = labelHeight + lineHeight(paint, smallest) <= height;
@@ -217,9 +217,10 @@ public class MonthWidget extends AppWidgetProvider {
         return views;
     }
 
-    private static String formatShort(Resources resources, long total) {
-        return CompactDecimalFormat.getInstance(resources.getConfiguration().getLocales().get(0),
-            CompactDecimalFormat.CompactStyle.SHORT).format(BigDecimal.valueOf(total, 2));
+    private static String formatShort(Context context, long total) {
+        return Currencies.symbol(context, AppCurrency.get(context)) + CompactDecimalFormat.getInstance(
+            Currencies.locale(context), CompactDecimalFormat.CompactStyle.SHORT)
+            .format(BigDecimal.valueOf(total, 2));
     }
 
     private static float sp(Resources resources, float size) {

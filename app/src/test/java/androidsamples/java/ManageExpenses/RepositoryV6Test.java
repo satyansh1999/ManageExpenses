@@ -217,9 +217,9 @@ public class RepositoryV6Test {
             LabelChange.NONE.category(FOOD), cast(c)));
         delete(gone);
         delete(deleted);
-        assertEquals(Arrays.asList(new GroupSummary(mar, 750, 2, 1), new GroupSummary(jan, 0, 0, 0),
-            new GroupSummary(old, -100, 1, 1)), Await.value(mRepository.getGroupSummaries()));
-        assertEquals(new GroupSummary(mar, 750, 2, 1), Await.value(mRepository.getGroupSummary(mar.id)));
+        assertEquals(Arrays.asList(new GroupSummary(mar, 750, 2, 1, 0), new GroupSummary(jan, 0, 0, 0, 0),
+            new GroupSummary(old, -100, 1, 1, 0)), Await.value(mRepository.getGroupSummaries()));
+        assertEquals(new GroupSummary(mar, 750, 2, 1, 0), Await.value(mRepository.getGroupSummary(mar.id)));
         assertNull(Await.value(mRepository.getGroupSummary(gone.id)));
         assertNull(Await.value(mRepository.getGroup(gone.id)));
         assertEquals(650L, (long) Await.value(mRepository.getOverallTotal()));
@@ -338,8 +338,8 @@ public class RepositoryV6Test {
         mNow = mNow.plusHours(1);
         delete(food);
         assertEquals(Arrays.asList(
-            new TrashItem(food.id, true, "Food", null, false, mNow, 750, 2, 3),
-            new TrashItem(early.id, false, "Early", "Food", true, mNow.minusHours(1), 7, 0, 0)), trash());
+            new TrashItem(food.id, true, "Food", null, false, mNow, 750, 2, 3, null),
+            new TrashItem(early.id, false, "Early", "Food", true, mNow.minusHours(1), 7, 0, 0, "INR")), trash());
         assertEquals(mNow.plusDays(30), trash().get(0).removalDate());
     }
 
@@ -697,7 +697,7 @@ public class RepositoryV6Test {
                 : V4 + "Food," + DATE + ",5.00,Tea\n", 1, 0, 0);
             assertEquals(Collections.singletonList(food), mDao.allGroupsAndTrash());
             assertEquals(Collections.singletonList(tea), mDao.allExpenses());
-            assertEquals(new TrashItem(other.id, false, "Other", "Food", false, mNow, 500, 0, 0),
+            assertEquals(new TrashItem(other.id, false, "Other", "Food", false, mNow, 500, 0, 0, "INR"),
                 trash().get(0));
             delete(food);
             Await.result(c -> mRepository.emptyTrash(cast(c)));
