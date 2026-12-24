@@ -9,14 +9,20 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.appcompat.view.menu.MenuItemImpl;
+import androidx.appcompat.widget.ActionBarContextView;
+import androidx.appcompat.widget.ActionMenuView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.widget.NestedScrollView;
+import androidx.exifinterface.media.ExifInterface;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+
+import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -26,18 +32,24 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.GraphicsMode;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 /**
  * Opens the screens for groups, expenses, comparison, search and settings, and measures them with
  * {@link ScreenScan}. Those of the lock, the backup, recurring expenses, notes and photos are in
- * {@link SecondScreenScanTest}.
+ * {@link SecondScreenScanTest}; the screen for several expenses is in {@link RowsScanTest} and, for
+ * the parts of one, in {@link SplitScanTest}. Here are the lists that open above it, and the parts
+ * in the list and the editor.
  */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -46,6 +58,7 @@ public class ScreenScanTest {
 
     private final ScreenScan mScan = new ScreenScan();
     private MainActivity mActivity;
+    private UUID mParty;
 
     @Before
     public void fillApp() {
@@ -63,8 +76,40 @@ public class ScreenScanTest {
             }
         }
         addForAllSections(repository);
+        addSplit(repository);
         UUID old = Screens.addGroup("Old");
         Await.<UndoToken>result(d -> repository.deleteGroup(old, d));
+    }
+
+    /** A bill of 54 dollars in two parts, of which the first one has two photos. */
+    private void addSplit(ExpenseRepository repository) {
+        mParty = Screens.addGroup("Party");
+        LocalDateTime day = LocalDate.of(2025, 2, 21).atTime(12, 0);
+        Expense cake = new Expense(UUID.randomUUID(), mParty, "Cake", day, 5_400,
+            BuiltInLabels.CATEGORIES.get(0).id, BuiltInLabels.TYPES.get(0).id)
+            .withCurrency("USD", "84.5", "INR");
+        List<UUID> photos = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            Uri picture;
+            try {
+                picture = Uri.fromFile(PhotoTests.picture(ApplicationProvider.getApplicationContext(),
+                    "cake" + i + ".jpg", 300, 450, ExifInterface.ORIENTATION_NORMAL));
+            } catch (IOException e) {
+                throw new AssertionError(e);
+            }
+            photos.add(Await.result(d -> repository.photos().add(picture, d)));
+        }
+        Await.<Boolean>result(d -> repository.addExpense(cake, photos, d));
+        StoredExpense original = Await.result(d -> repository.loadStored(cake.id, d));
+        Expense first = new Expense(cake.id, mParty, "Cake", day, 3_000, cake.categoryId, cake.typeId)
+            .withCurrency("USD", null, null);
+        Expense second = new Expense(UUID.randomUUID(), mParty, "Candles", day.minusHours(1), 2_400)
+            .withCurrency("USD", null, null);
+        RowsResult result = Await.result(d -> repository.saveRows(new RowsRequest(mParty,
+            Arrays.asList(new RowsRequest.Row(first, photos, false, false),
+                new RowsRequest.Row(second, Collections.emptyList(), false, false)),
+            null, true, original), d));
+        assertEquals(RowsResult.Status.SAVED, result.status);
     }
 
     /** So that every section of Insights has numbers, also those about the last months. */
@@ -262,6 +307,73 @@ public class ScreenScanTest {
         return rows.findViewHolderForAdapterPosition(position).itemView;
     }
 
+    /** The parts in the list, the editor and their sheet, and what opens above the split screen. */
+    private void parts() {
+        Ui.navigate(screen(), GroupsFragmentDirections.openGroup(mParty, "Party"));
+        assertTrue(row("Cake").findViewById(R.id.split_icon).isShown());
+        scan("parts in the list");
+        row("Cake").performLongClick();
+        Screens.settle();
+        ActionBarContextView bar = mActivity.findViewById(androidx.appcompat.R.id.action_mode_bar);
+        choose(bar, R.id.selection_delete);
+        scan("delete question of a selection with a part");
+        ((DialogFragment) Taps.dialogOf(screen())).dismiss();
+        new ViewModelProvider(screen()).get(ExpenseSelection.State.class)
+            .set(Collections.emptySet());
+        Screens.settle();
+        row("Cake").performClick();
+        waitUntilReady();
+        Screens.waitUntil(() -> view(R.id.parts).isShown());
+        scan("part in the editor");
+        view(R.id.parts).performClick();
+        Screens.settle();
+        Taps.rowIn(Taps.dialogOf(screen()).requireView(), R.id.parts, "Candles");
+        scan("parts sheet");
+        Taps.dialogOf(screen()).dismiss();
+        Screens.settle();
+        view(R.id.delete).performClick();
+        scan("delete question of a part");
+        Taps.dialogOf(screen()).dismiss();
+        Screens.settle();
+        ((TextView) view(R.id.title)).setText("Big cake");
+        view(R.id.split).performClick();
+        scan("question before splitting");
+        Taps.dialogOf(screen()).dismiss();
+        Screens.settle();
+        ((TextView) view(R.id.title)).setText("Cake");
+        RowsScreen split = SplitScreen.fromEditor(mActivity);
+        split.tap(R.id.add_receipt);
+        scan("where the receipt comes from");
+        Taps.choose(split.fragment(), PhotoSources.hasCamera(mActivity) ? 2 : 1);
+        DialogFragment choice = Taps.dialogOf(split.fragment());
+        RecyclerView photos = choice.requireView().findViewById(R.id.choices);
+        Screens.waitUntil(() -> photos.findViewHolderForAdapterPosition(1) != null);
+        scan("choice of a photo");
+        choice.dismiss();
+        Screens.settle();
+        split.tap(R.id.close);
+        split.waitUntilClosed();
+
+        split = SplitScreen.openNew(mActivity, mParty, "Drinks", "");
+        View bill = Taps.dialogOf(split.fragment()).requireView();
+        ((TextInputLayout) bill.findViewById(R.id.amount_layout)).findViewById(
+            com.google.android.material.R.id.text_input_start_icon).performClick();
+        Taps.pick(Taps.dialogOf(split.fragment()), "US Dollar");
+        ((TextView) bill.findViewById(R.id.rate)).setText("no");
+        bill.findViewById(R.id.save).performClick();
+        scan("total in dollars, errors");
+        back();
+        back();
+    }
+
+    private static void choose(ActionBarContextView bar, int action) {
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            if (!(bar.getChildAt(i) instanceof ActionMenuView)) continue;
+            ((MenuItemImpl) ((ActionMenuView) bar.getChildAt(i)).getMenu().findItem(action)).invoke();
+        }
+        Screens.settle();
+    }
+
     private void allScreens() throws Exception {
         mActivity = Screens.open();
         waitForRow("Jan 2025");
@@ -274,6 +386,7 @@ public class ScreenScanTest {
         waitUntilReady();
         scan("custom group");
         back();
+        parts();
 
         row("Mar 2025").performClick();
         waitForRow("Expense 1");
