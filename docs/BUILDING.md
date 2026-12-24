@@ -23,6 +23,8 @@ The build finds the Android SDK through `local.properties` (a line `sdk.dir=/pat
 | `./gradlew assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk` |
 | `./gradlew installDebug` | Builds the debug app and installs it on the connected device |
 | `./gradlew testDebugUnitTest` | Tests that run on the computer, including those of the database and the screens. Report: `app/build/reports/tests/testDebugUnitTest/index.html`. Pictures of the screens: `app/build/screens` |
+| `./gradlew testDebugUnitTest -PtestForks=6` | The same, with 6 test classes at a time instead of one. Each takes a processor core and memory of its own. If tests say "Waited too long", use fewer |
+| `./gradlew testDebugUnitTest --tests '*.MoneyTest'` | Only one test class. `--tests` can be there several times |
 | `./gradlew connectedDebugAndroidTest` | Tests that run on the connected device. Report: `app/build/reports/androidTests/connected/debug/index.html` |
 | `./gradlew lintDebug` | Android's code checks. Report: `app/build/reports/lint-results-debug.html`. Errors fail the build, warnings do not |
 | `./gradlew assembleRelease` | `app/build/outputs/apk/release/app-release-unsigned.apk` |
@@ -57,13 +59,13 @@ Back up `~/.android/debug.keystore` if you use debug builds for your real data. 
 
 ## Installing over an older version
 
-Export your data first, then install version 10 over the old app without uninstalling it. [MIGRATING.md](MIGRATING.md) has the steps, including what to do if Android refuses.
+Export your data first, then install version 11 over the old app without uninstalling it. [MIGRATING.md](MIGRATING.md) has the steps, including what to do if Android refuses.
 
 ## Common problems
 
 | Message | Reason and solution |
 |---|---|
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app is signed with another key, usually because it was built on another computer. Its data is still there. Do not uninstall it before you have exported; see [MIGRATING.md](MIGRATING.md#step-3-install-version-10-over-the-old-app) |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app is signed with another key, usually because it was built on another computer. Its data is still there. Do not uninstall it before you have exported; see [MIGRATING.md](MIGRATING.md#step-3-install-version-11-over-the-old-app) |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | A newer version is installed |
 | `INSTALL_FAILED_OLDER_SDK` | The device has a version older than Android 7.0 |
 | `Dependency requires at least JVM runtime version 17` | `JAVA_HOME` points to an older JDK |

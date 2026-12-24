@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 10.0.0.
+Known limitations of version 11.0.0.
 
 ## Expenses
 
@@ -57,11 +57,16 @@ Known limitations of version 10.0.0.
 
 ## Insights
 
-- The charts show at most 36 months, the latest of the chosen time.
+- The sections that follow the chips show at most 36 months, the latest of the chosen time; Year against year at most 12.
 - Saturday and Sunday are the weekend, or Friday and Saturday where that is usual. Android knows only Sunday for some countries, such as India; the app counts Saturday there as well.
-- The days of the week cannot be opened, because the search has no such filter.
+- Some numbers cannot be opened, because the search has no filter for them: the days of the week, the squares of Categories by weekday, the two parts of Fixed or flexible, No-spend days, and in the Month-end estimate everything that is not spent or entered yet.
+- Tapping a name in Categories by weekday shows all expenses of this category, also the recurring ones if the section leaves them out. The section says so.
 - A type or a category whose amounts in a month are below zero in sum has no share, and a day below zero looks like one without expenses.
 - A bar of types is as high as the sum of the month. If something came back, its parts are drawn smaller than their amounts; the numbers below the chart are exact.
+- "Fixed" is only what a recurring expense of the app has added, or was made from. Rent that you typed yourself counts as flexible, also in all months before you set up a recurring expense for it.
+- The Month-end estimate is a simple calculation, not a forecast: it knows nothing of what you plan and have not entered. It needs five days of the month. A recurring expense whose currency has no exchange rate is missing in it, and it says so.
+- What changed needs three full months of expenses, and never shows the current month.
+- Year against year needs expenses from more than a year ago. A month before your first expense says "No data".
 
 ## Privacy
 
@@ -76,7 +81,9 @@ Known limitations of version 10.0.0.
 - The automatic backup is off until you turn it on. Its folder is usually on the same phone, so a lost phone takes the backups with it. Copy one to another place now and then.
 - Nobody can open an encrypted backup without its password.
 - The automatic backup deletes only files that it remembers making. After you reinstall the app or choose another folder, the older files stay where they are until you delete them.
-- The settings of the app, the app lock and the list of rows to fix are not in a backup.
+- These are not in an encrypted backup: the app lock, the list of rows to fix, which years are open on the first screen, and of the automatic backup whether it is on, its folder, its password and whether it makes CSV files.
+- A restore only fills in settings that were never chosen on the phone. To get all of them, import the backup before you choose any.
+- CSV files have no settings.
 - If Android closes the app while it asks for the password of a new encrypted backup, an empty file can stay behind in the place you chose.
 - The trash relies on the clock of the phone. If the clock goes back by more than a day or forward by more than 30 days, also because you did not open the app for so long, everything in the trash is kept for 30 more days. A clock that is wrong by less than 30 days, or for several days, can shorten or extend the time.
 - What has left the trash can come back only from a backup or an exported file. CSV files do not contain the trash.
@@ -90,10 +97,10 @@ Known limitations of version 10.0.0.
 
 ## Updating
 
-- There is no way back from version 10 to an older version. Versions before 8 cannot read the converted database, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
-- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Files exported by versions 8 to 10 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
+- There is no way back from version 11 to an older version. Versions before 8 cannot read the converted database, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
+- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 11 without its settings, and do not say so. Files exported by versions 8 to 11 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
 - Version 1 cannot be updated. It has another application id and no export.
-- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 10 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
+- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 11 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
 
 ## Builds and devices
 

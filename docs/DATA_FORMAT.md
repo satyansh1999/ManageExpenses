@@ -3,9 +3,9 @@
 The files that ManageExpenses writes and reads:
 
 - **CSV**, which every spreadsheet program can open. It has the groups and the expenses with their notes. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
-- **The encrypted backup**, `.mebackup`, which has everything. See [below](#the-encrypted-backup).
+- **The encrypted backup**, `.mebackup`, which has everything, also the settings. See [below](#the-encrypted-backup).
 
-## The CSV file version 10 writes
+## The CSV file version 11 writes
 
 A CSV file in UTF-8 with a header row and fourteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
 
@@ -30,7 +30,7 @@ Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f
 | `Currency` | Of an expense: the three letters of its currency, as in ISO 4217 |
 | `Rate`, `Rate currency` | Of an expense in another currency than that of the app: what one unit was worth, and in which currency. `84.5` and `INR` mean 1 USD = 84.5 INR. Else empty |
 
-Not in the file: the icons and colours of categories and types, photos, and the rules for recurring expenses. The expenses that a rule has added are in it like all others.
+Not in the file: the icons and colours of categories and types, photos, the rules for recurring expenses, and the settings of the app. The expenses that a rule has added are in it like all others.
 
 A group is written as a row of its own with the description `_` and the amount `0.00`. Its date is the date the group was created. This keeps empty groups and the order of the groups. All versions wrote groups in this way; only versions from 6 on add `Kind`, `From` and `To`.
 
@@ -45,7 +45,7 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 | 5.0.0 | `Group,Date,Amount,Description,ID` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 6.0.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 7.0.0, 7.1.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
-| 8.0.0 to 10.0.0 | As 7.0.0, then `Currency,Rate,Rate currency` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 8.0.0 to 11.0.0 | As 7.0.0, then `Currency,Rate,Rate currency` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 
@@ -102,7 +102,7 @@ Older versions are not made for files from newer ones. Version 7 reads a file fr
 
 ## The encrypted backup
 
-A `.mebackup` file is encrypted with a password. [SECURITY.md](SECURITY.md#5-the-backup-file) describes the encryption and has a program that decrypts a file without the app. This section describes what is inside. The code is in `BackupContent.java` (reading and writing), `RestorePlan.java` (what a restore adds) and `BackupJob.java` (the files).
+A `.mebackup` file is encrypted with a password. [SECURITY.md](SECURITY.md#5-the-backup-file) describes the encryption and has a program that decrypts a file without the app. This section describes what is inside. The code is in `BackupContent.java` (reading and writing), `RestorePlan.java` (what a restore adds), `SettingsBackup.java` (the settings) and `BackupJob.java` (the files).
 
 ### Content
 
@@ -127,12 +127,44 @@ A ZIP stream:
 | `photos` | `id`, `expense`, `position` |
 | `rules` | `id`, `title`, `amount`, `category`, `type`, `note`, `group`, `unit`, `every`, `start`, `end`, `activeFrom`, `paused`, `created`, `currency` |
 | `occurrences` | `rule`, `day`, `expense`: the days for which a rule has added an expense, also if that was deleted later |
+| `settings` | What the user has chosen in the app; see [Settings](#settings). Written since version 11. Left out if nothing was ever chosen |
 
-All but the first two are lists. What is in the trash is included, with the time in `trashed`. The settings of the app, the app lock and the rows of imported files that could not be read are not in the backup.
+`format` is a number, `created` a date and `settings` an object. All others are lists. What is in the trash is included, with the time in `trashed`. The app lock, the folder and the password of the automatic backup, which years are open on the first screen, and the rows of imported files that could not be read are not in the backup.
 
 Unknown names and entries are skipped, so a later version can add some without changing `format`. It must raise `format` only if an older app would lose something important without noticing; older apps then refuse the file. Version 8 did so for currencies, because version 7 would add up dollars and rupees; it still writes format 1 if there are only rupees. An amount without a currency is in rupees.
 
-A backup counts as damaged if an amount is larger than the app can store (9,223,372,036,854 in hundredths), if a rule starts before 1970 or after 2099, or if `activeFrom` is outside the years 0 to 9999. Texts of more than 100,000 characters are cut. The app never writes any of this.
+Versions 7 to 10 skip `settings` and restore everything else, without a message about it. The settings are therefore no reason to raise `format`.
+
+A backup counts as damaged if an amount is larger than the app can store (9,223,372,036,854 in hundredths), if a rule starts before 1970 or after 2099, or if `activeFrom` is outside the years 0 to 9999. Texts of more than 100,000 characters are cut. A number of more than 1,024 digits makes the whole backup unreadable, wherever it is, also in a place that is skipped; this was so in earlier versions as well. The app never writes any of this.
+
+### Settings
+
+`settings` has only what the user has chosen. What was never touched is left out, so that a restore cannot turn a default into a choice. All names are optional.
+
+| Name | Value |
+|---|---|
+| `mode` | `system`, `light` or `dark` |
+| `colour_theme` | `navy`, `indigo`, `wallpaper`, `nord`, `solarized`, `gruvbox`, `catppuccin`, `rose_pine` or `dracula` |
+| `home_total` | The total on the first screen, an object: `home_total` is `this_month`, `last_month`, `this_year`, `since`, `all` or `off`; with `since`, `home_total_from` is the day |
+| `compare_view` | The view in Compare: `totals`, `categories`, `types` or `days` |
+| `compare` | What Compare compares, an object with one of these: `compare_rule` is `latest_3_months`, `latest_6_months` or `month_and_year_ago`; or `compare_groups` has the ids of the groups, with commas |
+| `insights_sections` | The sections that Insights shows, in their order, with commas: `months`, `categories`, `types`, `calendar`, `weekdays`, `estimate`, `year_ago`, `shares`, `changes`, `biggest`, `category_weekdays`, `no_spend`, `fixed`, `currencies`. An empty text means that all are hidden |
+| `insights_choices` | What is chosen inside these sections, an object; see below |
+| `backup_frequency` | How often the automatic backup runs: `daily`, `weekly` or `monthly` |
+| `backup_keep` | How many of its files are kept, a number from 1 to 100 |
+
+The names in `insights_choices`; days are texts such as `2026-03-31`:
+
+| Name | Value |
+|---|---|
+| `insights_span` | The time of the chips at the top: `6_months`, `12_months`, `this_year` or `dates`; with the days `insights_from` and `insights_until` |
+| `insights_categories`, `insights_combined` | Categories by month: the ids of the categories, with commas, and whether they are added up |
+| `insights_shares` | Types by month: whether it shows shares instead of amounts |
+| `insights_week_span`, `insights_without_recurring` | Days of the week: `4_weeks`, `3_months`, `12_months`, `this_year`, `all` or `dates`, with `insights_week_from` and `insights_week_until`; and whether recurring expenses are left out |
+| `insights_grid_span`, `insights_grid_without_recurring` | The same for Categories by weekday, with `insights_grid_from` and `insights_grid_until` |
+| `insights_biggest_without_recurring`, `insights_no_spend_without_recurring` | Whether Biggest expenses and No-spend days leave out recurring expenses |
+
+A value that is unknown or wrong loses only that setting, never any data. `insights_choices` counts as one setting, and so do `home_total` and `compare`. Days before 1900 or after 2100, and a last day before the first one, are wrong.
 
 ### What a restore does
 
@@ -144,6 +176,7 @@ It adds what the app does not have. It changes or deletes nothing, so restoring 
 - **Currencies**: rates that the app has stay. Missing ones are taken from the backup. The app keeps its own currency, and what each expense is worth is worked out in it. An empty app takes over the currency of the backup. If nothing connects the two currencies, nothing is restored, and the app says to enter a rate.
 - **Photos** that an expense lacks are added, up to 5. This also brings back photos that were removed from an expense since the backup. A photo whose file the app has lost gets it back, for example after Android's own restore, which leaves the photos out.
 - **Recurring expenses** go on where they were. Days for which one has been added are never added again, whether the backup or the app knows of them. Afterwards the app adds what has become due since the backup.
+- **Settings** that were never chosen in the app are taken over, each by itself. What was chosen in the app stays. The categories and groups in them become those that the app has; missing ones are left out, and fewer than two groups to compare are no choice. How often the automatic backup runs, and how many files it keeps, are not taken over while it is on. The colours of the wallpaper need Android 12. A restore never turns on the app lock or the automatic backup.
 - **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup. If one has the name of another that the user had deleted, the deleted one, which every new app has again, takes the free name.
 
-**If it fails**, because of a wrong password, a damaged file or full storage, nothing is changed. The file is checked completely before anything is read from it. The photos are copied to a folder of their own first, and get to their place in the same step in which the database is changed.
+**If it fails**, because of a wrong password, a damaged file or full storage, nothing is changed, neither data nor settings. The settings are taken over last, after all of the data. The file is checked completely before anything is read from it. The photos are copied to a folder of their own first, and get to their place in the same step in which the database is changed.

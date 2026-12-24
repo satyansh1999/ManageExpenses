@@ -2,6 +2,41 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 11.0.0 (version code 12) - 2026-12-24
+
+How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
+
+New:
+
+- The tab Insights can be customised. The icon at the top opens a list of its sections: hide those you do not need, show others, and drag them into your order, or move them up and down in steps. Until you change something, the tab is as before.
+- Nine new sections for Insights, hidden at first:
+  - Month-end estimate: what this month will probably cost, from what is spent, what is still due and your usual pace.
+  - Year against year: each month beside the same one a year before.
+  - Category shares: how the chosen time is divided among all categories.
+  - What changed: which categories went up or down most in the last full month.
+  - Biggest expenses: the ten largest. A tap opens the expense.
+  - Categories by weekday: on which days each category costs how much.
+  - No-spend days: how many days had no expense, and the longest run of them.
+  - Fixed or flexible: how much of each month recurring expenses take.
+  - Currencies: what was spent in each currency, and what that is worth.
+- An encrypted backup now has the settings, too: colours, the total on the first screen, and what is chosen in Compare and Insights. A restore takes over those that you have not set on the phone, and says "Settings were taken over too." The app lock and the automatic backup are never turned on by a restore.
+
+Changed:
+
+- The note about the dates of expenses is at the end of the tab Insights.
+- In Insights, the choice of the time is only there if a section that is shown follows it.
+
+Fixed:
+
+- In Insights, the total of a time that does not have whole months says its dates, such as "Dec 10 – 20, 2026". Before, it said "Total of 1 month".
+- In Types by month, the share after a long name is no longer cut off with a very large font.
+
+Project:
+
+- The database and the export files are the same as in 10.0.0.
+- Backups have an additional part for the settings. Versions 7 to 10 can still restore them; they skip the settings.
+- `-PtestForks` runs several test classes at the same time; see [docs/BUILDING.md](docs/BUILDING.md).
+
 ## 10.0.0 (version code 11) - 2026-12-24
 
 How to update without losing data is described in [docs/MIGRATING.md](docs/MIGRATING.md), and everything the app does in [docs/FEATURES.md](docs/FEATURES.md).
