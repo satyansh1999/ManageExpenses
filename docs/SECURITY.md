@@ -2,7 +2,7 @@
 
 How the optional app lock and the encrypted backup file (`.kakei`) work, and what they cannot do.
 The classes of the lock are in the folder `lock` and those of the backup in `data/backup`, below
-`app/src/main/java/io/github/satyanshs/kakei/`.
+`app/src/main/java/kakei/expenses/`.
 
 ## 1. What is protected, and from whom
 

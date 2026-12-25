@@ -6,7 +6,8 @@ The newest version is at the top. Dates come from the git history. Versions 1 to
 
 Backups and CSV files from earlier versions can still be imported.
 
-- **Changed: a new application id**, `io.github.satyanshs.householdbook`, because Google Play Protect warned about Kakei. For Android it is a separate app again: it is installed next to version 15 and starts empty. If you have data in version 15, make an encrypted backup there and import it here; see [MIGRATING.md](docs/MIGRATING.md).
+- **Changed: a new application id**, `io.github.satyanshs.householdbook`. For Android it is a separate app again: it is installed next to version 15 and starts empty. If you have data in version 15, make an encrypted backup there and import it here; see [MIGRATING.md](docs/MIGRATING.md).
+- **Fixed:** Google Play Protect blocked Kakei as a fake app. The reason was the name of the Java package, which is now `kakei.expenses`; see [BUILDING.md](docs/BUILDING.md).
 
 Insights:
 

@@ -122,7 +122,7 @@
         tools:listitem="@layout/item_compare_card" />
   </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
-  <io.github.satyanshs.kakei.ui.common.EmptyStateView
+  <kakei.expenses.ui.common.EmptyStateView
       android:id="@+id/empty"
       android:layout_width="match_parent"
       android:layout_height="match_parent"

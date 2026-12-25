@@ -7,7 +7,7 @@
     android:orientation="vertical">
 
   <!-- How many expenses match, and their total. -->
-  <io.github.satyanshs.kakei.ui.common.AmountRow
+  <kakei.expenses.ui.common.AmountRow
       android:id="@+id/result_line"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
@@ -25,11 +25,11 @@
         style="@style/RowDetail"
         tools:text="23 expenses" />
 
-    <io.github.satyanshs.kakei.ui.motion.RollingTextView
+    <kakei.expenses.ui.motion.RollingTextView
         android:id="@+id/result_total"
         style="@style/RowAmount"
         tools:text="₹18,420.00" />
-  </io.github.satyanshs.kakei.ui.common.AmountRow>
+  </kakei.expenses.ui.common.AmountRow>
 
   <include
       android:id="@+id/shares"

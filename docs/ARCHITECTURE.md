@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of Kakei 16.0.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `io.github.satyanshs.kakei`.
+How the code of Kakei 16.0.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `kakei.expenses`.
 
 ## Structure
 
@@ -15,7 +15,7 @@ app/src/androidTest/             Tests that run on a device
 docs/                            This documentation
 ```
 
-The code is sorted into folders, first by layer and then by feature. Each folder is a Java package below `io.github.satyanshs.kakei`:
+The code is sorted into folders, first by layer and then by feature. Each folder is a Java package below `kakei.expenses`:
 
 | Folder | What is in it |
 |---|---|
@@ -748,7 +748,7 @@ Since version 16 the app has another application id, so it never meets a databas
 1. Change the `@Entity` class.
 2. Raise `version` in the `@Database` annotation of `ExpenseDatabase`.
 3. Write a `Migration` from the old to the new version and add it to `MIGRATIONS`.
-4. Build once. Room writes the new layout to `app/schemas/io.github.satyanshs.kakei.data.database.ExpenseDatabase/<version>.json`. Commit this file.
+4. Build once. Room writes the new layout to `app/schemas/kakei.expenses.data.database.ExpenseDatabase/<version>.json`. Commit this file.
 5. Compare the SQL of the migration with that file. Tables, columns and indices must match exactly, or Room refuses to open the database.
 6. Extend `MigrationTest`. It runs on the computer, with the SQLite of Android, and builds the old databases from the files in `app/schemas`. When Room opens the result, it also checks step 5.
 
@@ -854,8 +854,8 @@ Some names look out of place. They come from the origin of the project, a sample
 
 | Name | Why it stays |
 |---|---|
-| Application id `io.github.satyanshs.householdbook` | It is how Android recognises the app. With another id, the update would be installed as a second, empty app. It is not the Java package, because Google Play Protect blocked test builds with the id `io.github.satyanshs.kakei`. Until version 15 it was another one |
+| Application id `io.github.satyanshs.householdbook` | It is how Android recognises the app. With another id, the update would be installed as a second, empty app. Until version 15 it was another one |
 | Database file `diary_table` | Installed apps have their data in a file with this name. With another name, the app would start empty |
 | `MainActivity`, `QuickAddActivity`, `AddWidget` and `Upkeep` in the top folder | Android remembers their full names for the icon and the widget on the first screen of the phone, for shortcuts and for the background work. After a move, an update would remove the icon or the widget, or stop the work. `StableNamesTest` checks them |
-| Java package `io.github.satyanshs.kakei` | It could be changed without losing data, but the change would touch every file and bring the user nothing. The four names above must stay in any case |
+| Java package `kakei.expenses` | With `io.github.….kakei`, which it was in version 15, Google Play Protect blocks the app as a fake one; see [BUILDING.md](BUILDING.md). The four names above are part of it |
 | `EarlierName` | The name that the app had before version 15, as bytes. The keys of older backups and the ids of recurring expenses are made of it, so without it old files cannot be read and an import would add recurring expenses twice |

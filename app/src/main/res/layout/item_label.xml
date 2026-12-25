@@ -19,7 +19,7 @@
         android:visibility="gone"
         app:srcCompat="@drawable/ic_drag_handle" />
 
-    <io.github.satyanshs.kakei.ui.common.CategoryIconView
+    <kakei.expenses.ui.common.CategoryIconView
         android:id="@+id/icon"
         android:layout_width="40dp"
         android:layout_height="40dp"

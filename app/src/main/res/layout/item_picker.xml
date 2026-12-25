@@ -13,7 +13,7 @@
     android:paddingEnd="16dp"
     android:paddingBottom="6dp">
 
-  <io.github.satyanshs.kakei.ui.common.CategoryIconView
+  <kakei.expenses.ui.common.CategoryIconView
       android:id="@+id/icon"
       android:layout_width="40dp"
       android:layout_height="40dp"

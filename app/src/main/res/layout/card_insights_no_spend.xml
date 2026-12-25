@@ -40,7 +40,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-      <io.github.satyanshs.kakei.ui.common.AmountRow
+      <kakei.expenses.ui.common.AmountRow
           android:id="@+id/free"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -60,9 +60,9 @@
             android:id="@+id/count"
             style="@style/RowAmount"
             tools:text="24 of 31" />
-      </io.github.satyanshs.kakei.ui.common.AmountRow>
+      </kakei.expenses.ui.common.AmountRow>
 
-      <io.github.satyanshs.kakei.ui.charts.BarView
+      <kakei.expenses.ui.charts.BarView
           android:id="@+id/days"
           android:layout_width="match_parent"
           android:layout_height="20dp"

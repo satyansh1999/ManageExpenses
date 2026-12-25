@@ -11,7 +11,7 @@
     android:paddingHorizontal="16dp"
     android:paddingVertical="6dp">
 
-  <io.github.satyanshs.kakei.ui.common.CategoryIconView
+  <kakei.expenses.ui.common.CategoryIconView
       android:id="@+id/icon"
       android:layout_width="40dp"
       android:layout_height="40dp"
@@ -33,7 +33,7 @@
       android:layout_weight="1"
       android:orientation="vertical">
 
-    <io.github.satyanshs.kakei.ui.common.AmountRow
+    <kakei.expenses.ui.common.AmountRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
@@ -55,7 +55,7 @@
           android:textAppearance="@style/TextAppearance.Kakei.Amount.Small"
           android:textColor="?attr/colorOnSurface"
           tools:text="₹120,000.00" />
-    </io.github.satyanshs.kakei.ui.common.AmountRow>
+    </kakei.expenses.ui.common.AmountRow>
 
     <!-- Below the amount, so that it is also read after it. -->
     <TextView
@@ -65,7 +65,7 @@
         tools:text="Worth ₹33,650.00 · 4 expenses"
         tools:visibility="visible" />
 
-    <io.github.satyanshs.kakei.ui.charts.BarView
+    <kakei.expenses.ui.charts.BarView
         android:id="@+id/bar"
         android:layout_width="match_parent"
         android:layout_height="10dp"

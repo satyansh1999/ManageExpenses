@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A section that the tab Insights does not show. A tap anywhere shows it. -->
-<io.github.satyanshs.kakei.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+<kakei.expenses.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     style="@style/Widget.Kakei.RowCard">
@@ -44,4 +44,4 @@
         android:scaleType="center"
         app:srcCompat="@drawable/ic_add" />
   </LinearLayout>
-</io.github.satyanshs.kakei.ui.common.RowButton>
+</kakei.expenses.ui.common.RowButton>

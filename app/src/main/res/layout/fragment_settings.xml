@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/recurring"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -40,7 +40,7 @@
               app:summary="@string/recurring_hint"
               app:title="@string/recurring" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/categories"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -48,7 +48,7 @@
               app:summary="@string/settings_categories_hint"
               app:title="@string/settings_categories" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/types"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -56,7 +56,7 @@
               app:summary="@string/settings_types_hint"
               app:title="@string/settings_types" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/tags"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -79,14 +79,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/auto_backup"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_auto_backup"
               app:title="@string/auto_backup" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/encrypted_backup"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -94,7 +94,7 @@
               app:summary="@string/encrypted_backup_hint"
               app:title="@string/encrypted_backup" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/export_csv"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -102,7 +102,7 @@
               app:summary="@string/settings_export_hint"
               app:title="@string/export_csv" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/import_csv"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -111,7 +111,7 @@
               app:title="@string/import_file" />
 
           <!-- Only while there are any. -->
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/unreadable_rows"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -134,14 +134,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/currency"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_currency"
               app:title="@string/settings_currency" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/rates"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -164,7 +164,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/app_lock"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -174,7 +174,7 @@
               app:title="@string/settings_app_lock" />
 
           <!-- These two only while the lock is on. -->
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/change_pin"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -182,7 +182,7 @@
               app:icon="@drawable/ic_password"
               app:title="@string/settings_change_pin" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/change_question"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -206,21 +206,21 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/mode"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_contrast"
               app:title="@string/settings_mode" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/colour_theme"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_palette"
               app:title="@string/settings_colour_theme" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/home_total"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -242,7 +242,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/trash"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -250,7 +250,7 @@
               app:summary="@string/settings_trash_hint"
               app:title="@string/settings_trash" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/delete_all"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -274,14 +274,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/about"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_info"
               app:title="@string/app_name" />
 
-          <io.github.satyanshs.kakei.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/credit"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"

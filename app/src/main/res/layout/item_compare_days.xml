@@ -56,7 +56,7 @@
         android:paddingTop="12dp"
         android:paddingBottom="12dp">
 
-      <io.github.satyanshs.kakei.ui.charts.DayChartView
+      <kakei.expenses.ui.charts.DayChartView
           android:id="@+id/chart"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -68,7 +68,7 @@
           android:layout_marginTop="8dp"
           android:text="@string/compare_days_hint" />
 
-      <io.github.satyanshs.kakei.ui.common.AmountRow
+      <kakei.expenses.ui.common.AmountRow
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:minHeight="56dp">
@@ -87,7 +87,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/compare_days_reset" />
-      </io.github.satyanshs.kakei.ui.common.AmountRow>
+      </kakei.expenses.ui.common.AmountRow>
 
       <LinearLayout
           android:id="@+id/rows"

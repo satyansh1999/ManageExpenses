@@ -9,7 +9,7 @@
     android:gravity="center_vertical"
     android:orientation="horizontal">
 
-  <io.github.satyanshs.kakei.ui.common.TotalHeaderView
+  <kakei.expenses.ui.common.TotalHeaderView
       android:id="@+id/total_header"
       android:layout_width="0dp"
       android:layout_height="wrap_content"

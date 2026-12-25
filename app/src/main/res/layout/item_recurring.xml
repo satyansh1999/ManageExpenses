@@ -10,13 +10,13 @@
       android:paddingEnd="4dp"
       tools:ignore="RtlSymmetry">
 
-    <io.github.satyanshs.kakei.ui.common.CategoryIconView
+    <kakei.expenses.ui.common.CategoryIconView
         android:id="@+id/icon"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_marginEnd="16dp" />
 
-    <io.github.satyanshs.kakei.ui.common.AmountRow
+    <kakei.expenses.ui.common.AmountRow
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1">
@@ -46,7 +46,7 @@
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="12,000.00" />
-    </io.github.satyanshs.kakei.ui.common.AmountRow>
+    </kakei.expenses.ui.common.AmountRow>
 
     <ImageButton
         android:id="@+id/pause"

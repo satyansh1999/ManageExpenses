@@ -52,7 +52,7 @@
           android:baselineAligned="false"
           android:orientation="horizontal">
 
-        <io.github.satyanshs.kakei.ui.common.CategoryIconView
+        <kakei.expenses.ui.common.CategoryIconView
             android:id="@+id/preview_icon"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -138,7 +138,7 @@
           android:layout_marginBottom="4dp"
           tools:text="Colour: Orange" />
 
-      <io.github.satyanshs.kakei.ui.common.ChoiceGrid
+      <kakei.expenses.ui.common.ChoiceGrid
           android:id="@+id/colours"
           android:layout_width="match_parent"
           android:layout_height="wrap_content" />
@@ -150,7 +150,7 @@
           android:layout_marginBottom="4dp"
           tools:text="Icon: Restaurant" />
 
-      <io.github.satyanshs.kakei.ui.common.ChoiceGrid
+      <kakei.expenses.ui.common.ChoiceGrid
           android:id="@+id/icons"
           android:layout_width="match_parent"
           android:layout_height="wrap_content" />

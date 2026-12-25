@@ -11,13 +11,12 @@ def signingPassword = providers.fileContents(
   layout.projectDirectory.file(new File(signingFolder, 'password.txt').path)).asText
 
 android {
-  namespace 'io.github.satyanshs.kakei'
+  // Not io.github.<name>.kakei: Play Protect calls an app with such class names a fake one.
+  namespace 'kakei.expenses'
   compileSdk 35
 
   defaultConfig {
     // Must stay the same: Android treats another id as another app, without the user's data.
-    // It differs from the namespace and has no "kakei" in it, because Play Protect blocked an app
-    // with the id io.github.satyanshs.kakei.
     applicationId 'io.github.satyanshs.householdbook'
     minSdk 24
     targetSdk 35

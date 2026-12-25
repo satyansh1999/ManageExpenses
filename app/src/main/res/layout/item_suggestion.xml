@@ -11,13 +11,13 @@
     android:paddingHorizontal="12dp"
     android:paddingVertical="6dp">
 
-  <io.github.satyanshs.kakei.ui.common.CategoryIconView
+  <kakei.expenses.ui.common.CategoryIconView
       android:id="@+id/suggestion_icon"
       android:layout_width="32dp"
       android:layout_height="32dp"
       android:layout_marginEnd="12dp" />
 
-  <io.github.satyanshs.kakei.ui.common.AmountRow
+  <kakei.expenses.ui.common.AmountRow
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1">
@@ -39,5 +39,5 @@
         android:layout_marginStart="16dp"
         android:textAppearance="@style/TextAppearance.Kakei.Amount.Small"
         tools:text="12.50" />
-  </io.github.satyanshs.kakei.ui.common.AmountRow>
+  </kakei.expenses.ui.common.AmountRow>
 </LinearLayout>

@@ -97,7 +97,7 @@
             android:layout_marginTop="0dp"
             tools:text="Total of 6 months" />
 
-        <io.github.satyanshs.kakei.ui.common.OneLineAmount
+        <kakei.expenses.ui.common.OneLineAmount
             android:id="@+id/amount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -107,7 +107,7 @@
             tools:text="₹18,420.00" />
       </LinearLayout>
 
-      <io.github.satyanshs.kakei.ui.charts.MonthChartView
+      <kakei.expenses.ui.charts.MonthChartView
           android:id="@+id/chart"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

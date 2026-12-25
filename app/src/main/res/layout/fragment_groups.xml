@@ -13,7 +13,7 @@
       app:elevation="0dp">
 
     <!-- Which total it is, or that there is none, is up to the user: HomeTotal. -->
-    <io.github.satyanshs.kakei.ui.common.TotalHeaderView
+    <kakei.expenses.ui.common.TotalHeaderView
         android:id="@+id/total_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -34,7 +34,7 @@
       app:layout_behavior="@string/appbar_scrolling_view_behavior"
       tools:listitem="@layout/item_group" />
 
-  <io.github.satyanshs.kakei.ui.common.EmptyStateView
+  <kakei.expenses.ui.common.EmptyStateView
       android:id="@+id/empty"
       android:layout_width="match_parent"
       android:layout_height="match_parent"
@@ -51,7 +51,7 @@
       android:layout_gravity="bottom|end"
       android:layout_margin="16dp"
       android:contentDescription="@string/new_expense"
-      app:layout_behavior="io.github.satyanshs.kakei.ui.common.HideOnScrollBehavior"
+      app:layout_behavior="kakei.expenses.ui.common.HideOnScrollBehavior"
       app:srcCompat="@drawable/ic_add" />
 
   <!-- Runs during an import, an export or a backup, as in the settings. -->

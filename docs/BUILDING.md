@@ -62,7 +62,9 @@ The certificate has the name of the developer, and everyone who has the APK can 
 
 **An app that was signed with another key** has to be uninstalled first, for example one with the debug key. Make an [encrypted backup](MIGRATING.md) in it, uninstall it, install the new one and import the backup.
 
-**Play Protect** may recommend a scan of an app that does not come from the Play Store and that it has not seen before. Its verdict can hang on the application id alone: test builds with the id `io.github.satyanshs.kakei` were blocked as harmful with either key, and the same code with another id was not. Installing with `adb` skips this check, so open the APK on the device to see it.
+**Play Protect** recommends a scan of an app that does not come from the Play Store and that it has not seen before. "Scan app" sends the APK to Google. Afterwards Google gives the same answer for this exact file on every phone; a new build is unknown again. So a build that is only "not seen before" says nothing yet.
+
+Do not move the code back to a Java package like `io.github.<name>.kakei`. In December 2026 the scan called three of three test builds with it a "fake" app that "tries to take over your device", and four of four builds of the same or older code with other packages safe, whatever their application id. Google gives no reason. Installing with `adb` skips this check, so open the APK on the device to see it.
 
 Release builds are not shrunk or obfuscated (`minifyEnabled false`). Never commit a keystore or its password; `.gitignore` excludes `*.jks` and `*.keystore`, and the script keeps both outside the repository.
 

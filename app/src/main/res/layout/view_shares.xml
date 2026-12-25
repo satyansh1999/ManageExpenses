@@ -16,7 +16,7 @@
     android:visibility="gone"
     tools:visibility="visible">
 
-  <io.github.satyanshs.kakei.ui.charts.BarView
+  <kakei.expenses.ui.charts.BarView
       android:id="@+id/shares_bar"
       android:layout_width="match_parent"
       android:layout_height="12dp" />

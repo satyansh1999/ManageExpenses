@@ -20,7 +20,7 @@
         tools:targetApi="28" />
 
     <!-- Opens all expenses. -->
-    <io.github.satyanshs.kakei.ui.common.AmountRow
+    <kakei.expenses.ui.common.AmountRow
         android:id="@+id/total"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -36,11 +36,11 @@
           android:layout_marginTop="0dp"
           tools:text="@plurals/insights_total" />
 
-      <io.github.satyanshs.kakei.ui.motion.RollingTextView
+      <kakei.expenses.ui.motion.RollingTextView
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="₹198,000.00" />
-    </io.github.satyanshs.kakei.ui.common.AmountRow>
+    </kakei.expenses.ui.common.AmountRow>
 
     <TextView
         android:id="@+id/nothing"
