@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of ManageExpenses 14.1.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `androidsamples.java.ManageExpenses`.
+How the code of Kakei 16.0.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `kakei.expenses`.
 
 ## Structure
 
@@ -15,7 +15,7 @@ app/src/androidTest/             Tests that run on a device
 docs/                            This documentation
 ```
 
-The code is sorted into folders, first by layer and then by feature. Each folder is a Java package below `androidsamples.java.ManageExpenses`:
+The code is sorted into folders, first by layer and then by feature. Each folder is a Java package below `kakei.expenses`:
 
 | Folder | What is in it |
 |---|---|
@@ -65,10 +65,10 @@ A class in the tables below is in the folder of its heading, unless another one 
 | Class | Purpose |
 |---|---|
 | `Upkeep` | What has to be done each day, when the app is opened and in the background |
-| `ManageExpensesApp` | The `Application` class. Creates the repository, applies light or dark mode, and starts the app lock, the background work and the widget |
+| `KakeiApp` | The `Application` class. Creates the repository, applies light or dark mode, and starts the app lock and the background work |
 | `MainActivity` | Toolbar, current screen and tabs. Handles system bars and keyboard. All screens are in it, except those of the app lock and quick adding |
 | `QuickAddActivity`, `QuickAddFragment` (`ui/editor`), `QuickAddViewModel` (`ui/editor`) | Adds an expense over the launcher; see [Quick adding and the widget](#quick-adding-and-the-widget) |
-| `MonthWidget` | The widget |
+| `AddWidget` | The widget |
 
 ### `data/model`
 
@@ -93,6 +93,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `CurrencyMigration` | From database 6 to 7: adds currencies |
 | `SplitMigration` | From database 7 to 8: adds the link between the parts of a split |
 | `TagsMigration` | From database 8 to 9: adds tags and saved searches |
+| `FlexibleMigration` | From database 9 to 10: adds whether spending is flexible |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
 | `Converters` | Tells Room how to store dates and ids |
@@ -109,6 +110,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `TagStore` | Writes the tags of expenses and rules, changes those of several with Undo, renames, merges, counts and deletes. For the repository, inside its transactions |
 | `MergedTags` | Remembers in the preferences file `merged_tags` (only ids) which tag was merged into which, so that the filter of an open screen follows. The repository applies it to every filter that it stores |
 | `TagChange`, `TagsChanged`, `TagResult`, `TagUses` (`data/model`) | What to change on several expenses, what came of it, the result of a new name, and what uses a tag |
+| `Ordered` | The new order of saved searches, categories and types |
 | `SearchStore`, `SavedSearchDao` (`data/database`), `SavedSearchResult` | Saves, replaces, renames, orders and deletes saved searches |
 | `ComputedLiveData` | Computes a value in the background again whenever a table changes |
 | `PhotoStore`, `PhotoDao` (`data/database`), `ExpensePhoto` (`data/model`) | The files of photos, and which expense they belong to |
@@ -184,6 +186,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `SpendingHistory`, `Spending`, `InsightsTime` | What the sections work with: the date, amount, category and type of all expenses, and the time that the chips at the top choose |
 | `Insights` | The numbers of the five sections that are shown at first. They share one calculation, which works out only the parts that are shown, but always reads the categories and types |
 | `MonthEstimate`, `YearAgo`, `FixedSpending` | Those of Month-end estimate, Year against year, and Fixed or flexible |
+| `FlexibleRule` | Decides whether an expense is flexible spending, and says why. The only place that knows the order of the rules |
 | `CategoryShares`, `CategoryChanges`, `CurrencyTotals`, `CurrencySum` (`data/model`) | Those of Category shares, What changed, and Currencies. Biggest expenses is a query |
 | `CategoryWeekdays`, `NoSpendDays` | Those of Categories by weekday, and No-spend days |
 | `CompareChoice` | Remembers the compared groups, or a `Rule` such as the latest 3 months that is worked out anew each time, and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
@@ -270,6 +273,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
 | `NotePhotoFields`, `PhotoStrip` (`ui/photos`), `NoteLimit` | The note and the photos in that sheet, and the limit for the length of a note |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` (`ui/expenses`) | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
+| `FlexibleField` | The switch "Flexible spending" and its line in the editor and in quick add, with the layout `view_flexible.xml` |
 
 ### `ui/photos`
 
@@ -324,7 +328,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 |---|---|
 | `InsightsFragment`, `InsightsViewModel` | The frame of the tab Insights: the chips for the time, and the cards of the shown sections. What a card opens is a `FoundExpensesFragment` inside the tab |
 | `ChipSlide` | Lets the colour of the chosen time slide from chip to chip |
-| `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag` (`ui/common`), `RowButton` (`ui/common`) | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, here and in the list of saved searches, and a card that a screen reader calls a button |
+| `CustomiseInsightsFragment`, `SectionAdapter`, `SectionDrag` (`ui/common`), `RowButton` (`ui/common`) | The screen Customise, which stores the `InsightsLayout`: its list, dragging a row, here and in the lists of saved searches, categories and types, and a card that a screen reader calls a button |
 
 ### `ui/insights/cards`
 
@@ -340,7 +344,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 
 | Class | Purpose |
 |---|---|
-| `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types |
+| `LabelsFragment`, `LabelsViewModel`, `LabelAdapter`, `LabelRow` | The list of categories, or of types, and their order |
 | `LabelEditorFragment`, `LabelEditorViewModel`, `ChoiceGrid` (`ui/common`) | Sheet that adds, edits or deletes a category or type, with the icons and colours to choose from |
 | `TagsFragment`, `TagAdapter` | The list of tags in the settings, with the layouts of the labels |
 | `TagEditorFragment`, `TagEditorViewModel` | Sheet that renames, merges or deletes a tag |
@@ -357,6 +361,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | Class | Purpose |
 |---|---|
 | `SettingsFragment`, `SettingsViewModel` | The settings, with export, import (`FileImport`) and delete all |
+| `LuckyRain` | The surprise behind the version |
 | `RateSheet` | Asks for a rate in the settings, also when the currency of the app changes |
 
 ### `ui/backup`
@@ -436,7 +441,7 @@ What must survive turning the phone is kept in the view models, in `SavedStateHa
 
 The look is Material 3: calm surfaces, one accent, much space, and amounts that line up at the end of the row. New screens are built from the parts below.
 
-**Colours.** Layouts and code use roles, such as `?attr/colorSurface`, never fixed colours. `Theme.ManageExpenses` with `navy_*` colours is the theme Navy; the others are overlays in `themes_palettes.xml` that replace the roles. A change to a palette must be made in `values` and `values-night`. `PaletteTest` checks that all roles are set and that text on them has a contrast of 4.5:1.
+**Colours.** Layouts and code use roles, such as `?attr/colorSurface`, never fixed colours. `Theme.Kakei` with `navy_*` colours is the theme Navy; the others are overlays in `themes_palettes.xml` that replace the roles. A change to a palette must be made in `values` and `values-night`. `PaletteTest` checks that all roles are set and that text on them has a contrast of 4.5:1.
 
 | Use | Role |
 |---|---|
@@ -457,17 +462,17 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | Part | What it is for |
 |---|---|
 | `TotalHeaderView` | The total at the top of a screen: `setLabel`, `setAmount`, `setDetail`, `setOnChange` if a tap on the label changes what it is about, and `setOnOpen` if a tap on the rest leads somewhere. Put it in an `AppBarLayout`, as in `view_group_header.xml`, so that it scrolls away |
-| `Widget.ManageExpenses.RowCard` with `RowContent`, `RowTitle`, `RowDetail`, `RowAmount` | A row of a list; see `item_expense.xml`. For a selection, call `setChecked` on the card and `setRowSelected` on its `CategoryIconView` |
+| `Widget.Kakei.RowCard` with `RowContent`, `RowTitle`, `RowDetail`, `RowAmount` | A row of a list; see `item_expense.xml`. For a selection, call `setChecked` on the card and `setRowSelected` on its `CategoryIconView` |
 | `AmountRow` | Holds the texts and the amount of a row. Moves the amount below the texts when it needs too much room |
 | `item_section_header.xml` | Title of a section in a list, with an optional subtotal and an arrow if it can be closed |
-| `SectionHeader`, `Widget.ManageExpenses.SectionCard` | Title and card of a section on a fixed screen |
+| `SectionHeader`, `Widget.Kakei.SectionCard` | Title and card of a section on a fixed screen |
 | `CategoryIconView` | The round icon of a category, 40dp in rows: `show(icon, colour)` or `showNotSet()` |
 | `EmptyStateView` | In place of an empty list: `app:icon`, `app:title`, `app:hint`, or `show(...)`; `addButton` for what can be done about it |
-| `Widget.ManageExpenses.Chip.Choice` | Chips to choose from, as in Compare |
-| `Widget.ManageExpenses.Chip.Filter` in `view_filter_bar.xml` | Chips that open choices, and show and remove what is chosen |
-| `Widget.ManageExpenses.Button`, `.Button.Tonal`, `.Button.Tonal.Icon` | Filled and tonal buttons. They give way under the finger (`press_button`), as row cards do (`press_card`) |
-| `Widget.ManageExpenses.Button.Picker` | A field that opens a picker instead of the keyboard |
-| `Widget.ManageExpenses.Button.Chip` in a `ChipGroup` | The same as small as a chip, for values that usually need no change; see `view_expense_chips.xml`. It shows only the value, so its description must also say what it is |
+| `Widget.Kakei.Chip.Choice` | Chips to choose from, as in Compare |
+| `Widget.Kakei.Chip.Filter` in `view_filter_bar.xml` | Chips that open choices, and show and remove what is chosen |
+| `Widget.Kakei.Button`, `.Button.Tonal`, `.Button.Tonal.Icon` | Filled and tonal buttons. They give way under the finger (`press_button`), as row cards do (`press_card`) |
+| `Widget.Kakei.Button.Picker` | A field that opens a picker instead of the keyboard |
+| `Widget.Kakei.Button.Chip` in a `ChipGroup` | The same as small as a chip, for values that usually need no change; see `view_expense_chips.xml`. It shows only the value, so its description must also say what it is |
 | `EditorSheet` with `SheetHeading` and `editor_buttons.xml` | A sheet with text fields. `guardsChanges`, `content` and `rememberContent` make Back ask before it discards changes. Other sheets extend `BottomSheetDialogFragment`; the theme does the rest |
 | `PickerSheet.categories(key)`, `.types(key)`, `.tags(key)`, `.groups(key)`, `.currencies(key)` with `PickerSheet.onPicked` | A sheet to pick one or several from. More than 10 groups or tags have a search field and headings; `withShortcut` adds a chip above the list |
 | `ExpenseSelection` | Makes the rows of an `ExpenseAdapter` selectable: `attach` in `onViewCreated` |
@@ -475,7 +480,7 @@ The colours of categories (`CategoryLook.Colour.in(context)`) are for icons, dot
 | `Undo.of(fragment).offer(token)` | The message with Undo after a deletion |
 | `ConfirmDialog.ask`, `.askToDelete`; `ChoiceDialog.ask`, `.askWhatToDo` | Questions. `askToDelete` has a red button, `askWhatToDo` a list of actions of which none is selected |
 | `Ui.showMessage`, `Ui.showLastingMessage`, `Ui.showFailure` | A message at the bottom, with a button if wanted. It stays when the screen changes, and waits while the app is locked. A lasting one also survives a rotation, because its reason is forgotten only when the message goes. A failure is shown inside the open sheet, which would cover it otherwise |
-| `TextAppearance.ManageExpenses.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
+| `TextAppearance.Kakei.Amount`, `.Amount.Small`, `.Amount.Large` | All amounts. The digits have equal width |
 | `SettingRow` | A row of the settings, also with a switch (`app:hasSwitch`). `setProblem` shows what is wrong in place of the summary. The summary of a disabled one stays readable, to say why |
 | `ExternalPicker.open` | Every picker of files or folders. The camera and the photo picker need `AppLock.openExternal`; `SettingsLockTest` looks for launches without either |
 
@@ -529,7 +534,7 @@ screen  --change---->  ExpenseRepository  -->  ExpenseDao  -->  SQLite
 
 An import reads the whole file, then compares it with the database and adds what is new in one transaction. An export builds the whole file in memory before it opens the target, because opening empties a file that may be the only copy.
 
-The repository is a singleton that `ManageExpensesApp` creates at the start of the app.
+The repository is a singleton that `KakeiApp` creates at the start of the app.
 
 `Money.display`, or `Ui.formatAmount` in a screen, formats amounts to read, with the sign of the currency and the separators of the language. `Money.format` is for CSV files and the amount field.
 
@@ -543,7 +548,7 @@ The app never adds up amounts of different currencies. Every expense has `amount
 - Several expenses that are saved together do not go through `settle`, or a rate typed in one row could change the next. Each keeps its own, and the last typed one becomes the latest. The parts of an expense that was saved before get its rate and leave the latest one alone.
 - Changing the currency of the app calculates `main_minor` of every expense anew, also in the trash, in one transaction. It starts from `rate` again and not from the last result, so changing there and back gives the same totals.
 - If there is no way from one currency to another, `Rates.MissingException` stops the change and nothing is saved.
-- The widget and the lists read the main currency from `AppCurrency`. The table has the last word: the copy is set in the same step and checked at each start.
+- The lists read the main currency from `AppCurrency`. The table has the last word: the copy is set in the same step and checked at each start.
 
 The app has no internet permission, so rates always come from the user, from an imported file or from a backup.
 
@@ -609,18 +614,11 @@ A `RecurringRule` says what to add and when. Its days are counted from the first
 
 ## Quick adding and the widget
 
-The widget and the launcher shortcut (`res/xml/shortcuts.xml`) open `QuickAddActivity`. It shows one sheet and opens no other screen. It has a task of its own, so "back" leads to the launcher and never into the app. The expense goes to the month group of its date, which is created if missing, or to a group that the user chooses.
+The widget and the launcher shortcut (`res/xml/shortcuts.xml`) open `QuickAddActivity`. It shows one sheet and opens no other screen. It has a task of its own, so "back" leads to the launcher and never into the app. The expense goes to the month group of its date, which is created if missing, or to a group that the user chooses. The sheet is made of the same parts as the one in the app (`ExpenseFields`, `TagField`, `NotePhotoFields`) and has all that it has for a new expense, except the split, which needs a screen of the app.
 
-Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. For tags it has no view at all, with the lock off either: `TagField` adds its chip itself, so the shared layout of the chips has none. Views that other screens use too, such as `PickerSheet` and `LabelFields`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
+Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. Tags can be typed, but the field neither suggests any nor tells whether a name is one. Views that other screens use too, such as `PickerSheet`, `LabelFields` and `TagField`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
 
-`MonthWidget` shows the total of the month group, or "Amount hidden" while the lock is on. It is updated
-
-- after every change of the tables `expenses`, `expense_groups` and `currencies` (`ExpenseRepository.onTotalsChanged`),
-- when the lock is turned on or off, and when the process starts,
-- shortly after midnight, with an alarm that does not wake up the phone,
-- when the time, the time zone, the language or the size of the widget changes.
-
-The launcher draws the widget, so its layout has only simple views, and its colours are those of Navy, light or dark like the launcher. The code works out the text size itself. An amount for which there is no room is shortened to, for example, "1.2M", never cut off.
+`AddWidget` is only a button for this. It shows no data, so nothing has to update it. The launcher draws it, so its layout has only simple views, and its colours are those of Navy, light or dark like the launcher. The circle is part of the picture (`ic_widget_add`), so it stays one in a cell that is not square.
 
 ## Backups
 
@@ -636,7 +634,7 @@ The app asks for a password last, after the file or folder has been chosen. It t
 
 ## Database
 
-Version 9 of the database, used by version 13 of the app. The file is called `diary_table`.
+Version 10 of the database, used since version 16 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
@@ -667,6 +665,7 @@ Version 9 of the database, used by version 13 of the app. The file is called `di
 | `rate`, `rate_currency` | TEXT or null | What one unit was worth, and in which currency. Null for an expense in the currency of the app |
 | `main_minor` | INTEGER | What the amount is worth in the currency of the app, in hundredths |
 | `split_id` | TEXT or null, index | UUID, the same for all parts of a split; null for all other expenses. There is no table of splits: the parts are what have the same one, also in the trash. If only one is left outside it, the app shows no split |
+| `flexible` | INTEGER or null | What the user has said about this expense: 1 flexible, 0 not. Null if `FlexibleRule` decides. What it decides is never stored, because the category can change |
 
 `categories`
 
@@ -677,6 +676,7 @@ Version 9 of the database, used by version 13 of the app. The file is called `di
 | `icon`, `colour` | TEXT | Keys of `CategoryLook` |
 | `usual_type_id` | TEXT or null, index | The type that choosing the category fills in |
 | `position` | INTEGER | Order in lists |
+| `flexible` | INTEGER | 1 if spending on it is flexible, else 0 |
 
 `spend_types` has `id`, `name`, `colour` and `position`, with the same meaning.
 
@@ -735,17 +735,20 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 7 | 8.0.0 to 11.0.0 | Currencies. All amounts that are there are in rupees |
 | 8 | 12.0.0 | The column `split_id` of `expenses`, with an index. Every expense that is there is part of no split |
 | 9 | 13.0.0 | The tables `tags`, `expense_tags`, `rule_tags` and `saved_searches`, and the column `tags` of `import_rows`. All are empty |
+| 10 | 16.0.0 | The column `flexible` of `expenses`, which is null everywhere, and that of `categories`, which is 0 for those named Rent, Bills or Health |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6, 7, 8 and 9.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6, 7, 8, 9 and 10.
 
 Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
+
+Since version 16 the app has another application id, so it never meets a database older than version 10. The migrations and their tests stay as the pattern for the next one.
 
 ## Changing the tables
 
 1. Change the `@Entity` class.
 2. Raise `version` in the `@Database` annotation of `ExpenseDatabase`.
 3. Write a `Migration` from the old to the new version and add it to `MIGRATIONS`.
-4. Build once. Room writes the new layout to `app/schemas/androidsamples.java.ManageExpenses.data.database.ExpenseDatabase/<version>.json`. Commit this file.
+4. Build once. Room writes the new layout to `app/schemas/kakei.expenses.data.database.ExpenseDatabase/<version>.json`. Commit this file.
 5. Compare the SQL of the migration with that file. Tables, columns and indices must match exactly, or Room refuses to open the database.
 6. Extend `MigrationTest`. It runs on the computer, with the SQLite of Android, and builds the old databases from the files in `app/schemas`. When Room opens the result, it also checks step 5.
 
@@ -770,7 +773,7 @@ Never change these files. If the test fails, the import code is wrong, not the f
 
 `MigrationTest` checks the other half: it updates databases of all older versions with difficult rows, and checks that their old exports add nothing afterwards.
 
-`OldBackupsTest` does the same for encrypted backups. `backup-v7.mebackup` was written by the code of version 7.1.0, `backup-v10.mebackup` by that of 10.0.0, `backup-v11.mebackup` by that of 11.0.0, with settings, `backup-v12.mebackup` by that of 12.0.0, with parts of a split and a shared receipt, and `backup-v13.mebackup` by that of 13.0.0, with tags and saved searches. Never change these files either.
+`OldBackupsTest` does the same for encrypted backups. `backup-v7.mebackup` was written by the code of version 7.1.0, `backup-v10.mebackup` by that of 10.0.0, `backup-v11.mebackup` by that of 11.0.0, with settings, `backup-v12.mebackup` by that of 12.0.0, with parts of a split and a shared receipt, and `backup-v13.mebackup` by that of 13.0.0, with tags and saved searches. Never change these files either. All are from before version 15, so they also check that backups under the earlier name of the app open.
 
 ## Tests
 
@@ -840,7 +843,7 @@ A test belongs here if it protects data, a calculation, the app lock or what a s
 | `BackupScreensTest`, `AutoBackupScreenTest`, `SettingsLockTest` | Backup, restore, the automatic backup and the app lock as the user sees them, with Robolectric. The tests of the lock itself are in [SECURITY.md](SECURITY.md#7-tests) |
 | `SettingsScreenTest`, `HeadingsTest` | The order of the settings and why some are off; headings for screen readers, with Robolectric |
 | `RecurringScreenTest` | The list and the editor of recurring expenses, "Repeat" and "Delete all", with Robolectric |
-| `QuickAddTest`, `MonthWidgetTest` | Quick adding and the widget, with the lock off and on, with Robolectric |
+| `QuickAddTest`, `AddWidgetTest` | Quick adding, with the lock off and on, and the widget, with Robolectric |
 | `ScreensTest` in `androidTest` | The screens on a device |
 
 `Await` waits for callbacks and `LiveData` in tests, and `Await.startOfApp` for what the app does at its start, before a test sets its own time; `Screens` opens the app, and `Taps` finds and taps what is on the screen. `Screens.recreate` stands for a rotation. `Screens.restart` stands for Android closing the app in the background: only the saved state survives. By default, animations are over when `Screens.settle` returns. `Screens.watchFrames` and `Screens.pass` stop in the middle of one, and `Screens.setAnimations(false)` stands for a phone without them. `Finger` drags.
@@ -851,7 +854,8 @@ Some names look out of place. They come from the origin of the project, a sample
 
 | Name | Why it stays |
 |---|---|
-| Application id `androidsamples.java.ManageExpenses` | It is how Android recognises the app. With another id, the update would be installed as a second, empty app |
+| Application id `io.github.satyanshs.householdbook` | It is how Android recognises the app. With another id, the update would be installed as a second, empty app. Until version 15 it was another one |
 | Database file `diary_table` | Installed apps have their data in a file with this name. With another name, the app would start empty |
-| `MainActivity`, `QuickAddActivity`, `MonthWidget` and `Upkeep` in the top folder | Android remembers their full names for the icon and the widget on the first screen of the phone, for shortcuts and for the background work. After a move, an update would remove the icon or the widget, or stop the work. `StableNamesTest` checks them |
-| Java package `androidsamples.java.ManageExpenses` | It could be changed without losing data, but the change would touch every file and bring the user nothing |
+| `MainActivity`, `QuickAddActivity`, `AddWidget` and `Upkeep` in the top folder | Android remembers their full names for the icon and the widget on the first screen of the phone, for shortcuts and for the background work. After a move, an update would remove the icon or the widget, or stop the work. `StableNamesTest` checks them |
+| Java package `kakei.expenses` | With `io.github.….kakei`, which it was in version 15, Google Play Protect blocks the app as a fake one; see [BUILDING.md](BUILDING.md). The four names above are part of it |
+| `EarlierName` | The name that the app had before version 15, as bytes. The keys of older backups and the ids of recurring expenses are made of it, so without it old files cannot be read and an import would add recurring expenses twice |

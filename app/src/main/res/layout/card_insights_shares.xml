@@ -2,7 +2,7 @@
 <!-- How much of the money each category took. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -20,7 +20,7 @@
         tools:targetApi="28" />
 
     <!-- Opens all expenses. -->
-    <androidsamples.java.ManageExpenses.ui.common.AmountRow
+    <kakei.expenses.ui.common.AmountRow
         android:id="@+id/total"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -36,11 +36,11 @@
           android:layout_marginTop="0dp"
           tools:text="@plurals/insights_total" />
 
-      <androidsamples.java.ManageExpenses.ui.motion.RollingTextView
+      <kakei.expenses.ui.motion.RollingTextView
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="₹198,000.00" />
-    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+    </kakei.expenses.ui.common.AmountRow>
 
     <TextView
         android:id="@+id/nothing"

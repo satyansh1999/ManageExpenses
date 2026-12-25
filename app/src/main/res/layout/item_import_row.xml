@@ -2,7 +2,7 @@
 <!-- A row of an imported file that could not be read. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.RowCard"
+    style="@style/Widget.Kakei.RowCard"
     android:clickable="false"
     android:focusable="false">
 

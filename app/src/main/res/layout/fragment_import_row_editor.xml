@@ -93,7 +93,7 @@
 
       <com.google.android.material.button.MaterialButton
           android:id="@+id/date"
-          style="@style/Widget.ManageExpenses.Button.Picker"
+          style="@style/Widget.Kakei.Button.Picker"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="12dp"

@@ -2,7 +2,7 @@
 <!-- The largest single expenses. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -18,6 +18,15 @@
         android:paddingHorizontal="16dp"
         android:text="@string/insights_biggest"
         tools:targetApi="28" />
+
+    <com.google.android.material.chip.Chip
+        android:id="@+id/biggest_count"
+        style="@style/Widget.Kakei.Chip.Filter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="4dp"
+        tools:text="@string/insights_biggest_top" />
 
     <TextView
         android:id="@+id/range"

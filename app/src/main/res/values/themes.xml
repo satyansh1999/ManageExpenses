@@ -4,7 +4,7 @@
      else. So everything below, all layouts and all code must use roles such as
      ?attr/colorPrimary, never colours. docs/ARCHITECTURE.md, "Design", explains the components. -->
 <resources>
-  <style name="Theme.ManageExpenses" parent="Theme.Material3.DayNight.NoActionBar">
+  <style name="Theme.Kakei" parent="Theme.Material3.DayNight.NoActionBar">
     <item name="colorPrimary">@color/navy_primary</item>
     <item name="colorOnPrimary">@color/navy_on_primary</item>
     <item name="colorPrimaryContainer">@color/navy_primary_container</item>
@@ -58,21 +58,21 @@
     <!-- Material's own text colours do not follow the colour theme everywhere. -->
     <item name="android:textColorPrimary">@color/text_primary</item>
     <item name="android:textColorSecondary">@color/text_secondary</item>
-    <item name="actionOverflowButtonStyle">@style/Widget.ManageExpenses.OverflowButton</item>
-    <item name="toolbarStyle">@style/Widget.ManageExpenses.Toolbar</item>
-    <item name="actionMenuTextAppearance">@style/TextAppearance.ManageExpenses.ToolbarAction</item>
+    <item name="actionOverflowButtonStyle">@style/Widget.Kakei.OverflowButton</item>
+    <item name="toolbarStyle">@style/Widget.Kakei.Toolbar</item>
+    <item name="actionMenuTextAppearance">@style/TextAppearance.Kakei.ToolbarAction</item>
 
-    <item name="materialAlertDialogTheme">@style/ThemeOverlay.ManageExpenses.Dialog</item>
-    <item name="bottomSheetDialogTheme">@style/ThemeOverlay.ManageExpenses.BottomSheet</item>
+    <item name="materialAlertDialogTheme">@style/ThemeOverlay.Kakei.Dialog</item>
+    <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Kakei.BottomSheet</item>
 
     <!-- A bar for selected rows (ActionMode) covers the toolbar instead of pushing it down. -->
     <item name="windowActionModeOverlay">true</item>
-    <item name="actionModeStyle">@style/Widget.ManageExpenses.ActionMode</item>
+    <item name="actionModeStyle">@style/Widget.Kakei.ActionMode</item>
     <item name="actionModeCloseDrawable">@drawable/ic_close</item>
   </style>
 
   <!-- Nothing but the sheet, over the launcher. The sheet itself darkens what is behind it. -->
-  <style name="Theme.ManageExpenses.QuickAdd">
+  <style name="Theme.Kakei.QuickAdd">
     <item name="android:windowIsTranslucent">true</item>
     <item name="android:windowBackground">@android:color/transparent</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
@@ -80,20 +80,20 @@
     <item name="android:windowAnimationStyle">@null</item>
   </style>
 
-  <style name="ThemeOverlay.ManageExpenses.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog" />
+  <style name="ThemeOverlay.Kakei.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog" />
 
   <!-- For questions before something is deleted: the button that does it is red. -->
-  <style name="ThemeOverlay.ManageExpenses.Dialog.Delete">
-    <item name="buttonBarPositiveButtonStyle">@style/Widget.ManageExpenses.Button.Dialog.Delete</item>
+  <style name="ThemeOverlay.Kakei.Dialog.Delete">
+    <item name="buttonBarPositiveButtonStyle">@style/Widget.Kakei.Button.Dialog.Delete</item>
   </style>
 
   <!-- Sheets reach behind the navigation bar and shrink above the keyboard. Before Android 8.1 the
        buttons of that bar are always white, so they get a grey ground; see values-v27. -->
-  <style name="ThemeOverlay.ManageExpenses.BottomSheet" parent="Base.ThemeOverlay.ManageExpenses.BottomSheet">
+  <style name="ThemeOverlay.Kakei.BottomSheet" parent="Base.ThemeOverlay.Kakei.BottomSheet">
     <item name="android:navigationBarColor">@color/navigation_bar_scrim</item>
   </style>
 
-  <style name="Base.ThemeOverlay.ManageExpenses.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
+  <style name="Base.ThemeOverlay.Kakei.BottomSheet" parent="ThemeOverlay.Material3.BottomSheetDialog">
     <!-- The default in dialogs forces one line on every button, whatever style the button has. That
          is too short for a date in a large font. -->
     <item name="materialButtonStyle">@style/Widget.Material3.Button</item>

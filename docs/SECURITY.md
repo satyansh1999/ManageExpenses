@@ -1,8 +1,8 @@
 # App lock and encrypted backups
 
-How the optional app lock and the encrypted backup file (`.mebackup`) work, and what they cannot do.
+How the optional app lock and the encrypted backup file (`.kakei`) work, and what they cannot do.
 The classes of the lock are in the folder `lock` and those of the backup in `data/backup`, below
-`app/src/main/java/androidsamples/java/ManageExpenses/`.
+`app/src/main/java/kakei/expenses/`.
 
 ## 1. What is protected, and from whom
 
@@ -124,17 +124,21 @@ While the lock is on, it shows nothing that the user has entered before (`QuickA
 - There are no title suggestions and no choice of a group, and the message after saving does not name
   the group.
 - Of the categories and types it offers only the built-in ones that still have their first name, so
-  one that is missing tells that it was renamed or deleted.
-- Tags do not appear at all: no field, no names, no suggestions. This is so with the lock off, too.
+  one that is missing tells that it was renamed or deleted. They are in the order of the user.
+- Tags can be typed, but none is suggested, and the field does not say whether there is one of that
+  name already (`TagField`). When the expense is saved, it gets the existing tag of that name.
+- Photos and a note can be added. Only those of the sheet itself can be seen.
 - Turning the lock on closes a sheet that is open, and one that Android had saved before does not come
   back.
 
 Anyone with the unlocked phone can therefore add expenses, but not read, change or delete any. What
-someone has typed into the sheet and not saved stays there until it is closed.
+someone has typed or added in the sheet and not saved stays there until it is closed.
 
-**The widget** (`MonthWidget`) is drawn by the launcher, outside the app. While the lock is on it says
-"Amount hidden", and the amount is not handed to the launcher at all. Tapping it opens the app, which
-asks for the PIN.
+The camera or the photo picker that the sheet opens gives no one time to use the app without the PIN:
+`AppLock.openExternal` allows that only if a screen of the app itself is visible.
+
+**The widget** (`AddWidget`) is drawn by the launcher, outside the app. It is only a "+" and shows
+nothing of the user.
 
 **The lock screen** (`PinPadView`): 1 and 2 are the top corners, 3 and 4 the left and right edge, 5
 and 6 the bottom corners. The strip down the middle checks the PIN; holding it for 2 seconds asks the
@@ -144,7 +148,7 @@ bystanders that there is a PIN, and may speak the digits; headphones help. A key
 
 ## 5. The backup file
 
-A `.mebackup` file is a stream of any length, encrypted in chunks (`BackupCrypto`). What is in the
+A `.kakei` file is a stream of any length, encrypted in chunks (`BackupCrypto`). What is in the
 stream is described in [DATA_FORMAT.md](DATA_FORMAT.md#the-encrypted-backup).
 
 ### Header, 59 bytes
@@ -153,7 +157,7 @@ Numbers are big-endian.
 
 | Offset | Bytes | Content |
 |---|---|---|
-| 0 | 8 | `MEBACKUP` in ASCII |
+| 0 | 8 | `KAKEIBAK` in ASCII |
 | 8 | 1 | Version: 1 |
 | 9 | 1 | Flags: 0 |
 | 10 | 1 | Key derivation: 1 = PBKDF2 with HMAC-SHA1 |
@@ -168,12 +172,16 @@ Numbers are big-endian.
 
 ```
 master = PBKDF2-HMAC-SHA1(password, salt, iterations, 20 bytes)
-key    = HMAC-SHA256(master, "ManageExpenses backup v1 enc"   || 0x01)
-check  = HMAC-SHA256(master, "ManageExpenses backup v1 check" || 0x01), first 16 bytes
+key    = HMAC-SHA256(master, "Kakei backup v1 enc"   || 0x01)
+check  = HMAC-SHA256(master, "Kakei backup v1 check" || 0x01), first 16 bytes
 ```
 
 The password is normalised to Unicode NFC and encoded as UTF-8. The salt is new for every file, and so
 is the key.
+
+Files from before version 15 (`.mebackup`) begin with `MEBACKUP` instead, and their two labels have the
+name that the app had then in place of "Kakei"; its bytes are in `EarlierName`. All else is the same. The
+app reads both kinds (`BackupCrypto.Kind`) and writes only the new one.
 
 600,000 iterations are fewer than the 1,300,000 that OWASP recommends for SHA-1. That is a compromise
 with old phones. The number is stored in each file, so it can be raised without a new version. A long
@@ -257,7 +265,7 @@ import hashlib, hmac, struct, sys, unicodedata
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 data, password = open(sys.argv[1], "rb").read(), sys.argv[2]
-assert data[:12] == b"MEBACKUP\x01\x00\x01\x01", "not a backup of version 1"
+assert data[:12] == b"KAKEIBAK\x01\x00\x01\x01", "not a backup of version 1"
 header = data[:59]
 iterations, chunk = struct.unpack(">II", header[12:20])
 salt, prefix, check = header[20:36], header[36:43], header[43:59]
@@ -265,7 +273,7 @@ salt, prefix, check = header[20:36], header[36:43], header[43:59]
 master = hashlib.pbkdf2_hmac("sha1", unicodedata.normalize("NFC", password).encode(),
                              salt, iterations, 20)
 def derive(use):
-    return hmac.new(master, b"ManageExpenses backup v1 " + use + b"\x01", hashlib.sha256).digest()
+    return hmac.new(master, b"Kakei backup v1 " + use + b"\x01", hashlib.sha256).digest()
 if not hmac.compare_digest(derive(b"check")[:16], check):
     sys.exit("wrong password")
 aes = AESGCM(derive(b"enc"))
@@ -281,13 +289,15 @@ with open(sys.argv[3], "wb") as out:
         position, number = end, number + 1
 ```
 
+For a `.mebackup` file, change the two texts as described under [Keys](#keys).
+
 If it stops with `InvalidTag`, the file is damaged; then delete the incomplete output.
 
 ### Changing the format
 
 Never change what version 1 means: users keep old files. For a new version, raise the version byte,
-use new labels for the keys, and keep reading version 1. The test `golden_opensForEver` holds a file
-of version 1 that must always open.
+use new labels for the keys, and keep reading version 1. The test `golden_opensForEver` holds one
+file of version 1 of each kind that must always open.
 
 ## 6. Automatic backup, photos and permissions
 
@@ -315,7 +325,7 @@ four that need no consent: `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SE
 - Without a phone: `LockStateTest` (when it locks), `PinManagerTest` (waits, restarts, clock changes,
   failed writes), `AppLockTest` (guard, closed app, dialogs, quick-add, pickers), `LockScreensTest`
   (setup, lock screen, forgotten PIN, changes), `QuickAddTest` (what the sheet shows while the lock is
-  on, and that nothing in it is about tags), `SettingsLockTest` (settings and menu; also searches the
+  on, and that it tells nothing about tags that exist), `SettingsLockTest` (settings and menu; also searches the
   code for pickers that would lock the app and for dialogs that are not fragments), `BackupScreensTest`
   (passwords, also that none is in saved state), `AutoBackupScreenTest` (problems are told, also after
   unlocking), `BackupCryptoTest` (every attack listed above),

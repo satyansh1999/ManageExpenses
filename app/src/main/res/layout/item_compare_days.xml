@@ -1,56 +1,99 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The chart by day with its legend, which also has the amounts of the chosen day. -->
+<!-- The chart by day with its filters, and its legend, which has the amounts of the chosen day. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
   <LinearLayout
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
-      android:orientation="vertical"
-      android:paddingHorizontal="16dp"
-      android:paddingTop="16dp"
-      android:paddingBottom="12dp">
+      android:orientation="vertical">
 
-    <androidsamples.java.ManageExpenses.ui.charts.DayChartView
-        android:id="@+id/chart"
+    <!-- In the card, so that they do not look like more views to choose from. -->
+    <LinearLayout
+        android:id="@+id/filter_line"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:contentDescription="@string/compare_days_chart" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="0dp">
+
+      <ImageView
+          android:layout_width="20dp"
+          android:layout_height="20dp"
+          android:importantForAccessibility="no"
+          android:src="@drawable/ic_filter"
+          app:tint="?attr/colorOnSurfaceVariant" />
+
+      <!-- The chips of the screen, which outlive this card. -->
+      <FrameLayout
+          android:id="@+id/filters"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/hint"
+        android:id="@+id/note"
         style="@style/RowDetail"
-        android:layout_marginTop="8dp"
-        android:text="@string/compare_days_hint" />
-
-    <androidsamples.java.ManageExpenses.ui.common.AmountRow
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:minHeight="56dp">
-
-      <TextView
-          android:id="@+id/title"
-          style="@style/RowTitle"
-          android:accessibilityHeading="true"
-          android:maxLines="4"
-          tools:ignore="UnusedAttribute"
-          tools:text="@string/compare_days_until" />
-
-      <com.google.android.material.button.MaterialButton
-          android:id="@+id/reset"
-          style="@style/Widget.Material3.Button.TextButton"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:text="@string/compare_days_reset" />
-    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="16dp"
+        android:visibility="gone"
+        tools:text="@string/compare_days_no_match" />
 
     <LinearLayout
-        android:id="@+id/rows"
+        android:id="@+id/numbers"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
+
+      <kakei.expenses.ui.charts.DayChartView
+          android:id="@+id/chart"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:contentDescription="@string/compare_days_chart" />
+
+      <TextView
+          android:id="@+id/hint"
+          style="@style/RowDetail"
+          android:layout_marginTop="8dp"
+          android:text="@string/compare_days_hint" />
+
+      <kakei.expenses.ui.common.AmountRow
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:minHeight="56dp">
+
+        <TextView
+            android:id="@+id/title"
+            style="@style/RowTitle"
+            android:accessibilityHeading="true"
+            android:maxLines="4"
+            tools:ignore="UnusedAttribute"
+            tools:text="@string/compare_days_until" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/reset"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/compare_days_reset" />
+      </kakei.expenses.ui.common.AmountRow>
+
+      <LinearLayout
+          android:id="@+id/rows"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:orientation="vertical" />
+    </LinearLayout>
   </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -43,7 +43,7 @@
   <!-- Fixed or flexible -->
   <string name="insights_fixed_part">Fixed</string>
   <string name="insights_flexible_part">Flexible</string>
-  <string name="insights_fixed_explanation">Fixed is what recurring expenses have added. What you typed yourself counts as flexible.</string>
-  <string name="insights_fixed_none">No recurring expenses in this time. You can set them up in the settings, under Organise.</string>
+  <string name="insights_fixed_explanation">Recurring expenses are fixed, wants are flexible, and for the rest the category decides. You can change this for a category, or for a single expense.</string>
+  <string name="insights_fixed_none">Everything in this time was flexible. In the settings, under Organise, you can say which categories are not.</string>
   <string name="insights_fixed_chart">Chart of fixed and flexible spending by month</string>
 </resources>

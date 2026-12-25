@@ -41,6 +41,9 @@
         android:id="@+id/latest"
         style="@style/SectionHeader"
         android:accessibilityHeading="true"
+        android:minHeight="0dp"
+        android:paddingTop="0dp"
+        android:paddingBottom="4dp"
         android:text="@string/search_latest"
         android:visibility="gone"
         tools:targetApi="28" />
@@ -65,7 +68,7 @@
           app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
           tools:listitem="@layout/item_expense" />
 
-      <androidsamples.java.ManageExpenses.ui.common.EmptyStateView
+      <kakei.expenses.ui.common.EmptyStateView
           android:id="@+id/empty"
           android:layout_width="match_parent"
           android:layout_height="match_parent"

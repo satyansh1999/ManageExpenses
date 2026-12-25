@@ -3,7 +3,7 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -36,7 +36,7 @@
       <!-- Only for categories: opens the picker. -->
       <com.google.android.material.chip.Chip
           android:id="@+id/choose"
-          style="@style/Widget.ManageExpenses.Chip.Filter"
+          style="@style/Widget.Kakei.Chip.Filter"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:visibility="gone"
@@ -48,7 +48,7 @@
       <!-- Two ways to show the same numbers. -->
       <com.google.android.material.chip.Chip
           android:id="@+id/first_way"
-          style="@style/Widget.ManageExpenses.Chip.Choice"
+          style="@style/Widget.Kakei.Chip.Choice"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           app:checkedIconVisible="false"
@@ -58,7 +58,7 @@
 
       <com.google.android.material.chip.Chip
           android:id="@+id/second_way"
-          style="@style/Widget.ManageExpenses.Chip.Choice"
+          style="@style/Widget.Kakei.Chip.Choice"
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           app:checkedIconVisible="false"
@@ -97,17 +97,17 @@
             android:layout_marginTop="0dp"
             tools:text="Total of 6 months" />
 
-        <androidsamples.java.ManageExpenses.ui.common.OneLineAmount
+        <kakei.expenses.ui.common.OneLineAmount
             android:id="@+id/amount"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Medium"
+            android:textAppearance="@style/TextAppearance.Kakei.Amount.Medium"
             android:textColor="?attr/colorOnSurface"
             tools:text="₹18,420.00" />
       </LinearLayout>
 
-      <androidsamples.java.ManageExpenses.ui.charts.MonthChartView
+      <kakei.expenses.ui.charts.MonthChartView
           android:id="@+id/chart"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

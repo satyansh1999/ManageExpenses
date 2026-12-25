@@ -10,7 +10,7 @@
   </queries>
 
   <application
-      android:name=".ManageExpensesApp"
+      android:name=".KakeiApp"
       android:allowBackup="true"
       android:dataExtractionRules="@xml/data_extraction_rules"
       android:enableOnBackInvokedCallback="true"
@@ -19,7 +19,7 @@
       android:label="@string/app_name"
       android:roundIcon="@mipmap/ic_launcher_round"
       android:supportsRtl="true"
-      android:theme="@style/Theme.ManageExpenses"
+      android:theme="@style/Theme.Kakei"
       tools:targetApi="tiramisu">
 
     <activity
@@ -44,23 +44,19 @@
         android:label="@string/new_expense"
         android:launchMode="singleTask"
         android:taskAffinity=""
-        android:theme="@style/Theme.ManageExpenses.QuickAdd"
+        android:theme="@style/Theme.Kakei.QuickAdd"
         android:windowSoftInputMode="adjustResize" />
 
     <receiver
-        android:name=".MonthWidget"
+        android:name=".AddWidget"
         android:exported="false"
-        android:label="@string/widget_name">
+        android:label="@string/new_expense">
       <intent-filter>
         <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-        <!-- Each of these can change the month or how the amount is written. -->
-        <action android:name="android.intent.action.TIME_SET" />
-        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
-        <action android:name="android.intent.action.LOCALE_CHANGED" />
       </intent-filter>
       <meta-data
           android:name="android.appwidget.provider"
-          android:resource="@xml/month_widget_info" />
+          android:resource="@xml/add_widget_info" />
     </receiver>
 
     <!-- The app lock, see docs/SECURITY.md. -->
@@ -68,7 +64,7 @@
         android:name=".lock.LockScreenActivity"
         android:exported="false"
         android:launchMode="singleTop"
-        android:theme="@style/Theme.ManageExpenses.LockScreen" />
+        android:theme="@style/Theme.Kakei.LockScreen" />
     <activity
         android:name=".lock.PinSetupActivity"
         android:exported="false"

@@ -6,6 +6,7 @@
   <string name="insights_empty_hint">Add some expenses to see how your spending changes over time.</string>
 
   <!-- The time that several sections share -->
+  <string name="insights_3_months">3 months</string>
   <string name="insights_6_months">6 months</string>
   <string name="insights_12_months">12 months</string>
   <string name="insights_choose_dates">Choose dates</string>
@@ -88,10 +89,10 @@
   <string name="insights_year_ago_about">Each month beside the same one a year before</string>
   <string name="insights_shares_about">How much of the money each category took</string>
   <string name="insights_changes_about">Categories that went up or down most</string>
-  <string name="insights_biggest_about">The ten largest</string>
+  <string name="insights_biggest_about">The largest ones, as many as you like</string>
   <string name="insights_category_weekdays_about">What you spend on which day of the week</string>
   <string name="insights_no_spend_about">How many, and the longest run</string>
-  <string name="insights_fixed_about">Recurring expenses against everything else</string>
+  <string name="insights_fixed_about">What you had to spend, and what was up to you</string>
   <string name="insights_currencies_about">How much was spent in each currency</string>
 
   <!-- Sentences that several sections use -->

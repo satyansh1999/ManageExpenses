@@ -1,21 +1,21 @@
 # File formats
 
-The files that ManageExpenses writes and reads:
+The files that Kakei writes and reads:
 
 - **CSV**, which every spreadsheet program can open. It has the groups and the expenses with their notes. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
-- **The encrypted backup**, `.mebackup`, which has everything, also the settings. See [below](#the-encrypted-backup).
+- **The encrypted backup**, `.kakei` (`.mebackup` before version 15), which has everything, also the settings. See [below](#the-encrypted-backup).
 
-## The CSV file version 13 writes
+## The CSV file since version 16
 
-A CSV file in UTF-8 with a header row and sixteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
+A CSV file in UTF-8 with a header row and seventeen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
 
 ```csv
-Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,Currency,Rate,Rate currency,Split,Tags
-Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31,,,,,,
-Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,,With Anna,INR,,,,Work
-Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f0a5f2e77,Bills,Need,,,,,USD,84.5,INR,,
-Mar 2026,"Wed, Mar 04, 2026 18:20:00",800.00,BigBasket,c2a1f6b8-0e4d-4b7a-9f16-5d3e8a7b1c90,Groceries,Need,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3,
-Mar 2026,"Wed, Mar 04, 2026 18:20:01",400.00,Birthday present,e84b7d15-3c92-4e6f-a0d8-71f2c5b9e604,Gifts,Want,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3,"Birthday, Family"
+Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,Currency,Rate,Rate currency,Split,Tags,Flexible
+Mar 2026,"Sun, Mar 01, 2026 09:30:00",0.00,_,0b0e7a52-6c4e-4a57-9d0e-2f0f6f3c1a11,,,Month,2026-03-01,2026-03-31,,,,,,,
+Mar 2026,"Mon, Mar 02, 2026 13:45:00",450.00,"Lunch, two people",7f3c5f0e-1d7b-4c0b-8a55-93b1c7d2e8f4,Food,Need,,,,With Anna,INR,,,,Work,
+Mar 2026,"Tue, Mar 03, 2026 20:10:00",12.00,Hosting,1d9a7c34-52a0-4f0e-9c53-6b7f0a5f2e77,Bills,Need,,,,,USD,84.5,INR,,,
+Mar 2026,"Wed, Mar 04, 2026 18:20:00",800.00,BigBasket,c2a1f6b8-0e4d-4b7a-9f16-5d3e8a7b1c90,Groceries,Need,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3,,
+Mar 2026,"Wed, Mar 04, 2026 18:20:01",400.00,Birthday present,e84b7d15-3c92-4e6f-a0d8-71f2c5b9e604,Gifts,Want,,,,,INR,,,5b0c9d2e7a4f4c1e8d6320f1a9b7e4c3,"Birthday, Family",Yes
 ```
 
 | Column | Content |
@@ -33,8 +33,9 @@ Mar 2026,"Wed, Mar 04, 2026 18:20:01",400.00,Birthday present,e84b7d15-3c92-4e6f
 | `Rate`, `Rate currency` | Of an expense in another currency than that of the app: what one unit was worth, and in which currency. `84.5` and `INR` mean 1 USD = 84.5 INR. Else empty |
 | `Split` | Of an expense that is part of a split: 32 hexadecimal digits, the same for all of its parts. Without hyphens, unlike `ID`. Else empty |
 | `Tags` | Of an expense: the names of its tags in alphabetical order, with a comma and a space between them. Empty if it has none. A name contains no comma, so nothing has to be escaped |
+| `Flexible` | Of an expense: `Yes` or `No` if the user has said whether it is flexible spending. Empty if the app decides |
 
-Not in the file: the icons and colours of categories and types, photos, the rules for recurring expenses and their tags, tags that no expense has, saved searches, and the settings of the app. The expenses that a rule has added are in it like all others.
+Not in the file: the icons and colours of categories and types, whether a category is flexible, photos, the rules for recurring expenses and their tags, tags that no expense has, saved searches, and the settings of the app. The expenses that a rule has added are in it like all others.
 
 A group is written as a row of its own with the description `_` and the amount `0.00`. Its date is the date the group was created. This keeps empty groups and the order of the groups. All versions wrote groups in this way; only versions from 6 on add `Kind`, `From` and `To`.
 
@@ -51,7 +52,8 @@ A value that contains a comma, a quotation mark or a line break, or that starts 
 | 7.0.0, 7.1.0 | `Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 8.0.0 to 11.0.0 | As 7.0.0, then `Currency,Rate,Rate currency` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 | 12.0.0 | As 8.0.0, then `Split` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
-| 13.0.0 | As 12.0.0, then `Tags` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 13.0.0 to 15.0.0 | As 12.0.0, then `Tags` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
+| 16.0.0 | As 13.0.0, then `Flexible` | `Mon, Jan 01, 2024 13:45:00` | Where needed | Yes |
 
 Files exported by older versions stay importable in later versions. `OldExportsTest` checks this; see [ARCHITECTURE.md](ARCHITECTURE.md#old-exports-stay-importable).
 
@@ -65,6 +67,7 @@ Files exported by older versions stay importable in later versions. `OldExportsT
 - A currency with a rate brings the rate along. Without one, the app takes its own latest rate. If it has none, the import adds nothing and says which rate is missing; enter it under "Exchange rates" and try again.
 - A value in `Split` that is not 32 hexadecimal digits, with or without the hyphens of an identifier, is ignored. The expense is then imported as part of no split.
 - `Tags` is split at commas and semicolons. Number signs at the start of a name and unneeded spaces are left out, and so are empty names and those that are there twice. A name of more than 30 characters is cut off there. An expense can get more than 10 tags in this way, but no more than 1,000.
+- `Flexible` is empty for anything but `Yes` and `No`.
 - The columns after `Description` are found by their names in the header. They may be missing, and unknown ones are ignored.
 - A file that has neither one of the headers above nor any row that can be read is refused.
 - A note longer than 2,000 characters is cut off there. The rest of the row is imported as usual.
@@ -108,11 +111,11 @@ When version 4 replaced a longer file, the end of the old content stayed in the 
 
 Use a text editor. A spreadsheet program may change the dates when it saves the file. Keep a copy of the original.
 
-Older versions are not made for files from newer ones. Versions 8 to 11 ignore `Split` and `Tags`, and version 12 ignores `Tags`; they read the rest of a file from version 13. Version 7 reads a file from version 8 or later but takes every amount for the same currency. Version 6 also leaves out the notes. Version 5 reads a file from version 6, 7 or 8 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
+Older versions are not made for files from newer ones. Versions 8 to 11 ignore `Split` and `Tags`, and version 12 ignores `Tags`; none before 16 knows `Flexible`; they read the rest of a file from version 13. Version 7 reads a file from version 8 or later but takes every amount for the same currency. Version 6 also leaves out the notes. Version 5 reads a file from version 6, 7 or 8 without losing a row, but adds the ID and the columns after it to the titles, and turns the rows that stand for groups into expenses of 0.00. Version 4 adds the ID to the titles of a file from version 5, and skips the rows that stand for groups.
 
 ## The encrypted backup
 
-A `.mebackup` file is encrypted with a password. [SECURITY.md](SECURITY.md#5-the-backup-file) describes the encryption and has a program that decrypts a file without the app. This section describes what is inside. The code is in `BackupContent.java` (reading and writing), `RestorePlan.java` (what a restore adds), `SettingsBackup.java` (the settings) and `BackupJob.java` (the files).
+A `.kakei` file is encrypted with a password. [SECURITY.md](SECURITY.md#5-the-backup-file) describes the encryption and has a program that decrypts a file without the app. This section describes what is inside. The code is in `BackupContent.java` (reading and writing), `RestorePlan.java` (what a restore adds), `SettingsBackup.java` (the settings) and `BackupJob.java` (the files).
 
 ### Content
 
@@ -131,9 +134,9 @@ A ZIP stream:
 | `created` | When the backup was made |
 | `currencies` | `code`, `rate`, `main`: what one unit is worth in the main currency, as text |
 | `types` | `id`, `name`, `colour`, `position` |
-| `categories` | `id`, `name`, `icon`, `colour`, `usualType`, `position` |
+| `categories` | `id`, `name`, `icon`, `colour`, `usualType`, `position`, `flexible` |
 | `groups` | `id`, `name`, `created`, `kind`, `month`, `from`, `to`, `trashed` |
-| `expenses` | `id`, `group`, `title`, `date`, `amount`, `category`, `type`, `note`, `trashed`, `currency`, `rate`, `rateCurrency`, `split` |
+| `expenses` | `id`, `group`, `title`, `date`, `amount`, `category`, `type`, `note`, `trashed`, `currency`, `rate`, `rateCurrency`, `split`, `flexible` |
 | `photos` | `id`, `expense`, `position` |
 | `rules` | `id`, `title`, `amount`, `category`, `type`, `note`, `group`, `unit`, `every`, `start`, `end`, `activeFrom`, `paused`, `created`, `currency` |
 | `occurrences` | `rule`, `day`, `expense`: the days for which a rule has added an expense, also if that was deleted later |
@@ -144,6 +147,8 @@ A ZIP stream:
 | `settings` | What the user has chosen in the app; see [Settings](#settings). Written since version 11. Left out if nothing was ever chosen |
 
 `split` is the same for all parts of a split, 32 hexadecimal digits as in the CSV file, also for a part in the trash. Written since version 12; a value that is something else is ignored.
+
+`flexible` is `true` or `false`, written since version 16. An expense has it only if the user has chosen it. Without it, a category gets what a new app says for its name.
 
 `format` is a number, `created` a date and `settings` an object. All others are lists. What is in the trash is included, with the time in `trashed`. The app lock, the folder and the password of the automatic backup, which years are open on the first screen, and the rows of imported files that could not be read are not in the backup.
 
@@ -190,12 +195,13 @@ The names in `insights_choices`; days are texts such as `2026-03-31`:
 
 | Name | Value |
 |---|---|
-| `insights_span` | The time of the chips at the top: `6_months`, `12_months`, `this_year` or `dates`; with the days `insights_from` and `insights_until` |
+| `insights_span` | The time of the chips at the top: `3_months`, `6_months`, `12_months`, `this_year` or `dates`; with the days `insights_from` and `insights_until` |
 | `insights_categories`, `insights_combined` | Categories by month: the ids of the categories, with commas, and whether they are added up |
 | `insights_shares` | Types by month: whether it shows shares instead of amounts |
 | `insights_week_span`, `insights_without_recurring` | Days of the week: `4_weeks`, `3_months`, `12_months`, `this_year`, `all` or `dates`, with `insights_week_from` and `insights_week_until`; and whether recurring expenses are left out |
 | `insights_grid_span`, `insights_grid_without_recurring` | The same for Categories by weekday, with `insights_grid_from` and `insights_grid_until` |
 | `insights_biggest_without_recurring`, `insights_no_spend_without_recurring` | Whether Biggest expenses and No-spend days leave out recurring expenses |
+| `insights_biggest_count` | How many Biggest expenses shows: `5`, `10`, `20` or `50` |
 
 A value that is unknown or wrong loses only that setting, never any data. `insights_choices` counts as one setting, and so do `home_total` and `compare`. Days before 1900 or after 2100, and a last day before the first one, are wrong.
 
@@ -212,6 +218,6 @@ It adds what the app does not have. It changes or deletes nothing, so restoring 
 - **Tags** that the app does not have are added only if something new uses them: an expense, a recurring expense or a saved search. An empty app gets all of them.
 - **Saved searches** go to the end of the list. One with the same name and the same content as one in the app is not added; with other content it gets a number, such as "Trip (2)". The categories, types, groups and tags in them become those that the app has; what is missing stays missing.
 - **Settings** that were never chosen in the app are taken over, each by itself. What was chosen in the app stays. The categories and groups in them become those that the app has; missing ones are left out, and fewer than two groups to compare are no choice. How often the automatic backup runs, and how many files it keeps, are not taken over while it is on. The colours of the wallpaper need Android 12. A restore never turns on the app lock or the automatic backup.
-- **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup. If one has the name of another that the user had deleted, the deleted one, which every new app has again, takes the free name.
+- **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup. If one has the name of another that the user had deleted, the deleted one, which every new app has again, takes the free name. If the user has not changed any category or type of the app yet, they also get the order of the backup, and those that are only in the app go to the end. Otherwise new ones go to the end.
 
 **If it fails**, because of a wrong password, a damaged file or full storage, nothing is changed, neither data nor settings. The settings are taken over last, after all of the data. The file is checked completely before anything is read from it. The photos are copied to a folder of their own first, and get to their place in the same step in which the database is changed.

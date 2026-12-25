@@ -3,17 +3,25 @@ plugins {
   id 'androidx.navigation.safeargs'
 }
 
+// The key for release builds, made by scripts/create-signing-key.sh. Without it they are not signed.
+def signingFolder = file(providers.environmentVariable('KAKEI_SIGNING_DIR')
+  .getOrElse("${System.getProperty('user.home')}/Kakei-signing"))
+def signingKey = new File(signingFolder, 'kakei.jks')
+def signingPassword = providers.fileContents(
+  layout.projectDirectory.file(new File(signingFolder, 'password.txt').path)).asText
+
 android {
-  namespace 'androidsamples.java.ManageExpenses'
+  // Not io.github.<name>.kakei: Play Protect calls an app with such class names a fake one.
+  namespace 'kakei.expenses'
   compileSdk 35
 
   defaultConfig {
     // Must stay the same: Android treats another id as another app, without the user's data.
-    applicationId 'androidsamples.java.ManageExpenses'
+    applicationId 'io.github.satyanshs.householdbook'
     minSdk 24
     targetSdk 35
-    versionCode 17
-    versionName '14.1.0'
+    versionCode 19
+    versionName '16.0.0'
 
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
@@ -28,9 +36,21 @@ android {
     }
   }
 
+  signingConfigs {
+    if (signingKey.exists() && signingPassword.present) {
+      release {
+        storeFile signingKey
+        storePassword signingPassword.get().trim()
+        keyAlias 'kakei'
+        keyPassword storePassword
+      }
+    }
+  }
+
   buildTypes {
     release {
       minifyEnabled false
+      signingConfig signingConfigs.findByName('release')
     }
   }
 

@@ -2,7 +2,7 @@
 <!-- Days without spending, and the longest run of them. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -40,7 +40,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-      <androidsamples.java.ManageExpenses.ui.common.AmountRow
+      <kakei.expenses.ui.common.AmountRow
           android:id="@+id/free"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -60,9 +60,9 @@
             android:id="@+id/count"
             style="@style/RowAmount"
             tools:text="24 of 31" />
-      </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+      </kakei.expenses.ui.common.AmountRow>
 
-      <androidsamples.java.ManageExpenses.ui.charts.BarView
+      <kakei.expenses.ui.charts.BarView
           android:id="@+id/days"
           android:layout_width="match_parent"
           android:layout_height="20dp"

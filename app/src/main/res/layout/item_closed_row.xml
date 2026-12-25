@@ -5,20 +5,20 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.RowCard"
+    style="@style/Widget.Kakei.RowCard"
     android:checkable="false">
 
   <LinearLayout
       style="@style/RowContent"
       android:importantForAccessibility="noHideDescendants">
 
-    <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
+    <kakei.expenses.ui.common.CategoryIconView
         android:id="@+id/closed_icon"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_marginEnd="16dp" />
 
-    <androidsamples.java.ManageExpenses.ui.common.AmountRow
+    <kakei.expenses.ui.common.AmountRow
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1">
@@ -110,7 +110,7 @@
           android:id="@+id/closed_amount"
           style="@style/RowAmount"
           tools:text="12.50" />
-    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+    </kakei.expenses.ui.common.AmountRow>
   </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

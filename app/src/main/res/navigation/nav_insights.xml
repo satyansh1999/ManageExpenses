@@ -7,7 +7,7 @@
 
   <fragment
       android:id="@+id/insights"
-      android:name="androidsamples.java.ManageExpenses.ui.insights.InsightsFragment"
+      android:name="kakei.expenses.ui.insights.InsightsFragment"
       android:label="@string/tab_insights"
       tools:layout="@layout/fragment_insights">
     <action
@@ -28,18 +28,18 @@
 
   <fragment
       android:id="@+id/customise_insights"
-      android:name="androidsamples.java.ManageExpenses.ui.insights.CustomiseInsightsFragment"
+      android:name="kakei.expenses.ui.insights.CustomiseInsightsFragment"
       android:label="@string/customise"
       tools:layout="@layout/fragment_customise_insights" />
 
   <!-- The expenses behind a part of a chart; as in nav_compare.xml. -->
   <fragment
       android:id="@+id/found_expenses"
-      android:name="androidsamples.java.ManageExpenses.ui.search.FoundExpensesFragment"
+      android:name="kakei.expenses.ui.search.FoundExpensesFragment"
       android:label="@string/found_expenses"
       tools:layout="@layout/fragment_search">
     <argument
         android:name="filter"
-        app:argType="androidsamples.java.ManageExpenses.logic.search.SearchFilter" />
+        app:argType="kakei.expenses.logic.search.SearchFilter" />
   </fragment>
 </navigation>

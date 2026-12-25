@@ -2,7 +2,7 @@
 <!-- Each month beside the same month a year before. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -63,7 +63,7 @@
             tools:text="@string/insights_year_ago_more_percent" />
       </LinearLayout>
 
-      <androidsamples.java.ManageExpenses.ui.charts.MonthChartView
+      <kakei.expenses.ui.charts.MonthChartView
           android:id="@+id/chart"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

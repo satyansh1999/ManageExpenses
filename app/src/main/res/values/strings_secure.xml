@@ -16,7 +16,7 @@
   <string name="auto_backup">Automatic backup</string>
   <string name="import_file">Import</string>
   <string name="import_file_hint">Add what is missing from a backup or CSV file</string>
-  <string name="import_file_message">Choose an encrypted backup (.mebackup) or a CSV file from this app, made by this version or an older one.\n\nWhat you do not have yet is added, and what the file contains is taken out of the trash. A backup also brings the settings that you have not chosen on this phone. Nothing else is changed.</string>
+  <string name="import_file_message">Choose an encrypted backup (.kakei, or .mebackup from before version 15) or a CSV file, made by any version of this app.\n\nWhat you do not have yet is added, and what the file contains is taken out of the trash. A backup also brings the settings that you have not chosen on this phone. Nothing else is changed.</string>
   <string name="no_picker">There is no app on this phone to choose files with.</string>
 
   <!-- Asking for a password -->

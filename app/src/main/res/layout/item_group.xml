@@ -2,12 +2,12 @@
 <!-- A group. A tap opens it, a long press its menu. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.RowCard"
+    style="@style/Widget.Kakei.RowCard"
     android:checkable="false">
 
   <LinearLayout style="@style/RowContent">
 
-    <androidsamples.java.ManageExpenses.ui.common.AmountRow
+    <kakei.expenses.ui.common.AmountRow
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1">
@@ -37,7 +37,7 @@
           android:id="@+id/group_total"
           style="@style/RowAmount"
           tools:text="1,250.00" />
-    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+    </kakei.expenses.ui.common.AmountRow>
   </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

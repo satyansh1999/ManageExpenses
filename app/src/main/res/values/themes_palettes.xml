@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The colour themes other than Navy: LIGHT variants. The dark variants are in values-night/themes_palettes.xml.
-     ThemePrefs puts the chosen one on top of Theme.ManageExpenses. Each sets every Material 3
+     ThemePrefs puts the chosen one on top of Theme.Kakei. Each sets every Material 3
      colour role; PaletteTest checks this and the contrast. Taken from DigitalDiary; some colours
      are a little lighter or darker than published, so that text on them can be read. -->
 <resources>
   <!-- The default theme of DigitalDiary. -->
-  <style name="ThemeOverlay.ManageExpenses.Palette.Indigo" parent="">
+  <style name="ThemeOverlay.Kakei.Palette.Indigo" parent="">
     <item name="colorPrimary">#3A3D5C</item>
     <item name="colorOnPrimary">#FFFFFF</item>
     <item name="colorPrimaryContainer">#DFE0FF</item>
@@ -55,7 +55,7 @@
   </style>
 
   <!-- Nord by Arctic Ice Studio, nordtheme.com, MIT. -->
-  <style name="ThemeOverlay.ManageExpenses.Palette.Nord" parent="">
+  <style name="ThemeOverlay.Kakei.Palette.Nord" parent="">
     <item name="colorPrimary">#476489</item>
     <item name="colorOnPrimary">#FFFFFF</item>
     <item name="colorPrimaryContainer">#CDD7E4</item>
@@ -105,7 +105,7 @@
   </style>
 
   <!-- Solarized by Ethan Schoonover, ethanschoonover.com/solarized, MIT. -->
-  <style name="ThemeOverlay.ManageExpenses.Palette.Solarized" parent="">
+  <style name="ThemeOverlay.Kakei.Palette.Solarized" parent="">
     <item name="colorPrimary">#1D6AA0</item>
     <item name="colorOnPrimary">#FFFFFF</item>
     <item name="colorPrimaryContainer">#CEDEDF</item>
@@ -155,7 +155,7 @@
   </style>
 
   <!-- Gruvbox by Pavel Pertsev, github.com/morhetz/gruvbox, MIT. -->
-  <style name="ThemeOverlay.ManageExpenses.Palette.Gruvbox" parent="">
+  <style name="ThemeOverlay.Kakei.Palette.Gruvbox" parent="">
     <item name="colorPrimary">#85570F</item>
     <item name="colorOnPrimary">#FFFFFF</item>
     <item name="colorPrimaryContainer">#ECD6A0</item>
@@ -205,7 +205,7 @@
   </style>
 
   <!-- Catppuccin, catppuccin.com, MIT. Light = Latte, dark = Mocha. -->
-  <style name="ThemeOverlay.ManageExpenses.Palette.Catppuccin" parent="">
+  <style name="ThemeOverlay.Kakei.Palette.Catppuccin" parent="">
     <item name="colorPrimary">#7F2BEE</item>
     <item name="colorOnPrimary">#FFFFFF</item>
     <item name="colorPrimaryContainer">#D8C9F4</item>
@@ -255,7 +255,7 @@
   </style>
 
   <!-- Rosé Pine, rosepinetheme.com, MIT. Light = Dawn, dark = main. -->
-  <style name="ThemeOverlay.ManageExpenses.Palette.RosePine" parent="">
+  <style name="ThemeOverlay.Kakei.Palette.RosePine" parent="">
     <item name="colorPrimary">#735B8D</item>
     <item name="colorOnPrimary">#FFFFFF</item>
     <item name="colorPrimaryContainer">#E3D9DE</item>
@@ -305,7 +305,7 @@
   </style>
 
   <!-- Dracula by Zeno Rocha, draculatheme.com, MIT. Light = Alucard. -->
-  <style name="ThemeOverlay.ManageExpenses.Palette.Dracula" parent="">
+  <style name="ThemeOverlay.Kakei.Palette.Dracula" parent="">
     <item name="colorPrimary">#644AC9</item>
     <item name="colorOnPrimary">#FFFFFF</item>
     <item name="colorPrimaryContainer">#DDD4E4</item>

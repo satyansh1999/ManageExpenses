@@ -11,7 +11,7 @@
       android:shortcutShortLabel="@string/new_expense">
     <intent
         android:action="android.intent.action.VIEW"
-        android:targetClass="androidsamples.java.ManageExpenses.QuickAddActivity"
-        android:targetPackage="androidsamples.java.ManageExpenses" />
+        android:targetClass="kakei.expenses.QuickAddActivity"
+        android:targetPackage="io.github.satyanshs.householdbook" />
   </shortcut>
 </shortcuts>

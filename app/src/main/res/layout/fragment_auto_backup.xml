@@ -22,7 +22,7 @@
       <!-- What went wrong with the last backup, and what the user can do. -->
       <com.google.android.material.card.MaterialCardView
           android:id="@+id/problem"
-          style="@style/Widget.ManageExpenses.SectionCard"
+          style="@style/Widget.Kakei.SectionCard"
           android:layout_marginBottom="16dp"
           android:visibility="gone"
           app:cardBackgroundColor="?attr/colorErrorContainer"
@@ -72,14 +72,14 @@
         </LinearLayout>
       </com.google.android.material.card.MaterialCardView>
 
-      <com.google.android.material.card.MaterialCardView style="@style/Widget.ManageExpenses.SectionCard">
+      <com.google.android.material.card.MaterialCardView style="@style/Widget.Kakei.SectionCard">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <androidsamples.java.ManageExpenses.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/enabled"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -97,21 +97,21 @@
           android:layout_marginTop="16dp"
           android:orientation="vertical">
 
-        <com.google.android.material.card.MaterialCardView style="@style/Widget.ManageExpenses.SectionCard">
+        <com.google.android.material.card.MaterialCardView style="@style/Widget.Kakei.SectionCard">
 
           <LinearLayout
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:orientation="vertical">
 
-            <androidsamples.java.ManageExpenses.ui.common.SettingRow
+            <kakei.expenses.ui.common.SettingRow
                 android:id="@+id/last_success"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:icon="@drawable/ic_check"
                 app:title="@string/auto_backup_last" />
 
-            <androidsamples.java.ManageExpenses.ui.common.SettingRow
+            <kakei.expenses.ui.common.SettingRow
                 android:id="@+id/back_up_now"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -127,35 +127,35 @@
           android:text="@string/auto_backup_settings"
           tools:ignore="UnusedAttribute" />
 
-      <com.google.android.material.card.MaterialCardView style="@style/Widget.ManageExpenses.SectionCard">
+      <com.google.android.material.card.MaterialCardView style="@style/Widget.Kakei.SectionCard">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-          <androidsamples.java.ManageExpenses.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/folder"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_folder"
               app:title="@string/auto_backup_folder" />
 
-          <androidsamples.java.ManageExpenses.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/frequency"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_calendar"
               app:title="@string/auto_backup_frequency" />
 
-          <androidsamples.java.ManageExpenses.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/keep"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               app:icon="@drawable/ic_copy"
               app:title="@string/auto_backup_keep" />
 
-          <androidsamples.java.ManageExpenses.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/encrypted"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
@@ -163,7 +163,7 @@
               app:icon="@drawable/ic_shield"
               app:title="@string/auto_backup_encrypted" />
 
-          <androidsamples.java.ManageExpenses.ui.common.SettingRow
+          <kakei.expenses.ui.common.SettingRow
               android:id="@+id/change_password"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"

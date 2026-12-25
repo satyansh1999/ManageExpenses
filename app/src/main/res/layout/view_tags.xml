@@ -20,7 +20,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/tags_add"
-        style="@style/Widget.ManageExpenses.Button.Chip"
+        style="@style/Widget.Kakei.Button.Chip"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:contentDescription="@string/tags_field"

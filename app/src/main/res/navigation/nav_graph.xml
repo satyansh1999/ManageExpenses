@@ -34,7 +34,7 @@
        Only a new expense can be without groupId: it goes to the group of the month of its date. -->
   <dialog
       android:id="@+id/expense_editor"
-      android:name="androidsamples.java.ManageExpenses.ui.editor.ExpenseEditorFragment"
+      android:name="kakei.expenses.ui.editor.ExpenseEditorFragment"
       tools:layout="@layout/fragment_expense_editor">
     <argument
         android:name="groupId"
@@ -56,7 +56,7 @@
        given, one that is not saved yet. -->
   <dialog
       android:id="@+id/expense_rows"
-      android:name="androidsamples.java.ManageExpenses.ui.rows.ExpenseRowsFragment">
+      android:name="kakei.expenses.ui.rows.ExpenseRowsFragment">
     <argument
         android:name="groupId"
         app:argType="java.util.UUID" />

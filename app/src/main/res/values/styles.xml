@@ -2,19 +2,19 @@
 <!-- The shared look of the screens. docs/ARCHITECTURE.md, "Design", says when to use which. -->
 <resources xmlns:tools="http://schemas.android.com/tools">
   <!-- Amounts. Digits of equal width, so that amounts below each other line up. -->
-  <style name="TextAppearance.ManageExpenses.Amount" parent="TextAppearance.Material3.TitleMedium">
+  <style name="TextAppearance.Kakei.Amount" parent="TextAppearance.Material3.TitleMedium">
     <item name="android:fontFeatureSettings">tnum</item>
     <item name="android:textColor">?attr/colorOnSurface</item>
   </style>
 
   <!-- A subtotal, for example in the header of a section. -->
-  <style name="TextAppearance.ManageExpenses.Amount.Small" parent="TextAppearance.Material3.LabelLarge">
+  <style name="TextAppearance.Kakei.Amount.Small" parent="TextAppearance.Material3.LabelLarge">
     <item name="android:fontFeatureSettings">tnum</item>
     <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
   </style>
 
   <!-- The total of a screen: the strongest thing on it. -->
-  <style name="TextAppearance.ManageExpenses.Amount.Large" parent="TextAppearance.Material3.DisplaySmall">
+  <style name="TextAppearance.Kakei.Amount.Large" parent="TextAppearance.Material3.DisplaySmall">
     <item name="fontFamily">sans-serif-medium</item>
     <item name="android:fontFamily">sans-serif-medium</item>
     <item name="android:fontFeatureSettings">tnum</item>
@@ -22,7 +22,7 @@
   </style>
 
   <!-- The same where there is little height. -->
-  <style name="TextAppearance.ManageExpenses.Amount.Medium" parent="TextAppearance.Material3.HeadlineSmall">
+  <style name="TextAppearance.Kakei.Amount.Medium" parent="TextAppearance.Material3.HeadlineSmall">
     <item name="fontFamily">sans-serif-medium</item>
     <item name="android:fontFamily">sans-serif-medium</item>
     <item name="android:fontFeatureSettings">tnum</item>
@@ -30,7 +30,7 @@
   </style>
 
   <!-- A row of a list: a card with a RowContent in it. Checkable, for lists with a selection. -->
-  <style name="Widget.ManageExpenses.RowCard" parent="Widget.Material3.CardView.Filled">
+  <style name="Widget.Kakei.RowCard" parent="Widget.Material3.CardView.Filled">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:layout_marginStart">16dp</item>
@@ -50,7 +50,7 @@
   </style>
 
   <!-- Groups things that belong together, such as the rows of a section in the settings. -->
-  <style name="Widget.ManageExpenses.SectionCard" parent="Widget.Material3.CardView.Filled">
+  <style name="Widget.Kakei.SectionCard" parent="Widget.Material3.CardView.Filled">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:layout_marginStart">16dp</item>
@@ -96,7 +96,7 @@
     <item name="android:layout_height">wrap_content</item>
     <item name="android:layout_marginStart">16dp</item>
     <item name="android:gravity">end</item>
-    <item name="android:textAppearance">@style/TextAppearance.ManageExpenses.Amount</item>
+    <item name="android:textAppearance">@style/TextAppearance.Kakei.Amount</item>
   </style>
 
   <!-- The title of a section; item_section_header.xml adds an amount to it. -->
@@ -139,7 +139,7 @@
   <!-- Chips to choose from, such as categories or types. The chosen one is filled with the main colour,
        as the chosen month in a picker is. The height is in sp, here and below, so that a large text
        does not touch the border. -->
-  <style name="Widget.ManageExpenses.Chip.Choice" parent="Widget.Material3.Chip.Filter">
+  <style name="Widget.Kakei.Chip.Choice" parent="Widget.Material3.Chip.Filter">
     <item name="chipMinHeight">36sp</item>
     <item name="ensureMinTouchTargetSize">true</item>
     <item name="chipBackgroundColor">@color/chip_background</item>
@@ -150,7 +150,7 @@
   </style>
 
   <!-- Chips of a FilterBar. Selected while they filter, never checked. -->
-  <style name="Widget.ManageExpenses.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+  <style name="Widget.Kakei.Chip.Filter" parent="Widget.Material3.Chip.Filter">
     <item name="chipMinHeight">36sp</item>
     <item name="ensureMinTouchTargetSize">true</item>
     <item name="android:checkable">false</item>
@@ -183,21 +183,21 @@
   </style>
 
   <!-- The main button of a screen or sheet. -->
-  <style name="Widget.ManageExpenses.Button" parent="Widget.Material3.Button">
+  <style name="Widget.Kakei.Button" parent="Widget.Material3.Button">
     <item name="android:stateListAnimator">@animator/press_button</item>
   </style>
 
   <!-- The next most important one. -->
-  <style name="Widget.ManageExpenses.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
+  <style name="Widget.Kakei.Button.Tonal" parent="Widget.Material3.Button.TonalButton">
     <item name="android:stateListAnimator">@animator/press_button</item>
   </style>
 
-  <style name="Widget.ManageExpenses.Button.Tonal.Icon" parent="Widget.Material3.Button.TonalButton.Icon">
+  <style name="Widget.Kakei.Button.Tonal.Icon" parent="Widget.Material3.Button.TonalButton.Icon">
     <item name="android:stateListAnimator">@animator/press_button</item>
   </style>
 
   <!-- A field that opens a picker instead of the keyboard. Looks like the text fields around it. -->
-  <style name="Widget.ManageExpenses.Button.Picker" parent="Widget.Material3.Button.OutlinedButton.Icon">
+  <style name="Widget.Kakei.Button.Picker" parent="Widget.Material3.Button.OutlinedButton.Icon">
     <item name="android:gravity">start|center_vertical</item>
     <item name="android:insetTop">0dp</item>
     <item name="android:insetBottom">0dp</item>
@@ -215,7 +215,7 @@
   </style>
 
   <!-- As small as a chip, for a value that usually needs no change. Opens a picker. -->
-  <style name="Widget.ManageExpenses.Button.Chip" parent="Widget.Material3.Button.OutlinedButton.Icon">
+  <style name="Widget.Kakei.Button.Chip" parent="Widget.Material3.Button.OutlinedButton.Icon">
     <item name="android:ellipsize">end</item>
     <item name="android:insetTop">6dp</item>
     <item name="android:insetBottom">6dp</item>
@@ -234,7 +234,7 @@
   </style>
 
   <!-- One of the keys for sums above the keyboard. -->
-  <style name="Widget.ManageExpenses.Button.Key" parent="Widget.Material3.Button.TextButton">
+  <style name="Widget.Kakei.Button.Key" parent="Widget.Material3.Button.TextButton">
     <item name="android:layout_width">0dp</item>
     <item name="android:layout_height">wrap_content</item>
     <item name="android:layout_weight">1</item>
@@ -249,31 +249,31 @@
     <item name="android:stateListAnimator">@animator/press_button</item>
   </style>
 
-  <style name="Widget.ManageExpenses.Button.Dialog.Delete" parent="Widget.Material3.Button.TextButton.Dialog">
+  <style name="Widget.Kakei.Button.Dialog.Delete" parent="Widget.Material3.Button.TextButton.Dialog">
     <item name="android:textColor">?attr/colorError</item>
     <item name="rippleColor">?attr/colorError</item>
   </style>
 
-  <style name="Widget.ManageExpenses.Toolbar" parent="Widget.Material3.Toolbar">
+  <style name="Widget.Kakei.Toolbar" parent="Widget.Material3.Toolbar">
     <item name="titleTextColor">?attr/colorOnSurface</item>
     <item name="navigationIconTint">?attr/colorOnSurface</item>
   </style>
 
   <!-- AppCompat makes it only 40dp wide. -->
-  <style name="Widget.ManageExpenses.OverflowButton" parent="Widget.AppCompat.ActionButton.Overflow">
+  <style name="Widget.Kakei.OverflowButton" parent="Widget.AppCompat.ActionButton.Overflow">
     <item name="android:minWidth">48dp</item>
     <item name="android:minHeight">48dp</item>
   </style>
 
   <!-- An action of the toolbar that is a word, not an icon: written as everywhere else, not in
        capitals. -->
-  <style name="TextAppearance.ManageExpenses.ToolbarAction"
+  <style name="TextAppearance.Kakei.ToolbarAction"
       parent="TextAppearance.AppCompat.Widget.ActionBar.Menu">
     <item name="textAllCaps">false</item>
   </style>
 
   <!-- The bar that covers the toolbar while rows are selected. -->
-  <style name="Widget.ManageExpenses.ActionMode" parent="Widget.Material3.ActionMode">
+  <style name="Widget.Kakei.ActionMode" parent="Widget.Material3.ActionMode">
     <item name="background">?attr/colorSurfaceContainerHigh</item>
   </style>
 </resources>

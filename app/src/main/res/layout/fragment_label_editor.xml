@@ -52,7 +52,7 @@
           android:baselineAligned="false"
           android:orientation="horizontal">
 
-        <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
+        <kakei.expenses.ui.common.CategoryIconView
             android:id="@+id/preview_icon"
             android:layout_width="48dp"
             android:layout_height="48dp"
@@ -92,7 +92,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/usual_type"
-            style="@style/Widget.ManageExpenses.Button.Picker"
+            style="@style/Widget.Kakei.Button.Picker"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
@@ -107,6 +107,30 @@
             android:textAppearance="?attr/textAppearanceBodySmall" />
       </LinearLayout>
 
+      <!-- Only for categories. -->
+      <LinearLayout
+          android:id="@+id/flexible_part"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="12dp"
+          android:orientation="vertical"
+          android:paddingHorizontal="16dp">
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/flexible"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/flexible"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/colorOnSurface" />
+
+        <TextView
+            style="@style/RowDetail"
+            android:text="@string/labels_flexible_hint"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
+      </LinearLayout>
+
       <TextView
           android:id="@+id/colour_label"
           style="@style/RowDetail"
@@ -114,7 +138,7 @@
           android:layout_marginBottom="4dp"
           tools:text="Colour: Orange" />
 
-      <androidsamples.java.ManageExpenses.ui.common.ChoiceGrid
+      <kakei.expenses.ui.common.ChoiceGrid
           android:id="@+id/colours"
           android:layout_width="match_parent"
           android:layout_height="wrap_content" />
@@ -126,7 +150,7 @@
           android:layout_marginBottom="4dp"
           tools:text="Icon: Restaurant" />
 
-      <androidsamples.java.ManageExpenses.ui.common.ChoiceGrid
+      <kakei.expenses.ui.common.ChoiceGrid
           android:id="@+id/icons"
           android:layout_width="match_parent"
           android:layout_height="wrap_content" />

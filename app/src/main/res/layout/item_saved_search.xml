@@ -12,7 +12,7 @@
     android:paddingHorizontal="24dp"
     android:paddingVertical="8dp">
 
-  <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
+  <kakei.expenses.ui.common.CategoryIconView
       android:id="@+id/icon"
       android:layout_width="40dp"
       android:layout_height="40dp"

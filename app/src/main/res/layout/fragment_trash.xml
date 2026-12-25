@@ -16,7 +16,7 @@
       app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
       tools:listitem="@layout/item_trash" />
 
-  <androidsamples.java.ManageExpenses.ui.common.EmptyStateView
+  <kakei.expenses.ui.common.EmptyStateView
       android:id="@+id/empty"
       android:layout_width="match_parent"
       android:layout_height="match_parent"

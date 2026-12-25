@@ -3,7 +3,7 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -27,7 +27,7 @@
         tools:text="April 2026" />
 
     <!-- It has 24dp at its sides, 8dp more than the rest of a card. -->
-    <androidsamples.java.ManageExpenses.ui.common.TotalHeaderView
+    <kakei.expenses.ui.common.TotalHeaderView
         android:id="@+id/estimate"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -36,7 +36,7 @@
         android:paddingBottom="8dp"
         app:label="@string/insights_estimate_total" />
 
-    <androidsamples.java.ManageExpenses.ui.charts.BarView
+    <kakei.expenses.ui.charts.BarView
         android:id="@+id/bar"
         android:layout_width="match_parent"
         android:layout_height="20dp"

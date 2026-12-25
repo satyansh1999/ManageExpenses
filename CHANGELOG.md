@@ -2,6 +2,57 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 16.0.0 (version code 19) - 2026-12-25
+
+Backups and CSV files from earlier versions can still be imported.
+
+- **Changed: a new application id**, `io.github.satyanshs.householdbook`. For Android it is a separate app again: it is installed next to version 15 and starts empty. If you have data in version 15, make an encrypted backup there and import it here; see [MIGRATING.md](docs/MIGRATING.md).
+- **Fixed:** Google Play Protect blocked Kakei as a fake app. The reason was the name of the Java package, which is now `kakei.expenses`; see [BUILDING.md](docs/BUILDING.md).
+
+Insights:
+
+- **Changed: what is flexible spending.** Until now only recurring expenses counted as fixed. Now the first of these that applies decides:
+  1. what you have said about the expense itself, with the new switch "Flexible spending" in its editor,
+  2. a recurring expense is not flexible,
+  3. a "Want" is flexible,
+  4. the category says it, with a switch in its editor under "Categories" in the settings. Rent, Bills and Health start as not flexible, all others as flexible.
+
+  The switch of an expense shows what the app has decided, and the line below it says why. This also applies to the expenses that you already have, so "Fixed or flexible" shows other numbers than before.
+- **New:** "3 months" among the times at the top.
+- **New:** "Biggest expenses" shows the top 5, 10, 20 or 50.
+
+Compare:
+
+- **New:** "By day" has filters for category, type and tag, in the card of the chart. The other views still compare everything.
+
+Tags:
+
+- **Changed:** a tag disappears by itself when no expense and no recurring expense has it any more. "Undo", and restoring an expense from the trash, bring it back.
+
+Search:
+
+- **Changed:** ⋮ in the list of saved searches opens a small menu with "Rename" and "Delete". The buttons for moving one are gone, because you can drag it; a screen reader still has them as actions.
+- **Fixed:** the empty space around "Latest expenses" below the filters.
+- **Fixed:** the ✕ on a filter that is set could hardly be seen.
+
+Files:
+
+- The CSV files have a new last column, `Flexible`. Version 15 ignores it, and skips the same in an encrypted backup.
+- The database is now version 10.
+
+## 15.0.0 (version code 18) - 2026-12-25
+
+The app is now called **Kakei** (家計), Japanese for the money of a household.
+
+- **Changed: Kakei is a separate app for Android.** It has a new application id, `io.github.satyanshs.kakeiexpensetracker`, so it is installed next to an earlier version and starts empty. The earlier app and its data stay as they are. An encrypted backup from there brings everything along; see [MIGRATING.md](docs/MIGRATING.md).
+- **Changed:** encrypted backups end in `.kakei` and name the app inside. Backups (`.mebackup`) and CSV files from earlier versions can still be imported. Earlier versions cannot open the new backups. The database and the CSV files have not changed.
+- **New:** a new icon, a house whose inside is a chart.
+- **New:** categories and types can be put in your own order: drag a row by its handle in the settings, under "Categories" or "Types". All lists to choose from follow it, also quick add. A new one still goes to the end. A backup brings the order along to a new phone.
+- **Changed:** the widget is a round button with a "+" that adds an expense. It no longer shows the total of the month, takes only one cell of the home screen, and is the same with and without the app lock.
+- **New:** the sheet that the widget and "New expense" on the app icon open has tags, a note and photos, like the one in the app. With the app lock on, tags have to be typed, because suggestions would show which ones there are.
+- **Changed:** release builds are signed with a key of the developer instead of the debug key; see [BUILDING.md](docs/BUILDING.md#signing). An app with the debug key cannot be updated to it: make a backup, uninstall it and import the backup.
+- **New:** who made the app, and a kind word, at the end of the settings. There is also a surprise to find.
+
 ## 14.1.0 (version code 17) - 2026-12-25
 
 Improvements to 14.0.0. The database, the backups and the CSV files have not changed.
@@ -389,8 +440,8 @@ Project:
 
 ## v2 - 2022-07-24
 
-- Export to and import from `ManageExpenses/expenses.csv` in the shared storage.
-- The application id changed from `androidsamples.java.DigitalDiary` to `androidsamples.java.ManageExpenses`. Android therefore treats v1 as a different app.
+- Export to and import from `expenses.csv` in a folder of the shared storage.
+- The application id changed. Android therefore treats v1 as a different app.
 
 ## v1 - 2021-11-16
 

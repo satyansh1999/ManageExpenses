@@ -2,7 +2,7 @@
 <!-- A deleted group or expense. Only its buttons do something. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.RowCard"
+    style="@style/Widget.Kakei.RowCard"
     android:clickable="false"
     android:focusable="false">
 
@@ -15,7 +15,7 @@
       android:paddingEnd="8dp"
       android:paddingBottom="4dp">
 
-    <androidsamples.java.ManageExpenses.ui.common.AmountRow
+    <kakei.expenses.ui.common.AmountRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingEnd="8dp"
@@ -41,7 +41,7 @@
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="12.50" />
-    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+    </kakei.expenses.ui.common.AmountRow>
 
     <TextView
         android:id="@+id/removal"

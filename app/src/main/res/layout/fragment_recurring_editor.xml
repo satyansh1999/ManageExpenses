@@ -65,7 +65,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/type"
-            style="@style/Widget.ManageExpenses.Button.Chip"
+            style="@style/Widget.Kakei.Button.Chip"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             app:icon="@drawable/ic_not_set"
@@ -102,7 +102,7 @@
         <!-- The margin puts it level with the text field, which has room for its label on top. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/unit"
-            style="@style/Widget.ManageExpenses.Button.Picker"
+            style="@style/Widget.Kakei.Button.Picker"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -114,7 +114,7 @@
 
       <com.google.android.material.button.MaterialButton
           android:id="@+id/start"
-          style="@style/Widget.ManageExpenses.Button.Picker"
+          style="@style/Widget.Kakei.Button.Picker"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="12dp"
@@ -130,7 +130,7 @@
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/end"
-            style="@style/Widget.ManageExpenses.Button.Picker"
+            style="@style/Widget.Kakei.Button.Picker"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -154,7 +154,7 @@
 
       <com.google.android.material.button.MaterialButton
           android:id="@+id/group"
-          style="@style/Widget.ManageExpenses.Button.Picker"
+          style="@style/Widget.Kakei.Button.Picker"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
           android:layout_marginTop="8dp"

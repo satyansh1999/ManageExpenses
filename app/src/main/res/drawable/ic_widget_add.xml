@@ -1,12 +1,13 @@
+<!-- A + in a circle that touches all four sides. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="40dp"
-    android:height="40dp"
-    android:viewportWidth="40"
-    android:viewportHeight="40">
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="56"
+    android:viewportHeight="56">
   <path
       android:fillColor="?attr/colorPrimary"
-      android:pathData="M20,0a20,20 0,1 0,0.01 0z" />
+      android:pathData="M28,0a28,28 0,1 1,0 56a28,28 0,1 1,0 -56z" />
   <path
       android:fillColor="?attr/colorOnPrimary"
-      android:pathData="M27,21h-6v6h-2v-6h-6v-2h6v-6h2v6h6v2z" />
+      android:pathData="M42,30H30v12h-4V30H14v-4h12V14h4v12h12z" />
 </vector>

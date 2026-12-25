@@ -9,7 +9,7 @@
 
   <com.google.android.material.button.MaterialButton
       android:id="@+id/category"
-      style="@style/Widget.ManageExpenses.Button.Picker"
+      style="@style/Widget.Kakei.Button.Picker"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       app:icon="@drawable/ic_not_set"
@@ -17,7 +17,7 @@
 
   <com.google.android.material.button.MaterialButton
       android:id="@+id/type"
-      style="@style/Widget.ManageExpenses.Button.Picker"
+      style="@style/Widget.Kakei.Button.Picker"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="8dp"

@@ -32,7 +32,7 @@
           android:layout_marginTop="8dp"
           android:hint="@string/expense_amount"
           app:errorIconDrawable="@null"
-          app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
+          app:helperTextTextAppearance="@style/TextAppearance.Kakei.Amount"
           app:helperTextTextColor="?attr/colorOnSurface">
 
         <com.google.android.material.textfield.TextInputEditText

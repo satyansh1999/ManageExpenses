@@ -2,7 +2,7 @@
 <!-- The days of a month: the more was spent, the darker. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -48,12 +48,12 @@
             android:textColor="?attr/colorOnSurface"
             tools:text="March 2026" />
 
-        <androidsamples.java.ManageExpenses.ui.motion.RollingTextView
+        <kakei.expenses.ui.motion.RollingTextView
             android:id="@+id/total"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
-            android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+            android:textAppearance="@style/TextAppearance.Kakei.Amount.Small"
             tools:text="₹18,420.00" />
       </LinearLayout>
 
@@ -66,7 +66,7 @@
           android:src="@drawable/ic_next" />
     </LinearLayout>
 
-    <androidsamples.java.ManageExpenses.ui.charts.HeatmapView
+    <kakei.expenses.ui.charts.HeatmapView
         android:id="@+id/days"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

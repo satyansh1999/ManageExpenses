@@ -37,6 +37,8 @@
   <!-- Name of a type and its share of the group -->
   <string name="compare_share">%1$s · %2$d%%</string>
   <string name="compare_below_zero">Amounts below zero have no share.</string>
+  <!-- When the chart by day has filters -->
+  <string name="compare_days_no_match">No expenses with these filters in the compared months.</string>
   <string name="compare_days_whole">Spent in the whole month</string>
   <string name="compare_days_until">Spent up to day %1$d</string>
   <string name="compare_days_hint">Touch the chart to see the amounts of a day.</string>

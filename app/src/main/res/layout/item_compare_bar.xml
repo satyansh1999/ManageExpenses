@@ -11,7 +11,7 @@
     android:paddingHorizontal="16dp"
     android:paddingVertical="6dp">
 
-  <androidsamples.java.ManageExpenses.ui.common.AmountRow
+  <kakei.expenses.ui.common.AmountRow
       android:layout_width="match_parent"
       android:layout_height="wrap_content">
 
@@ -30,12 +30,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
-        android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+        android:textAppearance="@style/TextAppearance.Kakei.Amount.Small"
         android:textColor="?attr/colorOnSurface"
         tools:text="1,250.00" />
-  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+  </kakei.expenses.ui.common.AmountRow>
 
-  <androidsamples.java.ManageExpenses.ui.charts.BarView
+  <kakei.expenses.ui.charts.BarView
       android:id="@+id/bar"
       android:layout_width="match_parent"
       android:layout_height="10dp"
