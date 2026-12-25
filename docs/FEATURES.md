@@ -110,14 +110,15 @@ Rent, subscriptions and whatever else comes again. The settings have a list of t
 
 ## Adding from the home screen
 
-- The **widget** is a "+" that adds an expense. It takes one cell and can be made larger. Its colours are those of the theme Navy, light or dark like the home screen, whatever is chosen in the app.
+- The **widget** is a round button with a "+" that adds an expense. It takes one cell and can be made larger; it stays round. Its colours are those of the theme Navy, light or dark like the home screen, whatever is chosen in the app.
 - Holding the app icon offers **New expense**.
 
-Both open only a small sheet over the home screen, with title, amount, category, type, date and group. Tags, a note and photos can be added later in the app. The expense goes to the group of the month of its date, which is created when you save if it does not exist; you can choose another group, and a trip of these days is offered as on the first screen.
+Both open the sheet for a new expense over the home screen. It has all that the one in the app has, also tags, a note and photos; only splitting has to be done in the app. The expense goes to the group of the month of its date, which is created when you save if it does not exist; you can choose another group, and a trip of these days is offered as on the first screen.
 
 While the [app lock](#app-lock) is on, adding still needs no PIN, but the sheet then shows nothing that you have entered before:
 
 - There are no suggestions and no row of usual categories, and no trip is offered.
+- Tags have to be typed. One that exists already is used, but the sheet does not tell you so.
 - Only the categories and types that the app starts with are offered, and of these only the ones you have not renamed.
 - The expense always goes to the group of its month. You can move it later in the app.
 

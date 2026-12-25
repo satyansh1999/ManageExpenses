@@ -125,12 +125,17 @@ While the lock is on, it shows nothing that the user has entered before (`QuickA
   the group.
 - Of the categories and types it offers only the built-in ones that still have their first name, so
   one that is missing tells that it was renamed or deleted. They are in the order of the user.
-- Tags do not appear at all: no field, no names, no suggestions. This is so with the lock off, too.
+- Tags can be typed, but none is suggested, and the field does not say whether there is one of that
+  name already (`TagField`). When the expense is saved, it gets the existing tag of that name.
+- Photos and a note can be added. Only those of the sheet itself can be seen.
 - Turning the lock on closes a sheet that is open, and one that Android had saved before does not come
   back.
 
 Anyone with the unlocked phone can therefore add expenses, but not read, change or delete any. What
-someone has typed into the sheet and not saved stays there until it is closed.
+someone has typed or added in the sheet and not saved stays there until it is closed.
+
+The camera or the photo picker that the sheet opens gives no one time to use the app without the PIN:
+`AppLock.openExternal` allows that only if a screen of the app itself is visible.
 
 **The widget** (`AddWidget`) is drawn by the launcher, outside the app. It is only a "+" and shows
 nothing of the user.
@@ -320,7 +325,7 @@ four that need no consent: `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SE
 - Without a phone: `LockStateTest` (when it locks), `PinManagerTest` (waits, restarts, clock changes,
   failed writes), `AppLockTest` (guard, closed app, dialogs, quick-add, pickers), `LockScreensTest`
   (setup, lock screen, forgotten PIN, changes), `QuickAddTest` (what the sheet shows while the lock is
-  on, and that nothing in it is about tags), `SettingsLockTest` (settings and menu; also searches the
+  on, and that it tells nothing about tags that exist), `SettingsLockTest` (settings and menu; also searches the
   code for pickers that would lock the app and for dialogs that are not fragments), `BackupScreensTest`
   (passwords, also that none is in saved state), `AutoBackupScreenTest` (problems are told, also after
   unlocking), `BackupCryptoTest` (every attack listed above),

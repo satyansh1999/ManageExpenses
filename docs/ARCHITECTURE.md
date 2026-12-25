@@ -611,11 +611,11 @@ A `RecurringRule` says what to add and when. Its days are counted from the first
 
 ## Quick adding and the widget
 
-The widget and the launcher shortcut (`res/xml/shortcuts.xml`) open `QuickAddActivity`. It shows one sheet and opens no other screen. It has a task of its own, so "back" leads to the launcher and never into the app. The expense goes to the month group of its date, which is created if missing, or to a group that the user chooses.
+The widget and the launcher shortcut (`res/xml/shortcuts.xml`) open `QuickAddActivity`. It shows one sheet and opens no other screen. It has a task of its own, so "back" leads to the launcher and never into the app. The expense goes to the month group of its date, which is created if missing, or to a group that the user chooses. The sheet is made of the same parts as the one in the app (`ExpenseFields`, `TagField`, `NotePhotoFields`) and has all that it has for a new expense, except the split, which needs a screen of the app.
 
-Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. For tags it has no view at all, with the lock off either: `TagField` adds its chip itself, so the shared layout of the chips has none. Views that other screens use too, such as `PickerSheet` and `LabelFields`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
+Quick adding never asks for the PIN. While the app lock is on, it must therefore show nothing that is stored: no suggestions, no groups, and of the categories and types only the built-in ones that still have their first names. Tags can be typed, but the field neither suggests any nor tells whether a name is one. Views that other screens use too, such as `PickerSheet`, `LabelFields` and `TagField`, ask `QuickAddActivity.hidesData`. Turning the lock on closes an open sheet, and a sheet saved before that is not restored.
 
-`AddWidget` is only a button for this. It shows no data, so nothing has to update it. The launcher draws it, so its layout has only simple views, and its colours are those of Navy, light or dark like the launcher.
+`AddWidget` is only a button for this. It shows no data, so nothing has to update it. The launcher draws it, so its layout has only simple views, and its colours are those of Navy, light or dark like the launcher. The circle is part of the picture (`ic_widget_add`), so it stays one in a cell that is not square.
 
 ## Backups
 

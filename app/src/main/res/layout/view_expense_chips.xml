@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Type, date and group of an expense: they usually need no change, so they are small. Each opens a
-     picker. See ExpenseFields. TagField adds one more, but not in the sheet of the home screen. -->
+     picker. See ExpenseFields. TagField adds one more. -->
 <com.google.android.material.chip.ChipGroup xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"

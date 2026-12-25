@@ -284,4 +284,19 @@ public class AppLockTest {
         mClock.advance(5_000);
         assertTrue(AppLock.isLocked());
     }
+
+    /** The picker belongs to the sheet over the launcher, not to the app that is used right after. */
+    @Test
+    public void aPickerOfQuickAdd_doesNotKeepTheAppOpen() {
+        turnOn();
+        ActivityController<QuickAddActivity> quickAdd =
+            Robolectric.buildActivity(QuickAddActivity.class).setup();
+        assertTrue(AppLock.openExternal(() -> {}));
+        quickAdd.pause().stop();
+        ActivityController<PlainActivity> screen = open();
+        AppLock.unlock();
+        screen.pause().stop();
+        mClock.advance(5_000);
+        assertTrue(AppLock.isLocked());
+    }
 }

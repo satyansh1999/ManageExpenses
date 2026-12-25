@@ -25,11 +25,14 @@ import io.github.satyanshs.kakei.ui.common.DatePicker;
 import io.github.satyanshs.kakei.ui.common.EditorSheet;
 import io.github.satyanshs.kakei.ui.common.PickerSheet;
 import io.github.satyanshs.kakei.ui.motion.Haptics;
+import io.github.satyanshs.kakei.ui.photos.EditedPhotos;
+import io.github.satyanshs.kakei.ui.photos.PhotoSources;
 
 /**
- * The sheet of {@link QuickAddActivity}. The expense goes to the group of the month of its date
- * unless the user chooses another one. While the app lock is on there is nothing to choose from, and
- * no titles are suggested.
+ * The sheet of {@link QuickAddActivity}. It has all that {@link ExpenseEditorFragment} has for a new
+ * expense, except the split, which needs a screen of the app. The expense goes to the group of the
+ * month of its date unless the user chooses another one. While the app lock is on there is nothing to
+ * choose from, and neither titles nor tags are suggested.
  */
 public class QuickAddFragment extends EditorSheet {
     private static final String DATE_PICKER = "date_picker";
@@ -37,13 +40,30 @@ public class QuickAddFragment extends EditorSheet {
 
     private QuickAddViewModel mViewModel;
     private FragmentQuickAddBinding mBinding;
+    private PhotoSources mPhotoSources;
     private ExpenseFields mFields;
+    private TagField mTagField;
+    private NotePhotoFields mNotePhotoFields;
     private boolean mHidesData;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mViewModel = new ViewModelProvider(this).get(QuickAddViewModel.class);
+        mPhotoSources = new PhotoSources(this, mViewModel::photos);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        mPhotoSources.onBackInFront();
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        // Not when Android closes the activity only to build it again later, as in the camera.
+        if (isRemoving() || requireActivity().isFinishing()) mViewModel.onClosed();
     }
 
     @Override
@@ -61,7 +81,8 @@ public class QuickAddFragment extends EditorSheet {
     @Override
     protected List<String> content() {
         List<String> content = new ArrayList<>(mFields.content());
-        content.add(mViewModel.choices());
+        content.add(mBinding.extras.note.getText().toString().trim());
+        content.addAll(mViewModel.choices());
         return content;
     }
 
@@ -86,12 +107,15 @@ public class QuickAddFragment extends EditorSheet {
         mFields = new ExpenseFields(this, view, mViewModel.labels(), mViewModel.currency());
         if (!mHidesData) mFields.suggestTitles(mViewModel.suggestions, () -> true);
         if (savedInstanceState == null) mBinding.expense.amount.requestFocus();
+        mTagField = new TagField(this, mBinding.tagField, mBinding.chips.getRoot(), mViewModel.tags(),
+            mFields::title, () -> {});
+        mNotePhotoFields = new NotePhotoFields(this, mBinding.extras, mBinding.bottom.addNote,
+            mBinding.bottom.addPhoto, notePhotos(), mPhotoSources, this::showReady);
         setUpDateAndGroup();
 
         mBinding.bottom.buttons.cancel.setOnClickListener(v -> dismiss());
         mBinding.bottom.buttons.save.setOnClickListener(v -> save());
-        mViewModel.busy.observe(getViewLifecycleOwner(),
-            busy -> mBinding.bottom.buttons.save.setEnabled(!busy));
+        mViewModel.busy.observe(getViewLifecycleOwner(), busy -> showReady());
         mViewModel.error.observe(getViewLifecycleOwner(), error ->
             showError(mBinding.error, error == null ? null : getString(error)));
         mViewModel.saved.observe(getViewLifecycleOwner(), group -> {
@@ -101,6 +125,41 @@ public class QuickAddFragment extends EditorSheet {
             dismiss();
         });
         if (savedInstanceState == null) rememberContent();
+    }
+
+    private NotePhotoFields.Content notePhotos() {
+        return new NotePhotoFields.Content() {
+            @Override
+            public boolean isNoteOpen() {
+                return mViewModel.isNoteOpen();
+            }
+
+            @Override
+            public void openNote() {
+                mViewModel.openNote();
+            }
+
+            @Override
+            public boolean canType() {
+                return true;
+            }
+
+            @Override
+            public boolean canChangePhotos() {
+                return !mViewModel.isBusy();
+            }
+
+            @NonNull
+            @Override
+            public EditedPhotos photos() {
+                return mViewModel.photos();
+            }
+        };
+    }
+
+    private void showReady() {
+        mNotePhotoFields.show();
+        mBinding.bottom.buttons.save.setEnabled(mViewModel.canSave());
     }
 
     @Override
@@ -176,8 +235,10 @@ public class QuickAddFragment extends EditorSheet {
     }
 
     private void save() {
-        if (mViewModel.isBusy()) return;
+        if (!mViewModel.canSave()) return;
+        boolean tagsAreRight = mTagField.finish();
         Long amount = mFields.check(null, null);
-        if (amount != null) mViewModel.save(mFields.title(), amount);
+        if (amount == null || !tagsAreRight) return;
+        mViewModel.save(mFields.title(), amount, mBinding.extras.note.getText().toString());
     }
 }

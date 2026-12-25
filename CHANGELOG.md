@@ -10,7 +10,8 @@ The app is now called **Kakei** (家計), Japanese for the money of a household.
 - **Changed:** encrypted backups end in `.kakei` and name the app inside. Backups (`.mebackup`) and CSV files from earlier versions can still be imported. Earlier versions cannot open the new backups. The database and the CSV files have not changed.
 - **New:** a new icon, a house whose inside is a chart.
 - **New:** categories and types can be put in your own order: drag a row by its handle in the settings, under "Categories" or "Types". All lists to choose from follow it, also quick add. A new one still goes to the end. A backup brings the order along to a new phone.
-- **Changed:** the widget is a single "+" that adds an expense. It no longer shows the total of the month, takes only one cell of the home screen, and is the same with and without the app lock.
+- **Changed:** the widget is a round button with a "+" that adds an expense. It no longer shows the total of the month, takes only one cell of the home screen, and is the same with and without the app lock.
+- **New:** the sheet that the widget and "New expense" on the app icon open has tags, a note and photos, like the one in the app. With the app lock on, tags have to be typed, because suggestions would show which ones there are.
 - **New:** who made the app, and a kind word, at the end of the settings. There is also a surprise to find.
 
 ## 14.1.0 (version code 17) - 2026-12-25

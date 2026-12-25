@@ -7,16 +7,20 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.app.Activity;
+import android.app.Application;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.XmlResourceParser;
+import android.net.Uri;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 
+import androidx.exifinterface.media.ExifInterface;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
@@ -32,8 +36,10 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowActivity;
 import org.robolectric.shadows.ShadowToast;
 
+import java.io.File;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -44,6 +50,7 @@ import io.github.satyanshs.kakei.data.database.BuiltInLabels;
 import io.github.satyanshs.kakei.data.model.Category;
 import io.github.satyanshs.kakei.data.model.Expense;
 import io.github.satyanshs.kakei.data.model.ExpenseGroup;
+import io.github.satyanshs.kakei.data.model.Tag;
 import io.github.satyanshs.kakei.data.model.TitleSuggestion;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.data.repository.GroupResult;
@@ -55,7 +62,9 @@ import io.github.satyanshs.kakei.logic.time.Months;
 import io.github.satyanshs.kakei.testing.Await;
 import io.github.satyanshs.kakei.testing.FakeSecurityClock;
 import io.github.satyanshs.kakei.testing.LockTests;
+import io.github.satyanshs.kakei.testing.PhotoTests;
 import io.github.satyanshs.kakei.testing.Screens;
+import io.github.satyanshs.kakei.testing.TagSheet;
 import io.github.satyanshs.kakei.testing.Taps;
 import io.github.satyanshs.kakei.ui.common.Ui;
 import io.github.satyanshs.kakei.ui.editor.QuickAddFragment;
@@ -206,6 +215,49 @@ public class QuickAddTest {
     }
 
     @Test
+    public void tagsNoteAndPhoto_asInTheApp() throws Exception {
+        UUID taxi = addTagged("Taxi", "Goa");
+        open();
+        type(R.id.title, "Boat");
+        type(R.id.amount, "2");
+        view(R.id.tags).performClick();
+        Screens.waitUntil(() -> TagSheet.suggested(sheet().requireView()).contains("Goa"));
+        TagSheet.tap(sheet().requireView(), R.id.tags_suggestions, "Goa");
+        view(R.id.add_note).performClick();
+        type(R.id.note, "with Asha");
+        pickPhoto();
+
+        ActivityController<QuickAddActivity> before = mActivity;
+        mActivity = Screens.restart(before, QuickAddActivity.class, () -> {});
+        Screens.waitUntil(() -> TagSheet.chosen(sheet().requireView()).equals(List.of("Goa")));
+        assertEquals("with Asha", text(R.id.note));
+        assertTrue(view(R.id.photos).isShown());
+        // What is still in the field becomes a tag, too.
+        TagSheet.type(sheet().requireView(), "Beach");
+        Taps.twice(view(R.id.save));
+        waitForTheEnd();
+
+        Expense saved = onlyNew(taxi);
+        assertEquals("with Asha", saved.note);
+        assertEquals(1, photosOf(saved.id).size());
+        assertEquals(2, tagsOf(saved.id).size());
+        assertTrue(tagsOf(saved.id).containsAll(tagsOf(taxi)));
+    }
+
+    @Test
+    public void aPhotoThatIsNotSaved_isDeleted() throws Exception {
+        open();
+        pickPhoto();
+        File[] photos = photoFiles();
+        assertEquals(1, photos.length);
+        view(R.id.cancel).performClick();
+        waitForTheEnd();
+        mActivity.close();
+        mActivity = null;
+        Screens.waitUntil(() -> photoFiles().length == 0);
+    }
+
+    @Test
     public void whatIsMissing_isSaid() {
         open();
         view(R.id.save).performClick();
@@ -303,40 +355,42 @@ public class QuickAddTest {
         assertTrue(AppLock.isLocked());
     }
 
-    /** TAG-25: with the lock off and on. */
     @Test
-    public void nothingIsSaidAboutTags() {
-        Await.<Boolean>result(done -> mRepository.addExpense(new Expense(UUID.randomUUID(),
-                Screens.addGroup("Goa trip"), "Taxi", mToday.atTime(8, 0), 100),
-            new ArrayList<>(), List.of(TagInput.named("Secret hobby")), done));
-        open();
-        type(R.id.title, "Taxi");
-        view(R.id.amount).requestFocus();
-        assertNoTags(sheet().requireView());
-        mActivity.close();
+    public void withTheLock_tagsNoteAndPhoto_areTaken_butNoTagIsTold() throws Exception {
+        UUID taxi = addTagged("Taxi", "Secret hobby");
         LockTests.turnOn();
         open();
+        View root = sheet().requireView();
         type(R.id.title, "Taxi");
-        assertNoTags(sheet().requireView());
-    }
+        type(R.id.amount, "3");
+        view(R.id.tags).performClick();
+        assertEquals(List.of(), suggestedTags(root));
+        TagSheet.type(root, "secret hobby");
+        assertEquals(List.of(), suggestedTags(root));
+        // The same as for a tag that does not exist, and as it was typed.
+        String help = help(root);
+        assertEquals("Comma or Enter ends a tag", help);
+        TagSheet.pressEnter(root);
+        assertEquals(List.of("secret hobby"), TagSheet.chosen(root));
+        TagSheet.type(root, "Boat");
+        assertEquals(help, help(root));
+        view(R.id.add_note).performClick();
+        type(R.id.note, "to the harbour");
+        pickPhoto();
+        assertTrue(AppLock.isLocked());
+        assertFalse(LockTests.isCovered(mActivity.get()));
+        view(R.id.save).performClick();
+        waitForTheEnd();
 
-    /** Also not in views that are gone. */
-    private void assertNoTags(View view) {
-        for (Object text : new Object[] {view.getContentDescription(), view.getTooltipText(),
-            view instanceof TextView ? ((TextView) view).getText() : null,
-            view instanceof TextView ? ((TextView) view).getHint() : null,
-            view instanceof TextInputLayout ? ((TextInputLayout) view).getHint() : null,
-            view instanceof TextInputLayout ? ((TextInputLayout) view).getHelperText() : null,
-            view.getId() == View.NO_ID ? null : view.getResources().getResourceName(view.getId())}) {
-            if (text == null) continue;
-            String said = text.toString().substring(text.toString().indexOf('/') + 1);
-            assertFalse(said, said.toLowerCase(java.util.Locale.ROOT).matches(
-                "(.*[^a-z])?tags?([^a-z].*)?|.*secret hobby.*"));
-        }
-        if (!(view instanceof ViewGroup)) return;
-        for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
-            assertNoTags(((ViewGroup) view).getChildAt(i));
-        }
+        Expense saved = onlyNew(taxi);
+        assertEquals("to the harbour", saved.note);
+        assertEquals(1, photosOf(saved.id).size());
+        // It went to the tag that was there, which keeps its spelling.
+        List<String> names = new ArrayList<>();
+        for (Tag tag : Await.value(mRepository.getTags()).all()) names.add(tag.name);
+        assertEquals(List.of("Boat", "Secret hobby"), names);
+        assertEquals(2, tagsOf(saved.id).size());
+        assertTrue(tagsOf(saved.id).containsAll(tagsOf(taxi)));
     }
 
     @Test
@@ -436,6 +490,60 @@ public class QuickAddTest {
 
     private String text(int id) {
         return Screens.textOf(view(id));
+    }
+
+    private static String help(View root) {
+        return String.valueOf(((TextInputLayout) root.findViewById(R.id.tags_layout)).getHelperText());
+    }
+
+    /** Once an answer of the repository would be there. */
+    private List<String> suggestedTags(View root) {
+        Await.<List<Tag>>result(done -> mRepository.suggestTags("", "Taxi", List.of(), done));
+        return TagSheet.suggested(root);
+    }
+
+    /** With the photo picker; there is no camera app. Waits until the photo is there. */
+    private void pickPhoto() throws Exception {
+        Application app = ApplicationProvider.getApplicationContext();
+        view(R.id.add_photo).performClick();
+        Screens.settle();
+        ShadowActivity.IntentForResult picker =
+            shadowOf(mActivity.get()).getNextStartedActivityForResult();
+        shadowOf(mActivity.get()).receiveResult(picker.intent, Activity.RESULT_OK, new Intent().setData(
+            Uri.fromFile(PhotoTests.picture(app, "a.jpg", 60, 90, ExifInterface.ORIENTATION_NORMAL))));
+        Screens.waitUntil(() -> view(R.id.photos).isShown() && view(R.id.save).isEnabled());
+    }
+
+    private static File[] photoFiles() {
+        File[] files = new File(ApplicationProvider.getApplicationContext().getFilesDir(), "photos")
+            .listFiles();
+        return files == null ? new File[0] : files;
+    }
+
+    /** @return the id of an expense of today that has a tag */
+    private UUID addTagged(String title, String tag) {
+        UUID id = UUID.randomUUID();
+        Await.<ExpenseGroup>result(done -> mRepository.addExpenseToMonth(
+            new Expense(id, id, title, mToday.atTime(8, 0), 100),
+            new ArrayList<>(), List.of(TagInput.named(tag)), done));
+        return id;
+    }
+
+    /** The other expense of this month. */
+    private Expense onlyNew(UUID old) {
+        List<Expense> expenses =
+            new ArrayList<>(Await.value(mRepository.getExpenses(groups().get(0).id)));
+        expenses.removeIf(e -> e.id.equals(old));
+        assertEquals(1, expenses.size());
+        return expenses.get(0);
+    }
+
+    private List<UUID> tagsOf(UUID expense) {
+        return Await.result(done -> mRepository.loadTagIds(expense, done));
+    }
+
+    private List<UUID> photosOf(UUID expense) {
+        return Await.result(done -> mRepository.loadPhotoIds(expense, done));
     }
 
     private void type(int field, String text) {

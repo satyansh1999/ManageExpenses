@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
+import io.github.satyanshs.kakei.QuickAddActivity;
 import io.github.satyanshs.kakei.R;
 import io.github.satyanshs.kakei.data.model.Tag;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
@@ -49,9 +50,13 @@ import io.github.satyanshs.kakei.ui.common.EditorSheet;
  *
  * <p>As with {@link ExpenseFields}, a screen with several expenses has one of these, and {@link #show}
  * changes to another expense.
+ *
+ * <p>In quick add over the app lock, it takes tags but tells nothing about those that exist: it neither
+ * suggests them nor says that a name is one. Saving still finds the tag of that name.
  */
 public final class TagField {
     private final EditorSheet mScreen;
+    private final boolean mHidesData;
     private final ViewTagsBinding mBinding;
     /** The chip "Tags"; null if the field is for several expenses. */
     @Nullable private final View mOpener;
@@ -81,6 +86,7 @@ public final class TagField {
                     @Nullable ViewGroup chips, @NonNull EditedTags tags, @NonNull Supplier<String> title,
                     @NonNull Runnable onChanged) {
         mScreen = screen;
+        mHidesData = QuickAddActivity.hidesData(screen.requireActivity());
         mBinding = binding;
         mTitle = title;
         mOnChanged = onChanged;
@@ -89,10 +95,14 @@ public final class TagField {
         setUpField();
         keepVisible();
         binding.tagsAdd.setOnClickListener(v -> open());
-        ExpenseRepository.getInstance().getTags().observe(screen.getViewLifecycleOwner(), all -> {
-            mTags = all;
-            show();
-        });
+        if (mHidesData) {
+            mTags = Tags.NONE;
+        } else {
+            ExpenseRepository.getInstance().getTags().observe(screen.getViewLifecycleOwner(), all -> {
+                mTags = all;
+                show();
+            });
+        }
         show(tags);
     }
 
@@ -340,6 +350,7 @@ public final class TagField {
             String name = names.get(0);
             Tag tag = mTags.named(name);
             help = mEdited.has(name, mTags) ? context().getString(R.string.tags_field_already)
+                : mHidesData ? help // whether it is new would tell which ones there are
                 : tag != null ? context().getString(R.string.tags_field_existing, tag.name)
                 : context().getString(R.string.tags_field_new, name);
         }
@@ -353,7 +364,7 @@ public final class TagField {
 
     private void suggest() {
         int search = ++mSearches;
-        if (!isForSeveral() && !mEdited.isOpen()) return;
+        if (mHidesData || (!isForSeveral() && !mEdited.isOpen())) return;
         String typed = mEdited.text();
         List<UUID> known = new ArrayList<>(mEdited.ids());
         known.addAll(mKnown);

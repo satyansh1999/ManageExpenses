@@ -43,6 +43,17 @@
           style="@style/FieldError"
           android:accessibilityLiveRegion="polite"
           tools:text="@string/save_failed" />
+
+      <include
+          android:id="@+id/tag_field"
+          layout="@layout/view_tags" />
+
+      <include
+          android:id="@+id/extras"
+          layout="@layout/view_note_photos"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="8dp" />
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 

@@ -65,12 +65,12 @@ public final class AppLock {
 
     // For the whole app
 
-    /** Whether the user has turned the lock on. A widget shows no amounts then. */
+    /** Whether the user has turned the lock on. */
     public static boolean isEnabled() {
         return sPins.isPinSet();
     }
 
-    /** {@link #isEnabled()} to observe: for the settings screen, and for updating the widget. */
+    /** {@link #isEnabled()} to observe. */
     @NonNull
     public static LiveData<Boolean> enabled() {
         return sEnabled;
@@ -92,14 +92,16 @@ public final class AppLock {
     }
 
     /**
-     * Like {@link #expectExternalScreen()}, and opens the picker too.
+     * Like {@link #expectExternalScreen()}, and opens the picker too. If no screen of the app itself is
+     * visible, as below an activity that {@link ShowsWhileLocked}, nothing is allowed: the next leaving
+     * of the app has nothing to do with this picker.
      *
      * @param open for example {@code () -> mPickFile.launch(types)}
      * @return false if no app on the phone can do it
      */
     @MainThread
     public static boolean openExternal(@NonNull Runnable open) {
-        sState.expectExternal();
+        if (sGuard.isAnyInsideStarted()) sState.expectExternal();
         try {
             open.run();
             return true;

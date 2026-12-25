@@ -15,7 +15,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.temporal.ChronoUnit;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,9 +22,11 @@ import io.github.satyanshs.kakei.R;
 import io.github.satyanshs.kakei.data.model.Expense;
 import io.github.satyanshs.kakei.data.model.ExpenseGroup;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
+import io.github.satyanshs.kakei.data.repository.PhotoStore;
 import io.github.satyanshs.kakei.logic.time.Months;
 import io.github.satyanshs.kakei.logic.time.TripOffer;
 import io.github.satyanshs.kakei.ui.common.EditorSheet;
+import io.github.satyanshs.kakei.ui.photos.EditedPhotos;
 
 /**
  * The expense of {@link QuickAddFragment}. The text fields keep what is typed; everything else that
@@ -41,11 +42,20 @@ public class QuickAddViewModel extends ViewModel {
     private static final String DATE_BY_HAND = "date_by_hand";
     private static final String LABELS = "labels";
     private static final String CURRENCY = "currency";
+    private static final String TAGS = "tags";
+    private static final String PHOTOS = "photos";
+    /** Whether the user has opened the field for the note. */
+    private static final String NOTE_OPEN = "note_open";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
     private final LabelChoice mLabels;
     private final CurrencyChoice mCurrency;
+    private final EditedTags mTags;
+    private final EditedPhotos mPhotos;
+    /** Unlike {@link #busy}, only until the answer is there. */
+    private boolean mIsSaving;
+    private boolean mClosed;
 
     final TitleSuggestions suggestions;
     /** The chosen group. Null for the group of the month, and if it has been deleted. */
@@ -72,6 +82,13 @@ public class QuickAddViewModel extends ViewModel {
         state.setSavedStateProvider(LABELS, () -> mLabels.toBundle());
         mCurrency = new CurrencyChoice(state.get(CURRENCY));
         state.setSavedStateProvider(CURRENCY, () -> mCurrency.toBundle());
+        mTags = new EditedTags(state.get(TAGS));
+        state.setSavedStateProvider(TAGS, () -> mTags.toBundle());
+        Bundle photos = state.get(PHOTOS);
+        PhotoStore store = mRepository.photos();
+        mPhotos = photos == null ? new EditedPhotos(store) : new EditedPhotos(store, photos);
+        state.setSavedStateProvider(PHOTOS, () -> mPhotos.toBundle());
+        if (!mPhotos.isLoaded()) mPhotos.start(List.of());
         group = Transformations.switchMap(state.<String>getLiveData(GROUP), id ->
             id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
     }
@@ -88,6 +105,24 @@ public class QuickAddViewModel extends ViewModel {
     @NonNull
     CurrencyChoice currency() {
         return mCurrency;
+    }
+
+    @NonNull
+    EditedTags tags() {
+        return mTags;
+    }
+
+    @NonNull
+    EditedPhotos photos() {
+        return mPhotos;
+    }
+
+    boolean isNoteOpen() {
+        return Boolean.TRUE.equals(mState.get(NOTE_OPEN));
+    }
+
+    void openNote() {
+        mState.set(NOTE_OPEN, true);
     }
 
     @NonNull
@@ -138,8 +173,9 @@ public class QuickAddViewModel extends ViewModel {
 
     /** What the user has chosen; for {@link EditorSheet#content}. */
     @NonNull
-    String choices() {
-        return getGroupId() + " " + (isDateByHand() ? getDateTime() : "");
+    List<String> choices() {
+        return List.of(String.valueOf(getGroupId()), isDateByHand() ? getDateTime().toString() : "",
+            mPhotos.changes(), mTags.content());
     }
 
     void onGroupGone() {
@@ -156,29 +192,37 @@ public class QuickAddViewModel extends ViewModel {
         return Boolean.TRUE.equals(busy.getValue());
     }
 
-    void save(@NonNull String title, long amountMinor) {
+    /** Whether nothing is on its way, neither the expense nor a photo for it. */
+    boolean canSave() {
+        return !isBusy() && !mPhotos.isAdding();
+    }
+
+    void save(@NonNull String title, long amountMinor, @NonNull String note) {
         UUID groupId = getGroupId();
         ExpenseGroup chosen = group.getValue();
         // A group that was just chosen is still being loaded, for a moment. It may move the date.
         boolean isLoading = groupId != null && (chosen == null || !chosen.id.equals(groupId));
-        if (isBusy() || isLoading) return;
+        if (!canSave() || isLoading) return;
+        mIsSaving = true;
         busy.setValue(true);
         error.setValue(null);
         UUID id = UUID.fromString(mState.get(ID));
         // Without a group, the repository finds or adds the one of the month and ignores this id.
         Expense expense = mCurrency.applyTo(new Expense(id, groupId == null ? id : groupId, title,
-            getDateTime(), amountMinor, mLabels.category(), mLabels.type()));
+            getDateTime(), amountMinor, mLabels.category(), mLabels.type()).withNote(note));
         if (groupId == null) {
-            mRepository.addExpenseToMonth(expense, Collections.emptyList(), new Saving<>() {
+            mRepository.addExpenseToMonth(expense, mPhotos.idsToSave(), mTags.inputs(), new Saving<>() {
                 @Override
                 public void onResult(ExpenseGroup result) {
+                    onAnswer();
                     saved.setValue(result);
                 }
             });
         } else {
-            mRepository.addExpense(expense, new Saving<>() {
+            mRepository.addExpense(expense, mPhotos.idsToSave(), mTags.inputs(), new Saving<>() {
                 @Override
                 public void onResult(Boolean added) {
+                    onAnswer();
                     if (added) {
                         saved.setValue(chosen);
                     } else {
@@ -190,11 +234,26 @@ public class QuickAddViewModel extends ViewModel {
         }
     }
 
+    /**
+     * The sheet has closed for good. Photos that no expense has are deleted, but not while one is being
+     * saved: then it is not certain yet whether they are needed.
+     */
+    void onClosed() {
+        mClosed = true;
+        if (!mIsSaving) mPhotos.discardNew();
+    }
+
+    private void onAnswer() {
+        mIsSaving = false;
+        if (mClosed) mPhotos.discardNew();
+    }
+
     private abstract class Saving<T> implements ExpenseRepository.Callback<T> {
         @Override
         public void onError(@NonNull Exception e) {
             // Shown here, so the app need not tell it again the next time it is opened.
             mRepository.failureShown();
+            onAnswer();
             busy.setValue(false);
             @StringRes int text = ExpenseRepository.describeFailure(e);
             error.setValue(text);

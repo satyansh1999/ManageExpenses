@@ -86,7 +86,7 @@ public class TagsKeptTest {
         for (Expense e : expenses) data.delete(e.id);
     }
 
-    /** With the methods that know no tags: those for quick adding, among others. */
+    /** With the methods that know no tags. */
     @Test
     public void savingWithoutTags() {
         for (Expense e : Arrays.asList(mHotel, mTaxi, mLunch)) {
@@ -106,7 +106,7 @@ public class TagsKeptTest {
     }
 
     @Test
-    public void quickAdding_givesNoTags() {
+    public void addingWithoutTags_givesNone() {
         Expense quick = expense(data.food, "Hotel", 1);
         Await.<ExpenseGroup>result(
             c -> data.repository.addExpenseToMonth(quick, Collections.emptyList(), c));

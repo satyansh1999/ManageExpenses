@@ -46,9 +46,9 @@ Known limitations of version 15.0.0.
 ## Widget and adding from the home screen
 
 - The widget always has the colours of the theme Navy, and is light or dark like the home screen, not like the app.
-- The sheet for a new expense has no note, no photos and no tags.
+- A new expense cannot be split there, only in the app.
 - Choosing "New expense" from the app icon while such a sheet is still open starts an empty one; what was typed is lost. The button of the widget keeps it.
-- While the app lock is on, categories, types and groups of your own cannot be chosen there.
+- While the app lock is on, categories, types and groups of your own cannot be chosen there, and your tags are not suggested.
 
 ## Categories and types
 

@@ -81,7 +81,8 @@ public final class AppLockGuard implements Application.ActivityLifecycleCallback
         return !(activity instanceof ShowsWhileLocked);
     }
 
-    private boolean isAnyInsideStarted() {
+    /** Whether the user is in the app, or was until just now. */
+    boolean isAnyInsideStarted() {
         for (Activity activity : mStarted) {
             if (isInside(activity)) return true;
         }
