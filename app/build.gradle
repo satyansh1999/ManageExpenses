@@ -3,6 +3,13 @@ plugins {
   id 'androidx.navigation.safeargs'
 }
 
+// The key for release builds, made by scripts/create-signing-key.sh. Without it they are not signed.
+def signingFolder = file(providers.environmentVariable('KAKEI_SIGNING_DIR')
+  .getOrElse("${System.getProperty('user.home')}/Kakei-signing"))
+def signingKey = new File(signingFolder, 'kakei.jks')
+def signingPassword = providers.fileContents(
+  layout.projectDirectory.file(new File(signingFolder, 'password.txt').path)).asText
+
 android {
   namespace 'io.github.satyanshs.kakei'
   compileSdk 35
@@ -28,9 +35,21 @@ android {
     }
   }
 
+  signingConfigs {
+    if (signingKey.exists() && signingPassword.present) {
+      release {
+        storeFile signingKey
+        storePassword signingPassword.get().trim()
+        keyAlias 'kakei'
+        keyPassword storePassword
+      }
+    }
+  }
+
   buildTypes {
     release {
       minifyEnabled false
+      signingConfig signingConfigs.findByName('release')
     }
   }
 

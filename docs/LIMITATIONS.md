@@ -135,7 +135,7 @@ Known limitations of version 15.0.0.
 
 ## Builds and devices
 
-- The usual build is signed with the debug key of the computer it was built on. An app built on another computer cannot be installed over it; see [BUILDING.md](BUILDING.md#signing).
+- An app can be updated only by one that is signed with the same key. Debug builds have the key of the computer they were built on; see [BUILDING.md](BUILDING.md#signing).
 - The app is not in any app store and does not update itself.
 - It has not been run on versions older than Android 15. For Android 7 to 14 there is only the check by Android Lint that the code uses nothing those versions lack.
 - The back gesture shows where it leads only from Android 14 on. It does not when it goes from another tab to the groups, in sheets that may ask about changes, between the steps of setting up the PIN, and on the lock screen.

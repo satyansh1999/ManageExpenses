@@ -27,7 +27,7 @@ The build finds the Android SDK through `local.properties` (a line `sdk.dir=/pat
 | `./gradlew testDebugUnitTest --tests '*.MoneyTest'` | Only one test class. `--tests` can be there several times |
 | `./gradlew connectedDebugAndroidTest` | Tests that run on the connected device. Report: `app/build/reports/androidTests/connected/debug/index.html` |
 | `./gradlew lintDebug` | Android's code checks. Report: `app/build/reports/lint-results-debug.html`. Errors fail the build, warnings do not |
-| `./gradlew assembleRelease` | `app/build/outputs/apk/release/app-release-unsigned.apk` |
+| `./gradlew assembleRelease` | `app/build/outputs/apk/release/app-release.apk`, or `app-release-unsigned.apk` without a key; see [Signing](#signing) |
 | `./gradlew clean` | Deletes the build output |
 
 > **Warning: never run `connectedDebugAndroidTest` on a phone with real expenses.** The tests delete all groups and expenses in the installed app, and Gradle uninstalls the app when they finish. Disconnect the phone and use an emulator.
@@ -41,19 +41,30 @@ If several devices are connected, the tests run on all of them. `adb devices` li
 Android installs an update only if it is signed with the same key as the installed app.
 
 - **Debug builds** are signed automatically with the debug key of the computer, `~/.android/debug.keystore`. Android Studio or Gradle creates it once, and it differs from computer to computer.
-- **Release builds** have no signing configuration in this project. The APK is unsigned and cannot be installed until you sign it.
+- **Release builds** are signed with a key of your own, if there is one. Without it, the APK is unsigned and cannot be installed.
 
-To sign a release build, use `apksigner` from the build tools of the Android SDK. Replace `35.0.0` with a version you have installed. With the debug key, whose password is always `android`:
+Create the key once, in a terminal. The script asks for a new password:
 
 ```sh
-"$ANDROID_HOME"/build-tools/35.0.0/apksigner sign \
-  --ks ~/.android/debug.keystore --ks-pass pass:android \
-  --out app/build/outputs/apk/release/app-release.apk \
-  app/build/outputs/apk/release/app-release-unsigned.apk
+scripts/create-signing-key.sh
+```
+
+It makes the folder `~/Kakei-signing` with the key `kakei.jks` and its password in `password.txt`, which only your user can read. `app/build.gradle` finds both there; the environment variable `KAKEI_SIGNING_DIR` names another folder. From then on, this makes an APK that is ready to install:
+
+```sh
+./gradlew assembleRelease
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Release builds are not shrunk or obfuscated (`minifyEnabled false`). Never commit a keystore or its password; `.gitignore` excludes `*.jks` and `*.keystore`.
+> **Back up the key and the password**, in a place that is not this computer. If either is lost, the installed app can never be updated again, only uninstalled, which deletes its data.
+
+The certificate has the name of the developer, and everyone who has the APK can read it there.
+
+**An app that was signed with another key** has to be uninstalled first, for example one with the debug key. Make an [encrypted backup](MIGRATING.md) in it, uninstall it, install the new one and import the backup.
+
+**Play Protect** may warn about an app that does not come from the Play Store and that it has not seen before. A key of your own does not prevent that for certain, but the debug key, which stands for no developer, does not help either.
+
+Release builds are not shrunk or obfuscated (`minifyEnabled false`). Never commit a keystore or its password; `.gitignore` excludes `*.jks` and `*.keystore`, and the script keeps both outside the repository.
 
 Back up `~/.android/debug.keystore` if you use debug builds for your real data. Without it you cannot update the installed app, only uninstall it, which deletes the data.
 
@@ -65,7 +76,7 @@ Since version 15, Kakei is installed next to an earlier version of the app inste
 
 | Message | Reason and solution |
 |---|---|
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app is signed with another key, usually because it was built on another computer. Its data is still there. Do not uninstall it before you have exported; see [MIGRATING.md](MIGRATING.md#step-3-install-version-13-over-the-old-app) |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | The installed app is signed with another key, such as the debug key or that of another computer. Its data is still there. Do not uninstall it before you have made a backup; see [Signing](#signing) |
 | `INSTALL_FAILED_VERSION_DOWNGRADE` | A newer version is installed |
 | `INSTALL_FAILED_OLDER_SDK` | The device has a version older than Android 7.0 |
 | `Dependency requires at least JVM runtime version 17` | `JAVA_HOME` points to an older JDK |
