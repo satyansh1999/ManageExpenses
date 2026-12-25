@@ -23,6 +23,7 @@ import io.github.satyanshs.kakei.R;
 import io.github.satyanshs.kakei.data.backup.SettingsBackup;
 import io.github.satyanshs.kakei.data.model.ExpenseGroup;
 import io.github.satyanshs.kakei.databinding.FragmentCompareBinding;
+import io.github.satyanshs.kakei.databinding.ViewFilterBarBinding;
 import io.github.satyanshs.kakei.logic.insights.CompareChoice;
 import io.github.satyanshs.kakei.logic.insights.Comparison;
 import io.github.satyanshs.kakei.logic.search.SearchFilter;
@@ -59,7 +60,9 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        mAdapter = new CompareAdapter(this);
+        ViewFilterBarBinding filters = ViewFilterBarBinding.inflate(
+            getLayoutInflater(), mBinding.list, false);
+        mAdapter = new CompareAdapter(this, filters.getRoot());
         mBinding.list.setAdapter(mAdapter);
         DefaultItemAnimator movement = new DefaultItemAnimator();
         movement.setSupportsChangeAnimations(false); // cards that change would fade out and in
@@ -70,11 +73,12 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
             mBinding.getRoot().findViewById(each.chip).setSaveEnabled(false);
             mBinding.getRoot().findViewById(each.chip).setOnClickListener(v -> openView(each));
         }
-        mFilterBar = new FilterBar(this, mBinding.filters, false, mViewModel::getFilter, filter -> {
+        mFilterBar = new FilterBar(this, filters, false, mViewModel::getFilter, filter -> {
             mViewModel.setFilter(filter);
             mFilterBar.show();
         });
         mFilterBar.showOnlyLabels();
+        mFilterBar.lookQuiet();
         mBinding.groups.setOnClickListener(v -> chooseGroups());
         mBinding.empty.addButton(
             R.string.empty_open_groups, () -> Ui.openTab(this, R.id.nav_groups, null));
@@ -119,8 +123,6 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
         CompareChoice.View shown = CompareViewModel.possible(mViewModel.getView(), comparison);
         mBinding.viewDays.setVisibility(comparison.isAllMonths() ? View.VISIBLE : View.GONE);
         mBinding.views.check(shown.chip);
-        mBinding.filters.getRoot().setVisibility(
-            shown == CompareChoice.View.DAYS ? View.VISIBLE : View.GONE);
         Integer day = mViewModel.getDay();
         mAdapter.show(comparison, shown, day == null ? 0 : day);
         RecyclerView list = mBinding.list;

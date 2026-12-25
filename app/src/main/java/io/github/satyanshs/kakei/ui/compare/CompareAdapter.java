@@ -73,19 +73,24 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
     private static final Object CHOSEN = new Object();
 
     private final Listener mListener;
+    /** The filters of the view by day. They belong to the screen, and move into the card. */
+    private final View mFilters;
     @Nullable private Comparison mComparison;
     /** What each card is about: a category, a group, or its kind if there is only one. */
     private List<Object> mCards = Collections.emptyList();
     private CompareChoice.View mView = CompareChoice.View.TOTALS;
     private boolean mHasExpenses;
+    /** Whether there are any without the filters. */
+    private boolean mCanFilter;
     /** What to say if there are none. */
     @StringRes private int mNothing = R.string.compare_no_expenses;
     private int mDay;
     /** The same for all bars of a view, so that they can be compared. */
     private ChartMath.Range mRange = new ChartMath.Range(0, 0);
 
-    CompareAdapter(@NonNull Listener listener) {
+    CompareAdapter(@NonNull Listener listener, @NonNull View filters) {
         mListener = listener;
+        mFilters = filters;
         // Keeps the scroll position after a rotation: the numbers arrive after the first layout.
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
@@ -99,6 +104,7 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
         mDay = day;
         mHasExpenses = false;
         for (int count : comparison.counts) mHasExpenses |= count > 0;
+        mCanFilter = mHasExpenses;
         mNothing = mHasExpenses ? R.string.compare_days_no_match : R.string.compare_no_expenses;
         if (view == CompareChoice.View.DAYS) mHasExpenses = comparison.hasExpensesByDay;
         List<long[]> amounts = new ArrayList<>();
@@ -116,7 +122,9 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
 
     private List<Object> cards(Comparison comparison) {
         List<Object> cards = new ArrayList<>();
-        if (!mHasExpenses) {
+        if (mView == CompareChoice.View.DAYS) {
+            cards.add(DAYS); // also without expenses, as it has the filters
+        } else if (!mHasExpenses) {
             cards.add(false);
         } else if (mView == CompareChoice.View.CATEGORIES) {
             for (Comparison.Part part : comparison.categories) cards.add(part.filterId());
@@ -172,9 +180,8 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
 
     @Override
     public int getItemViewType(int position) {
-        if (!mHasExpenses) return BARS;
-        return mView == CompareChoice.View.TYPES ? SHARES
-            : mView == CompareChoice.View.DAYS ? DAYS : BARS;
+        if (mView == CompareChoice.View.DAYS) return DAYS;
+        return mHasExpenses && mView == CompareChoice.View.TYPES ? SHARES : BARS;
     }
 
     @NonNull
@@ -497,6 +504,11 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
         void show(int position) {
             Comparison comparison = mComparison;
             if (comparison == null) return;
+            showFilters();
+            mCard.note.setVisibility(mHasExpenses ? View.GONE : View.VISIBLE);
+            mCard.note.setText(mNothing);
+            mCard.numbers.setVisibility(mHasExpenses ? View.VISIBLE : View.GONE);
+            if (!mHasExpenses) return;
             int days = 0;
             for (ExpenseGroup group : comparison.groups) {
                 if (group.month != null) days = Math.max(days, group.month.lengthOfMonth());
@@ -513,6 +525,14 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
                 ViewCompat.setScreenReaderFocusable(rows.get(i).getRoot(), true);
             }
             showAmountsOfDay(mCard, comparison);
+        }
+
+        private void showFilters() {
+            mCard.filterLine.setVisibility(mCanFilter ? View.VISIBLE : View.GONE);
+            ViewGroup parent = (ViewGroup) mFilters.getParent();
+            if (parent == mCard.filters) return;
+            if (parent != null) parent.removeView(mFilters);
+            mCard.filters.addView(mFilters);
         }
 
         @Override

@@ -2,6 +2,7 @@ package io.github.satyanshs.kakei.ui.compare;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -221,6 +222,7 @@ public class CompareScreenTest {
         for (int chip : new int[] {R.id.filter_date, R.id.filter_amount, R.id.filter_group}) {
             assertFalse(mActivity.findViewById(chip).isShown());
         }
+        assertNotNull("in the card", list().findViewById(R.id.filter_category));
         Taps.filter(mActivity, R.id.filter_category);
         Taps.pick(Screens.screen(mActivity), "Food");
         closePicker();
@@ -236,7 +238,7 @@ public class CompareScreenTest {
         Screens.waitUntil(() -> Taps.find(list(),
             "No expenses with these filters in the compared months.") != null);
         tap(R.id.view_totals);
-        assertFalse(mActivity.findViewById(R.id.filter_category).isShown());
+        assertNull("only in the card by day", list().findViewById(R.id.filter_category));
         assertEquals("Feb 2025: ₹157.00", bar(0).getContentDescription().toString());
         tap(R.id.view_days);
         mActivity.findViewById(R.id.filter_clear).performClick();

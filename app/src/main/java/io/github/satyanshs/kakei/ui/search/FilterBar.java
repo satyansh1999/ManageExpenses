@@ -7,6 +7,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
 
@@ -109,6 +110,16 @@ public final class FilterBar {
         for (Chip chip : new Chip[] {mBinding.filterDate, mBinding.filterAmount,
             mBinding.filterGroup, mBinding.filterCurrency}) {
             chip.setVisibility(View.GONE);
+        }
+    }
+
+    /** Fills the chips that are set less strongly, where others choose what the screen shows. */
+    public void lookQuiet() {
+        for (Chip chip : new Chip[] {mBinding.filterCategory, mBinding.filterType,
+            mBinding.filterTag, mBinding.filterClear}) {
+            chip.setChipBackgroundColorResource(R.color.filter_chip_background_quiet);
+            chip.setTextColor(AppCompatResources.getColorStateList(
+                context(), R.color.filter_chip_content_quiet));
         }
     }
 

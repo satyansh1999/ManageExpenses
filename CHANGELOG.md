@@ -22,7 +22,7 @@ Insights:
 
 Compare:
 
-- **New:** "By day" has filters for category, type and tag. The other views still compare everything.
+- **New:** "By day" has filters for category, type and tag, in the card of the chart. The other views still compare everything.
 
 Tags:
 
