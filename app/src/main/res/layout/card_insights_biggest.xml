@@ -2,7 +2,7 @@
 <!-- The largest single expenses. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 

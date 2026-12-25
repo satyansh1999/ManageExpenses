@@ -57,9 +57,9 @@ Release builds are not shrunk or obfuscated (`minifyEnabled false`). Never commi
 
 Back up `~/.android/debug.keystore` if you use debug builds for your real data. Without it you cannot update the installed app, only uninstall it, which deletes the data.
 
-## Installing over an older version
+## Data in an earlier version
 
-Export your data first, then install version 13 over the old app without uninstalling it. [MIGRATING.md](MIGRATING.md) has the steps, including what to do if Android refuses.
+Since version 15, Kakei is installed next to an earlier version of the app instead of over it. [MIGRATING.md](MIGRATING.md) has the steps to move the data. From version 15 on, install a newer version over the older one, without uninstalling it.
 
 ## Common problems
 

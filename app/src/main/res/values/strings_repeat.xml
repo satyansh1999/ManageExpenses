@@ -115,13 +115,5 @@
   <string name="quick_added_to">Expense added to %1$s</string>
 
   <!-- The widget -->
-  <string name="widget_name">This month</string>
-  <string name="widget_description">What you have spent this month, and a button to add an expense</string>
-  <string name="widget_sample_amount" translatable="false">12,345.00</string>
-  <!-- Read aloud: "Dec 2026, spent: 1,234.50" -->
-  <string name="widget_total">%1$s, spent: %2$s</string>
-  <!-- Instead of the amount while the app lock is on -->
-  <string name="widget_hidden">Amount hidden</string>
-  <!-- The same where there is less room -->
-  <string name="widget_hidden_short">Hidden</string>
+  <string name="widget_description">A button that adds an expense</string>
 </resources>

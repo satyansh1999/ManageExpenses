@@ -56,7 +56,7 @@
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <!-- A small picture of the lock screen -->
-        <androidsamples.java.ManageExpenses.lock.PinPadView
+        <io.github.satyanshs.kakei.lock.PinPadView
             android:id="@+id/setup_explain_picture"
             android:layout_width="160dp"
             android:layout_height="280dp"
@@ -124,7 +124,7 @@
             android:textColor="?attr/colorPrimary" />
 
         <!-- Fills what is left of the screen; if that is little, the page scrolls. -->
-        <androidsamples.java.ManageExpenses.lock.PinPadView
+        <io.github.satyanshs.kakei.lock.PinPadView
             android:id="@+id/setup_practise_pad"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -198,7 +198,7 @@
             android:textColor="?attr/colorOnSurfaceVariant" />
 
         <!-- A small picture of the lock screen -->
-        <androidsamples.java.ManageExpenses.lock.PinPadView
+        <io.github.satyanshs.kakei.lock.PinPadView
             android:id="@+id/setup_done_picture"
             android:layout_width="160dp"
             android:layout_height="280dp"
@@ -237,7 +237,7 @@
 
     <Button
         android:id="@+id/setup_next"
-        style="@style/Widget.ManageExpenses.Button.Tonal"
+        style="@style/Widget.Kakei.Button.Tonal"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content" />
   </LinearLayout>

@@ -42,7 +42,7 @@
 
           <com.google.android.material.chip.Chip
               android:id="@+id/span_six_months"
-              style="@style/Widget.ManageExpenses.Chip.Choice"
+              style="@style/Widget.Kakei.Chip.Choice"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="@string/insights_6_months"
@@ -54,7 +54,7 @@
 
           <com.google.android.material.chip.Chip
               android:id="@+id/span_twelve_months"
-              style="@style/Widget.ManageExpenses.Chip.Choice"
+              style="@style/Widget.Kakei.Chip.Choice"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="@string/insights_12_months"
@@ -66,7 +66,7 @@
 
           <com.google.android.material.chip.Chip
               android:id="@+id/span_this_year"
-              style="@style/Widget.ManageExpenses.Chip.Choice"
+              style="@style/Widget.Kakei.Chip.Choice"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="@string/period_this_year"
@@ -79,7 +79,7 @@
           <!-- Says the dates once they are chosen. -->
           <com.google.android.material.chip.Chip
               android:id="@+id/span_dates"
-              style="@style/Widget.ManageExpenses.Chip.Choice"
+              style="@style/Widget.Kakei.Chip.Choice"
               android:layout_width="wrap_content"
               android:layout_height="wrap_content"
               android:text="@string/insights_choose_dates"
@@ -112,7 +112,7 @@
     </LinearLayout>
   </androidx.core.widget.NestedScrollView>
 
-  <androidsamples.java.ManageExpenses.ui.common.EmptyStateView
+  <io.github.satyanshs.kakei.ui.common.EmptyStateView
       android:id="@+id/empty"
       android:layout_width="match_parent"
       android:layout_height="match_parent"
@@ -122,7 +122,7 @@
       app:title="@string/insights_empty" />
 
   <!-- There are expenses, but the user has hidden every section. -->
-  <androidsamples.java.ManageExpenses.ui.common.EmptyStateView
+  <io.github.satyanshs.kakei.ui.common.EmptyStateView
       android:id="@+id/none_shown"
       android:layout_width="match_parent"
       android:layout_height="match_parent"

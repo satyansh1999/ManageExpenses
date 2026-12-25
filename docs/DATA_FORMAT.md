@@ -1,11 +1,11 @@
 # File formats
 
-The files that ManageExpenses writes and reads:
+The files that Kakei writes and reads:
 
 - **CSV**, which every spreadsheet program can open. It has the groups and the expenses with their notes. The code is in `CsvBackup.java` (reading and writing) and `ImportPlan.java` (what an import adds).
-- **The encrypted backup**, `.mebackup`, which has everything, also the settings. See [below](#the-encrypted-backup).
+- **The encrypted backup**, `.kakei` (`.mebackup` before version 15), which has everything, also the settings. See [below](#the-encrypted-backup).
 
-## The CSV file version 13 writes
+## The CSV file since version 13
 
 A CSV file in UTF-8 with a header row and sixteen columns. All groups come first, then all expenses, each from old to new. What is in the trash is left out.
 
@@ -112,7 +112,7 @@ Older versions are not made for files from newer ones. Versions 8 to 11 ignore `
 
 ## The encrypted backup
 
-A `.mebackup` file is encrypted with a password. [SECURITY.md](SECURITY.md#5-the-backup-file) describes the encryption and has a program that decrypts a file without the app. This section describes what is inside. The code is in `BackupContent.java` (reading and writing), `RestorePlan.java` (what a restore adds), `SettingsBackup.java` (the settings) and `BackupJob.java` (the files).
+A `.kakei` file is encrypted with a password. [SECURITY.md](SECURITY.md#5-the-backup-file) describes the encryption and has a program that decrypts a file without the app. This section describes what is inside. The code is in `BackupContent.java` (reading and writing), `RestorePlan.java` (what a restore adds), `SettingsBackup.java` (the settings) and `BackupJob.java` (the files).
 
 ### Content
 
@@ -212,6 +212,6 @@ It adds what the app does not have. It changes or deletes nothing, so restoring 
 - **Tags** that the app does not have are added only if something new uses them: an expense, a recurring expense or a saved search. An empty app gets all of them.
 - **Saved searches** go to the end of the list. One with the same name and the same content as one in the app is not added; with other content it gets a number, such as "Trip (2)". The categories, types, groups and tags in them become those that the app has; what is missing stays missing.
 - **Settings** that were never chosen in the app are taken over, each by itself. What was chosen in the app stays. The categories and groups in them become those that the app has; missing ones are left out, and fewer than two groups to compare are no choice. How often the automatic backup runs, and how many files it keeps, are not taken over while it is on. The colours of the wallpaper need Android 12. A restore never turns on the app lock or the automatic backup.
-- **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup. If one has the name of another that the user had deleted, the deleted one, which every new app has again, takes the free name.
+- **In an empty app**, such as on a new phone, the built-in categories and types also get the names and looks from the backup. If one has the name of another that the user had deleted, the deleted one, which every new app has again, takes the free name. If the user has not changed any category or type of the app yet, they also get the order of the backup, and those that are only in the app go to the end. Otherwise new ones go to the end.
 
 **If it fails**, because of a wrong password, a damaged file or full storage, nothing is changed, neither data nor settings. The settings are taken over last, after all of the data. The file is checked completely before anything is read from it. The photos are copied to a folder of their own first, and get to their place in the same step in which the database is changed.

@@ -8,7 +8,7 @@
 
   <fragment
       android:id="@+id/settings_screen"
-      android:name="androidsamples.java.ManageExpenses.ui.settings.SettingsFragment"
+      android:name="io.github.satyanshs.kakei.ui.settings.SettingsFragment"
       android:label="@string/settings"
       tools:layout="@layout/fragment_settings">
     <action
@@ -44,7 +44,7 @@
   <!-- The categories if "categories" is true, else the types. -->
   <fragment
       android:id="@+id/labels"
-      android:name="androidsamples.java.ManageExpenses.ui.labels.LabelsFragment"
+      android:name="io.github.satyanshs.kakei.ui.labels.LabelsFragment"
       android:label="{title}"
       tools:layout="@layout/fragment_labels">
     <argument
@@ -61,7 +61,7 @@
   <!-- Adds a category or type, or edits one if labelId is given. -->
   <dialog
       android:id="@+id/label_editor"
-      android:name="androidsamples.java.ManageExpenses.ui.labels.LabelEditorFragment"
+      android:name="io.github.satyanshs.kakei.ui.labels.LabelEditorFragment"
       tools:layout="@layout/fragment_label_editor">
     <argument
         android:name="category"
@@ -75,7 +75,7 @@
 
   <fragment
       android:id="@+id/tags_screen"
-      android:name="androidsamples.java.ManageExpenses.ui.labels.TagsFragment"
+      android:name="io.github.satyanshs.kakei.ui.labels.TagsFragment"
       android:label="@string/tags"
       tools:layout="@layout/fragment_labels">
     <action
@@ -86,7 +86,7 @@
   <!-- Renames a tag, merges it into another one or deletes it. -->
   <dialog
       android:id="@+id/tag_editor"
-      android:name="androidsamples.java.ManageExpenses.ui.labels.TagEditorFragment"
+      android:name="io.github.satyanshs.kakei.ui.labels.TagEditorFragment"
       tools:layout="@layout/fragment_label_editor">
     <argument
         android:name="tagId"
@@ -95,7 +95,7 @@
 
   <fragment
       android:id="@+id/recurring"
-      android:name="androidsamples.java.ManageExpenses.ui.recurring.RecurringFragment"
+      android:name="io.github.satyanshs.kakei.ui.recurring.RecurringFragment"
       android:label="@string/recurring_screen"
       tools:layout="@layout/fragment_labels">
     <action
@@ -107,7 +107,7 @@
        opens it with expenseId, over the editor of that expense. -->
   <dialog
       android:id="@+id/recurring_editor"
-      android:name="androidsamples.java.ManageExpenses.ui.recurring.RecurringEditorFragment"
+      android:name="io.github.satyanshs.kakei.ui.recurring.RecurringEditorFragment"
       tools:layout="@layout/fragment_recurring_editor">
     <argument
         android:name="ruleId"
@@ -123,7 +123,7 @@
 
   <fragment
       android:id="@+id/trash_screen"
-      android:name="androidsamples.java.ManageExpenses.ui.trash.TrashFragment"
+      android:name="io.github.satyanshs.kakei.ui.trash.TrashFragment"
       android:label="@string/settings_trash"
       tools:layout="@layout/fragment_trash" />
 
@@ -138,7 +138,7 @@
 
   <fragment
       android:id="@+id/auto_backup_screen"
-      android:name="androidsamples.java.ManageExpenses.ui.backup.AutoBackupFragment"
+      android:name="io.github.satyanshs.kakei.ui.backup.AutoBackupFragment"
       android:label="@string/auto_backup"
       tools:layout="@layout/fragment_auto_backup" />
 
@@ -153,7 +153,7 @@
 
   <fragment
       android:id="@+id/import_rows"
-      android:name="androidsamples.java.ManageExpenses.ui.backup.ImportRowsFragment"
+      android:name="io.github.satyanshs.kakei.ui.backup.ImportRowsFragment"
       android:label="@string/import_rows_screen"
       tools:layout="@layout/fragment_import_rows">
     <action
@@ -163,7 +163,7 @@
 
   <dialog
       android:id="@+id/import_row_editor"
-      android:name="androidsamples.java.ManageExpenses.ui.backup.ImportRowEditorFragment"
+      android:name="io.github.satyanshs.kakei.ui.backup.ImportRowEditorFragment"
       tools:layout="@layout/fragment_import_row_editor">
     <argument
         android:name="rowId"

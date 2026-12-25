@@ -13,7 +13,7 @@
       android:baselineAligned="false"
       android:orientation="horizontal">
 
-    <androidsamples.java.ManageExpenses.ui.common.TotalHeaderView
+    <io.github.satyanshs.kakei.ui.common.TotalHeaderView
         android:id="@+id/total_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -34,7 +34,7 @@
   <!-- Selects the expenses without a category, to give them one. -->
   <Button
       android:id="@+id/without_category"
-      style="@style/Widget.ManageExpenses.Button.Tonal.Icon"
+      style="@style/Widget.Kakei.Button.Tonal.Icon"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:layout_marginHorizontal="24dp"

@@ -11,7 +11,7 @@
 
   <com.google.android.material.button.MaterialButton
       android:id="@+id/type"
-      style="@style/Widget.ManageExpenses.Button.Chip"
+      style="@style/Widget.Kakei.Button.Chip"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       app:icon="@drawable/ic_not_set"
@@ -19,7 +19,7 @@
 
   <com.google.android.material.button.MaterialButton
       android:id="@+id/date"
-      style="@style/Widget.ManageExpenses.Button.Chip"
+      style="@style/Widget.Kakei.Button.Chip"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       app:icon="@drawable/ic_calendar"
@@ -27,7 +27,7 @@
 
   <com.google.android.material.button.MaterialButton
       android:id="@+id/group"
-      style="@style/Widget.ManageExpenses.Button.Chip"
+      style="@style/Widget.Kakei.Button.Chip"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       app:icon="@drawable/ic_groups"
@@ -36,7 +36,7 @@
   <!-- Offers the trip that the date lies in, for a new expense; see TripOffer. -->
   <com.google.android.material.button.MaterialButton
       android:id="@+id/trip"
-      style="@style/Widget.ManageExpenses.Button.Chip"
+      style="@style/Widget.Kakei.Button.Chip"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:visibility="gone"
@@ -47,7 +47,7 @@
   <!-- Only in the editor of an expense that can be split. -->
   <com.google.android.material.button.MaterialButton
       android:id="@+id/split"
-      style="@style/Widget.ManageExpenses.Button.Chip"
+      style="@style/Widget.Kakei.Button.Chip"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"
       android:contentDescription="@string/split_heading"

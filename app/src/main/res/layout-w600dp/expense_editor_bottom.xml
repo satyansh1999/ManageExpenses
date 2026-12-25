@@ -51,42 +51,42 @@
 
     <Button
         android:id="@+id/key_open"
-        style="@style/Widget.ManageExpenses.Button.Key"
+        style="@style/Widget.Kakei.Button.Key"
         android:contentDescription="@string/key_bracket_open"
         android:text="("
         tools:ignore="HardcodedText" />
 
     <Button
         android:id="@+id/key_close"
-        style="@style/Widget.ManageExpenses.Button.Key"
+        style="@style/Widget.Kakei.Button.Key"
         android:contentDescription="@string/key_bracket_close"
         android:text=")"
         tools:ignore="HardcodedText" />
 
     <Button
         android:id="@+id/key_divide"
-        style="@style/Widget.ManageExpenses.Button.Key"
+        style="@style/Widget.Kakei.Button.Key"
         android:contentDescription="@string/key_divided_by"
         android:text="÷"
         tools:ignore="HardcodedText" />
 
     <Button
         android:id="@+id/key_multiply"
-        style="@style/Widget.ManageExpenses.Button.Key"
+        style="@style/Widget.Kakei.Button.Key"
         android:contentDescription="@string/key_times"
         android:text="×"
         tools:ignore="HardcodedText" />
 
     <Button
         android:id="@+id/key_minus"
-        style="@style/Widget.ManageExpenses.Button.Key"
+        style="@style/Widget.Kakei.Button.Key"
         android:contentDescription="@string/key_minus"
         android:text="−"
         tools:ignore="HardcodedText" />
 
     <Button
         android:id="@+id/key_plus"
-        style="@style/Widget.ManageExpenses.Button.Key"
+        style="@style/Widget.Kakei.Button.Key"
         android:contentDescription="@string/key_plus"
         android:text="+"
         tools:ignore="HardcodedText" />

@@ -18,13 +18,13 @@
       app:drawableTint="?attr/colorOnSurfaceVariant"
       tools:text="@string/total" />
 
-  <androidsamples.java.ManageExpenses.ui.motion.RollingTextView
+  <io.github.satyanshs.kakei.ui.motion.RollingTextView
       android:id="@+id/total"
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="2dp"
       android:maxLines="1"
-      android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Large"
+      android:textAppearance="@style/TextAppearance.Kakei.Amount.Large"
       tools:text="1250.00" />
 
   <TextView

@@ -7,7 +7,7 @@
 
   <fragment
       android:id="@+id/groups"
-      android:name="androidsamples.java.ManageExpenses.ui.groups.GroupsFragment"
+      android:name="io.github.satyanshs.kakei.ui.groups.GroupsFragment"
       android:label="@string/tab_groups"
       tools:layout="@layout/fragment_groups">
     <action
@@ -33,7 +33,7 @@
   <!-- Creates a group, or changes one if groupId is given. -->
   <dialog
       android:id="@+id/group_editor"
-      android:name="androidsamples.java.ManageExpenses.ui.groups.GroupEditorFragment"
+      android:name="io.github.satyanshs.kakei.ui.groups.GroupEditorFragment"
       tools:layout="@layout/fragment_group_editor">
     <argument
         android:name="groupId"
@@ -45,7 +45,7 @@
   <!-- Without a label: the title is the name of the group, which can change; see ExpensesFragment. -->
   <fragment
       android:id="@+id/expenses"
-      android:name="androidsamples.java.ManageExpenses.ui.expenses.ExpensesFragment"
+      android:name="io.github.satyanshs.kakei.ui.expenses.ExpensesFragment"
       tools:layout="@layout/fragment_expenses">
     <argument
         android:name="groupId"
@@ -78,11 +78,11 @@
   <!-- The expenses behind the total; as in nav_compare.xml. -->
   <fragment
       android:id="@+id/found_expenses"
-      android:name="androidsamples.java.ManageExpenses.ui.search.FoundExpensesFragment"
+      android:name="io.github.satyanshs.kakei.ui.search.FoundExpensesFragment"
       android:label="@string/found_expenses"
       tools:layout="@layout/fragment_search">
     <argument
         android:name="filter"
-        app:argType="androidsamples.java.ManageExpenses.logic.search.SearchFilter" />
+        app:argType="io.github.satyanshs.kakei.logic.search.SearchFilter" />
   </fragment>
 </navigation>

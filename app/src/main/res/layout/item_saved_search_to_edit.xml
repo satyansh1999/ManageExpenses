@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A saved search in the list of all. A tap opens it; the three dots open the line of buttons. -->
-<androidsamples.java.ManageExpenses.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.satyanshs.kakei.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.RowCard">
+    style="@style/Widget.Kakei.RowCard">
 
   <LinearLayout
       android:layout_width="match_parent"
@@ -94,4 +94,4 @@
           app:rippleColor="?attr/colorError" />
     </com.google.android.material.chip.ChipGroup>
   </LinearLayout>
-</androidsamples.java.ManageExpenses.ui.common.RowButton>
+</io.github.satyanshs.kakei.ui.common.RowButton>

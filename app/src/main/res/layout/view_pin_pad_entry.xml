@@ -7,7 +7,7 @@
 
   <include layout="@layout/view_pin_texts" />
 
-  <androidsamples.java.ManageExpenses.lock.PinPadView
+  <io.github.satyanshs.kakei.lock.PinPadView
       android:id="@+id/pin_entry_pad"
       android:layout_width="wrap_content"
       android:layout_height="wrap_content"

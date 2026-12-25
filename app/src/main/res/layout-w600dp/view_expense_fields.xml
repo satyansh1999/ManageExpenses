@@ -21,7 +21,7 @@
         android:layout_weight="4"
         android:hint="@string/expense_amount"
         app:errorIconDrawable="@null"
-        app:helperTextTextAppearance="@style/TextAppearance.ManageExpenses.Amount"
+        app:helperTextTextAppearance="@style/TextAppearance.Kakei.Amount"
         app:helperTextTextColor="?attr/colorOnSurface">
 
       <com.google.android.material.textfield.TextInputEditText
@@ -30,7 +30,7 @@
           android:layout_height="wrap_content"
           android:imeOptions="actionNext|flagNoExtractUi"
           android:inputType="numberDecimal|numberSigned"
-          android:textAppearance="@style/TextAppearance.ManageExpenses.Amount" />
+          android:textAppearance="@style/TextAppearance.Kakei.Amount" />
     </com.google.android.material.textfield.TextInputLayout>
 
     <com.google.android.material.textfield.TextInputLayout

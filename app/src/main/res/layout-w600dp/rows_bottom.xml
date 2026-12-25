@@ -51,12 +51,12 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="8dp"
         android:gravity="end"
-        android:textAppearance="@style/TextAppearance.ManageExpenses.Amount"
+        android:textAppearance="@style/TextAppearance.Kakei.Amount"
         android:visibility="gone" />
 
     <Button
         android:id="@+id/save"
-        style="@style/Widget.ManageExpenses.Button"
+        style="@style/Widget.Kakei.Button"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:minHeight="48dp"

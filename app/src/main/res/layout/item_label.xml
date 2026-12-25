@@ -1,12 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A category with its icon, or a type with a dot in its colour. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.RowCard">
+    style="@style/Widget.Kakei.RowCard">
 
   <LinearLayout style="@style/RowContent">
 
-    <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
+    <!-- Only where the user can change the order. As wide as a finger, up to the edge of the card. -->
+    <ImageView
+        android:id="@+id/handle"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="-16dp"
+        android:layout_marginEnd="4dp"
+        android:importantForAccessibility="no"
+        android:scaleType="center"
+        android:visibility="gone"
+        app:srcCompat="@drawable/ic_drag_handle" />
+
+    <io.github.satyanshs.kakei.ui.common.CategoryIconView
         android:id="@+id/icon"
         android:layout_width="40dp"
         android:layout_height="40dp"

@@ -2,7 +2,7 @@
 <!-- The chart by day with its legend, which also has the amounts of the chosen day. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -14,7 +14,7 @@
       android:paddingTop="16dp"
       android:paddingBottom="12dp">
 
-    <androidsamples.java.ManageExpenses.ui.charts.DayChartView
+    <io.github.satyanshs.kakei.ui.charts.DayChartView
         android:id="@+id/chart"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -26,7 +26,7 @@
         android:layout_marginTop="8dp"
         android:text="@string/compare_days_hint" />
 
-    <androidsamples.java.ManageExpenses.ui.common.AmountRow
+    <io.github.satyanshs.kakei.ui.common.AmountRow
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="56dp">
@@ -45,7 +45,7 @@
           android:layout_width="wrap_content"
           android:layout_height="wrap_content"
           android:text="@string/compare_days_reset" />
-    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+    </io.github.satyanshs.kakei.ui.common.AmountRow>
 
     <LinearLayout
         android:id="@+id/rows"

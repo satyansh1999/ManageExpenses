@@ -9,7 +9,7 @@
     android:orientation="horizontal">
 
   <!-- How many expenses match, and their total. -->
-  <androidsamples.java.ManageExpenses.ui.common.AmountRow
+  <io.github.satyanshs.kakei.ui.common.AmountRow
       android:id="@+id/result_line"
       android:layout_width="0dp"
       android:layout_height="wrap_content"
@@ -28,11 +28,11 @@
         style="@style/RowDetail"
         tools:text="23 expenses" />
 
-    <androidsamples.java.ManageExpenses.ui.motion.RollingTextView
+    <io.github.satyanshs.kakei.ui.motion.RollingTextView
         android:id="@+id/result_total"
         style="@style/RowAmount"
         tools:text="₹18,420.00" />
-  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+  </io.github.satyanshs.kakei.ui.common.AmountRow>
 
   <include
       android:id="@+id/shares"

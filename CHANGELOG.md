@@ -2,6 +2,17 @@
 
 The newest version is at the top. Dates come from the git history. Versions 1 to 3 all have the version name 1.0 and version code 1 inside the app; "v1" to "v3" are the names of their branches.
 
+## 15.0.0 (version code 18) - 2026-12-25
+
+The app is now called **Kakei** (家計), Japanese for the money of a household.
+
+- **Changed: Kakei is a separate app for Android.** It has a new application id, `io.github.satyanshs.kakei`, so it is installed next to an earlier version and starts empty. The earlier app and its data stay as they are. An encrypted backup from there brings everything along; see [MIGRATING.md](docs/MIGRATING.md).
+- **Changed:** encrypted backups end in `.kakei` and name the app inside. Backups (`.mebackup`) and CSV files from earlier versions can still be imported. Earlier versions cannot open the new backups. The database and the CSV files have not changed.
+- **New:** a new icon, a house whose inside is a chart.
+- **New:** categories and types can be put in your own order: drag a row by its handle in the settings, under "Categories" or "Types". All lists to choose from follow it, also quick add. A new one still goes to the end. A backup brings the order along to a new phone.
+- **Changed:** the widget is a single "+" that adds an expense. It no longer shows the total of the month, takes only one cell of the home screen, and is the same with and without the app lock.
+- **New:** who made the app, and a kind word, at the end of the settings. There is also a surprise to find.
+
 ## 14.1.0 (version code 17) - 2026-12-25
 
 Improvements to 14.0.0. The database, the backups and the CSV files have not changed.
@@ -389,8 +400,8 @@ Project:
 
 ## v2 - 2022-07-24
 
-- Export to and import from `ManageExpenses/expenses.csv` in the shared storage.
-- The application id changed from `androidsamples.java.DigitalDiary` to `androidsamples.java.ManageExpenses`. Android therefore treats v1 as a different app.
+- Export to and import from `expenses.csv` in a folder of the shared storage.
+- The application id changed. Android therefore treats v1 as a different app.
 
 ## v1 - 2021-11-16
 

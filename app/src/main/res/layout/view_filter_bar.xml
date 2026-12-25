@@ -16,28 +16,28 @@
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_date"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/filter_dates" />
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_category"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/category" />
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_type"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/type" />
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_tag"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/filter_tag"
@@ -46,14 +46,14 @@
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_amount"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/expense_amount" />
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_group"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/choose_group"
@@ -62,7 +62,7 @@
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_currency"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/currency"
@@ -71,7 +71,7 @@
 
     <com.google.android.material.chip.Chip
         android:id="@+id/filter_clear"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="@string/filter_clear"

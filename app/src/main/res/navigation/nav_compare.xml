@@ -7,7 +7,7 @@
 
   <fragment
       android:id="@+id/compare"
-      android:name="androidsamples.java.ManageExpenses.ui.compare.CompareFragment"
+      android:name="io.github.satyanshs.kakei.ui.compare.CompareFragment"
       android:label="@string/tab_compare"
       tools:layout="@layout/fragment_compare">
     <action
@@ -23,11 +23,11 @@
        Back leads to where the user came from. -->
   <fragment
       android:id="@+id/found_expenses"
-      android:name="androidsamples.java.ManageExpenses.ui.search.FoundExpensesFragment"
+      android:name="io.github.satyanshs.kakei.ui.search.FoundExpensesFragment"
       android:label="@string/found_expenses"
       tools:layout="@layout/fragment_search">
     <argument
         android:name="filter"
-        app:argType="androidsamples.java.ManageExpenses.logic.search.SearchFilter" />
+        app:argType="io.github.satyanshs.kakei.logic.search.SearchFilter" />
   </fragment>
 </navigation>

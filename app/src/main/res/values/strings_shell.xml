@@ -29,7 +29,7 @@
   <string name="colour_theme_hint">Each has a light and a dark variant.</string>
   <string name="settings_organise">Organise</string>
   <string name="settings_categories">Categories</string>
-  <string name="settings_categories_hint">What the money was spent on</string>
+  <string name="settings_categories_hint">What the money was spent on, in the order that you like</string>
   <string name="settings_types">Types</string>
   <string name="settings_types_hint">Need, want or savings</string>
   <string name="settings_data">Data</string>
@@ -41,6 +41,16 @@
   <string name="settings_no_groups">There are no groups yet</string>
   <string name="settings_about">About</string>
   <string name="settings_version">Version %1$s</string>
+  <string name="credit">Developed by Satyansh Singh</string>
+  <string name="credit_message">Made with love. Thank you for letting Kakei look after the small things, so that you have more time for the big ones.</string>
+  <!-- The surprise after several taps on the version; one of these, see LuckyRain -->
+  <string-array name="lucky_notes">
+    <item>You found the lucky coins! May your months always end with a little left over.</item>
+    <item>Kakei (家計) is Japanese for the money of a home. The best thing in yours is you.</item>
+    <item>Some of the best things never show up in this app, because they are free.</item>
+    <item>A small treat today is allowed. Kakei will not tell anyone.</item>
+    <item>Every expense you write down is a kindness to the you of next month.</item>
+  </string-array>
 
   <!-- Colour themes -->
   <string name="colour_theme_navy">Navy</string>

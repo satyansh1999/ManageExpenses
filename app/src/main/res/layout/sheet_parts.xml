@@ -22,7 +22,7 @@
       android:layout_height="wrap_content"
       android:layout_marginBottom="12dp"
       android:paddingHorizontal="24dp"
-      android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Medium"
+      android:textAppearance="@style/TextAppearance.Kakei.Amount.Medium"
       tools:text="₹1,200.00" />
 
   <!-- The weight lets the list shrink and scroll when there is too little room for all of it. -->

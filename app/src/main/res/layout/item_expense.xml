@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.RowCard">
+    style="@style/Widget.Kakei.RowCard">
 
   <LinearLayout style="@style/RowContent">
 
-    <androidsamples.java.ManageExpenses.ui.common.CategoryIconView
+    <io.github.satyanshs.kakei.ui.common.CategoryIconView
         android:id="@+id/icon"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_marginEnd="16dp" />
 
-    <androidsamples.java.ManageExpenses.ui.common.AmountRow
+    <io.github.satyanshs.kakei.ui.common.AmountRow
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1">
@@ -98,7 +98,7 @@
               android:importantForAccessibility="no"
               android:src="@drawable/ic_tag" />
 
-          <androidsamples.java.ManageExpenses.ui.expenses.TagLineView
+          <io.github.satyanshs.kakei.ui.expenses.TagLineView
               android:id="@+id/tags"
               style="@style/RowDetail"
               android:layout_width="0dp"
@@ -122,7 +122,7 @@
           android:id="@+id/amount"
           style="@style/RowAmount"
           tools:text="12.50" />
-    </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+    </io.github.satyanshs.kakei.ui.common.AmountRow>
   </LinearLayout>
 
 </com.google.android.material.card.MaterialCardView>

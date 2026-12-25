@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 14.1.0.
+Known limitations of version 15.0.0.
 
 ## Expenses
 
@@ -46,7 +46,6 @@ Known limitations of version 14.1.0.
 ## Widget and adding from the home screen
 
 - The widget always has the colours of the theme Navy, and is light or dark like the home screen, not like the app.
-- It changes to the new month up to 15 minutes after midnight, or later if the phone is asleep.
 - The sheet for a new expense has no note, no photos and no tags.
 - Choosing "New expense" from the app icon while such a sheet is still open starts an empty one; what was typed is lost. The button of the widget keeps it.
 - While the app lock is on, categories, types and groups of your own cannot be chosen there.
@@ -127,10 +126,12 @@ Known limitations of version 14.1.0.
 
 ## Updating
 
-- There is no way back from version 13 to an older version. Version 13 changes the database, which no older version can read then, and Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
-- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 13 without its settings, versions 7 to 11 without the links between the parts of a split, and versions 7 to 12 without tags and saved searches; they do not say so. Files exported by versions 8 to 13 do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
-- Version 1 cannot be updated. It has another application id and no export.
-- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when version 13 converts the database; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
+- Versions before 15 are another app for Android. Kakei cannot be installed over them, and cannot see their data; it has to be moved with a file, see [MIGRATING.md](MIGRATING.md). The lock, the automatic backup and the widget have to be set up again.
+- The way back from Kakei to an earlier version is a CSV file, which has no photos, recurring expenses or settings. Earlier versions refuse its encrypted backups.
+- Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
+- Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 13 or 14 without its settings, versions 7 to 11 without the links between the parts of a split, and versions 7 to 12 without tags and saved searches; they do not say so. Files exported by version 8 or later do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).
+- Version 1 has no export, so its data cannot be moved.
+- Dates that versions 1 to 3 wrote in another language than English are understood only if the phone uses that language when the file is imported; see [MIGRATING.md](MIGRATING.md#what-can-look-different).
 
 ## Builds and devices
 

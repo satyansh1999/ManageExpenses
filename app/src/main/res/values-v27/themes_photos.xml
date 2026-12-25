@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="ThemeOverlay.ManageExpenses.FullScreen" parent="Base.ThemeOverlay.ManageExpenses.FullScreen">
+  <style name="ThemeOverlay.Kakei.FullScreen" parent="Base.ThemeOverlay.Kakei.FullScreen">
     <item name="android:navigationBarColor">@android:color/transparent</item>
     <item name="android:windowLightNavigationBar">@bool/light_bars</item>
   </style>

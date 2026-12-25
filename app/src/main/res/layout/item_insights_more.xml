@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- At the end of the tab Insights: how many sections are hidden, and the way to them. -->
-<androidsamples.java.ManageExpenses.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
+<io.github.satyanshs.kakei.ui.common.RowButton xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/more_sections"
-    style="@style/Widget.ManageExpenses.RowCard">
+    style="@style/Widget.Kakei.RowCard">
 
   <LinearLayout
       style="@style/RowContent"
@@ -41,4 +41,4 @@
         android:importantForAccessibility="no"
         app:srcCompat="@drawable/ic_next" />
   </LinearLayout>
-</androidsamples.java.ManageExpenses.ui.common.RowButton>
+</io.github.satyanshs.kakei.ui.common.RowButton>

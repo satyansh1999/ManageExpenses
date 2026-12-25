@@ -2,7 +2,7 @@
 <!-- What is spent on average in each category on each day of the week. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    style="@style/Widget.ManageExpenses.SectionCard"
+    style="@style/Widget.Kakei.SectionCard"
     android:layout_marginTop="4dp"
     android:layout_marginBottom="4dp">
 
@@ -21,7 +21,7 @@
 
     <com.google.android.material.chip.Chip
         android:id="@+id/duration"
-        style="@style/Widget.ManageExpenses.Chip.Filter"
+        style="@style/Widget.Kakei.Chip.Filter"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
@@ -49,7 +49,7 @@
         android:orientation="vertical">
 
       <!-- The cell that is chosen. Read as one, and only once when it changes. -->
-      <androidsamples.java.ManageExpenses.ui.common.AmountRow
+      <io.github.satyanshs.kakei.ui.common.AmountRow
           android:id="@+id/chosen"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
@@ -67,18 +67,18 @@
             android:textColor="?attr/colorOnSurface"
             tools:text="Groceries, Saturday" />
 
-        <androidsamples.java.ManageExpenses.ui.motion.RollingTextView
+        <io.github.satyanshs.kakei.ui.motion.RollingTextView
             android:id="@+id/amount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:importantForAccessibility="no"
-            android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+            android:textAppearance="@style/TextAppearance.Kakei.Amount.Small"
             android:textColor="?attr/colorOnSurface"
             tools:text="₹2,000.00" />
-      </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+      </io.github.satyanshs.kakei.ui.common.AmountRow>
 
-      <androidsamples.java.ManageExpenses.ui.charts.WeekdayGridView
+      <io.github.satyanshs.kakei.ui.charts.WeekdayGridView
           android:id="@+id/cells"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"

@@ -10,7 +10,7 @@
     android:paddingHorizontal="24dp"
     android:paddingVertical="8dp">
 
-  <androidsamples.java.ManageExpenses.ui.theme.ThemeSwatchView
+  <io.github.satyanshs.kakei.ui.theme.ThemeSwatchView
       android:id="@+id/swatch"
       android:layout_width="64dp"
       android:layout_height="48dp" />

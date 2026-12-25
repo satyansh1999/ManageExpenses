@@ -20,7 +20,7 @@
       android:importantForAccessibility="no"
       android:src="@drawable/ic_expand" />
 
-  <androidsamples.java.ManageExpenses.ui.common.AmountRow
+  <io.github.satyanshs.kakei.ui.common.AmountRow
       android:layout_width="0dp"
       android:layout_height="wrap_content"
       android:layout_weight="1">
@@ -37,8 +37,8 @@
         android:id="@+id/section_amount"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Small"
+        android:textAppearance="@style/TextAppearance.Kakei.Amount.Small"
         tools:text="12500.00" />
-  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+  </io.github.satyanshs.kakei.ui.common.AmountRow>
 
 </LinearLayout>

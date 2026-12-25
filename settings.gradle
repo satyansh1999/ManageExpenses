@@ -5,5 +5,5 @@ dependencyResolutionManagement {
     mavenCentral()
   }
 }
-rootProject.name = "ManageExpenses"
+rootProject.name = "Kakei"
 include ':app'

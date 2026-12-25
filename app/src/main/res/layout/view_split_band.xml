@@ -9,7 +9,7 @@
     android:orientation="vertical">
 
   <!-- Puts what is left below the total when both are too wide for one line. -->
-  <androidsamples.java.ManageExpenses.ui.common.AmountRow
+  <io.github.satyanshs.kakei.ui.common.AmountRow
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:minHeight="60dp"
@@ -54,7 +54,7 @@
           android:id="@+id/bill_total"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:textAppearance="@style/TextAppearance.ManageExpenses.Amount.Medium"
+          android:textAppearance="@style/TextAppearance.Kakei.Amount.Medium"
           tools:text="₹1,200.00" />
 
       <!-- Only for a bill in a foreign currency. -->
@@ -83,7 +83,7 @@
           android:layout_height="wrap_content"
           android:drawablePadding="6dp"
           android:gravity="end|center_vertical"
-          android:textAppearance="@style/TextAppearance.ManageExpenses.Amount"
+          android:textAppearance="@style/TextAppearance.Kakei.Amount"
           tools:text="₹150.00 left" />
 
       <TextView
@@ -95,7 +95,7 @@
           android:textAppearance="?attr/textAppearanceLabelLarge"
           android:textColor="?attr/colorPrimary" />
     </LinearLayout>
-  </androidsamples.java.ManageExpenses.ui.common.AmountRow>
+  </io.github.satyanshs.kakei.ui.common.AmountRow>
 
   <!-- Decoration: how much is assigned. -->
   <com.google.android.material.progressindicator.LinearProgressIndicator

@@ -4,16 +4,16 @@ plugins {
 }
 
 android {
-  namespace 'androidsamples.java.ManageExpenses'
+  namespace 'io.github.satyanshs.kakei'
   compileSdk 35
 
   defaultConfig {
     // Must stay the same: Android treats another id as another app, without the user's data.
-    applicationId 'androidsamples.java.ManageExpenses'
+    applicationId 'io.github.satyanshs.kakei'
     minSdk 24
     targetSdk 35
-    versionCode 17
-    versionName '14.1.0'
+    versionCode 18
+    versionName '15.0.0'
 
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
