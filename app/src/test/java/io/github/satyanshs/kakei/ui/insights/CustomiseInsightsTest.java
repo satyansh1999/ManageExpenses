@@ -80,14 +80,14 @@ public class CustomiseInsightsTest {
             "Year against year. Each month beside the same one a year before",
             "Category shares. How much of the money each category took",
             "What changed. Categories that went up or down most",
-            "Biggest expenses. The ten largest",
+            "Biggest expenses. The largest ones, as many as you like",
             "Categories by weekday. What you spend on which day of the week",
             "No-spend days. How many, and the longest run",
-            "Fixed or flexible. Recurring expenses against everything else",
+            "Fixed or flexible. What you had to spend, and what was up to you",
             "Currencies. How much was spent in each currency"), rows());
         assertEquals("nothing is stored by looking", null, stored());
         View hidden = row(BIGGEST);
-        assertEquals("The ten largest",
+        assertEquals("The largest ones, as many as you like",
             ((TextView) hidden.findViewById(R.id.description)).getText().toString());
         assertTrue(ViewCompat.isAccessibilityHeading(rowAt(SectionAdapter.HEADING_SHOWN)));
     }

@@ -10,6 +10,7 @@ import androidx.annotation.StringRes;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -37,11 +38,17 @@ public final class InsightsChoice {
     private static final String KEY_WEEK_UNTIL = "insights_week_until";
     private static final String KEY_WITHOUT_RECURRING = "insights_without_recurring";
     private static final String KEY_BIGGEST_WITHOUT_RECURRING = "insights_biggest_without_recurring";
+    /** As text, like everything that is not on or off. */
+    private static final String KEY_BIGGEST_COUNT = "insights_biggest_count";
     private static final String KEY_GRID_SPAN = "insights_grid_span";
     private static final String KEY_GRID_FROM = "insights_grid_from";
     private static final String KEY_GRID_UNTIL = "insights_grid_until";
     private static final String KEY_GRID_WITHOUT_RECURRING = "insights_grid_without_recurring";
     private static final String KEY_NO_SPEND_WITHOUT_RECURRING = "insights_no_spend_without_recurring";
+
+    /** How many of the biggest expenses there can be. */
+    public static final List<Integer> BIGGEST_COUNTS =
+        Collections.unmodifiableList(Arrays.asList(5, 10, 20, 50));
 
     /** First and last day, both included. */
     public static final class Days {
@@ -67,6 +74,7 @@ public final class InsightsChoice {
 
     /** The time of the charts by month. The key is stored, so it must never change. */
     public enum Span {
+        THREE_MONTHS("3_months", R.id.span_three_months),
         SIX_MONTHS("6_months", R.id.span_six_months),
         TWELVE_MONTHS("12_months", R.id.span_twelve_months),
         THIS_YEAR("this_year", R.id.span_this_year),
@@ -127,6 +135,9 @@ public final class InsightsChoice {
     public boolean gridWithoutRecurring = true;
     public boolean noSpendWithoutRecurring = true;
 
+    /** One of {@link #BIGGEST_COUNTS}. */
+    public int biggestCount = 10;
+
     public InsightsChoice() {}
 
     @NonNull
@@ -143,6 +154,7 @@ public final class InsightsChoice {
         copy.gridSpan = gridSpan;
         copy.gridDates = gridDates;
         copy.biggestWithoutRecurring = biggestWithoutRecurring;
+        copy.biggestCount = biggestCount;
         copy.gridWithoutRecurring = gridWithoutRecurring;
         copy.noSpendWithoutRecurring = noSpendWithoutRecurring;
         change.accept(copy);
@@ -159,6 +171,8 @@ public final class InsightsChoice {
                 // fall through
             case SIX_MONTHS:
                 return new Days(month.minusMonths(5).atDay(1), month.atEndOfMonth());
+            case THREE_MONTHS:
+                return new Days(month.minusMonths(2).atDay(1), month.atEndOfMonth());
             case TWELVE_MONTHS:
                 return new Days(month.minusMonths(11).atDay(1), month.atEndOfMonth());
             default:
@@ -210,6 +224,10 @@ public final class InsightsChoice {
         choice.shares = isOn(values, KEY_SHARES, false);
         choice.withoutRecurring = isOn(values, KEY_WITHOUT_RECURRING, false);
         choice.biggestWithoutRecurring = isOn(values, KEY_BIGGEST_WITHOUT_RECURRING, true);
+        String count = text(values, KEY_BIGGEST_COUNT);
+        for (int each : BIGGEST_COUNTS) {
+            if (String.valueOf(each).equals(count)) choice.biggestCount = each;
+        }
         choice.gridWithoutRecurring = isOn(values, KEY_GRID_WITHOUT_RECURRING, true);
         choice.noSpendWithoutRecurring = isOn(values, KEY_NO_SPEND_WITHOUT_RECURRING, true);
         return choice;
@@ -228,6 +246,7 @@ public final class InsightsChoice {
         put(values, KEY_WEEK_FROM, KEY_WEEK_UNTIL, weekDates);
         values.put(KEY_WITHOUT_RECURRING, withoutRecurring);
         values.put(KEY_BIGGEST_WITHOUT_RECURRING, biggestWithoutRecurring);
+        values.put(KEY_BIGGEST_COUNT, String.valueOf(biggestCount));
         values.put(KEY_GRID_SPAN, gridSpan.key);
         put(values, KEY_GRID_FROM, KEY_GRID_UNTIL, gridDates);
         values.put(KEY_GRID_WITHOUT_RECURRING, gridWithoutRecurring);

@@ -97,7 +97,7 @@ public class PartsTest {
         for (ExpenseItem item : items) icons.put(item.expense.id, item.isSplit);
         List<ExpenseItem> others = new ArrayList<>(Await.value(mRepository.getExpenseItems(mFood.id)));
         others.addAll(Await.value(mRepository.getExpenseItems(mTrip.id)));
-        others.addAll(Await.value(mDao.observeBiggest(DAY, DAY.plusYears(1), false)));
+        others.addAll(Await.value(mDao.observeBiggest(DAY, DAY.plusYears(1), false, 10)));
         for (ExpenseItem item : others) assertEquals(icons.get(item.expense.id), item.isSplit);
         for (ExpenseItem item : parts()) assertEquals(icons.get(item.expense.id), item.isSplit);
     }
@@ -222,7 +222,7 @@ public class PartsTest {
         List<UUID> photos = Arrays.asList(UUID.randomUUID(), UUID.randomUUID());
         Expense full = new Expense(UUID.randomUUID(), UUID.randomUUID(), "a \"b\"\n\uD83C\uDF55", DAY,
             -Money.MAX_STORED_MINOR, UUID.randomUUID(), UUID.randomUUID(), DAY.plusSeconds(7), "n\n",
-            "USD", "84.123456789", "INR", 77, UUID.randomUUID());
+            "USD", "84.123456789", "INR", 77, UUID.randomUUID(), null);
         Expense bare = new Expense(UUID.randomUUID(), UUID.randomUUID(), "", DAY, 0);
         for (StoredExpense stored : Arrays.asList(new StoredExpense(full, photos),
             new StoredExpense(bare, Collections.emptyList()))) {

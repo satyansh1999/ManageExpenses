@@ -135,8 +135,9 @@ public interface ExpenseDao {
     @Query("SELECT * FROM expenses e WHERE group_id = :groupId AND trashed_at IS NULL " + NEWEST_FIRST)
     LiveData<List<Expense>> observeExpenses(UUID groupId);
 
-    @Query("SELECT * FROM expenses WHERE group_id IN (:groupIds) AND trashed_at IS NULL")
-    LiveData<List<Expense>> observeExpensesOf(List<UUID> groupIds);
+    /** Those of groups that are not in the trash, in any order. */
+    @Query(ACTIVE_ITEMS + "AND e.group_id IN (:groupIds)")
+    LiveData<List<ExpenseItem>> observeItemsOf(List<UUID> groupIds);
 
     @Query(ACTIVE_ITEMS + "AND e.group_id = :groupId " + NEWEST_FIRST)
     LiveData<List<ExpenseItem>> observeItems(UUID groupId);
@@ -150,7 +151,7 @@ public interface ExpenseDao {
 
     /** What the charts need of all active expenses, in any order. */
     @Query("SELECT e.date AS date, e.main_minor AS main_minor, e.category_id AS category_id, "
-        + "e.type_id AS type_id, "
+        + "e.type_id AS type_id, e.flexible AS flexible, "
         + "EXISTS (SELECT 1 FROM recurring_occurrences o WHERE o.expense_id = e.id) AS is_recurring "
         + "FROM expenses e JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL")
@@ -162,17 +163,18 @@ public interface ExpenseDao {
     LiveData<Boolean> observeHasExpenses();
 
     /**
-     * The ten active expenses of a time that are worth most, and more than nothing. Of equal ones the
+     * The active expenses of a time that are worth most, and more than nothing. Of equal ones the
      * latest first.
      *
      * @param before the moment after the last one
+     * @param count how many at most
      */
     @Query(ACTIVE_ITEMS + "AND e.main_minor > 0 AND e.date >= :from AND e.date < :before "
         + "AND NOT (:withoutRecurring AND EXISTS "
         + "(SELECT 1 FROM recurring_occurrences o WHERE o.expense_id = e.id)) "
-        + "ORDER BY e.main_minor DESC, e.date DESC, e.id LIMIT 10")
+        + "ORDER BY e.main_minor DESC, e.date DESC, e.id LIMIT :count")
     LiveData<List<ExpenseItem>> observeBiggest(LocalDateTime from, LocalDateTime before,
-                                               boolean withoutRecurring);
+                                               boolean withoutRecurring, int count);
 
     /** How many active expenses of a time are worth more than nothing. */
     @Query("SELECT COUNT(*) FROM expenses e JOIN expense_groups g ON g.id = e.group_id "

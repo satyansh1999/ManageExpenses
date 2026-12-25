@@ -186,8 +186,7 @@ public class NewExpenseTest {
     public void theFirstExpenseOfAll_hasASmallMoment_andOnlyThat() {
         openTrip(0);
         save("First", 0);
-        Screens.pass(200);
-        assertTrue(Sparks.areShown());
+        waitUntil(Sparks::areShown); // once it has been counted
         Screens.pass(800);
         assertFalse(Sparks.areShown());
         save("Second", 0);

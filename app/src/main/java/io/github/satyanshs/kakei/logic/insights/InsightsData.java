@@ -49,7 +49,7 @@ public final class InsightsData {
     @NonNull public final LiveData<Boolean> hasExpenses;
     @NonNull public final LiveData<SpendingHistory> history;
     @NonNull public final LiveData<List<Category>> categories;
-    @NonNull final LiveData<List<SpendType>> types;
+    @NonNull public final LiveData<List<SpendType>> types;
     @NonNull public final LiveData<Rates> rates;
     /** All recurring expenses, also those that are paused. */
     @NonNull public final LiveData<List<RecurringRule>> rules;
@@ -126,15 +126,16 @@ public final class InsightsData {
     // Queries with a time. Use them in Transformations.switchMap.
 
     /**
-     * The expenses that are worth most, largest first, at most ten. Only those above zero.
+     * The expenses that are worth most, largest first. Only those above zero.
      *
      * @param from the first moment; see {@link InsightsTime#from()}
      * @param before the moment after the last one; see {@link InsightsTime#before()}
+     * @param count how many at most
      */
     @NonNull
     public LiveData<List<ExpenseItem>> biggest(@NonNull LocalDateTime from, @NonNull LocalDateTime before,
-                                               boolean withoutRecurring) {
-        return mExpenses.observeBiggest(from, before, withoutRecurring);
+                                               boolean withoutRecurring, int count) {
+        return mExpenses.observeBiggest(from, before, withoutRecurring, count);
     }
 
     /** How many expenses are above zero, also recurring ones. */

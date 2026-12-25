@@ -373,7 +373,8 @@ public final class ImportPlan {
         newExpenseTags.addAll(mTags.linksOf(id, row.tags));
         return new Expense(id, groupId, row.title, row.date, row.amountMinor,
             categoryNamed(row.category), typeNamed(row.type), null, row.note)
-            .withCurrency(row.currency, row.rate, row.rateCurrency).withSplit(row.splitId);
+            .withCurrency(row.currency, row.rate, row.rateCurrency).withSplit(row.splitId)
+            .withFlexible(row.flexible);
     }
 
     /** Works out what the new expenses are worth in the currency of the app. */

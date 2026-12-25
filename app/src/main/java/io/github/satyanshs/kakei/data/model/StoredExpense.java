@@ -34,6 +34,8 @@ public final class StoredExpense {
     private static final String RATE_CURRENCY = "rate_currency";
     private static final String MAIN_MINOR = "main_minor";
     private static final String SPLIT_ID = "split_id";
+    /** Missing if the expense says nothing about it. */
+    private static final String FLEXIBLE = "flexible";
     private static final String PHOTO_IDS = "photo_ids";
     private static final String TAG_IDS = "tag_ids";
 
@@ -73,6 +75,7 @@ public final class StoredExpense {
         bundle.putString(RATE_CURRENCY, expense.rateCurrency);
         bundle.putLong(MAIN_MINOR, expense.mainMinor);
         bundle.putString(SPLIT_ID, Converters.fromUuid(expense.splitId));
+        if (expense.flexible != null) bundle.putBoolean(FLEXIBLE, expense.flexible);
         bundle.putStringArrayList(PHOTO_IDS, toStrings(photoIds));
         bundle.putStringArrayList(TAG_IDS, toStrings(tagIds));
         return bundle;
@@ -104,7 +107,8 @@ public final class StoredExpense {
             Converters.toDateTime(bundle.getString(TRASHED_AT)), bundle.getString(NOTE),
             Objects.requireNonNull(bundle.getString(CURRENCY)), bundle.getString(RATE),
             bundle.getString(RATE_CURRENCY), bundle.getLong(MAIN_MINOR),
-            Converters.toUuid(bundle.getString(SPLIT_ID)));
+            Converters.toUuid(bundle.getString(SPLIT_ID)),
+            bundle.containsKey(FLEXIBLE) ? (Boolean) bundle.getBoolean(FLEXIBLE) : null);
         List<String> tags = bundle.getStringArrayList(TAG_IDS); // null in the state of version 12
         return new StoredExpense(expense,
             toIds(Objects.requireNonNull(bundle.getStringArrayList(PHOTO_IDS))),

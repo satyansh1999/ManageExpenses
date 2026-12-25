@@ -223,7 +223,7 @@ public class PartsScreenTest {
 
     private ExpenseItem item(long amount, String currency, long worth) {
         return new ExpenseItem(new Expense(UUID.randomUUID(), mHome, "Part", DAY, amount, null, null,
-            null, null, currency, null, null, worth, mSplit), "Home", null, null, null, null, null);
+            null, null, currency, null, null, worth, mSplit, null), "Home", null, null, null, null, null);
     }
 
     @Test

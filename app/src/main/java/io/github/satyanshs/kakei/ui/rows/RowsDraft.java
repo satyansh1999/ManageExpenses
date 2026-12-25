@@ -55,6 +55,7 @@ public final class RowsDraft {
     private static final String RECEIPT = "receipt";
     private static final String LEFT_OVER = "left_over";
     private static final String BILL = "bill";
+    private static final String FLEXIBLE = "flexible";
 
     private static final String ID = "id";
     private static final String TITLE = "title";
@@ -235,6 +236,8 @@ public final class RowsDraft {
     public final boolean isSplit;
     /** What the parts divide. Null for no split, and until the expense to be split is loaded. */
     @Nullable private BillDraft mBill;
+    /** What the expense that is split says about being flexible. All parts say the same. */
+    @Nullable private Boolean mFlexible;
     private final PhotoStore mStore;
     private final List<Row> mRows = new ArrayList<>();
     @Nullable private Row mOpen;
@@ -271,6 +274,7 @@ public final class RowsDraft {
         }
         Bundle bill = saved.getBundle(BILL);
         if (bill != null) mBill = new BillDraft(bill);
+        if (saved.containsKey(FLEXIBLE)) mFlexible = saved.getBoolean(FLEXIBLE);
         for (Bundle row : bundles(saved, ROWS)) insert(mRows.size(), new Row(store, row));
         int open = saved.getInt(OPEN);
         mOpen = open == -1 ? null : mRows.get(open);
@@ -293,6 +297,7 @@ public final class RowsDraft {
         bundle.putInt(OPEN, mRows.indexOf(mOpen));
         bundle.putBundle(RECEIPT, mReceipt.toBundle());
         bundle.putBundle(BILL, mBill == null ? null : mBill.toBundle());
+        if (mFlexible != null) bundle.putBoolean(FLEXIBLE, mFlexible);
         if (mRemoved != null) bundle.putBundle(LEFT_OVER, mRemoved.photos.toBundle());
         return bundle;
     }
@@ -482,6 +487,7 @@ public final class RowsDraft {
         first.noteOpen = expense.hasNote();
         first.mDate = expense.date;
         first.setTags(TagInput.existing(original.tagIds));
+        mFlexible = expense.flexible;
         startSplit(new BillDraft(original), first);
     }
 
@@ -494,6 +500,7 @@ public final class RowsDraft {
         first.noteOpen = start.note != null;
         first.mDate = start.date;
         first.setTags(start.tags);
+        mFlexible = start.flexible;
         startSplit(
             new BillDraft(start.amount, start.rate, new CurrencyChoice(start.currency)), first);
     }
@@ -848,6 +855,7 @@ public final class RowsDraft {
                 Objects.requireNonNull(row.mDate), Objects.requireNonNull(check(row).amountMinor),
                 row.labels.category(), row.labels.type())
                 .withNote(row.note)
+                .withFlexible(mFlexible)
                 .withCurrency(currency.currency(rates),
                     isFixed ? null : currency.rateForRow(rates, rate), isFixed ? null : rates.main);
             rows.add(new RowsRequest.Row(expense, row.photos.idsToSave(), hasReceipt(row),

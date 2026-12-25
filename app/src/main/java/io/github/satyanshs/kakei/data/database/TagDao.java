@@ -62,19 +62,35 @@ public interface TagDao {
         + "JOIN expense_groups g ON g.id = e.group_id "
         + "WHERE e.trashed_at IS NULL AND g.trashed_at IS NULL ";
 
+    /**
+     * For tags t: those that the user sees. One that only expenses in the trash have comes back with
+     * them, and one that nothing has is deleted soon; see {@link #withoutLinks}.
+     */
+    String IN_USE = "(t.id IN (SELECT x.tag_id FROM " + ACTIVE_LINKS + ") "
+        + "OR t.id IN (SELECT tag_id FROM rule_tags)) ";
+
     // Tags
 
-    /** In any order; see {@link Tags}. */
-    @Query("SELECT * FROM tags")
-    LiveData<List<Tag>> observeAll();
+    /** Those that are in use, in any order; see {@link Tags}. */
+    @Query("SELECT t.* FROM tags t WHERE " + IN_USE)
+    LiveData<List<Tag>> observeInUse();
 
-    /** With the number of expenses that are not in the trash, in any order. */
+    /** As {@link #observeInUse}, with the number of expenses that are not in the trash. */
     @Query("SELECT t.*, (SELECT COUNT(*) FROM " + ACTIVE_LINKS + "AND x.tag_id = t.id) "
-        + "AS expense_count FROM tags t")
+        + "AS expense_count FROM tags t WHERE " + IN_USE)
     LiveData<List<TagItem>> observeItems();
 
+    @Query("SELECT t.* FROM tags t WHERE " + IN_USE)
+    List<Tag> inUse();
+
+    /** Also those that are not in use. */
     @Query("SELECT * FROM tags")
     List<Tag> all();
+
+    /** Those that nothing has, not even an expense in the trash. */
+    @Query("SELECT id FROM tags WHERE id NOT IN (SELECT tag_id FROM expense_tags) "
+        + "AND id NOT IN (SELECT tag_id FROM rule_tags)")
+    List<UUID> withoutLinks();
 
     @Nullable
     @Query("SELECT * FROM tags WHERE id = :id")

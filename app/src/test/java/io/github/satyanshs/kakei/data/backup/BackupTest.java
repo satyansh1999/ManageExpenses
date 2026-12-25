@@ -379,11 +379,31 @@ public class BackupTest {
         assertEquals(food, dao().allCategories().get(0));
     }
 
+    /** Also what a backup from before version 16 says, which is nothing. */
+    @Test
+    public void whatIsFlexible_comesBack() throws IOException {
+        UUID group = addGroup("Food").id;
+        List<Expense> expenses = Arrays.asList(
+            new Expense(UUID.randomUUID(), group, "a", DAY, 1).withFlexible(true),
+            new Expense(UUID.randomUUID(), group, "b", DAY, 1).withFlexible(false),
+            new Expense(UUID.randomUUID(), group, "c", DAY, 1));
+        dao().insertExpenses(expenses);
+        Category food = dao().allCategories().get(0);
+        dao().updateCategory(new Category(food.id, food.name, food.icon, food.colour,
+            food.usualTypeId, food.position, false));
+        List<Object> before = everything();
+        backUp();
+        newPhone();
+        restore();
+        assertEquals(before, everything());
+        assertFalse(dao().allCategories().get(0).flexible);
+    }
+
     @Test
     public void theOrderOfLabels_comesBack_unlessTheAppHasItsOwn() throws IOException {
         List<UUID> order = new ArrayList<>();
         for (Category c : BuiltInLabels.CATEGORIES) order.add(0, c.id);
-        Await.<LabelResult>result(c -> mRepository.addCategory("Pets", "pet", "pink", null, c));
+        Await.<LabelResult>result(c -> mRepository.addCategory("Pets", "pet", "pink", null, true, c));
         order.add(0, dao().allCategories().get(12).id);
         Await.<Boolean>result(c -> mRepository.orderCategories(order, c));
         Await.<Boolean>result(c -> mRepository.orderTypes(

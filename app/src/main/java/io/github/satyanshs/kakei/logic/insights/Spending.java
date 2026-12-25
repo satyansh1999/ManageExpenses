@@ -3,6 +3,7 @@ package io.github.satyanshs.kakei.logic.insights;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
+import androidx.room.Ignore;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -33,12 +34,25 @@ public final class Spending {
     @ColumnInfo(name = "is_recurring")
     public final boolean isRecurring;
 
+    /** As {@link Expense#flexible}. */
+    @Nullable
+    @ColumnInfo(name = "flexible")
+    public final Boolean flexible;
+
+    /** Of an expense that does not say whether it is flexible. */
+    @Ignore
     public Spending(@NonNull LocalDateTime date, long mainMinor, @Nullable UUID categoryId,
                     @Nullable UUID typeId, boolean isRecurring) {
+        this(date, mainMinor, categoryId, typeId, isRecurring, null);
+    }
+
+    public Spending(@NonNull LocalDateTime date, long mainMinor, @Nullable UUID categoryId,
+                    @Nullable UUID typeId, boolean isRecurring, @Nullable Boolean flexible) {
         this.date = date;
         this.mainMinor = mainMinor;
         this.categoryId = categoryId;
         this.typeId = typeId;
         this.isRecurring = isRecurring;
+        this.flexible = flexible;
     }
 }

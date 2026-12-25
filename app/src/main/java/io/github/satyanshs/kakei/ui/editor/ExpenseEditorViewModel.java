@@ -39,7 +39,7 @@ import io.github.satyanshs.kakei.ui.rows.SplitStart;
  * The expense being added or edited. The typed title, amount and note are kept by their text
  * fields; everything else that must survive rotation and process death is in the {@link SavedStateHandle}.
  */
-public class ExpenseEditorViewModel extends ViewModel {
+public class ExpenseEditorViewModel extends ViewModel implements FlexibleField.Content {
     /** Why the editor should close. */
     public enum Outcome {
         SAVED, DELETED, GONE,
@@ -75,6 +75,8 @@ public class ExpenseEditorViewModel extends ViewModel {
     /** What the expense shares with the other parts of its split, or null. */
     private static final String SPLIT_LINK = "split_link";
     private static final String ON_TOP = "on_top";
+    /** Null if the user has not chosen it. */
+    private static final String FLEXIBLE = "flexible";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
@@ -98,6 +100,8 @@ public class ExpenseEditorViewModel extends ViewModel {
     final LiveData<List<ExpenseGroup>> groups = mRepository.getGroups();
     /** All parts of the split that the expense is part of; null if it is not. */
     final LiveData<List<ExpenseItem>> parts;
+    /** Whether the stored expense belongs to a recurring one; see {@link #isRecurring}. */
+    final LiveData<Boolean> recurring;
     /** Whether the group that the user had chosen has been deleted and given way to the month. */
     final MutableLiveData<Boolean> groupGone = new MutableLiveData<>(false);
     /** Whether the tags of the expense, or of the original of a copy, are known. */
@@ -141,6 +145,7 @@ public class ExpenseEditorViewModel extends ViewModel {
             id == null ? new MutableLiveData<>(null) : mRepository.getGroup(UUID.fromString(id)));
         parts = Transformations.switchMap(state.<String>getLiveData(SPLIT_LINK, null), link ->
             link == null ? new MutableLiveData<>(null) : mRepository.getParts(UUID.fromString(link)));
+        recurring = isNew() ? new MutableLiveData<>(false) : mRepository.isRecurring(getStoredId());
         if (isFilled()) return;
         if (args.getCopyOf() != null) mRepository.loadDuplicate(args.getCopyOf(), mLoaded::setValue);
         else if (!isNew()) mRepository.loadExpense(args.getExpenseId(), mLoaded::setValue);
@@ -261,6 +266,7 @@ public class ExpenseEditorViewModel extends ViewModel {
         mState.set(DATE_FOR_GROUP, expense.groupId.toString());
         mState.set(DATE, expense.date.toString());
         mLabels.set(expense.categoryId, expense.typeId);
+        mState.set(FLEXIBLE, expense.flexible);
         mCurrency.set(expense);
         if (isCopy()) mCurrency.forgetOwnRate();
         if (expense.hasNote()) openNote();
@@ -311,6 +317,24 @@ public class ExpenseEditorViewModel extends ViewModel {
     @NonNull
     EditedTags tags() {
         return mTags;
+    }
+
+    /** What the user has said about the expense being flexible, or null. */
+    @Nullable
+    @Override
+    public Boolean flexibleByHand() {
+        return mState.get(FLEXIBLE);
+    }
+
+    @Override
+    public void setFlexibleByHand(@Nullable Boolean flexible) {
+        mState.set(FLEXIBLE, flexible);
+    }
+
+    /** A copy is not recurring, whatever its original is. */
+    @Override
+    public boolean isRecurring() {
+        return !isNew() && Boolean.TRUE.equals(recurring.getValue());
     }
 
     boolean isNoteOpen() {
@@ -408,7 +432,8 @@ public class ExpenseEditorViewModel extends ViewModel {
         // The date of a new expense follows its group until the user chooses one.
         boolean ownDate = !isNew() || Boolean.TRUE.equals(mState.get(DATE_BY_HAND));
         return Arrays.asList(String.valueOf(getGroupId()),
-            ownDate ? String.valueOf(getDateTime()) : "", mPhotos.changes(), mTags.content());
+            ownDate ? String.valueOf(getDateTime()) : "", mPhotos.changes(), mTags.content(),
+            String.valueOf(flexibleByHand()));
     }
 
     /** Turns the editor of an expense into one for a copy of it, with everything typed so far. */
@@ -437,7 +462,8 @@ public class ExpenseEditorViewModel extends ViewModel {
         UUID groupId = getGroupId();
         // Without a group, the repository finds or adds the one of the month and ignores this id.
         Expense expense = mCurrency.applyTo(new Expense(id, groupId == null ? id : groupId, title,
-            getDateTime(), amountMinor, mLabels.category(), mLabels.type()).withNote(note));
+            getDateTime(), amountMinor, mLabels.category(), mLabels.type()).withNote(note)
+            .withFlexible(flexibleByHand()));
         if (groupId == null) {
             mRepository.addExpenseToMonth(expense, mPhotos.idsToSave(), mTags.inputs(), closing(month -> {
                 mSavedTo = month;
@@ -544,7 +570,7 @@ public class ExpenseEditorViewModel extends ViewModel {
         }
         SplitStart start = new SplitStart(UUID.fromString(mState.get(NEW_ID)), title, amount, rate,
             isNoteOpen() ? note : null, Objects.requireNonNull(getDateTime()), mLabels, mCurrency,
-            mPhotos.handOver(), mTags.inputs());
+            mPhotos.handOver(), mTags.inputs(), flexibleByHand());
         return NavGraphDirections.openRows(groupId).setStart(start.toBundle());
     }
 

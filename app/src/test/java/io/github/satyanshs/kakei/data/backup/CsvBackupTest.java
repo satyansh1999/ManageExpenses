@@ -43,6 +43,7 @@ public class CsvBackupTest {
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note,"
             + "Currency,Rate,Rate currency,Split\n";
     private static final String V13 = V12.replace("\n", ",Tags\n");
+    private static final String V16 = V13.replace("\n", ",Flexible\n");
     private static final String V7 =
         "Group,Date,Amount,Description,ID,Category,Type,Kind,From,To,Note\n";
     private static final String V6 =
@@ -78,11 +79,11 @@ public class CsvBackupTest {
         Expense expense = new Expense(new UUID(0, 2), group.id, "a \"b\"\\", DAY.plusSeconds(5), -1250);
         StringWriter out = new StringWriter();
         CsvBackup.write(out, Collections.singletonList(group), Collections.singletonList(expense), NO_CATEGORIES, NO_TYPES, Rates.NEW_APP);
-        assertEquals(V13
+        assertEquals(V16
             + "\"Food, etc\",\"Mon, Jan 01, 2024 09:00:00\",0.00,_,00000000-0000-0000-0000-000000000001"
-            + ",,,Custom,,,,,,,,\n"
+            + ",,,Custom,,,,,,,,,\n"
             + "\"Food, etc\",\"Mon, Jan 01, 2024 00:00:05\",-12.50,\"a \"\"b\"\"\\\","
-            + "00000000-0000-0000-0000-000000000002,,,,,,,INR,,,,\n", out.toString());
+            + "00000000-0000-0000-0000-000000000002,,,,,,,INR,,,,,\n", out.toString());
     }
 
     @Test
@@ -95,10 +96,10 @@ public class CsvBackupTest {
         StringWriter out = new StringWriter();
         CsvBackup.write(out, groups, expenses, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES, Rates.NEW_APP);
         String date = "\"Mon, Jan 01, 2024 00:00:00\"";
-        assertEquals(V13
-            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,,,,,,\n"
-            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,,,,,,\n"
-            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,,INR,,,,\n",
+        assertEquals(V16
+            + "Feb 24," + date + ",0.00,_,00000000-0000-0000-0000-000000000001,,,Month,2024-02-01,2024-02-29,,,,,,,\n"
+            + "Goa," + date + ",0.00,_,00000000-0000-0000-0000-000000000002,,,Custom,2024-02-03,,,,,,,,\n"
+            + "Goa," + date + ",1.00,Bus,00000000-0000-0000-0000-000000000003,Travel,Savings/Investment,,,,,INR,,,,,\n",
             out.toString());
         ImportPlan plan = ImportPlan.create(read(out.toString()), new ImportPlan.AppData(NO_GROUPS,
             Collections.emptyList(), BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES,
@@ -143,6 +144,27 @@ public class CsvBackupTest {
         assertEquals("no half emoji", Expense.MAX_NOTE_LENGTH - 1, expense.note.length());
     }
 
+    /** Since v16. */
+    @Test
+    public void flexible_roundTrip_andOtherWordsSayNothing() throws Exception {
+        ExpenseGroup group = new ExpenseGroup(new UUID(0, 1), "Food", DAY);
+        List<Expense> expenses = Arrays.asList(
+            new Expense(new UUID(0, 2), group.id, "Rent", DAY, 100).withFlexible(false),
+            new Expense(new UUID(0, 3), group.id, "Cinema", DAY, 200).withFlexible(true),
+            new Expense(new UUID(0, 4), group.id, "Bus", DAY, 300));
+        StringWriter out = new StringWriter();
+        CsvBackup.write(out, Collections.singletonList(group), expenses, NO_CATEGORIES, NO_TYPES,
+            Rates.NEW_APP);
+        assertTrue(out.toString().contains(",INR,,,,,No\n") && out.toString().contains(",Yes\n"));
+        assertEquals(expenses, ImportPlan.create(
+            read(out.toString()).rows, NO_GROUPS, Collections.emptyList()).newExpenses);
+        String other = out.toString().replace(",No\n", ",maybe\n").replace(",Yes\n", ", YES\n");
+        List<Expense> read = ImportPlan.create(
+            read(other).rows, NO_GROUPS, Collections.emptyList()).newExpenses;
+        assertNull(read.get(0).flexible);
+        assertEquals(true, read.get(1).flexible);
+    }
+
     // The parts of a split, since v12
 
     private static final UUID SPLIT = UUID.fromString("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
@@ -159,11 +181,11 @@ public class CsvBackupTest {
         CsvBackup.write(out, Collections.singletonList(group), expenses, NO_CATEGORIES, NO_TYPES,
             Rates.NEW_APP);
         String[] lines = out.toString().split("\n");
-        assertTrue(lines[0], lines[0].endsWith(",Rate currency,Split,Tags"));
+        assertTrue(lines[0], lines[0].endsWith(",Rate currency,Split,Tags,Flexible"));
         assertTrue("a group", lines[1].endsWith(",,,,,,,"));
-        assertTrue(lines[2], lines[2].endsWith(",INR,,," + SPLIT_TEXT + ","));
-        assertTrue(lines[3], lines[3].endsWith(",INR,,," + SPLIT_TEXT + ","));
-        assertTrue(lines[4], lines[4].endsWith(",INR,,,,"));
+        assertTrue(lines[2], lines[2].endsWith(",INR,,," + SPLIT_TEXT + ",,"));
+        assertTrue(lines[3], lines[3].endsWith(",INR,,," + SPLIT_TEXT + ",,"));
+        assertTrue(lines[4], lines[4].endsWith(",INR,,,,,"));
         CsvBackup.Contents contents = read(out.toString());
         assertEquals(0, contents.unreadable);
         assertNull(contents.rows.get(0).splitId);

@@ -5,6 +5,7 @@ import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
+import androidx.room.Ignore;
 import androidx.room.Index;
 import androidx.room.PrimaryKey;
 
@@ -13,6 +14,7 @@ import java.util.UUID;
 
 import io.github.satyanshs.kakei.data.database.BuiltInLabels;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
+import io.github.satyanshs.kakei.logic.insights.FlexibleRule;
 
 /** What money was spent on, such as "Food". {@link BuiltInLabels} has those of a new app. */
 @Entity(
@@ -50,19 +52,32 @@ public class Category {
     @ColumnInfo(name = "position")
     public final int position;
 
+    /** Whether spending on this is flexible, unless something else decides; see {@link FlexibleRule}. */
+    @ColumnInfo(name = "flexible", defaultValue = "1")
+    public final boolean flexible;
+
+    /** As flexible as a category with this name is at first. */
+    @Ignore
     public Category(@NonNull UUID id, @NonNull String name, @NonNull String icon,
                     @NonNull String colour, @Nullable UUID usualTypeId, int position) {
+        this(id, name, icon, colour, usualTypeId, position, BuiltInLabels.isFlexibleAtFirst(name));
+    }
+
+    public Category(@NonNull UUID id, @NonNull String name, @NonNull String icon,
+                    @NonNull String colour, @Nullable UUID usualTypeId, int position,
+                    boolean flexible) {
         this.id = id;
         this.name = name;
         this.icon = icon;
         this.colour = colour;
         this.usualTypeId = usualTypeId;
         this.position = position;
+        this.flexible = flexible;
     }
 
     @NonNull
     public Category at(int newPosition) {
-        return new Category(id, name, icon, colour, usualTypeId, newPosition);
+        return new Category(id, name, icon, colour, usualTypeId, newPosition, flexible);
     }
 
     @Override
@@ -71,11 +86,11 @@ public class Category {
         Category other = (Category) o;
         return id.equals(other.id) && name.equals(other.name) && icon.equals(other.icon)
             && colour.equals(other.colour) && Objects.equals(usualTypeId, other.usualTypeId)
-            && position == other.position;
+            && position == other.position && flexible == other.flexible;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, icon, colour, usualTypeId, position);
+        return Objects.hash(id, name, icon, colour, usualTypeId, position, flexible);
     }
 }

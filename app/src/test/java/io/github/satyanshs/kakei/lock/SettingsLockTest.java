@@ -278,7 +278,11 @@ public class SettingsLockTest {
                     code.contains("extends DialogFragment")
                         || code.contains("extends BottomSheetDialogFragment"));
             }
-            assertFalse(file.getName(), code.contains("PopupMenu"));
+            // Its window is not covered either.
+            if (code.contains("new PopupMenu(")) {
+                assertTrue(file.getName() + " leaves its menu open",
+                    code.matches("(?s).*void onStop\\(\\) \\{\\s*super.onStop\\(\\);\\s*closeMenu\\(\\);.*"));
+            }
         }
         assertTrue(launches >= 4);
     }

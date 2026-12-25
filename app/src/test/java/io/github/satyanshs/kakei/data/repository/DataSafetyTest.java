@@ -641,7 +641,7 @@ public class DataSafetyTest {
         mDatabase.close();
         use(ExpenseDatabase.builder(mContext, name).allowMainThreadQueries().build());
         assertEquals(Collections.singletonList(new Expense(tea, g, "Tea", DAY, 200, null, null, null,
-            "hot", "USD", "80", "INR", 16_000, split)), mDao.allExpenses());
+            "hot", "USD", "80", "INR", 16_000, split, null)), mDao.allExpenses());
     }
 
     /** Also the indices. */
@@ -820,7 +820,7 @@ public class DataSafetyTest {
 
     @Test
     public void exportIntoAnEmptyApp_givesTheSameApp() throws Exception {
-        Await.<LabelResult>result(c -> mRepository.addCategory("Caf\u00E9, \"bar\"", "star", "red", null, c));
+        Await.<LabelResult>result(c -> mRepository.addCategory("Caf\u00E9, \"bar\"", "star", "red", null, true, c));
         Await.<LabelResult>result(c -> mRepository.addType("=Fun", "red", c));
         Random random = new Random(3);
         UUID[] splits = {null, null, UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID()};

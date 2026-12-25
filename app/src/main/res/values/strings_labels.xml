@@ -109,4 +109,15 @@
   <string name="import_row_group_missing">Enter or choose a group</string>
   <string name="import_row_new_group">This group will be created.</string>
   <string name="import_row_added">“%1$s” is added to “%2$s”</string>
+
+  <!-- A switch in the editor of an expense and of a category -->
+  <string name="flexible">Flexible spending</string>
+  <!-- Below it in an expense: what has decided it. The names of a type and of a category -->
+  <string name="flexible_by_hand">Set by you</string>
+  <string name="flexible_recurring">Off because it is a recurring expense</string>
+  <string name="flexible_by_type">Chosen by its type: %1$s</string>
+  <string name="flexible_by_category">Chosen by its category: %1$s</string>
+  <string name="flexible_by_nothing">On until a type or category says otherwise</string>
+  <!-- Below it in a category -->
+  <string name="labels_flexible_hint">Counts in Insights for its expenses, but not for recurring ones, wants, and those where you choose it yourself.</string>
 </resources>

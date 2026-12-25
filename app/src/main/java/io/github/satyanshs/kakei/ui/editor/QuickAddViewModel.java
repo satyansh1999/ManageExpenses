@@ -32,7 +32,7 @@ import io.github.satyanshs.kakei.ui.photos.EditedPhotos;
  * The expense of {@link QuickAddFragment}. The text fields keep what is typed; everything else that
  * must survive rotation and process death is in the {@link SavedStateHandle}.
  */
-public class QuickAddViewModel extends ViewModel {
+public class QuickAddViewModel extends ViewModel implements FlexibleField.Content {
     /** Fixed from the start, so that saving twice adds one expense. */
     private static final String ID = "id";
     /** Null for the group of the month of the date. */
@@ -46,6 +46,8 @@ public class QuickAddViewModel extends ViewModel {
     private static final String PHOTOS = "photos";
     /** Whether the user has opened the field for the note. */
     private static final String NOTE_OPEN = "note_open";
+    /** Null if the user has not chosen it. */
+    private static final String FLEXIBLE = "flexible";
 
     private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
@@ -117,6 +119,23 @@ public class QuickAddViewModel extends ViewModel {
         return mPhotos;
     }
 
+    /** What the user has said about the expense being flexible, or null. */
+    @Nullable
+    @Override
+    public Boolean flexibleByHand() {
+        return mState.get(FLEXIBLE);
+    }
+
+    @Override
+    public void setFlexibleByHand(@Nullable Boolean flexible) {
+        mState.set(FLEXIBLE, flexible);
+    }
+
+    @Override
+    public boolean isRecurring() {
+        return false;
+    }
+
     boolean isNoteOpen() {
         return Boolean.TRUE.equals(mState.get(NOTE_OPEN));
     }
@@ -175,7 +194,7 @@ public class QuickAddViewModel extends ViewModel {
     @NonNull
     List<String> choices() {
         return List.of(String.valueOf(getGroupId()), isDateByHand() ? getDateTime().toString() : "",
-            mPhotos.changes(), mTags.content());
+            mPhotos.changes(), mTags.content(), String.valueOf(flexibleByHand()));
     }
 
     void onGroupGone() {
@@ -209,7 +228,8 @@ public class QuickAddViewModel extends ViewModel {
         UUID id = UUID.fromString(mState.get(ID));
         // Without a group, the repository finds or adds the one of the month and ignores this id.
         Expense expense = mCurrency.applyTo(new Expense(id, groupId == null ? id : groupId, title,
-            getDateTime(), amountMinor, mLabels.category(), mLabels.type()).withNote(note));
+            getDateTime(), amountMinor, mLabels.category(), mLabels.type()).withNote(note)
+            .withFlexible(flexibleByHand()));
         if (groupId == null) {
             mRepository.addExpenseToMonth(expense, mPhotos.idsToSave(), mTags.inputs(), new Saving<>() {
                 @Override

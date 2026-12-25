@@ -226,7 +226,7 @@ final class RestorePlan {
                 // unique, so the two swap.
                 Category other = inApp.get(sameName);
                 Category swapped = new Category(other.id, old.name, old.icon, old.colour,
-                    old.usualTypeId, other.position);
+                    old.usualTypeId, other.position, old.flexible);
                 inApp.put(other.id, swapped);
                 byName.put(Texts.nameKey(old.name), other.id);
                 changedCategories.add(swapped);
@@ -235,7 +235,8 @@ final class RestorePlan {
             }
             byName.put(key, c.id);
             changedCategories.add(new Category(
-                c.id, c.name, c.icon, c.colour, mTypeIds.get(c.usualTypeId), old.position));
+                c.id, c.name, c.icon, c.colour, mTypeIds.get(c.usualTypeId), old.position,
+                c.flexible));
         }
         // Only now, because these join the one that has their name in the end.
         for (Category c : mBackup.categories) {
@@ -244,7 +245,8 @@ final class RestorePlan {
             UUID sameName = byName.get(key);
             if (sameName == null) {
                 newCategories.add(new Category(
-                    c.id, c.name, c.icon, c.colour, mTypeIds.get(c.usualTypeId), position++));
+                    c.id, c.name, c.icon, c.colour, mTypeIds.get(c.usualTypeId), position++,
+                    c.flexible));
                 byName.put(key, sameName = c.id);
             }
             mCategoryIds.put(c.id, sameName);
@@ -377,7 +379,7 @@ final class RestorePlan {
                     expense.amountMinor, mCategoryIds.get(expense.categoryId),
                     mTypeIds.get(expense.typeId), inTrashSince(trashedAt), expense.note,
                     expense.currency, expense.rate, expense.rateCurrency, expense.mainMinor)
-                    .withSplit(expense.splitId)));
+                    .withSplit(expense.splitId).withFlexible(expense.flexible)));
             } else if (!trashed
                 && (known.trashedAt != null || groupTrashedInApp.get(known.groupId) != null)) {
                 restoredExpenses.add(known.restoredTo(

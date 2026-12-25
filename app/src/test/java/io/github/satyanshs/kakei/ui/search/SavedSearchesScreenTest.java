@@ -424,7 +424,7 @@ public class SavedSearchesScreenTest {
         Taps.openSavedSearch(mActivity, "Trip");
         waitForTitles("Hotel", "Flight");
         openList();
-        unfold("Trip").findViewById(R.id.delete).performClick();
+        fromMenu("Trip", "Delete");
         assertEquals(1, all().size());
         mActivity = Screens.recreate();
         Taps.confirm(screen());
@@ -586,37 +586,42 @@ public class SavedSearchesScreenTest {
     // The list of all
 
     @Test
-    public void moving_withTheButtons_andTheNewPlaceIsSaid() {
+    public void moving_byAScreenReader_andTheNewPlaceIsSaid() {
         for (String name : new String[] {"a", "b", "c"}) store(name, ALL.withText(name));
         openTab();
         openList();
         assertEquals("Saved searches",
             mActivity.<Toolbar>findViewById(R.id.toolbar).getTitle().toString());
+        waitForRow("b");
         assertEquals("b, 2 of 3, “b”", description(row("b")));
-        View row = unfold("b");
+        View row = row("b");
         heardSoFar();
-        row.findViewById(R.id.move_up).performClick();
+        row.performAccessibilityAction(R.id.move_up, null);
         settleAnimations();
         waitForOrder("b", "a", "c");
         assertEquals(List.of("b, now 1 of 3"), heardSoFar());
-        assertTrue("the same view, still unfolded", row == row("b"));
-        assertTrue(row.findViewById(R.id.rename).isShown());
-        assertFalse(row.findViewById(R.id.move_up).isEnabled());
-        // Faster than the database.
-        row.findViewById(R.id.move_down).performClick();
-        row.findViewById(R.id.move_down).performClick();
-        assertEquals(List.of("a", "c", "b"), shownNames());
+        assertTrue("the same view", row == row("b"));
+        // Until the list has been laid out again it ignores what a screen reader asks of its rows.
+        row.performAccessibilityAction(R.id.move_down, null);
+        Screens.settle();
+        row.performAccessibilityAction(R.id.move_down, null);
         waitForOrder("a", "c", "b");
+        Screens.waitUntil(() -> shownNames().equals(List.of("a", "c", "b")));
         settleAnimations();
         assertEquals(List.of("a", "c", "b"), shownNames());
-        assertFalse(row("b").findViewById(R.id.move_down).isEnabled());
         assertEquals("b, 3 of 3, “b”", description(row("b")));
-        mActivity = Screens.recreate();
-        waitForRow("b");
-        assertTrue("still unfolded", row("b").findViewById(R.id.rename).isShown());
-        row("b").findViewById(R.id.more).performClick();
-        Screens.settle();
-        assertFalse(row("b").findViewById(R.id.rename).isShown());
+    }
+
+    /** Its window would stay on top of the lock screen. */
+    @Test
+    public void theMenu_closesWhenTheAppIsLeft() {
+        store("Goa", ALL.withText("goa"));
+        openTab();
+        openList();
+        waitForRow("Goa");
+        row("Goa").findViewById(R.id.more).performClick();
+        assertTrue(Taps.menu().isShowing());
+        Screens.leaveAndReturn(() -> assertFalse(Taps.menu().isShowing()));
     }
 
     @Test
@@ -677,7 +682,7 @@ public class SavedSearchesScreenTest {
         store("Work", tags(false, mWork));
         openTab();
         openList();
-        unfold("Work").findViewById(R.id.rename).performClick();
+        fromMenu("Work", "Rename");
         assertEquals("Rename saved search", text(inSheet(R.id.heading)));
         assertEquals("Work", text(inSheet(R.id.name)));
         assertFalse(inSheet(R.id.note).isShown());
@@ -697,7 +702,7 @@ public class SavedSearchesScreenTest {
         store("Goa", tags(false, mGoa));
         openTab();
         openList();
-        unfold("Goa").findViewById(R.id.delete).performClick();
+        fromMenu("Goa", "Delete");
         View question = Objects.requireNonNull(
             Taps.dialogOf(screen()).requireDialog().getWindow()).getDecorView();
         assertNotNull(Taps.find(question, "Delete “Goa”?"));
@@ -797,8 +802,6 @@ public class SavedSearchesScreenTest {
         waitForRow("Goa trip");
         settleAnimations();
         picture(scan, name + "_all");
-        unfold("Goa trip");
-        picture(scan, name + "_all_unfolded");
         scan.assertNoProblems();
     }
 
@@ -915,12 +918,9 @@ public class SavedSearchesScreenTest {
         settleAnimations();
     }
 
-    private View unfold(String name) {
+    private void fromMenu(String name, String action) {
         waitForRow(name);
-        row(name).findViewById(R.id.more).performClick();
-        settleAnimations();
-        assertTrue(row(name).findViewById(R.id.delete).isShown());
-        return row(name);
+        Taps.inMenu(row(name).findViewById(R.id.more), action);
     }
 
     private void back() {

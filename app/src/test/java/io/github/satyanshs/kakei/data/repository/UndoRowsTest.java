@@ -45,7 +45,7 @@ public class UndoRowsTest {
     /** An expense with a value in every column: from dollars, a part of an older split. */
     private StoredExpense full() {
         Expense e = new Expense(UUID.randomUUID(), data.food, "Tool", DAY, 1_000, GROCERIES,
-            BuiltInLabels.NEED, null, "a note", "USD", "83.25", "INR", 83_250, UUID.randomUUID());
+            BuiltInLabels.NEED, null, "a note", "USD", "83.25", "INR", 83_250, UUID.randomUUID(), null);
         data.add(e, data.photo("one"), data.photo("two"));
         data.saveRate("USD", "86");
         assertEquals(e, data.stored(e.id).expense);

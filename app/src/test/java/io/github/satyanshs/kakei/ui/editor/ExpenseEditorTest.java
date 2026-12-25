@@ -12,6 +12,7 @@ import android.graphics.Rect;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.TextView;
 
@@ -22,6 +23,7 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.work.testing.WorkManagerTestInitHelper;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputLayout;
@@ -47,8 +49,10 @@ import io.github.satyanshs.kakei.data.database.BuiltInLabels;
 import io.github.satyanshs.kakei.data.database.ExpenseDatabase;
 import io.github.satyanshs.kakei.data.model.Category;
 import io.github.satyanshs.kakei.data.model.Expense;
+import io.github.satyanshs.kakei.data.model.RecurringRule;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.data.repository.GroupResult;
+import io.github.satyanshs.kakei.data.repository.RecurringResult;
 import io.github.satyanshs.kakei.data.repository.UndoToken;
 import io.github.satyanshs.kakei.logic.time.Months;
 import io.github.satyanshs.kakei.testing.Await;
@@ -371,6 +375,55 @@ public class ExpenseEditorTest {
         assertEquals(List.of(names), shown);
     }
 
+    // Flexible spending
+
+    @Test
+    public void flexible_followsTheLabels_untilItIsChosen() {
+        openNew(mTrip);
+        type(R.id.title, "Checkup");
+        type(R.id.amount, "3");
+        assertFlexible(true, "On until a type or category says otherwise");
+        choose(R.id.category, "Health");
+        assertFlexible(false, "Chosen by its category: Health");
+        choose(R.id.type, "Want");
+        assertFlexible(true, "Chosen by its type: Want");
+        view(R.id.flexible).performClick();
+        assertFlexible(false, "Set by you");
+        mActivity = Screens.restart();
+        Screens.waitUntil(() -> view(R.id.save).isEnabled());
+        assertFlexible(false, "Set by you");
+        save();
+        assertClosed();
+        assertEquals(false, only().flexible);
+
+        openExisting(only().id);
+        assertFlexible(false, "Set by you");
+        view(R.id.flexible).performClick(); // as the app has it
+        assertFlexible(true, "Chosen by its type: Want");
+        save();
+        assertClosed();
+        assertNull(only().flexible);
+    }
+
+    @Test
+    public void flexible_isOffForARecurringExpense() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(ApplicationProvider.getApplicationContext());
+        UUID id = add(mTrip, "Gym", 500, null, null);
+        RecurringRule rule = Await.result(c -> repository().loadNewRuleFrom(id, c));
+        Await.<RecurringResult>result(c -> repository().addRuleFrom(id, rule, c));
+        openExisting(id);
+        assertFlexible(false, "Off because it is a recurring expense");
+    }
+
+    private static ExpenseRepository repository() {
+        return ExpenseRepository.getInstance();
+    }
+
+    private void assertFlexible(boolean isOn, String reason) {
+        Screens.waitUntil(() -> reason.equals(text(R.id.flexible_reason)));
+        assertEquals(isOn, ((CompoundButton) view(R.id.flexible)).isChecked());
+    }
+
     // For the list below
 
     @Test
@@ -393,7 +446,7 @@ public class ExpenseEditorTest {
         view(R.id.duplicate).performClick();
         save();
         assertClosed();
-        assertNotEquals(bus, expenses(mTrip).get(0).id);
+        assertEquals(2, expenses(mTrip).size());
         assertTrue(isTickShown());
     }
 

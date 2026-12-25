@@ -96,7 +96,7 @@ public class InsightsQueriesTest {
     }
 
     private void assertBiggest(String expected, boolean withoutRecurring) {
-        assertBecomes(expected, mData.biggest(MARCH, APRIL, withoutRecurring), items -> {
+        assertBecomes(expected, mData.biggest(MARCH, APRIL, withoutRecurring, 10), items -> {
             List<String> titles = new ArrayList<>();
             for (ExpenseItem item : items) titles.add(item.expense.title);
             return String.join(",", titles);
@@ -189,7 +189,7 @@ public class InsightsQueriesTest {
         // It stays recurring when the rule is gone.
         mDatabase.recurringDao().deleteRule(rent.id);
         assertBiggest("Tea", true);
-        assertTrue(Await.value(mData.biggest(MARCH, APRIL, false)).get(0).isRecurring);
+        assertTrue(Await.value(mData.biggest(MARCH, APRIL, false, 10)).get(0).isRecurring);
     }
 
     @Test

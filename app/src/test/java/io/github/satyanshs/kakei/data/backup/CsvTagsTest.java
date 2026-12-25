@@ -74,21 +74,21 @@ public class CsvTagsTest {
     }
 
     @Test
-    public void tags_areTheLastColumn() throws Exception {
+    public void tags_areAColumn() throws Exception {
         mApp.fill();
         Tag odd = new Tag(id(4), "\u00e9t\u00e9 \"26\"");
         mApp.tags().insert(Collections.singletonList(odd));
         mApp.link(2, odd, WORK);
         mApp.exportCsv();
         String[] lines = mApp.read().split("\n");
-        assertEquals(HEADER.trim(), lines[0]);
-        assertTrue("a group", lines[1].endsWith(",Custom,,,,,,,,"));
+        assertEquals(HEADER.trim() + ",Flexible", lines[0]);
+        assertTrue("a group", lines[1].endsWith(",Custom,,,,,,,,,"));
         assertEquals("the expense in the trash is not there", 7, lines.length);
         assertTrue(lines[2], lines[2].endsWith(",Flight," + expenseId(1)
-            + ",,,,,,,INR,,,,\"Goa, Work\""));
-        assertTrue(lines[3], lines[3].endsWith(",,\"\u00e9t\u00e9 \"\"26\"\", Goa, Work\""));
-        assertTrue(lines[4], lines[4].endsWith(",INR,,,,Work"));
-        assertTrue(lines[5], lines[5].endsWith(",INR,,,,"));
+            + ",,,,,,,INR,,,,\"Goa, Work\","));
+        assertTrue(lines[3], lines[3].endsWith(",,\"\u00e9t\u00e9 \"\"26\"\", Goa, Work\","));
+        assertTrue(lines[4], lines[4].endsWith(",INR,,,,Work,"));
+        assertTrue(lines[5], lines[5].endsWith(",INR,,,,,"));
         assertTrue("nothing about tags without expenses and searches",
             !mApp.read().contains("Fun") && !mApp.read().contains("Trip,"));
     }

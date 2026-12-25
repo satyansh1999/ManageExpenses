@@ -22,6 +22,7 @@ import java.util.List;
 import io.github.satyanshs.kakei.R;
 import io.github.satyanshs.kakei.data.model.Expense;
 import io.github.satyanshs.kakei.data.model.ExpenseGroup;
+import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.databinding.FragmentExpenseEditorBinding;
 import io.github.satyanshs.kakei.logic.money.Money;
 import io.github.satyanshs.kakei.logic.time.Months;
@@ -54,6 +55,7 @@ public class ExpenseEditorFragment extends EditorSheet {
     private ExpenseFields mFields;
     private NotePhotoFields mNotePhotoFields;
     private TagField mTagField;
+    private FlexibleField mFlexibleField;
     /** Whether the screen for a split takes over from here. */
     private boolean mIsReplaced;
 
@@ -127,6 +129,16 @@ public class ExpenseEditorFragment extends EditorSheet {
         }
         mTagField = new TagField(this, mBinding.tagField, mBinding.chips.getRoot(), mViewModel.tags(),
             mFields::title, () -> {});
+        mFlexibleField = new FlexibleField(
+            mBinding.flexibleField, mFields.labels, mViewModel.labels(), false, mViewModel);
+        // The labels are loaded by now: the fields for them have asked first.
+        ExpenseRepository.getInstance().getCategories().observe(
+            getViewLifecycleOwner(), categories -> mFlexibleField.show());
+        ExpenseRepository.getInstance().getTypes().observe(
+            getViewLifecycleOwner(), types -> mFlexibleField.show());
+        mFields.setOnLabelPicked(mFlexibleField::show);
+        mViewModel.recurring.observe(
+            getViewLifecycleOwner(), recurring -> mFlexibleField.show());
         mViewModel.tagsLoaded.observe(getViewLifecycleOwner(), loaded -> {
             mTagField.show();
             showReady();
@@ -258,6 +270,8 @@ public class ExpenseEditorFragment extends EditorSheet {
         mBinding.chips.trip.setEnabled(canType);
         mBinding.chips.date.setEnabled(canType);
         mTagField.setEnabled(mViewModel.canChangeTags());
+        mFlexibleField.setEnabled(canType);
+        mFlexibleField.show();
         mNotePhotoFields.show();
         boolean canSave = mViewModel.canSave();
         mBinding.bottom.buttons.save.setEnabled(canSave);

@@ -355,13 +355,13 @@ public class OldBackupsTest {
         UUID need = BuiltInLabels.TYPES.get(0).id;
         LocalDateTime day = LocalDateTime.of(2026, 2, 6, 19, 30);
         content.expenses.add(new Expense(id(12, 28), trip, "Harbour tour", day, 5_000,
-            content.category.id, null, null, "all of us", "USD", "83.25", "INR", 416_250, SPLIT));
+            content.category.id, null, null, "all of us", "USD", "83.25", "INR", 416_250, SPLIT, null));
         content.expenses.add(new Expense(id(12, 29), trip, "Dinner on board", day.plusSeconds(1),
-            2_560, food, need, null, "with\ncoffee", "USD", "83.25", "INR", 213_120, SPLIT));
+            2_560, food, need, null, "with\ncoffee", "USD", "83.25", "INR", 213_120, SPLIT, null));
         content.expenses.add(new Expense(id(12, 50), trip, "Tips", day.plusSeconds(2), 1_440, null,
-            null, MADE, null, "USD", "83.25", "INR", 119_880, SPLIT));
+            null, MADE, null, "USD", "83.25", "INR", 119_880, SPLIT, null));
         content.expenses.add(new Expense(id(12, 51), month, "Postcards", day.plusSeconds(3), 1_000,
-            null, content.type.id, null, null, "USD", "83.25", "INR", 83_250, SPLIT));
+            null, content.type.id, null, null, "USD", "83.25", "INR", 83_250, SPLIT, null));
         content.photos.add(new ExpensePhoto(id(12, 32), id(12, 28), 0));
         content.addCopy(id(12, 32), id(12, 29), 0);
         content.photos.add(new ExpensePhoto(id(12, 33), id(12, 50), 0));
@@ -383,9 +383,9 @@ public class OldBackupsTest {
         UUID trip = content.groups.get(1).id;
         LocalDateTime day = LocalDateTime.of(2026, 2, 6, 19, 30);
         content.expenses.add(new Expense(id(13, 28), trip, "Harbour tour", day, 6_000,
-            content.category.id, null, null, null, "USD", "83.25", "INR", 499_500, id(13, 60)));
+            content.category.id, null, null, null, "USD", "83.25", "INR", 499_500, id(13, 60), null));
         content.expenses.add(new Expense(id(13, 29), trip, "Dinner on board", day.plusSeconds(1),
-            4_000, null, null, null, null, "USD", "83.25", "INR", 333_000, id(13, 60)));
+            4_000, null, null, null, null, "USD", "83.25", "INR", 333_000, id(13, 60), null));
         return content;
     }
 

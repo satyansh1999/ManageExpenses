@@ -7,7 +7,9 @@ import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
+import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.SavedStateHandle;
+import androidx.lifecycle.Transformations;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -19,11 +21,14 @@ import io.github.satyanshs.kakei.data.model.ExpenseGroup;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.logic.insights.CompareChoice;
 import io.github.satyanshs.kakei.logic.insights.Comparison;
+import io.github.satyanshs.kakei.logic.search.SearchFilter;
 
 public class CompareViewModel extends AndroidViewModel {
     private static final String DAY = "day";
+    private static final String FILTER = "filter";
     private static final String CHOSEN_GROUPS = "chosen_groups";
 
+    private final ExpenseRepository mRepository = ExpenseRepository.getInstance();
     private final SavedStateHandle mState;
     private final LiveData<List<ExpenseGroup>> mGroups;
     private final MediatorLiveData<List<UUID>> mChosen = new MediatorLiveData<>();
@@ -36,10 +41,12 @@ public class CompareViewModel extends AndroidViewModel {
         super(application);
         mState = state;
         mView = CompareChoice.view(application);
-        ExpenseRepository repository = ExpenseRepository.getInstance();
-        mGroups = repository.getGroups();
+        mGroups = mRepository.getGroups();
         mChosen.addSource(mGroups, groups -> choose());
-        comparison = repository.compare(mChosen);
+        // As long as the screen is open: the next time, the chart is about everything again.
+        MutableLiveData<SearchFilter> filter = state.getLiveData(FILTER, SearchFilter.ALL);
+        comparison = mRepository.compare(
+            mChosen, Transformations.map(filter, mRepository::withMergedTags));
     }
 
     private void choose() {
@@ -98,6 +105,17 @@ public class CompareViewModel extends AndroidViewModel {
     void setView(@NonNull CompareChoice.View view) {
         mView = view;
         CompareChoice.setView(getApplication(), view);
+    }
+
+    /** Which expenses the chart by day is about: categories, types and tags. */
+    @NonNull
+    SearchFilter getFilter() {
+        SearchFilter filter = mState.get(FILTER);
+        return filter == null ? SearchFilter.ALL : mRepository.withMergedTags(filter);
+    }
+
+    void setFilter(@NonNull SearchFilter filter) {
+        mState.set(FILTER, filter);
     }
 
     /** The day that the user touched in the chart by day, or null for the end of the month. */

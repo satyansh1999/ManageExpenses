@@ -68,7 +68,7 @@ public class TagFieldTest {
 
     private void open(String... tags) {
         EditedTags edited = new EditedTags();
-        for (String tag : tags) edited.add(TagInput.existing(mData.tag(tag).id), Tags.NONE);
+        for (String tag : tags) edited.add(TagInput.existing(mData.add(tag).id), Tags.NONE);
         mSheet = TagSheet.open(Screens.open(), edited);
         Screens.waitUntil(() -> chosen().size() == tags.length);
     }

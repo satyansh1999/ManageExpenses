@@ -35,6 +35,7 @@ import java.util.zip.ZipException;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
+import io.github.satyanshs.kakei.data.database.BuiltInLabels;
 import io.github.satyanshs.kakei.data.database.Converters;
 import io.github.satyanshs.kakei.data.model.Category;
 import io.github.satyanshs.kakei.data.model.CurrencyRate;
@@ -177,6 +178,7 @@ public final class BackupContent {
             put(json, "colour", c.colour);
             put(json, "usualType", c.usualTypeId);
             json.name("position").value(c.position);
+            json.name("flexible").value(c.flexible);
             json.endObject();
         }
         json.endArray();
@@ -212,6 +214,7 @@ public final class BackupContent {
             put(json, "type", e.typeId);
             put(json, "note", e.note);
             put(json, "trashed", Converters.fromDateTime(e.trashedAt));
+            if (e.flexible != null) json.name("flexible").value(e.flexible);
             if (e.splitId != null) put(json, "split", SplitLink.write(e.splitId));
             json.endObject();
         }
@@ -397,7 +400,11 @@ public final class BackupContent {
                 case "categories":
                     readRows(json, f -> data.categories.add(new Category(
                         f.id("id"), f.text("name"), f.text("icon"), f.text("colour"),
-                        f.idOrNull("usualType"), f.number("position"))));
+                        f.idOrNull("usualType"), f.number("position"),
+                        // Missing in backups from before version 16.
+                        f.values.containsKey("flexible")
+                            ? Boolean.parseBoolean(f.text("flexible"))
+                            : BuiltInLabels.isFlexibleAtFirst(f.text("name")))));
                     break;
                 case "groups":
                     readRows(json, f -> data.groups.add(new ExpenseGroup(
@@ -416,7 +423,9 @@ public final class BackupContent {
                         f.currency(), f.rate(), f.rate() == null ? null
                             : currency(f.text("rateCurrency")),
                         f.amount(f.values.containsKey("worth") ? "worth" : "amount"))
-                        .withSplit(SplitLink.parse(f.textOrNull("split")))));
+                        .withSplit(SplitLink.parse(f.textOrNull("split")))
+                        .withFlexible(f.values.containsKey("flexible")
+                            ? Boolean.valueOf(f.text("flexible")) : null)));
                     break;
                 case "photos":
                     readRows(json, f -> data.photos.add(new ExpensePhoto(

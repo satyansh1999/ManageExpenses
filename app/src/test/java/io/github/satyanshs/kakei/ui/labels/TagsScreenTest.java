@@ -133,16 +133,17 @@ public class TagsScreenTest {
 
     /** TAG-32 and 33 */
     @Test
-    public void list_isAlphabetical_withTheExpensesOutsideTheTrash() {
+    public void list_isAlphabetical_withoutThoseThatOnlyTheTrashHas() {
         addExamples();
         delete(add("Gift", 100, "Éclair"));
-        open("Éclair, 0 expenses", "Goa, 3 expenses", "Work, 2 expenses");
+        addRule("Rent");
+        open("Goa, 3 expenses", "Rent, Only in a recurring expense", "Work, 2 expenses");
         assertEquals(string(R.string.tags),
             mActivity.<Toolbar>findViewById(R.id.toolbar).getTitle().toString());
         assertFalse(mActivity.findViewById(R.id.add).isShown());
         assertFalse(mActivity.findViewById(R.id.empty).isShown());
         add("Bus", 100, "work");
-        waitForList("Éclair, 0 expenses", "Goa, 3 expenses", "Work, 3 expenses");
+        waitForList("Goa, 3 expenses", "Rent, Only in a recurring expense", "Work, 3 expenses");
     }
 
     @Test
@@ -265,14 +266,11 @@ public class TagsScreenTest {
     public void merge_saysWhatHasTheTag() {
         add("Bus", 100, "Work", "One", "Bin");
         delete(add("Taxi", 100, "Bin"));
-        delete(add("Tram", 100, "Old"));
         addRule("Unused");
-        open("Bin, 1 expense", "Old, 0 expenses", "One, 1 expense", "Unused, 0 expenses",
+        open("Bin, 1 expense", "One, 1 expense", "Unused, Only in a recurring expense",
             "Work, 1 expense");
         assertEquals("1 expense, and 1 in the trash, have “Bin”. They get “Work” instead, and "
             + "“Bin” is gone. This cannot be undone.", mergeQuestion("Bin"));
-        assertEquals("1 expense in the trash has “Old”. It gets “Work” instead, and “Old” is gone. "
-            + "This cannot be undone.", mergeQuestion("Old"));
         assertEquals("1 expense has “One”. It gets “Work” instead, and “One” is gone. "
             + "This cannot be undone.", mergeQuestion("One"));
         assertEquals("No expense has “Unused”. It will be gone. This cannot be undone.",
@@ -338,19 +336,16 @@ public class TagsScreenTest {
     @Test
     public void delete_leavesOutWhatIsZero() {
         add("Bus", 100, "One");
-        delete(add("Tram", 100, "Old"));
         addRule("Rule");
-        open("Old, 0 expenses", "One, 1 expense", "Rule, 0 expenses");
+        open("One, 1 expense", "Rule, Only in a recurring expense");
         String end = " This cannot be undone.";
         assertEquals("1 expense has this tag and will lose it. No expense is deleted." + end,
             deleteQuestion("One"));
-        assertEquals("1 expense in the trash has this tag and will lose it. No expense is deleted."
-            + end, deleteQuestion("Old"));
         assertEquals("No expense has this tag. 1 recurring expense uses it." + end,
             deleteQuestion("Rule"));
         UUID rule = Await.value(mRepository.getRules()).get(0).rule.id;
         Await.<Boolean>result(c -> mRepository.deleteRule(rule, c));
-        assertEquals("No expense has this tag." + end, deleteQuestion("Rule"));
+        waitForList("One, 1 expense");
     }
 
     /** The name is what matters in the question. It was cut off after two lines. */

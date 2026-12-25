@@ -230,6 +230,7 @@ public final class QaWorld {
         InsightsChoice.WeekSpan gridSpan = any(Arrays.asList(InsightsChoice.WeekSpan.values()));
         slow.until = month.atEndOfMonth();
         switch (span) {
+            case THREE_MONTHS: slow.from = month.minusMonths(2).atDay(1); break;
             case SIX_MONTHS: slow.from = month.minusMonths(5).atDay(1); break;
             case TWELVE_MONTHS: slow.from = month.minusMonths(11).atDay(1); break;
             case THIS_YEAR: slow.from = LocalDate.of(today.getYear(), 1, 1); break;
@@ -432,7 +433,7 @@ public final class QaWorld {
             }
             case FIXED: {
                 FixedSpending f = (FixedSpending) numbers;
-                if (!f.hasRecurring) return "no recurring, expenses " + f.hasExpenses;
+                if (!f.hasFixed) return "no recurring, expenses " + f.hasExpenses;
                 text.append("total ").append(f.all.total);
                 for (int i = 0; i < f.time.months.size(); i++) {
                     text.append("\n").append(f.time.months.get(i)).append(" ").append(f.fixed[i]).append(" ")

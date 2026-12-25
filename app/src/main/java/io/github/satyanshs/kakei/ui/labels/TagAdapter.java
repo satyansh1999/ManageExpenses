@@ -54,8 +54,11 @@ class TagAdapter extends ListAdapter<TagItem, TagAdapter.Holder> {
         TagItem item = getItem(position);
         ItemLabelBinding row = holder.binding;
         row.name.setText(item.tag.name);
-        row.detail.setText(row.getRoot().getResources().getQuantityString(
-            R.plurals.expense_count, item.expenseCount, item.expenseCount));
+        // Without any it would not be here if no recurring expense had it.
+        row.detail.setText(item.expenseCount == 0
+            ? row.getRoot().getContext().getString(R.string.tags_only_recurring)
+            : row.getRoot().getResources().getQuantityString(
+                R.plurals.expense_count, item.expenseCount, item.expenseCount));
         row.getRoot().setOnClickListener(v -> mOnOpen.accept(item.tag));
     }
 

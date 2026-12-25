@@ -25,6 +25,7 @@ public class LabelEditorViewModel extends ViewModel {
     private static final String COLOUR = "colour";
     /** The id as text. */
     private static final String USUAL_TYPE = "usual_type";
+    private static final String FLEXIBLE = "flexible";
     /** Name in the database; set once an existing category or type has been put in the fields. */
     private static final String STORED_NAME = "stored_name";
 
@@ -107,6 +108,7 @@ public class LabelEditorViewModel extends ViewModel {
         setIcon(CategoryLook.Icon.of(category.icon));
         setColour(CategoryLook.Colour.of(category.colour));
         setUsualType(category.usualTypeId);
+        setFlexible(category.flexible);
     }
 
     /** As above. */
@@ -149,6 +151,15 @@ public class LabelEditorViewModel extends ViewModel {
         mState.set(USUAL_TYPE, typeId == null ? null : typeId.toString());
     }
 
+    /** Whether the expenses of the category are flexible, as long as nothing else decides. */
+    boolean isFlexible() {
+        return !Boolean.FALSE.equals(mState.get(FLEXIBLE));
+    }
+
+    void setFlexible(boolean flexible) {
+        mState.set(FLEXIBLE, flexible);
+    }
+
     void save(@NonNull String name) {
         if (isBusy()) return;
         String icon = getIcon().key;
@@ -156,7 +167,8 @@ public class LabelEditorViewModel extends ViewModel {
         if (isNew()) {
             busy.setValue(true);
             if (isCategory()) {
-                mRepository.addCategory(name, icon, colour, getUsualType(), mAfterSaving);
+                mRepository.addCategory(name, icon, colour, getUsualType(), isFlexible(),
+                    mAfterSaving);
             } else {
                 mRepository.addType(name, colour, mAfterSaving);
             }
@@ -170,7 +182,7 @@ public class LabelEditorViewModel extends ViewModel {
             if (getIcon() == CategoryLook.Icon.of(category.icon)) icon = category.icon;
             if (getColour() == CategoryLook.Colour.of(category.colour)) colour = category.colour;
             mRepository.updateCategory(new Category(category.id, name, icon, colour,
-                getUsualType(), category.position), mAfterSaving);
+                getUsualType(), category.position, isFlexible()), mAfterSaving);
         } else if (type != null) {
             busy.setValue(true);
             if (getColour() == CategoryLook.Colour.of(type.colour)) colour = type.colour;

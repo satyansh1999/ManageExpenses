@@ -28,6 +28,7 @@ import io.github.satyanshs.kakei.logic.insights.Comparison;
 import io.github.satyanshs.kakei.logic.search.SearchFilter;
 import io.github.satyanshs.kakei.ui.common.PickerSheet;
 import io.github.satyanshs.kakei.ui.common.Ui;
+import io.github.satyanshs.kakei.ui.search.FilterBar;
 import io.github.satyanshs.kakei.ui.motion.Entrance;
 import io.github.satyanshs.kakei.ui.motion.Motion;
 
@@ -40,6 +41,7 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
     private CompareViewModel mViewModel;
     private FragmentCompareBinding mBinding;
     private CompareAdapter mAdapter;
+    private FilterBar mFilterBar;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -68,6 +70,11 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
             mBinding.getRoot().findViewById(each.chip).setSaveEnabled(false);
             mBinding.getRoot().findViewById(each.chip).setOnClickListener(v -> openView(each));
         }
+        mFilterBar = new FilterBar(this, mBinding.filters, false, mViewModel::getFilter, filter -> {
+            mViewModel.setFilter(filter);
+            mFilterBar.show();
+        });
+        mFilterBar.showOnlyLabels();
         mBinding.groups.setOnClickListener(v -> chooseGroups());
         mBinding.empty.addButton(
             R.string.empty_open_groups, () -> Ui.openTab(this, R.id.nav_groups, null));
@@ -112,6 +119,8 @@ public class CompareFragment extends Fragment implements CompareAdapter.Listener
         CompareChoice.View shown = CompareViewModel.possible(mViewModel.getView(), comparison);
         mBinding.viewDays.setVisibility(comparison.isAllMonths() ? View.VISIBLE : View.GONE);
         mBinding.views.check(shown.chip);
+        mBinding.filters.getRoot().setVisibility(
+            shown == CompareChoice.View.DAYS ? View.VISIBLE : View.GONE);
         Integer day = mViewModel.getDay();
         mAdapter.show(comparison, shown, day == null ? 0 : day);
         RecyclerView list = mBinding.list;

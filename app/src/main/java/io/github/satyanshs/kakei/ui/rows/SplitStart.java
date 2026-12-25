@@ -32,6 +32,7 @@ public final class SplitStart {
     private static final String CURRENCY = "currency";
     private static final String PHOTOS = "photos";
     private static final String TAGS = "tags";
+    private static final String FLEXIBLE = "flexible";
 
     /** What it will be saved under. No expense has it yet. */
     @NonNull final UUID id;
@@ -48,18 +49,21 @@ public final class SplitStart {
     /** From {@link EditedPhotos#handOver}. */
     @NonNull final Bundle photos;
     @NonNull final List<TagInput> tags;
+    /** As in the expense: null if the user has not said it. */
+    @Nullable final Boolean flexible;
 
-    /** Without tags. */
+    /** Without tags, and without a word about being flexible. */
     public SplitStart(@NonNull UUID id, @NonNull String title, @NonNull String amount, @NonNull String rate,
                       @Nullable String note, @NonNull LocalDateTime date, @NonNull LabelChoice labels,
                       @NonNull CurrencyChoice currency, @NonNull Bundle photos) {
-        this(id, title, amount, rate, note, date, labels, currency, photos, Collections.emptyList());
+        this(id, title, amount, rate, note, date, labels, currency, photos, Collections.emptyList(),
+            null);
     }
 
     public SplitStart(@NonNull UUID id, @NonNull String title, @NonNull String amount, @NonNull String rate,
                       @Nullable String note, @NonNull LocalDateTime date, @NonNull LabelChoice labels,
                       @NonNull CurrencyChoice currency, @NonNull Bundle photos,
-                      @NonNull List<TagInput> tags) {
+                      @NonNull List<TagInput> tags, @Nullable Boolean flexible) {
         this.id = id;
         this.title = title;
         this.amount = amount;
@@ -70,6 +74,7 @@ public final class SplitStart {
         this.currency = currency.toBundle();
         this.photos = photos;
         this.tags = Collections.unmodifiableList(new ArrayList<>(tags));
+        this.flexible = flexible;
     }
 
     /** @param saved from {@link #toBundle} */
@@ -84,6 +89,7 @@ public final class SplitStart {
         currency = Objects.requireNonNull(saved.getBundle(CURRENCY));
         photos = Objects.requireNonNull(saved.getBundle(PHOTOS));
         tags = Collections.unmodifiableList(TagInput.fromStrings(saved.getStringArrayList(TAGS)));
+        flexible = saved.containsKey(FLEXIBLE) ? saved.getBoolean(FLEXIBLE) : null;
     }
 
     private static String text(Bundle saved, String key) {
@@ -104,6 +110,7 @@ public final class SplitStart {
         bundle.putBundle(CURRENCY, currency);
         bundle.putBundle(PHOTOS, photos);
         bundle.putStringArrayList(TAGS, TagInput.toStrings(tags));
+        if (flexible != null) bundle.putBoolean(FLEXIBLE, flexible);
         return bundle;
     }
 }

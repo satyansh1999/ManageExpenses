@@ -27,9 +27,11 @@ import io.github.satyanshs.kakei.data.model.ExpenseItem;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.databinding.CardInsightsBiggestBinding;
 import io.github.satyanshs.kakei.databinding.ItemExpenseBinding;
+import io.github.satyanshs.kakei.logic.insights.InsightsChoice;
 import io.github.satyanshs.kakei.logic.insights.InsightsData;
 import io.github.satyanshs.kakei.logic.insights.InsightsTime;
 import io.github.satyanshs.kakei.logic.tags.Tags;
+import io.github.satyanshs.kakei.ui.common.ChoiceDialog;
 import io.github.satyanshs.kakei.ui.common.Ui;
 import io.github.satyanshs.kakei.ui.expenses.ExpenseAdapter;
 import io.github.satyanshs.kakei.ui.insights.InsightsFragment;
@@ -37,19 +39,24 @@ import io.github.satyanshs.kakei.ui.motion.MovingRows;
 
 /** The largest single expenses. */
 public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
+    private static final String CHOOSE_COUNT = "insights_biggest_count";
+
     /** The expenses, or why there are none. */
     public static final class Biggest {
         @NonNull final InsightsTime time;
         final boolean withoutRecurring;
+        /** How many there can be. */
+        final int count;
         /** The largest first. */
         @NonNull public final List<ExpenseItem> expenses;
         /** What to say if there are none; else 0. */
         @StringRes public final int nothing;
 
-        private Biggest(InsightsTime time, boolean withoutRecurring, List<ExpenseItem> expenses,
+        private Biggest(InsightsTime time, InsightsChoice choice, List<ExpenseItem> expenses,
                         @StringRes int nothing) {
             this.time = time;
-            this.withoutRecurring = withoutRecurring;
+            this.withoutRecurring = choice.biggestWithoutRecurring;
+            this.count = choice.biggestCount;
             this.expenses = expenses;
             this.nothing = nothing;
         }
@@ -78,21 +85,27 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
 
     @NonNull
     static LiveData<Biggest> load(@NonNull InsightsData data) {
-        LiveData<Boolean> withoutRecurring = Transformations.distinctUntilChanged(
-            Transformations.map(data.choice, choice -> choice.biggestWithoutRecurring));
-        return Transformations.switchMap(withoutRecurring, without ->
-            Transformations.switchMap(data.time, time -> load(data, time, without)));
+        // Reads nothing again when another section changes.
+        LiveData<InsightsChoice> own = Transformations.distinctUntilChanged(
+            Transformations.map(data.choice, choice -> new InsightsChoice().with(copy -> {
+                copy.biggestWithoutRecurring = choice.biggestWithoutRecurring;
+                copy.biggestCount = choice.biggestCount;
+            })));
+        return Transformations.switchMap(own, choice ->
+            Transformations.switchMap(data.time, time -> load(data, time, choice)));
     }
 
-    private static LiveData<Biggest> load(InsightsData data, InsightsTime time, boolean without) {
-        return Transformations.switchMap(data.biggest(time.from(), time.before(), without),
-            expenses -> expenses.isEmpty() ? loadReason(data, time, without)
-                : new MutableLiveData<>(new Biggest(time, without, expenses, 0)));
+    private static LiveData<Biggest> load(InsightsData data, InsightsTime time,
+                                          InsightsChoice choice) {
+        return Transformations.switchMap(data.biggest(time.from(), time.before(),
+                choice.biggestWithoutRecurring, choice.biggestCount),
+            expenses -> expenses.isEmpty() ? loadReason(data, time, choice)
+                : new MutableLiveData<>(new Biggest(time, choice, expenses, 0)));
     }
 
     /** Read only if there are no expenses to show. */
     private static LiveData<Biggest> loadReason(InsightsData data, InsightsTime time,
-                                                boolean without) {
+                                                InsightsChoice choice) {
         LiveData<Integer> aboveZero = data.countAboveZero(time.from(), time.before());
         LiveData<List<CurrencySum>> sums = data.currencySums(time.from(), time.before());
         return data.compute(() -> {
@@ -100,9 +113,9 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
             List<CurrencySum> all = sums.getValue();
             if (count == null || all == null) return null;
             int reason = all.isEmpty() ? R.string.insights_no_expenses
-                : without && count > 0 ? R.string.insights_only_recurring
+                : choice.biggestWithoutRecurring && count > 0 ? R.string.insights_only_recurring
                 : R.string.insights_none_above_zero;
-            return () -> new Biggest(time, without, Collections.emptyList(), reason);
+            return () -> new Biggest(time, choice, Collections.emptyList(), reason);
         }, aboveZero, sums);
     }
 
@@ -117,11 +130,27 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
             boolean without = mCard.withoutRecurring.isChecked();
             model().change(choice -> choice.biggestWithoutRecurring = without);
         });
+        ChoiceDialog.onChosen(mScreen, CHOOSE_COUNT, index -> model().change(
+            choice -> choice.biggestCount = InsightsChoice.BIGGEST_COUNTS.get(index)));
+        mCard.biggestCount.setOnClickListener(v -> chooseCount());
+        mCard.biggestCount.setOnCloseIconClickListener(v -> chooseCount());
         ExpenseRepository.getInstance().getTags().observe(mScreen.getViewLifecycleOwner(), tags -> {
             mTags = tags;
             if (mBiggest != null) show(mBiggest);
         });
         return mCard.getRoot();
+    }
+
+    private void chooseCount() {
+        List<Integer> counts = InsightsChoice.BIGGEST_COUNTS;
+        String[] labels = new String[counts.size()];
+        for (int i = 0; i < labels.length; i++) labels[i] = describe(counts.get(i));
+        ChoiceDialog.ask(mScreen, CHOOSE_COUNT, mScreen.getString(R.string.insights_biggest_count),
+            labels, counts.indexOf(model().getChoice().biggestCount));
+    }
+
+    private String describe(int count) {
+        return mScreen.getString(R.string.insights_biggest_top, count);
     }
 
     @Override
@@ -130,6 +159,8 @@ public final class BiggestCard extends InsightsCard<BiggestCard.Biggest> {
         Context context = context();
         mCard.range.setText(Ui.formatDateRange(
             context, biggest.time.days.from, biggest.time.days.until));
+        showChip(mCard.biggestCount, context.getString(R.string.insights_biggest_count),
+            describe(biggest.count));
         mCard.withoutRecurring.setChecked(biggest.withoutRecurring);
         mCard.nothing.setVisibility(biggest.nothing == 0 ? View.GONE : View.VISIBLE);
         if (biggest.nothing != 0) mCard.nothing.setText(biggest.nothing);

@@ -46,8 +46,10 @@ import io.github.satyanshs.kakei.logic.time.Months;
 /**
  * Reads and writes the CSV files used for export and import. Has no Android dependencies.
  *
- * <p>Eight layouts exist:
+ * <p>Nine layouts exist:
  * <ul>
+ *   <li>v16: as v13, with the column {@code Flexible} at the end: Yes, No, or nothing if the user has
+ *       not said it.
  *   <li>v13: as v12, with the column {@code Tags} at the end: the names, separated by commas.
  *   <li>v12: as v8, with the column {@code Split} at the end; see {@link SplitLink}.
  *   <li>v8: as v7, with the columns {@code Currency,Rate,Rate currency} at the end. Files without
@@ -65,7 +67,7 @@ import io.github.satyanshs.kakei.logic.time.Months;
 public final class CsvBackup {
     private static final String[] HEADER = {"Group", "Date", "Amount", "Description", "ID",
         "Category", "Type", "Kind", "From", "To", "Note", "Currency", "Rate", "Rate currency", "Split",
-        "Tags"};
+        "Tags", "Flexible"};
     /** Columns that every file with a header has. */
     private static final int V4_COLUMNS = 4;
     private static final int TITLE = 3;
@@ -73,6 +75,8 @@ public final class CsvBackup {
     private static final String KIND_MONTH = "Month";
     private static final String KIND_CUSTOM = "Custom";
     private static final String GROUP_MARK = "_";
+    private static final String YES = "Yes";
+    private static final String NO = "No";
     /** The dates of v4, which {@link LegacyDate} reads. */
     private static final DateTimeFormatter DATE =
         DateTimeFormatter.ofPattern("EEE, MMM dd, uuuu HH:mm:ss", Locale.US);
@@ -118,6 +122,8 @@ public final class CsvBackup {
         @Nullable UUID splitId;
         /** The names of the tags of an expense, for {@link FileTags}; null if it has none. */
         @Nullable public String tags;
+        /** Of an expense, as in {@link Expense}. */
+        @Nullable Boolean flexible;
         /** Of a group in a file from v6 on; null if the file does not say it. */
         @Nullable ExpenseGroup.Kind kind;
         /** Month of a month group. */
@@ -179,7 +185,7 @@ public final class CsvBackup {
                 group.id.toString(), "", "", group.isMonth() ? KIND_MONTH : KIND_CUSTOM,
                 dayOrEmpty(group.month != null ? group.month.atDay(1) : group.startDate),
                 dayOrEmpty(group.month != null ? group.month.atEndOfMonth() : group.endDate), "",
-                "", "", "", "", "");
+                "", "", "", "", "", "");
         }
         for (Expense expense : expenses) {
             boolean own = expense.rate != null || expense.currency.equals(rates.main);
@@ -191,7 +197,8 @@ public final class CsvBackup {
                 rate == null ? "" : rate,
                 rate == null ? "" : own ? expense.rateCurrency : rates.main,
                 expense.splitId == null ? "" : SplitLink.write(expense.splitId),
-                tagsOf.getOrDefault(expense.id, ""));
+                tagsOf.getOrDefault(expense.id, ""),
+                expense.flexible == null ? "" : expense.flexible ? YES : NO);
         }
     }
 
@@ -283,7 +290,7 @@ public final class CsvBackup {
     }
 
     /**
-     * Reads a file in any of the eight layouts.
+     * Reads a file in any of the nine layouts.
      *
      * @throws UnknownFormatException if nothing in it looks like an export. A file with a header is
      *     never refused: if all its rows are bad, they are only counted as unreadable.
@@ -550,6 +557,9 @@ public final class CsvBackup {
                 row.note = emptyToNull(extra(fields, titleEnd, "Note"));
                 row.splitId = SplitLink.parse(extra(fields, titleEnd, "Split"));
                 row.tags = emptyToNull(extra(fields, titleEnd, "Tags"));
+                String flexible = extra(fields, titleEnd, "Flexible").trim();
+                row.flexible = flexible.equalsIgnoreCase(YES) ? Boolean.TRUE
+                    : flexible.equalsIgnoreCase(NO) ? Boolean.FALSE : null;
             } else if (!kind.isEmpty()) {
                 readGroupDetails(row, kind, parseDay(extra(fields, titleEnd, "From")),
                     parseDay(extra(fields, titleEnd, "To")));

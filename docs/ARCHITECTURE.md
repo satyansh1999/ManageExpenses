@@ -1,6 +1,6 @@
 # Architecture
 
-How the code of Kakei 15.0.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `io.github.satyanshs.kakei`.
+How the code of Kakei 16.0.0 is organised. The app is a single Gradle module, `app`. Its code is below the Java package `io.github.satyanshs.kakei`.
 
 ## Structure
 
@@ -93,6 +93,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `CurrencyMigration` | From database 6 to 7: adds currencies |
 | `SplitMigration` | From database 7 to 8: adds the link between the parts of a split |
 | `TagsMigration` | From database 8 to 9: adds tags and saved searches |
+| `FlexibleMigration` | From database 9 to 10: adds whether spending is flexible |
 | `BuiltInLabels` | The categories and types that a new database starts with, with fixed ids |
 | `LegacyDate` | Reads the dates that versions 1 to 4 wrote |
 | `Converters` | Tells Room how to store dates and ids |
@@ -185,6 +186,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `SpendingHistory`, `Spending`, `InsightsTime` | What the sections work with: the date, amount, category and type of all expenses, and the time that the chips at the top choose |
 | `Insights` | The numbers of the five sections that are shown at first. They share one calculation, which works out only the parts that are shown, but always reads the categories and types |
 | `MonthEstimate`, `YearAgo`, `FixedSpending` | Those of Month-end estimate, Year against year, and Fixed or flexible |
+| `FlexibleRule` | Decides whether an expense is flexible spending, and says why. The only place that knows the order of the rules |
 | `CategoryShares`, `CategoryChanges`, `CurrencyTotals`, `CurrencySum` (`data/model`) | Those of Category shares, What changed, and Currencies. Biggest expenses is a query |
 | `CategoryWeekdays`, `NoSpendDays` | Those of Categories by weekday, and No-spend days |
 | `CompareChoice` | Remembers the compared groups, or a `Rule` such as the latest 3 months that is worked out anew each time, and the view across starts of the app. Keeps groups that are in the trash, so that they return with Undo |
@@ -271,6 +273,7 @@ A class in the tables below is in the folder of its heading, unless another one 
 | `CurrencyFields`, `CurrencyChoice`, `SymbolDrawable` | The currency in the amount field and the field for its rate; what is chosen there, in saved state; the sign with its arrow |
 | `NotePhotoFields`, `PhotoStrip` (`ui/photos`), `NoteLimit` | The note and the photos in that sheet, and the limit for the length of a note |
 | `LabelFields`, `LabelChoice`, `LabelsSheet` (`ui/expenses`) | The fields for category and type, the rule that a category brings its usual type, and the sheet that sets both for several expenses |
+| `FlexibleField` | The switch "Flexible spending" and its line in the editor and in quick add, with the layout `view_flexible.xml` |
 
 ### `ui/photos`
 
@@ -631,7 +634,7 @@ The app asks for a password last, after the file or folder has been chosen. It t
 
 ## Database
 
-Version 9 of the database, used since version 13 of the app. The file is called `diary_table`.
+Version 10 of the database, used since version 16 of the app. The file is called `diary_table`.
 
 `expense_groups`
 
@@ -662,6 +665,7 @@ Version 9 of the database, used since version 13 of the app. The file is called 
 | `rate`, `rate_currency` | TEXT or null | What one unit was worth, and in which currency. Null for an expense in the currency of the app |
 | `main_minor` | INTEGER | What the amount is worth in the currency of the app, in hundredths |
 | `split_id` | TEXT or null, index | UUID, the same for all parts of a split; null for all other expenses. There is no table of splits: the parts are what have the same one, also in the trash. If only one is left outside it, the app shows no split |
+| `flexible` | INTEGER or null | What the user has said about this expense: 1 flexible, 0 not. Null if `FlexibleRule` decides. What it decides is never stored, because the category can change |
 
 `categories`
 
@@ -672,6 +676,7 @@ Version 9 of the database, used since version 13 of the app. The file is called 
 | `icon`, `colour` | TEXT | Keys of `CategoryLook` |
 | `usual_type_id` | TEXT or null, index | The type that choosing the category fills in |
 | `position` | INTEGER | Order in lists |
+| `flexible` | INTEGER | 1 if spending on it is flexible, else 0 |
 
 `spend_types` has `id`, `name`, `colour` and `position`, with the same meaning.
 
@@ -730,8 +735,9 @@ Dates are stored as `2024-01-31 13:45:00`, in local time without a zone. As text
 | 7 | 8.0.0 to 11.0.0 | Currencies. All amounts that are there are in rupees |
 | 8 | 12.0.0 | The column `split_id` of `expenses`, with an index. Every expense that is there is part of no split |
 | 9 | 13.0.0 | The tables `tags`, `expense_tags`, `rule_tags` and `saved_searches`, and the column `tags` of `import_rows`. All are empty |
+| 10 | 16.0.0 | The column `flexible` of `expenses`, which is null everywhere, and that of `categories`, which is 0 for those named Rent, Bills or Health |
 
-Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6, 7, 8 and 9.
+Room runs all missing migrations in order, so an update from v2 goes through 2, 3, 4, 5, 6, 7, 8, 9 and 10.
 
 Two groups of an older version can be the same month, for example "Mar 2026" and "March 2026". Both stay. Only new month groups must be the only one of their month.
 

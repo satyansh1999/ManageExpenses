@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.textfield.TextInputLayout;
 
 import org.junit.Before;
@@ -80,13 +81,16 @@ public class LabelsScreenTest {
         choose(R.id.colours, "Pink");
         assertEquals("Icon: Paw", text(R.id.icon_label));
         assertEquals("Colour: Pink", text(R.id.colour_label));
+        assertTrue(this.<MaterialSwitch>view(R.id.flexible).isChecked());
+        view(R.id.flexible).performClick();
         chooseUsualType(2);
         assertEquals("Usual type: Want", text(R.id.usual_type));
         view(R.id.save).performClick();
         view(R.id.save).performClick();
         waitForRows(13);
         Category pets = categories().get(12);
-        assertEquals(new Category(pets.id, "Pets", "pet", "pink", BuiltInLabels.WANT, 12), pets);
+        assertEquals(new Category(
+            pets.id, "Pets", "pet", "pink", BuiltInLabels.WANT, 12, false), pets);
         assertEquals("the sheet has closed", R.id.labels, destination());
     }
 
@@ -101,6 +105,7 @@ public class LabelsScreenTest {
         name().setText("Home");
         choose(R.id.icons, "Bank");
         choose(R.id.colours, "Red");
+        assertFalse("as it is stored", this.<MaterialSwitch>view(R.id.flexible).isChecked());
         chooseUsualType(0);
         view(R.id.usual_type).performClick();
         view(R.id.usual_type).performClick();
@@ -115,7 +120,7 @@ public class LabelsScreenTest {
         view(R.id.save).performClick();
         Screens.waitUntil(() -> destination() == R.id.labels);
         Category old = BuiltInLabels.CATEGORIES.get(3);
-        assertEquals(new Category(old.id, "Home", "bank", "red", null, 3), categories().get(3));
+        assertEquals(new Category(old.id, "Home", "bank", "red", null, 3, false), categories().get(3));
         // The list follows the database a moment later.
         Screens.waitUntil(() -> "Usual type: Not set".contentEquals(
             rowAt(3).<TextView>findViewById(R.id.detail).getText()));

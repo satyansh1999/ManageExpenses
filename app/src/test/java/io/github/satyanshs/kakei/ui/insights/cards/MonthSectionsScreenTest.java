@@ -366,8 +366,8 @@ public class MonthSectionsScreenTest {
         MonthSections sections = new MonthSections();
         sections.add("2026-04-01", 100);
         showThisYear(sections, InsightsSection.FIXED);
-        assertEquals("No recurring expenses in this time. You can set them up in the settings, "
-            + "under Organise.", text(R.id.nothing));
+        assertEquals("Everything in this time was flexible. In the settings, under Organise, you can "
+            + "say which categories are not.", text(R.id.nothing));
         assertFalse(chart().isShown() || mCard.findViewById(R.id.explanation).isShown());
         Screens.close();
         show(sections, InsightsSection.FIXED, "2025-01-01", "2025-01-31");
@@ -380,7 +380,7 @@ public class MonthSectionsScreenTest {
         LocalDate today = LocalDate.now();
         LiveData<FixedSpending> spending = FixedCard.load(data(today));
         UUID typed = add(today, 7_000);
-        Await.value(spending, now -> sum(now.flexible) == 7_000 && !now.hasRecurring);
+        Await.value(spending, now -> sum(now.flexible) == 7_000 && !now.hasFixed);
         RecurringRule rent = RecurringRule.create("Rent", 20_000, null, null, null, null,
             RecurringRule.Unit.MONTH, 1, today, null);
         Await.<RecurringResult>result(done -> mRepository.addRule(rent, done));

@@ -15,6 +15,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import io.github.satyanshs.kakei.R;
+import io.github.satyanshs.kakei.data.model.Category;
+import io.github.satyanshs.kakei.data.model.SpendType;
 import io.github.satyanshs.kakei.databinding.CardInsightsMonthsBinding;
 import io.github.satyanshs.kakei.logic.insights.ChartMath;
 import io.github.satyanshs.kakei.logic.insights.Comparison;
@@ -26,7 +28,7 @@ import io.github.satyanshs.kakei.logic.insights.SpendingHistory;
 import io.github.satyanshs.kakei.logic.search.SearchFilter;
 import io.github.satyanshs.kakei.ui.insights.InsightsFragment;
 
-/** Recurring expenses against everything else, by month. */
+/** Fixed against flexible spending, by month. */
 final class FixedCard extends InsightsCard<FixedSpending> {
     private MonthCard mCard;
     private int[] mColours;
@@ -41,15 +43,18 @@ final class FixedCard extends InsightsCard<FixedSpending> {
         return data.compute(() -> {
             SpendingHistory history = data.history.getValue();
             InsightsTime time = data.time.getValue();
-            return history == null || time == null ? null : () -> FixedSpending.of(history, time);
-        }, data.history, data.time);
+            List<Category> categories = data.categories.getValue();
+            List<SpendType> types = data.types.getValue();
+            return history == null || time == null || categories == null || types == null ? null
+                : () -> FixedSpending.of(history, time, categories, types);
+        }, data.history, data.time, data.categories, data.types);
     }
 
     @NonNull
     @Override
     public View inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
         CardInsightsMonthsBinding card = CardInsightsMonthsBinding.inflate(inflater, parent, false);
-        // No filter knows which expenses are recurring, so the button opens all of a month.
+        // No filter knows which expenses are flexible, so the button opens all of a month.
         mCard = new MonthCard(card, R.string.insights_fixed, R.string.insights_fixed_chart,
             (month, part) -> {
                 if (mSpending != null) mScreen.open(mSpending.time.during(month, SearchFilter.ALL));
@@ -67,7 +72,7 @@ final class FixedCard extends InsightsCard<FixedSpending> {
     public void show(@NonNull FixedSpending spending) {
         mSpending = spending;
         mCard.showNothing(!spending.hasExpenses ? R.string.insights_no_expenses
-            : spending.hasRecurring ? 0 : R.string.insights_fixed_none);
+            : spending.hasFixed ? 0 : R.string.insights_fixed_none);
         List<Comparison.Part> parts = Arrays.asList(
             part(R.string.insights_fixed_part, spending.fixed),
             part(R.string.insights_flexible_part, spending.flexible));

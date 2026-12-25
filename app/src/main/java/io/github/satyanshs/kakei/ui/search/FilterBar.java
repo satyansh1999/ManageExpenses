@@ -1,6 +1,7 @@
 package io.github.satyanshs.kakei.ui.search;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -58,6 +59,7 @@ public final class FilterBar {
     private final LiveData<FilterTexts> mTexts;
 
     private boolean mTellsPeriodsApart;
+    private boolean mOnlyLabels;
 
     /**
      * @param withGroups false on the screen of a single group
@@ -101,6 +103,15 @@ public final class FilterBar {
         mTellsPeriodsApart = true;
     }
 
+    /** Has only the chips for categories, types and tags. Call this before the first {@link #show}. */
+    public void showOnlyLabels() {
+        mOnlyLabels = true;
+        for (Chip chip : new Chip[] {mBinding.filterDate, mBinding.filterAmount,
+            mBinding.filterGroup, mBinding.filterCurrency}) {
+            chip.setVisibility(View.GONE);
+        }
+    }
+
     private Context context() {
         return mBinding.getRoot().getContext();
     }
@@ -125,9 +136,11 @@ public final class FilterBar {
         if (texts == null) return; // until the database has answered
         SearchFilter filter = mFilter.get();
         int set = 0;
-        set += show(mBinding.filterDate, R.string.filter_dates,
-            mTellsPeriodsApart ? texts.dates(filter) : texts.datesByName(filter),
-            this::openDates, f -> f.withDates(null, null));
+        if (!mOnlyLabels) {
+            set += show(mBinding.filterDate, R.string.filter_dates,
+                mTellsPeriodsApart ? texts.dates(filter) : texts.datesByName(filter),
+                this::openDates, f -> f.withDates(null, null));
+        }
         set += show(mBinding.filterCategory, R.string.category, texts.categories(filter),
             this::openCategories, f -> f.withCategories(Collections.emptySet()));
         set += show(mBinding.filterType, R.string.type, texts.types(filter),
@@ -138,6 +151,8 @@ public final class FilterBar {
         } else {
             mBinding.filterTag.setVisibility(View.GONE);
         }
+        mBinding.filterClear.setVisibility(set > 1 ? View.VISIBLE : View.GONE);
+        if (mOnlyLabels) return;
         set += show(mBinding.filterAmount, R.string.expense_amount, texts.amounts(filter),
             this::openAmounts, f -> f.withAmounts(null, null, null));
         if (mWithGroups) {
@@ -169,6 +184,8 @@ public final class FilterBar {
             isSet ? context().getString(R.string.filter_chip_set, label, value) : label);
         chip.setSelected(isSet);
         chip.setCloseIconResource(isSet ? R.drawable.ic_close : R.drawable.ic_drop_down);
+        // A new icon does not know that the chip is selected, and would stay dark on dark.
+        chip.setCloseIconTint(ColorStateList.valueOf(chip.getCurrentTextColor()));
         chip.setCloseIconContentDescription(context().getString(
             isSet ? R.string.filter_remove : R.string.filter_choose, isSet ? value : label));
         chip.setOnClickListener(v -> open.run());

@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.system.ErrnoException;
 import android.system.OsConstants;
+import android.util.Log;
 
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
@@ -214,6 +215,7 @@ public class ExpenseRepository {
         sInstance.mExecutor.execute(sInstance::forgetMergesOfExistingTags);
         sInstance.syncCurrency();
         sInstance.purgeTrash();
+        sInstance.deleteUnusedTags();
         sInstance.mPhotos.cleanUp();
         sInstance.mBackupExecutor.execute(sInstance.mBackupJob::deleteLeftovers);
     }
@@ -1188,19 +1190,21 @@ public class ExpenseRepository {
 
     /** Adds a category at the end of the list. */
     public void addCategory(@NonNull String name, @NonNull String icon, @NonNull String colour,
-                            @Nullable UUID usualTypeId, @NonNull Callback<LabelResult> callback) {
+                            @Nullable UUID usualTypeId, boolean flexible,
+                            @NonNull Callback<LabelResult> callback) {
         change(callback, () -> {
             int position = 0;
             for (Category c : mDao.allCategories()) position = Math.max(position, c.position + 1);
             return saveCategory(new Category(
-                UUID.randomUUID(), name.trim(), icon, colour, usualTypeId, position), true);
+                UUID.randomUUID(), name.trim(), icon, colour, usualTypeId, position, flexible), true);
         });
     }
 
     /** Changes the category with the same id. */
     public void updateCategory(@NonNull Category category, @NonNull Callback<LabelResult> callback) {
         change(callback, () -> saveCategory(new Category(category.id, category.name.trim(),
-            category.icon, category.colour, category.usualTypeId, category.position), false));
+            category.icon, category.colour, category.usualTypeId, category.position,
+            category.flexible), false));
     }
 
     /**
@@ -1231,7 +1235,7 @@ public class ExpenseRepository {
         }
         if (!exists) return LabelResult.GONE;
         Category saved = new Category(category.id, category.name, category.icon, category.colour,
-            existingType(category.usualTypeId), category.position);
+            existingType(category.usualTypeId), category.position, category.flexible);
         if (isNew) mDao.insertCategory(saved);
         else mDao.updateCategory(saved);
         return LabelResult.SAVED;
@@ -1329,13 +1333,35 @@ public class ExpenseRepository {
 
     // Tags
 
-    /** All tags. */
+    /**
+     * All tags that an expense outside the trash or a recurring expense has. The others are not
+     * shown anywhere, and {@link #deleteUnusedTags} deletes them the next time the app starts.
+     */
     @NonNull
     public LiveData<Tags> getTags() {
-        return Transformations.map(mDatabase.tagDao().observeAll(), Tags::of);
+        return Transformations.map(mDatabase.tagDao().observeInUse(), Tags::of);
     }
 
-    /** All tags with the number of their expenses, in alphabetical order. */
+    /**
+     * Deletes the tags that nothing has. Not at once when the last expense loses one: "Undo" can
+     * still give it back.
+     */
+    @VisibleForTesting
+    void deleteUnusedTags() {
+        mExecutor.execute(() -> {
+            try {
+                inTransaction(() -> {
+                    mTags.deleteUnused();
+                    return null;
+                });
+            } catch (Exception e) {
+                // The user has not asked for this, and does not see them. The next start tries again.
+                Log.w("Kakei", "Cannot delete unused tags: " + e.getClass().getName());
+            }
+        });
+    }
+
+    /** As {@link #getTags}, with the number of their expenses, in alphabetical order. */
     @NonNull
     public LiveData<List<TagItem>> getTagItems() {
         return Transformations.map(mDatabase.tagDao().observeItems(), items -> {
@@ -1368,7 +1394,7 @@ public class ExpenseRepository {
         List<UUID> known = new ArrayList<>(chosen);
         mReadExecutor.execute(() -> run(callback, () -> {
             TagDao dao = mDatabase.tagDao();
-            Tags tags = Tags.of(dao.all());
+            Tags tags = Tags.of(dao.inUse());
             if (tags.isEmpty()) return new ArrayList<>();
             Map<UUID, LocalDate> lastUsed = new HashMap<>();
             LocalDateTime tomorrow = now().toLocalDate().plusDays(1).atStartOfDay();
@@ -1413,7 +1439,7 @@ public class ExpenseRepository {
 
     /**
      * Takes back {@link #changeTags}: each expense has exactly the tags again that it had, except for
-     * tags that have been deleted. Tags that were new stay in the app.
+     * tags that have been deleted.
      *
      * @param callback receives false if some of the expenses no longer exist
      */
@@ -1545,6 +1571,12 @@ public class ExpenseRepository {
     /** Loads the rule that an expense was added by or that was made from it; null if there is none. */
     public void loadRuleOf(@NonNull UUID expenseId, @NonNull Callback<RecurringRule> callback) {
         mExecutor.execute(() -> run(callback, () -> mDatabase.recurringDao().findRuleOf(expenseId)));
+    }
+
+    /** Whether a recurring expense has added this one or was made from it. */
+    @NonNull
+    public LiveData<Boolean> isRecurring(@NonNull UUID expenseId) {
+        return mDatabase.recurringDao().observeIsRecurring(expenseId);
     }
 
     /**
@@ -1733,13 +1765,16 @@ public class ExpenseRepository {
      * been deleted, so the result may have fewer groups than were chosen.
      *
      * @param groupIds up to {@link Comparison#MAX_GROUPS}; see {@link Comparison#defaultChoice}
+     * @param byDay which expenses the lines by day are about; everything else counts all. Only
+     *     categories, types and tags; {@link SearchFilter#ALL} for all
      */
     @NonNull
-    public LiveData<Comparison> compare(@NonNull LiveData<List<UUID>> groupIds) {
+    public LiveData<Comparison> compare(@NonNull LiveData<List<UUID>> groupIds,
+                                        @NonNull LiveData<SearchFilter> byDay) {
         return Transformations.<List<UUID>, Comparison>switchMap(groupIds, ids -> {
             if (ids == null) return null;
             LiveData<List<ExpenseGroup>> groups = getGroups();
-            LiveData<List<Expense>> expenses = mDao.observeExpensesOf(ids);
+            LiveData<List<ExpenseItem>> items = mDao.observeItemsOf(ids);
             LiveData<List<Category>> categories = getCategories();
             LiveData<List<SpendType>> types = getTypes();
             return new ComputedLiveData<>(mReadExecutor, () -> {
@@ -1747,13 +1782,21 @@ public class ExpenseRepository {
                 for (ExpenseGroup group : groups.getValue()) {
                     if (ids.contains(group.id)) chosen.add(group);
                 }
-                List<Expense> e = expenses.getValue();
+                List<ExpenseItem> all = items.getValue();
+                SearchFilter wanted = byDay.getValue();
                 List<Category> c = categories.getValue();
                 List<SpendType> t = types.getValue();
                 LocalDate today = now().toLocalDate();
-                return () -> Comparison.create(chosen, e, c, t, today);
-            }, groups, expenses, categories, types);
+                return () -> Comparison.create(chosen, expensesOf(all),
+                    expensesOf(wanted.among(all)), c, t, today);
+            }, groups, items, categories, types, byDay);
         });
+    }
+
+    private static List<Expense> expensesOf(List<ExpenseItem> items) {
+        List<Expense> expenses = new ArrayList<>();
+        for (ExpenseItem item : items) expenses.add(item.expense);
+        return expenses;
     }
 
     /**
@@ -2030,6 +2073,7 @@ public class ExpenseRepository {
                 saved.note != null ? saved.note : stored.note)
                 .withCurrency(currency, stored.rate, stored.rateCurrency)
                 .withSplit(saved.splitId) // of one from the trash; the row itself has none
+                .withFlexible(saved.flexible)
                 .settled(mCurrencies.rates(), null));
             // One from the trash keeps its tags, as it keeps its note. If it has none, it gets those of
             // the row.

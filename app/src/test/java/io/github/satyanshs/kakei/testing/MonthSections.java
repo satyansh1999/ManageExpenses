@@ -14,6 +14,7 @@ import java.util.function.Consumer;
 
 import io.github.satyanshs.kakei.MainActivity;
 import io.github.satyanshs.kakei.R;
+import io.github.satyanshs.kakei.data.database.BuiltInLabels;
 import io.github.satyanshs.kakei.data.model.RecurringRule;
 import io.github.satyanshs.kakei.logic.insights.FixedSpending;
 import io.github.satyanshs.kakei.logic.insights.InsightsChoice;
@@ -123,7 +124,8 @@ public final class MonthSections {
             case ESTIMATE:
                 return MonthEstimate.of(history, rules, Collections.emptyList(), rates, today);
             case YEAR_AGO: return YearAgo.of(history, time);
-            case FIXED: return FixedSpending.of(history, time);
+            case FIXED: return FixedSpending.of(
+                history, time, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES);
             default: throw new AssertionError(section);
         }
     }

@@ -656,7 +656,7 @@ public class RowsDraftTest {
     public void tagsOfASplitFromTheEditor() {
         SplitStart start = new SplitStart(UUID.randomUUID(), "Bill", "10", "", null, START,
             LabelChoice.forOne(null, null), new CurrencyChoice(null),
-            new EditedPhotos(data.repository.photos()).toBundle(), RowsData.named("Goa"));
+            new EditedPhotos(data.repository.photos()).toBundle(), RowsData.named("Goa"), false);
         mDraft = new RowsDraft(data.repository.photos(), null, true);
         mDraft.startSplit(new SplitStart(start.toBundle()));
         mDraft.add();

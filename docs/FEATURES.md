@@ -1,6 +1,6 @@
 # Features
 
-What Kakei 15.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
+What Kakei 16.0.0 does. What it does not do is in [LIMITATIONS.md](LIMITATIONS.md).
 
 ## Finding your way
 
@@ -140,7 +140,7 @@ Tags are your own words for expenses, across categories and groups: "Goa 2026", 
 - Below the field are suggestions: first the tags of the latest expense with the same title, then those used last. While you type, the app offers all tags that contain the text, and says whether it would be a new one.
 - A tag has up to 30 characters. A `#` at its start is left out, and capital letters make no difference: "GOA" becomes the "Goa" that is there.
 - A list of expenses shows the tags in a line of their own, as many as fit, and then how many more there are.
-- "Tags" in the settings, under "Organise", lists all of them in alphabetical order, each with the number of its expenses. One that no expense has any more stays there, with 0, until you delete it.
+- "Tags" in the settings, under "Organise", lists all of them in alphabetical order, each with the number of its expenses. One that neither an expense nor a recurring expense has any more disappears by itself. It comes back with "Undo", or when an expense that has it leaves the trash.
 - Tapping a tag there renames it, everywhere at once. If you give it the name of another tag, the app offers to merge the two.
 - Before a tag is merged or deleted, the app says how many expenses have it, and how many of them are in the trash; before it is deleted, also how many recurring expenses and saved searches use it. No expense is deleted. Neither can be undone.
 
@@ -163,7 +163,7 @@ Shows how all spending changes over time, whatever group it is in. An expense co
 
 The tab consists of sections. Five are shown at first, and nine more are waiting until you want them; [Customise](#customise) shows, hides and orders them. A section for which there is too little to show says what it needs.
 
-The chips at the top choose the time: 6 months, 12 months, this year, or dates of your choice. They are for all sections except those that name a time of their own, and are only there if one of the others is shown.
+The chips at the top choose the time: 3 months, 6 months, 12 months, this year, or dates of your choice. They are for all sections except those that name a time of their own, and are only there if one of the others is shown.
 
 The five that are there at first:
 
@@ -179,13 +179,24 @@ The nine that you can add:
 - **Year against year**: each month beside the same month a year before, and the difference. It has at most the latest 12 months of the chosen time. Both years always have the same days, so the current month counts only until today in both. A tap on a month asks which of the two you want to see.
 - **Category shares**: how much of the money each category took, the largest first. A long list shows 8 until you tap "Show all". If more came back than was spent in a category, it lowers the total and has no share.
 - **What changed**: the categories that went up or down most in the last full month, against the average of up to 6 months before it. At most three went up and three went down.
-- **Biggest expenses**: the ten largest. Tapping one opens it for editing.
+- **Biggest expenses**: the 5, 10, 20 or 50 largest, at first 10; "Top 10" changes it. Tapping one opens it for editing.
 - **Categories by weekday**: what you spend in each category on an average Monday, Tuesday and so on. The more, the darker the square; each category has its own scale. Tap a square to choose it, or move your finger to the side, to read its amount. Tap a name to see the expenses. It has a time of its own, at first the last 3 months. With more than 8 categories, the last row adds up all others.
 - **No-spend days**: on how many days you spent nothing, and the longest run of them. Today does not count, because it is not over. A day on which you only got money back is a no-spend day; a day with an expense and an equal refund is not.
-- **Fixed or flexible**: how much of each month recurring expenses have added, and how much is everything else.
+- **Fixed or flexible**: how much of each month you had to spend, and how much was up to you. See [Flexible spending](#flexible-spending).
 - **Currencies**: how much you spent in each currency, and what it was worth, each expense at its own rate.
 
 Biggest expenses, Categories by weekday and No-spend days leave out recurring expenses at first, or the rent would be in every list. Each has a switch to count them.
+
+### Flexible spending
+
+Flexible is what you could have kept, such as a dinner out; the rent is not. The first of these that applies decides:
+
+1. **You**: "Flexible spending" in the editor of an expense, also in quick add. Until you touch the switch, it shows what the app has decided, and the line below it says why. Setting it back to that leaves the choice to the app again.
+2. **Recurring expenses** are not flexible, neither those that one has added nor the one that it was made from.
+3. **Wants** are flexible, whatever their category is.
+4. **The category** says it, with a switch in its editor in the settings. Rent, Bills and Health start as not flexible, all others as flexible.
+
+An expense without a category that nothing else decides is flexible. If you change the switch of a category, its earlier expenses follow, except those where you have chosen it yourself. The parts of a split start with what you have chosen for the expense.
 
 Reading a chart:
 
@@ -213,7 +224,7 @@ Compares 2 to 12 groups of either kind. It starts with the latest three months a
 - **Totals**: one bar for each group.
 - **Categories**: each category in all groups, side by side. Tapping a bar chooses it, and "See expenses" shows its expenses in the same tab; Back returns to the chart.
 - **Types**: how much of each group was a need, a want or savings, with percentages.
-- **By day**, if all groups are months: how the spending grew from day to day. Move your finger across it to read a day, or tap one to choose it.
+- **By day**, if all groups are months: how the spending grew from day to day. Move your finger across it to read a day, or tap one to choose it. The chips above it filter it by category, type and tag. They are only for this view, and are forgotten when you close the app.
 
 All amounts can also be read as text, and a screen reader gets a description of the charts.
 
@@ -239,7 +250,7 @@ The filters work together, also without a text. An expense that has several of t
 - The bookmarks at the top of the tab open a sheet with all of them, each with what it looks for.
 - A tap opens one, in place of what was searched before. Its name is then the title of the screen.
 - If you change something afterwards, the button comes back as "Save…" and offers to update the saved search or to save a new one. Nothing is stored by itself.
-- "Edit", in the sheet, opens the list of all. There, drag one by its handle to move it, or use ⋮, which also renames and deletes it. Deleting asks first; no expense is deleted.
+- "Edit", in the sheet, opens the list of all. There, drag one by its handle to move it, or tap ⋮ to rename or delete it. Deleting asks first; no expense is deleted.
 - If something that it looks for has been deleted, such as a tag, a sign marks it, and that part finds nothing. A group that comes back from the trash is found again.
 - There can be up to 50. After that, one has to be deleted before another can be saved; those that are there can still be updated.
 

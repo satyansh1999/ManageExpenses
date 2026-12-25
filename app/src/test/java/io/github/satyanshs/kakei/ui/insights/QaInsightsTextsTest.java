@@ -114,8 +114,8 @@ public class QaInsightsTextsTest {
             nothing(InsightsSection.CATEGORY_WEEKDAYS));
         assertEquals("Needs at least 7 days since the first expense.",
             nothing(InsightsSection.NO_SPEND));
-        assertEquals("No recurring expenses in this time. You can set them up in the settings, "
-            + "under Organise.", nothing(InsightsSection.FIXED));
+        assertEquals("Everything in this time was flexible. In the settings, under Organise, you can "
+            + "say which categories are not.", nothing(InsightsSection.FIXED));
         assertEquals("Everything in this time was in INR.", nothing(InsightsSection.CURRENCIES));
         assertEquals(null, nothing(InsightsSection.SHARES));
         assertEquals(null, nothing(InsightsSection.BIGGEST));

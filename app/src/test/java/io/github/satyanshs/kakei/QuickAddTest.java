@@ -315,7 +315,7 @@ public class QuickAddTest {
         Category own = new Category(UUID.randomUUID(), "Secret hobby", "star", "red", null, 50);
         addExpense("Lunch at the beach", 12_500);
         Await.<LabelResult>result(done -> mRepository.addCategory(
-            own.name, own.icon, own.colour, null, done));
+            own.name, own.icon, own.colour, null, true, done));
         addTrip("Goa trip"); // the user is on it
         LockTests.turnOn();
         open();

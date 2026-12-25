@@ -2,7 +2,7 @@
 
 *Kakei* (家計) is Japanese for the money of a household. This is a small Android app for writing down expenses, written in Java. Expenses are kept in groups, such as a month or a trip, and can have a category and a type. The app adds them up, compares groups and finds single expenses again. Everything is stored on the phone in a Room (SQLite) database.
 
-Current version: **15.0.0**. Android 7.0 (API 24) or newer.
+Current version: **16.0.0**. Android 7.0 (API 24) or newer.
 
 > **Do you have data in an older version?** Since version 15 the app has its own name and is a separate app for Android: it is installed next to an earlier version and starts empty. Make an encrypted backup in the earlier app, import it in Kakei, compare, and only then uninstall the earlier app. [docs/MIGRATING.md](docs/MIGRATING.md) has the steps.
 

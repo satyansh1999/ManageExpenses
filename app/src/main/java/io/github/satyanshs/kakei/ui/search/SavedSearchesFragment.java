@@ -1,13 +1,14 @@
 package io.github.satyanshs.kakei.ui.search;
 
-import android.graphics.Rect;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
 import androidx.navigation.fragment.NavHostFragment;
@@ -32,7 +33,6 @@ public class SavedSearchesFragment extends Fragment implements SavedSearchAdapte
     /** The result for the {@link SearchFragment} below. */
     private static final String OPEN = "open_saved_search";
     private static final String CONFIRM_DELETE = "delete_saved_search";
-    private static final String UNFOLDED = "unfolded";
     private static final String TO_DELETE = "to_delete";
 
     /** Null without a view, as the next ones. */
@@ -45,10 +45,9 @@ public class SavedSearchesFragment extends Fragment implements SavedSearchAdapte
     private List<SavedSearch> mShown = new ArrayList<>();
     /** How many new orders are on their way to the database, which has an older one until then. */
     private int mSaving;
-    /** The one that has its line with buttons. */
-    @Nullable private UUID mUnfolded;
     /** The one that a question is about. */
     @Nullable private UUID mToDelete;
+    @Nullable private PopupMenu mMenu;
 
     /** Call from {@code onViewCreated} of the screen that it was opened from. */
     static void onOpened(@NonNull Fragment screen, @NonNull Consumer<SavedSearch> action) {
@@ -61,21 +60,14 @@ public class SavedSearchesFragment extends Fragment implements SavedSearchAdapte
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState == null) return;
-        mUnfolded = idIn(savedInstanceState, UNFOLDED);
-        mToDelete = idIn(savedInstanceState, TO_DELETE);
+        String toDelete = savedInstanceState.getString(TO_DELETE);
+        mToDelete = toDelete == null ? null : UUID.fromString(toDelete);
     }
 
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putString(UNFOLDED, mUnfolded == null ? null : mUnfolded.toString());
         outState.putString(TO_DELETE, mToDelete == null ? null : mToDelete.toString());
-    }
-
-    @Nullable
-    private static UUID idIn(Bundle state, String key) {
-        String id = state.getString(key);
-        return id == null ? null : UUID.fromString(id);
     }
 
     @NonNull
@@ -128,7 +120,7 @@ public class SavedSearchesFragment extends Fragment implements SavedSearchAdapte
         FilterTexts texts = mTexts.getValue();
         if (texts == null) return;
         mShown = searches;
-        mAdapter.show(SavedSearchText.of(searches, texts), mUnfolded);
+        mAdapter.show(SavedSearchText.of(searches, texts));
     }
 
     @Override
@@ -139,19 +131,30 @@ public class SavedSearchesFragment extends Fragment implements SavedSearchAdapte
     }
 
     @Override
-    public void onMore(@NonNull SavedSearch search) {
+    public void onMore(@NonNull SavedSearch search, @NonNull View dots) {
         if (!isReady()) return;
-        mUnfolded = search.id.equals(mUnfolded) ? null : search.id;
-        show(mShown);
-        if (mUnfolded == null) return;
-        RecyclerView list = mBinding.list;
-        int position = placeOf(search);
-        list.post(() -> { // when the row has its new height
-            RecyclerView.ViewHolder row = list.findViewHolderForAdapterPosition(position);
-            if (row == null) return;
-            row.itemView.requestRectangleOnScreen(
-                new Rect(0, 0, row.itemView.getWidth(), row.itemView.getHeight()));
+        closeMenu();
+        PopupMenu menu = new PopupMenu(requireContext(), dots, Gravity.END);
+        mMenu = menu;
+        menu.inflate(R.menu.saved_search);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.rename) onRename(search);
+            else onDelete(search);
+            return true;
         });
+        menu.show();
+    }
+
+    private void closeMenu() {
+        if (mMenu != null) mMenu.dismiss();
+        mMenu = null;
+    }
+
+    /** The menu has a window of its own, which would stay on top of the lock screen. */
+    @Override
+    public void onStop() {
+        super.onStop();
+        closeMenu();
     }
 
     /** Counted from 0; -1 if it is not there. */

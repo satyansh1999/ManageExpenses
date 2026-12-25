@@ -13,6 +13,7 @@ import java.util.UUID;
 import io.github.satyanshs.kakei.QuickAddActivity;
 import io.github.satyanshs.kakei.data.model.Category;
 import io.github.satyanshs.kakei.data.model.SpendType;
+import io.github.satyanshs.kakei.logic.text.Texts;
 
 /**
  * The categories and types that a new database starts with. The user can change and delete them.
@@ -30,6 +31,9 @@ public final class BuiltInLabels {
         new SpendType(NEED, "Need", "blue", 0),
         new SpendType(WANT, "Want", "orange", 1),
         new SpendType(SAVINGS, "Savings/Investment", "teal", 2)));
+
+    /** The keys of names; see {@link #isFlexibleAtFirst}. Must be above {@link #CATEGORIES}. */
+    private static final List<String> NOT_FLEXIBLE = Arrays.asList("rent", "bills", "health");
 
     public static final List<Category> CATEGORIES = createCategories();
 
@@ -88,6 +92,14 @@ public final class BuiltInLabels {
             }
         }
         return unchanged;
+    }
+
+    /**
+     * Whether spending on a category is flexible as long as the user has not said anything about it.
+     * By name, so that it is the same for categories from a file or an old backup.
+     */
+    public static boolean isFlexibleAtFirst(@NonNull String categoryName) {
+        return !NOT_FLEXIBLE.contains(Texts.nameKey(categoryName));
     }
 
     /** Fills the empty tables of database version 5, for a new database and for an upgraded one. */

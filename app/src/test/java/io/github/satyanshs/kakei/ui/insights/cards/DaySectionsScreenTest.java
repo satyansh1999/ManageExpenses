@@ -383,7 +383,7 @@ public class DaySectionsScreenTest {
     public void longWord_isNeverDivided() {
         ExpenseRepository repository = ExpenseRepository.getInstance();
         String name = "Krankenversicherungen";
-        Await.<LabelResult>result(done -> repository.addCategory(name, "star", "red", null, done));
+        Await.<LabelResult>result(done -> repository.addCategory(name, "star", "red", null, true, done));
         for (Category each : Await.value(repository.getCategories(),
             all -> all.stream().anyMatch(category -> category.name.equals(name)))) {
             if (each.name.equals(name)) add(LocalDate.of(2025, 2, 4), 100, each.id, false);

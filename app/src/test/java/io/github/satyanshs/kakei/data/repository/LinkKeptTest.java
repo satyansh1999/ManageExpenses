@@ -77,7 +77,7 @@ public class LinkKeptTest {
         mFood = group("Food");
         mTrip = group("Trip");
         mMilk = new Expense(UUID.randomUUID(), mFood.id, "Milk", DAY, 500, FOOD, BuiltInLabels.NEED,
-            null, "fresh", "USD", "84.5", "INR", 42_250, SPLIT);
+            null, "fresh", "USD", "84.5", "INR", 42_250, SPLIT, null);
         mSoap = new Expense(UUID.randomUUID(), mFood.id, "Soap", DAY, 700).withSplit(SPLIT);
         mBus = new Expense(UUID.randomUUID(), mFood.id, "Bus", DAY, 900);
         mDao.insertExpenses(Arrays.asList(mMilk, mSoap, mBus));
@@ -127,6 +127,7 @@ public class LinkKeptTest {
             mMilk.withNote("other"),
             mMilk.restoredTo(mTrip.id),
             mMilk.revalued(rates),
+            mMilk.withFlexible(true),
             // Every way through settled()
             withoutRate.settled(rates, mMilk),
             typed(mMilk, mFood.id, "x", 1).withSplit(SPLIT).settled(rates, mMilk),
@@ -147,7 +148,7 @@ public class LinkKeptTest {
             }
         }
         assertEquals(new TreeSet<>(Arrays.asList("copy", "withLabels", "withCurrency", "worth",
-            "settled", "revalued", "withNote", "restoredTo", "withSplit")), names);
+            "settled", "revalued", "withNote", "restoredTo", "withSplit", "withFlexible")), names);
     }
 
     @Test

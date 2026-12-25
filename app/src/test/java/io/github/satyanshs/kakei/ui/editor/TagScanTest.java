@@ -223,13 +223,12 @@ public class TagScanTest {
         scan("filter by tag");
         closeDialog();
         Taps.editSavedSearches(mActivity);
-        row("Gone").findViewById(R.id.more).performClick();
-        Screens.waitUntil(() -> row("Gone").findViewById(R.id.delete).isShown());
+        row("Gone");
         scan("list of saved searches");
-        row("Gone").findViewById(R.id.rename).performClick();
+        Taps.inMenu(row("Gone").findViewById(R.id.more), "Rename");
         scan("new name for a saved search");
         closeDialog();
-        row("Gone").findViewById(R.id.delete).performClick();
+        Taps.inMenu(row("Gone").findViewById(R.id.more), "Delete");
         scan("delete question of a saved search");
         closeDialog();
     }

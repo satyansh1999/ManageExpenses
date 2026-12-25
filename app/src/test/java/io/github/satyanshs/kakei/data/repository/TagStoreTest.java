@@ -26,6 +26,8 @@ import java.util.UUID;
 import io.github.satyanshs.kakei.data.model.Expense;
 import io.github.satyanshs.kakei.data.model.ExpenseTag;
 import io.github.satyanshs.kakei.data.model.Tag;
+import io.github.satyanshs.kakei.logic.search.SearchFilter;
+import io.github.satyanshs.kakei.logic.search.SortOrder;
 import io.github.satyanshs.kakei.logic.tags.TagInput;
 import io.github.satyanshs.kakei.logic.tags.TagNames;
 import io.github.satyanshs.kakei.testing.Await;
@@ -205,6 +207,25 @@ public class TagStoreTest {
         assertEquals("in the trash", Arrays.asList("Trip", "Work"), data.tagsOf(a.id));
         assertTrue(Await.<Boolean>result(data.repository::emptyTrash));
         assertEquals("TAG-33", Arrays.asList("Trip", "Work"), data.allTags());
+    }
+
+    /** Hidden at once, but only deleted when nothing can bring them back. */
+    @Test
+    public void tagsThatNothingHas_areHidden_thenDeleted() {
+        Expense e = data.addTagged(expense(data.food, "x", 1), "Goa", "Searched", "Fun").expense;
+        Expense trashed = data.addTagged(expense(data.food, "y", 1), "Trash").expense;
+        Await.<SavedSearchResult>result(c -> data.repository.addSavedSearch("s", SearchFilter.ALL
+            .withTags(Collections.singletonList(data.tag("Searched")), false),
+            SortOrder.NEWEST_FIRST, false, c));
+        assertTrue(update(e, named("Fun")));
+        UndoToken undo = Await.result(c -> data.repository.deleteExpenses(Collections.singletonList(trashed.id), c));
+        assertEquals(1, Await.value(data.repository.getTags(), tags -> tags.all().size() == 1)
+            .all().size());
+        data.repository.deleteUnusedTags();
+        assertTrue(update(e, named("Fun"))); // waits for it
+        assertEquals(Arrays.asList("Fun", "Searched", "Trash"), data.allTags());
+        assertTrue(Await.<Boolean>result(c -> data.repository.undo(undo, c)));
+        Await.value(data.repository.getTags(), tags -> tags.all().size() == 2);
     }
 
     @Test

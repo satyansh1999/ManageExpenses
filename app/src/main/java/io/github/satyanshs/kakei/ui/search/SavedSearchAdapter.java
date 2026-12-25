@@ -7,7 +7,6 @@ import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -20,7 +19,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 import io.github.satyanshs.kakei.R;
 import io.github.satyanshs.kakei.data.model.SavedSearch;
@@ -34,8 +32,8 @@ final class SavedSearchAdapter extends RecyclerView.Adapter<SavedSearchAdapter.H
         /** A tap on the row. */
         void onOpen(@NonNull SavedSearch search);
 
-        /** A tap on its three dots. */
-        void onMore(@NonNull SavedSearch search);
+        /** @param dots the button that was tapped, for a menu beside it */
+        void onMore(@NonNull SavedSearch search, @NonNull View dots);
 
         /** @param by 1 for a step down, -1 for a step up */
         void onMove(@NonNull SavedSearch search, int by);
@@ -53,20 +51,17 @@ final class SavedSearchAdapter extends RecyclerView.Adapter<SavedSearchAdapter.H
         /** Counted from 1. */
         final int place;
         final int count;
-        /** Whether the line with the buttons is there. */
-        final boolean isUnfolded;
 
-        Row(@NonNull SavedSearchText text, int place, int count, boolean isUnfolded) {
+        Row(@NonNull SavedSearchText text, int place, int count) {
             this.text = text;
             this.place = place;
             this.count = count;
-            this.isUnfolded = isUnfolded;
         }
 
         /** Also whether a tap would do the same with it. */
         boolean isLike(@NonNull Row other) {
             return text.search.equals(other.text.search) && text.looksLike(other.text)
-                && place == other.place && count == other.count && isUnfolded == other.isUnfolded;
+                && place == other.place && count == other.count;
         }
     }
 
@@ -81,14 +76,10 @@ final class SavedSearchAdapter extends RecyclerView.Adapter<SavedSearchAdapter.H
         setStateRestorationPolicy(StateRestorationPolicy.PREVENT_WHEN_EMPTY);
     }
 
-    /** @param unfolded the one that has its line with buttons; null for none */
-    void show(@NonNull List<SavedSearchText> all, @Nullable UUID unfolded) {
+    void show(@NonNull List<SavedSearchText> all) {
         List<Row> before = mRows;
         List<Row> rows = new ArrayList<>();
-        for (SavedSearchText text : all) {
-            rows.add(new Row(
-                text, rows.size() + 1, all.size(), text.search.id.equals(unfolded)));
-        }
+        for (SavedSearchText text : all) rows.add(new Row(text, rows.size() + 1, all.size()));
         mRows = rows;
         DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override
@@ -178,11 +169,7 @@ final class SavedSearchAdapter extends RecyclerView.Adapter<SavedSearchAdapter.H
             super(row.getRoot());
             mRow = row;
             itemView.setOnClickListener(v -> mListener.onOpen(mSearch));
-            row.more.setOnClickListener(v -> mListener.onMore(mSearch));
-            row.moveUp.setOnClickListener(v -> mListener.onMove(mSearch, -1));
-            row.moveDown.setOnClickListener(v -> mListener.onMove(mSearch, 1));
-            row.rename.setOnClickListener(v -> mListener.onRename(mSearch));
-            row.delete.setOnClickListener(v -> mListener.onDelete(mSearch));
+            row.more.setOnClickListener(v -> mListener.onMore(mSearch, v));
             row.handle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                     mListener.onHandleTouched(this);
@@ -199,21 +186,12 @@ final class SavedSearchAdapter extends RecyclerView.Adapter<SavedSearchAdapter.H
             row.text.show(mRow.search);
             itemView.setContentDescription(mContext.getString(R.string.saved_search_place,
                 mSearch.name, row.place, row.count, row.text.spoken(mContext)));
-            mRow.actions.setVisibility(row.isUnfolded ? View.VISIBLE : View.GONE);
-            setEnabled(mRow.moveUp, mCanMoveUp);
-            setEnabled(mRow.moveDown, mCanMoveDown);
         }
 
         /**
-         * A button that is turned off loses the focus of the keyboard. The row gets it then, not the
-         * other button, which would undo the last step.
+         * What a screen reader offers for the row: the menu, and the steps for those who cannot drag
+         * it.
          */
-        private void setEnabled(Button button, boolean enabled) {
-            if (!enabled && button.isFocused()) itemView.requestFocus();
-            button.setEnabled(enabled);
-        }
-
-        /** What a screen reader offers for the row, so that it does not have to be unfolded. */
         private final class Actions extends AccessibilityDelegateCompat {
             @Override
             public void onInitializeAccessibilityNodeInfo(@NonNull View host,

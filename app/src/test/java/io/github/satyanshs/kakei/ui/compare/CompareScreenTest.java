@@ -14,7 +14,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
-import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -25,6 +24,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Collections;
 import java.util.List;
@@ -34,11 +34,13 @@ import io.github.satyanshs.kakei.MainActivity;
 import io.github.satyanshs.kakei.R;
 import io.github.satyanshs.kakei.data.database.BuiltInLabels;
 import io.github.satyanshs.kakei.data.model.Expense;
+import io.github.satyanshs.kakei.data.model.Tag;
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.data.repository.GroupResult;
 import io.github.satyanshs.kakei.data.repository.UndoToken;
 import io.github.satyanshs.kakei.logic.insights.CompareChoice;
 import io.github.satyanshs.kakei.logic.search.SearchFilter;
+import io.github.satyanshs.kakei.logic.tags.TagInput;
 import io.github.satyanshs.kakei.logic.time.Months;
 import io.github.satyanshs.kakei.testing.Await;
 import io.github.satyanshs.kakei.testing.Finger;
@@ -205,6 +207,56 @@ public class CompareScreenTest {
         assertEquals(chosen, ((TextView) mActivity.findViewById(R.id.title)).getText().toString());
         tap(R.id.reset);
         assertTrue(state(mActivity.findViewById(R.id.chart)).startsWith("Spent in the whole month"));
+    }
+
+    @Test
+    public void byDay_canBeFiltered_andTheOtherViewsStillCountAll() {
+        Tag trip = new Tag(UUID.randomUUID(), "Trip");
+        Await.<Boolean>result(done -> mRepository.addExpense(new Expense(UUID.randomUUID(), mFeb, "x",
+            LocalDate.of(2025, 2, 25).atTime(9, 0), 700, null, null), Collections.emptyList(),
+            List.of(TagInput.named(trip.name)), done));
+        CompareChoice.setGroups(app(), List.of(mFeb, mMar));
+        CompareChoice.setView(app(), CompareChoice.View.DAYS);
+        openCompare();
+        for (int chip : new int[] {R.id.filter_date, R.id.filter_amount, R.id.filter_group}) {
+            assertFalse(mActivity.findViewById(chip).isShown());
+        }
+        Taps.filter(mActivity, R.id.filter_category);
+        Taps.pick(Screens.screen(mActivity), "Food");
+        closePicker();
+        waitForState("Spent in the whole month, Feb 2025: ₹100.00, Mar 2025: ₹400.00");
+        Chip food = mActivity.findViewById(R.id.filter_category);
+        assertEquals("can be seen on the chip",
+            food.getCurrentTextColor(), food.getCloseIconTint().getDefaultColor());
+        mActivity = Screens.restart();
+        waitForState("Spent in the whole month, Feb 2025: ₹100.00, Mar 2025: ₹400.00");
+        Taps.filter(mActivity, R.id.filter_type);
+        Taps.pick(Screens.screen(mActivity), "Savings/Investment");
+        closePicker();
+        Screens.waitUntil(() -> Taps.find(list(),
+            "No expenses with these filters in the compared months.") != null);
+        tap(R.id.view_totals);
+        assertFalse(mActivity.findViewById(R.id.filter_category).isShown());
+        assertEquals("Feb 2025: ₹157.00", bar(0).getContentDescription().toString());
+        tap(R.id.view_days);
+        mActivity.findViewById(R.id.filter_clear).performClick();
+        waitForState("Spent in the whole month, Feb 2025: ₹157.00, Mar 2025: ₹400.00");
+        Taps.filter(mActivity, R.id.filter_tag);
+        Taps.pick(Screens.screen(mActivity), "Trip");
+        closePicker();
+        waitForState("Spent in the whole month, Feb 2025: ₹7.00, Mar 2025: ₹0.00");
+    }
+
+    private void closePicker() {
+        Taps.dialogOf(Screens.screen(mActivity)).requireView().findViewById(R.id.done).performClick();
+        Screens.waitUntil(() -> !Taps.hasDialog(Screens.screen(mActivity)));
+    }
+
+    private void waitForState(String state) {
+        Screens.waitUntil(() -> {
+            View chart = mActivity.findViewById(R.id.chart);
+            return chart != null && chart.isShown() && state.equals(state(chart));
+        });
     }
 
     @Test

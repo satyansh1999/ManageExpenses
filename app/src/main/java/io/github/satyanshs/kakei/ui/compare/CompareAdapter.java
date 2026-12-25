@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import androidx.annotation.ColorInt;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 import androidx.recyclerview.widget.DiffUtil;
@@ -77,6 +78,8 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
     private List<Object> mCards = Collections.emptyList();
     private CompareChoice.View mView = CompareChoice.View.TOTALS;
     private boolean mHasExpenses;
+    /** What to say if there are none. */
+    @StringRes private int mNothing = R.string.compare_no_expenses;
     private int mDay;
     /** The same for all bars of a view, so that they can be compared. */
     private ChartMath.Range mRange = new ChartMath.Range(0, 0);
@@ -96,6 +99,8 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
         mDay = day;
         mHasExpenses = false;
         for (int count : comparison.counts) mHasExpenses |= count > 0;
+        mNothing = mHasExpenses ? R.string.compare_days_no_match : R.string.compare_no_expenses;
+        if (view == CompareChoice.View.DAYS) mHasExpenses = comparison.hasExpensesByDay;
         List<long[]> amounts = new ArrayList<>();
         if (view == CompareChoice.View.CATEGORIES) {
             for (Comparison.Part part : comparison.categories) amounts.add(part.amounts);
@@ -255,7 +260,7 @@ public class CompareAdapter extends RecyclerView.Adapter<CompareAdapter.Holder> 
             boolean isCategory = mHasExpenses && mView == CompareChoice.View.CATEGORIES;
             mCard.heading.setVisibility(isCategory ? View.VISIBLE : View.GONE);
             mCard.note.setVisibility(mHasExpenses ? View.GONE : View.VISIBLE);
-            mCard.note.setText(R.string.compare_no_expenses);
+            mCard.note.setText(mNothing);
             mGroups = mHasExpenses ? comparison.groups : Collections.emptyList();
             mBars = mRows.show(idsOf(mGroups), joins -> {
                 ItemCompareBarBinding row = ItemCompareBarBinding.inflate(

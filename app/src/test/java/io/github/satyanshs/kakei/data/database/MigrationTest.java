@@ -29,7 +29,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import io.github.satyanshs.kakei.data.model.Category;
@@ -380,7 +382,7 @@ public class MigrationTest {
         List<Expense> expenses = dao.allExpensesAndTrash();
         assertEquals(48, expenses.size());
         for (Expense e : expenses) assertNull(e.splitId);
-        assertSameRows(before, "|split_id=null");
+        assertSameRows(before, "|split_id=null|flexible=null");
         assertSound();
 
         // What the app makes of it.
@@ -418,7 +420,7 @@ public class MigrationTest {
         db.close();
 
         mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
-        assertSameRows(before, "");
+        assertSameRows(before, "|flexible=null");
         assertSound();
         TagDao tags = mDatabase.tagDao();
         assertTrue(tags.all().isEmpty());
@@ -431,7 +433,7 @@ public class MigrationTest {
         LocalDateTime date = LocalDateTime.of(2026, 3, 1, 8, 0, 1);
         assertEquals(new Expense(new UUID(3, 1), new UUID(2, 2), "#goa Tea, \"x\"\n\uD83C\uDF55 1", date,
             1_000_003L - 5_000_000, new UUID(1, 1), BuiltInLabels.WANT, null, "#work, #goa", "INR",
-            "0.0125", "USD", 77 - 100, split), dao.findExpenseOrTrash(new UUID(3, 1)));
+            "0.0125", "USD", 77 - 100, split, null), dao.findExpenseOrTrash(new UUID(3, 1)));
         assertNull(dao.findImportRow(5).tags);
         assertEquals("GBP", dao.findImportRow(5).currency);
         ExpenseRepository repository = new ExpenseRepository(mContext, mDatabase, () -> date);
@@ -450,6 +452,24 @@ public class MigrationTest {
     private static void link(SQLiteDatabase db, int expense, UUID split) {
         db.execSQL("UPDATE expenses SET split_id = ? WHERE id = ?",
             new Object[] {split.toString(), new UUID(3, expense).toString()});
+    }
+
+    /** What a new app says of the built-in categories, also for one of the user with such a name. */
+    @Test
+    public void from9_categoriesSayWhatIsFlexible() throws Exception {
+        SQLiteDatabase db = OldDatabase.create(mContext, DB, 9);
+        fillAsNew(db, 9);
+        UUID mine = UUID.randomUUID();
+        db.execSQL("DELETE FROM categories WHERE name = 'Rent'");
+        db.execSQL("INSERT INTO categories VALUES (?,' RENT','home','red',NULL,50)",
+            new Object[] {mine.toString()});
+        db.close();
+        mDatabase = ExpenseDatabase.builder(mContext, DB).allowMainThreadQueries().build();
+        Set<String> notFlexible = new TreeSet<>();
+        for (Category c : mDatabase.expenseDao().allCategories()) {
+            if (!c.flexible) notFlexible.add(c.name.trim());
+        }
+        assertEquals(Set.of("Bills", "Health", "RENT"), notFlexible);
     }
 
     /** The new tables work in an upgraded database, and go with what they belong to. */
@@ -541,7 +561,8 @@ public class MigrationTest {
         for (String table : TABLES) {
             List<String> now = rows(mDatabase.query("SELECT * FROM " + table, null));
             String added = table.equals("expenses") ? newInExpenses
-                : table.equals("import_rows") ? "|tags=null" : "";
+                : table.equals("import_rows") ? "|tags=null"
+                : table.equals("categories") ? "|flexible=1:1" : "";
             for (String row : now) assertTrue(row, row.endsWith(added));
             now.replaceAll(row -> row.substring(0, row.length() - added.length()));
             assertEquals(table, before.get(table), now);
@@ -634,12 +655,12 @@ public class MigrationTest {
 
     @Test
     public void emptyDatabases() throws Exception {
-        for (int version = 1; version <= 8; version++) {
+        for (int version = 1; version <= 9; version++) {
             SQLiteDatabase db = OldDatabase.create(mContext, DB, version);
             fillAsNew(db, version);
             db.close();
             migrate();
-            assertEquals(9, mDatabase.getOpenHelper().getReadableDatabase().getVersion());
+            assertEquals(10, mDatabase.getOpenHelper().getReadableDatabase().getVersion());
             assertEquals(Rates.NEW_APP, mDatabase.currencyDao().rates());
             assertTrue(mGroups.isEmpty() && mExpenses.isEmpty());
             mDatabase.close();

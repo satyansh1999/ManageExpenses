@@ -62,7 +62,7 @@ public class LabelEditorFragment extends EditorSheet {
     protected List<String> content() {
         return Arrays.asList(Objects.requireNonNull(mBinding.name.getText()).toString().trim(),
             mViewModel.getColour().key, mViewModel.isCategory() ? mViewModel.getIcon().key : "",
-            String.valueOf(mViewModel.getUsualType()));
+            String.valueOf(mViewModel.getUsualType()), String.valueOf(mViewModel.isFlexible()));
     }
 
     @Override
@@ -94,6 +94,7 @@ public class LabelEditorFragment extends EditorSheet {
         int forCategories = isCategory ? View.VISIBLE : View.GONE;
         mBinding.previewIcon.setVisibility(forCategories);
         mBinding.usualTypePart.setVisibility(forCategories);
+        mBinding.flexiblePart.setVisibility(forCategories);
         mBinding.iconLabel.setVisibility(forCategories);
         mBinding.icons.setVisibility(forCategories);
         mBinding.previewDot.setVisibility(isCategory ? View.GONE : View.VISIBLE);
@@ -109,6 +110,10 @@ public class LabelEditorFragment extends EditorSheet {
             mViewModel.setUsualType(index == 0 ? null : types.get(index - 1).id);
             showUsualType();
         });
+        mBinding.flexible.setSaveEnabled(false); // its state comes from the view model
+        mBinding.flexible.setChecked(mViewModel.isFlexible());
+        mBinding.flexible.setOnClickListener(
+            v -> mViewModel.setFlexible(mBinding.flexible.isChecked()));
         mBinding.buttons.cancel.setOnClickListener(v -> dismiss());
         mBinding.buttons.save.setOnClickListener(v -> save());
         mBinding.delete.setOnClickListener(v -> mViewModel.countAffected());
@@ -152,6 +157,7 @@ public class LabelEditorFragment extends EditorSheet {
             if (stored instanceof Category) mViewModel.onFieldsFilled((Category) stored);
             else mViewModel.onFieldsFilled((SpendType) stored);
             mBinding.name.setText(mViewModel.getStoredName());
+            mBinding.flexible.setChecked(mViewModel.isFlexible());
             rememberContent();
             showLook();
             showUsualType();
@@ -164,6 +170,7 @@ public class LabelEditorFragment extends EditorSheet {
         boolean ready = mViewModel.isReady() && !mViewModel.isBusy();
         mBinding.name.setEnabled(mViewModel.isReady()); // stays enabled, or it loses the focus
         mBinding.usualType.setEnabled(ready);
+        mBinding.flexible.setEnabled(ready);
         mBinding.buttons.save.setEnabled(ready);
         mBinding.delete.setEnabled(ready);
     }

@@ -84,6 +84,8 @@
   <!-- Settings -->
   <string name="tags_about">Your own words for expenses, such as a trip</string>
   <string name="tags_none">No tags yet</string>
+  <!-- Below the name of a tag, in place of the number of its expenses -->
+  <string name="tags_only_recurring">Only in a recurring expense</string>
   <string name="tags_none_hint">Type them when you add or change an expense.</string>
   <string name="tags_edit">Edit tag</string>
   <string name="tags_not_allowed">A tag cannot contain a comma or a semicolon</string>

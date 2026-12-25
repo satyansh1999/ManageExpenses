@@ -531,13 +531,13 @@ public class RepositoryV6Test {
     public void categories() {
         assertEquals(BuiltInLabels.CATEGORIES, Await.value(mRepository.getCategories()));
         assertEquals(LabelResult.NAME_TAKEN, Await.<LabelResult>result(
-            c -> mRepository.addCategory(" fOOD ", "food", "red", null, c)));
+            c -> mRepository.addCategory(" fOOD ", "food", "red", null, true, c)));
         assertEquals(LabelResult.NAME_MISSING, Await.<LabelResult>result(
-            c -> mRepository.addCategory(" ", "food", "red", null, c)));
+            c -> mRepository.addCategory(" ", "food", "red", null, true, c)));
         assertEquals(LabelResult.SAVED, Await.<LabelResult>result(
-            c -> mRepository.addCategory("\u00C9cole ", "book", "red", BuiltInLabels.WANT, c)));
+            c -> mRepository.addCategory("\u00C9cole ", "book", "red", BuiltInLabels.WANT, true, c)));
         assertEquals("not only for a to z", LabelResult.NAME_TAKEN, Await.<LabelResult>result(
-            c -> mRepository.addCategory("\u00E9COLE", "book", "red", null, c)));
+            c -> mRepository.addCategory("\u00E9COLE", "book", "red", null, true, c)));
         List<Category> all = Await.value(mRepository.getCategories());
         Category school = all.get(all.size() - 1);
         assertEquals(new Category(school.id, "\u00C9cole", "book", "red", BuiltInLabels.WANT, 12), school);
@@ -656,11 +656,15 @@ public class RepositoryV6Test {
         expense(mar, "Tea", 5);
         MutableLiveData<List<UUID>> choice = new MutableLiveData<>(Arrays.asList(mar.id, feb.id));
         List<Comparison> seen = new ArrayList<>();
-        mRepository.compare(choice).observeForever(seen::add);
+        MutableLiveData<SearchFilter> byDay = new MutableLiveData<>(SearchFilter.ALL);
+        mRepository.compare(choice, byDay).observeForever(seen::add);
         Screens.waitUntil(() -> !seen.isEmpty());
         assertEquals(Arrays.asList(feb, mar), seen.get(0).groups);
         assertEquals(5, seen.get(0).totals[1]);
         assertEquals("until today", 15, seen.get(0).cumulative.get(1).length);
+        byDay.setValue(SearchFilter.ALL.withCategories(Collections.singleton(FOOD)));
+        Screens.waitUntil(() -> !seen.get(seen.size() - 1).hasExpensesByDay);
+        assertEquals("only the lines by day", 5, seen.get(seen.size() - 1).totals[1]);
         delete(feb);
         Screens.waitUntil(() -> seen.get(seen.size() - 1).groups.size() == 1);
         choice.setValue(Collections.emptyList());

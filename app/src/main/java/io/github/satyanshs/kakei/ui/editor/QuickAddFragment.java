@@ -19,6 +19,7 @@ import java.util.List;
 import io.github.satyanshs.kakei.QuickAddActivity;
 import io.github.satyanshs.kakei.R;
 import io.github.satyanshs.kakei.data.model.ExpenseGroup;
+import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.databinding.FragmentQuickAddBinding;
 import io.github.satyanshs.kakei.logic.time.Months;
 import io.github.satyanshs.kakei.ui.common.DatePicker;
@@ -43,6 +44,7 @@ public class QuickAddFragment extends EditorSheet {
     private PhotoSources mPhotoSources;
     private ExpenseFields mFields;
     private TagField mTagField;
+    private FlexibleField mFlexibleField;
     private NotePhotoFields mNotePhotoFields;
     private boolean mHidesData;
 
@@ -109,6 +111,14 @@ public class QuickAddFragment extends EditorSheet {
         if (savedInstanceState == null) mBinding.expense.amount.requestFocus();
         mTagField = new TagField(this, mBinding.tagField, mBinding.chips.getRoot(), mViewModel.tags(),
             mFields::title, () -> {});
+        mFlexibleField = new FlexibleField(
+            mBinding.flexibleField, mFields.labels, mViewModel.labels(), mHidesData, mViewModel);
+        // The labels are loaded by now: the fields for them have asked first.
+        ExpenseRepository.getInstance().getCategories().observe(
+            getViewLifecycleOwner(), categories -> mFlexibleField.show());
+        ExpenseRepository.getInstance().getTypes().observe(
+            getViewLifecycleOwner(), types -> mFlexibleField.show());
+        mFields.setOnLabelPicked(mFlexibleField::show);
         mNotePhotoFields = new NotePhotoFields(this, mBinding.extras, mBinding.bottom.addNote,
             mBinding.bottom.addPhoto, notePhotos(), mPhotoSources, this::showReady);
         setUpDateAndGroup();

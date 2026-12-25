@@ -26,6 +26,10 @@
   <string name="insights_changes_more">%1$s: %2$s more. %3$s</string>
   <string name="insights_changes_less">%1$s: %2$s less. %3$s</string>
 
+  <!-- Biggest expenses: how many -->
+  <string name="insights_biggest_count">Number of expenses</string>
+  <string name="insights_biggest_top">Top %1$d</string>
+
   <!-- Currencies. The code of the currency of the app -->
   <string name="insights_currencies_only_main">Everything in this time was in %1$s.</string>
   <!-- An amount in the currency of the app, and "4 expenses" -->

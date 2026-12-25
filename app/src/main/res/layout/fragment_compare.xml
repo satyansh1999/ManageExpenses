@@ -107,6 +107,15 @@
               app:chipEndPadding="7dp"
               app:chipStartPadding="5dp" />
         </com.google.android.material.chip.ChipGroup>
+
+        <!-- Only in the view by day. From edge to edge, as its chips scroll to the side. -->
+        <include
+            android:id="@+id/filters"
+            layout="@layout/view_filter_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="-16dp"
+            android:visibility="gone" />
       </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>
 

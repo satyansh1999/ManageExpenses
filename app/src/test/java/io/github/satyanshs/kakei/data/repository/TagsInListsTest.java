@@ -163,14 +163,14 @@ public class TagsInListsTest {
 
     @Test
     public void tagItems_countWithoutTheTrash_alphabetical() {
-        assertEquals(Arrays.asList(new TagItem(mGoa, 3), new TagItem(mGym, 0), new TagItem(mWork, 2)),
+        assertEquals(Arrays.asList(new TagItem(mGoa, 3), new TagItem(mWork, 2)),
             Await.value(mRepository.getTagItems()));
-        assertEquals(Arrays.asList(mGoa, mGym, mWork), Await.value(mRepository.getTags()).all());
+        assertEquals(Arrays.asList(mGoa, mWork), Await.value(mRepository.getTags()).all());
         assertEquals(3, mTags.countActive(mGoa.id));
         assertEquals(4, mTags.countExpenses(mGoa.id));
         Await.<UndoToken>result(c -> mRepository.deleteGroup(mGroup.id, c));
         assertEquals("the group is in the trash", 0, mTags.countActive(mGoa.id));
-        assertEquals(new TagItem(mGoa, 0), Await.value(mRepository.getTagItems()).get(0));
+        assertTrue(Await.value(mRepository.getTagItems()).isEmpty());
     }
 
     /** Example D, and more expenses than fit in one statement. */
@@ -216,7 +216,7 @@ public class TagsInListsTest {
         assertEquals("[Work, Goa]", suggest("", "taxi"));
         assertEquals("[Goa, Work]", suggest("", "Bus"));
         assertEquals("[Goa, Work]", suggest("", ""));
-        assertEquals("[Goa, Gym]", suggest("g", "taxi"));
+        assertEquals("[Goa]", suggest("g", "taxi"));
         assertEquals("[Goa, Work]", suggest("o", ""));
         assertEquals("[Work]", suggest("", "", mGoa.id));
         assertEquals("only in the trash", "[Goa, Work]", suggest("", "Souvenir"));

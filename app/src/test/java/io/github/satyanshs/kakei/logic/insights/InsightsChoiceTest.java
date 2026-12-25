@@ -57,6 +57,7 @@ public class InsightsChoiceTest {
             choice.gridSpan = InsightsChoice.WeekSpan.DATES;
             choice.gridDates = days("2025-03-01", "2025-03-31");
             choice.biggestWithoutRecurring = false;
+            choice.biggestCount = 20;
             choice.gridWithoutRecurring = false;
             choice.noSpendWithoutRecurring = false;
         });
@@ -79,6 +80,7 @@ public class InsightsChoiceTest {
         values.put("insights_grid_from", "2025-03-01");
         values.put("insights_grid_until", "2025-03-31");
         values.put("insights_biggest_without_recurring", false);
+        values.put("insights_biggest_count", "20");
         values.put("insights_grid_without_recurring", false);
         values.put("insights_no_spend_without_recurring", false);
         return values;
@@ -156,7 +158,9 @@ public class InsightsChoiceTest {
         values.put("insights_until", "2024-10-31");
         values.put("insights_week_from", "2025-02-30");
         values.remove("insights_grid_until");
+        values.put("insights_biggest_count", "11");
         InsightsChoice choice = InsightsChoice.of(values);
+        assertEquals("not one of those to choose from", 10, choice.biggestCount);
         assertNull(choice.dates);
         assertEquals(InsightsChoice.Span.SIX_MONTHS, choice.span);
         assertNull(choice.weekDates);

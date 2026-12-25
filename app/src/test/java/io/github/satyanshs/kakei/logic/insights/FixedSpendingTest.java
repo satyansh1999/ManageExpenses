@@ -10,9 +10,15 @@ import org.junit.Test;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
-/** Recurring expenses against all others. Today is Friday, April 10, 2026. */
+import io.github.satyanshs.kakei.data.database.BuiltInLabels;
+import io.github.satyanshs.kakei.data.model.Category;
+import io.github.satyanshs.kakei.data.model.SpendType;
+import io.github.satyanshs.kakei.logic.insights.FlexibleRule.Reason;
+
+/** What is not flexible against all others. Today is Friday, April 10, 2026. */
 public class FixedSpendingTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 4, 10);
 
@@ -25,7 +31,8 @@ public class FixedSpendingTest {
 
     private FixedSpending spending(Consumer<InsightsChoice> change) {
         return FixedSpending.of(new SpendingHistory(mSpending),
-            InsightsTime.of(new InsightsChoice().with(change), TODAY));
+            InsightsTime.of(new InsightsChoice().with(change), TODAY),
+            BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES);
     }
 
     private FixedSpending thisYear() {
@@ -41,13 +48,39 @@ public class FixedSpendingTest {
             add(month, 20, flexible[month - 1], false);
         }
         FixedSpending result = thisYear();
-        assertTrue(result.hasExpenses && result.hasRecurring);
+        assertTrue(result.hasExpenses && result.hasFixed);
         assertArrayEquals(new long[] {2_200_000, 2_200_000, 2_200_000, 2_200_000}, result.fixed);
         assertArrayEquals(flexible, result.flexible);
         assertEquals(11_300_000, result.all.total);
         assertEquals("April", 2_000_000, result.all.amounts[3]);
         assertArrayEquals(new int[] {78, 22},
             ChartMath.percents(new long[] {8_800_000, 2_500_000}));
+    }
+
+    /** Each rule only counts if none before it has decided. */
+    @Test
+    public void whatDecides() {
+        Category food = BuiltInLabels.CATEGORIES.get(0);
+        Category rent = null;
+        for (Category c : BuiltInLabels.CATEGORIES) if (c.name.equals("Rent")) rent = c;
+        SpendType need = BuiltInLabels.TYPES.get(0);
+        SpendType want = BuiltInLabels.TYPES.get(1);
+        assertRule(true, Reason.NOTHING, null, false, null, null);
+        assertRule(true, Reason.CATEGORY, null, false, need, food);
+        assertRule(false, Reason.CATEGORY, null, false, need, rent);
+        assertRule(true, Reason.WANT, null, false, want, rent);
+        assertRule(true, Reason.WANT, null, false,
+            new SpendType(UUID.randomUUID(), " WANTS", "red", 9), rent);
+        assertRule(false, Reason.RECURRING, null, true, want, food);
+        assertRule(true, Reason.BY_HAND, true, true, need, rent);
+        assertRule(false, Reason.BY_HAND, false, false, want, food);
+    }
+
+    private static void assertRule(boolean isFlexible, Reason reason, Boolean byHand,
+                                   boolean isRecurring, SpendType type, Category category) {
+        FlexibleRule rule = FlexibleRule.of(byHand, isRecurring, type, category);
+        assertEquals(reason, rule.reason);
+        assertEquals(isFlexible, rule.isFlexible);
     }
 
     @Test
@@ -71,8 +104,8 @@ public class FixedSpendingTest {
         assertFalse(thisYear().hasExpenses);
         add(2, 3, 500, false);
         assertTrue(thisYear().hasExpenses);
-        assertFalse(thisYear().hasRecurring);
+        assertFalse(thisYear().hasFixed);
         add(3, 3, 0, true);
-        assertTrue("also if it costs nothing", thisYear().hasRecurring);
+        assertTrue("also if it costs nothing", thisYear().hasFixed);
     }
 }

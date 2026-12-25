@@ -3,10 +3,13 @@ package io.github.satyanshs.kakei.testing;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Application;
 import android.content.DialogInterface;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ListView;
+import android.widget.PopupWindow;
 import android.widget.TextView;
 
 import androidx.annotation.IdRes;
@@ -16,10 +19,12 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ApplicationProvider;
 
 import com.google.android.material.datepicker.DateSelector;
 import com.google.android.material.datepicker.MaterialDatePicker;
 
+import org.robolectric.Shadows;
 import org.robolectric.util.ReflectionHelpers;
 
 import java.time.LocalDate;
@@ -99,6 +104,28 @@ public final class Taps {
             ReflectionHelpers.callInstanceMethod(calendar, "getDateSelector");
         selector.setSelection(date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
         confirmDate(screen);
+    }
+
+    /** Opens the small menu of a button and chooses from it. */
+    public static void inMenu(@NonNull View button, @NonNull String action) {
+        button.performClick();
+        Screens.settle();
+        ListView items = (ListView) menu().getContentView();
+        for (int i = 0; i < items.getAdapter().getCount(); i++) {
+            MenuItem item = (MenuItem) items.getAdapter().getItem(i);
+            if (!action.contentEquals(item.getTitle())) continue;
+            items.performItemClick(items.getChildAt(i), i, i);
+            Screens.settle();
+            return;
+        }
+        throw new AssertionError(action);
+    }
+
+    /** The small menu that was opened last. */
+    @NonNull
+    public static PopupWindow menu() {
+        return Shadows.shadowOf((Application) ApplicationProvider.getApplicationContext())
+            .getLatestPopupWindow();
     }
 
     /** Agrees to the day that the open calendar has selected. */

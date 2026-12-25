@@ -487,14 +487,20 @@ public final class QaSlowNumbers {
             long flexible = 0;
             for (Row row : inTime()) {
                 if (!YearMonth.from(row.day).equals(m)) continue;
-                if (row.recurring) fixed += row.worth;
+                if (isFixed(row)) fixed += row.worth;
                 else flexible += row.worth;
-                any |= row.recurring;
+                any |= isFixed(row);
             }
             total += fixed + flexible;
             text.append("\n").append(m).append(" ").append(fixed).append(" ").append(flexible);
         }
         return any ? "total " + total + text : "no recurring, expenses " + !inTime().isEmpty();
+    }
+
+    private boolean isFixed(Row row) {
+        if (row.recurring) return true;
+        for (Category c : categories) if (c.id.equals(row.category)) return !c.flexible;
+        return false;
     }
 
     // 2.9

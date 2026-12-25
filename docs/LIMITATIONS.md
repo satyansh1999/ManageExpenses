@@ -1,6 +1,6 @@
 # Limitations
 
-Known limitations of version 15.0.0.
+Known limitations of version 16.0.0.
 
 ## Expenses
 
@@ -54,7 +54,7 @@ Known limitations of version 15.0.0.
 
 - An expense has at most one category and one type. To divide an amount between several, [split the expense](FEATURES.md#splitting-an-expense).
 - Deleting a category or a type cannot be undone. This also affects expenses in the trash.
-- CSV files contain only the names. After an import on another phone, categories that you added or changed have to get their icon, colour and usual type again.
+- CSV files contain only the names. After an import on another phone, categories that you added or changed have to get their icon, colour and usual type again, and whether they are flexible.
 - The names that the app starts with are English in every language, and so are the names of month groups.
 
 ## Tags
@@ -63,7 +63,7 @@ Known limitations of version 15.0.0.
 - Capital letters make no difference, but accents do: "Goa" and "goa" are the same tag, "Cafe" and "Café" are two.
 - Merging and deleting a tag cannot be undone. This also affects expenses in the trash and recurring expenses.
 - A tag stays in the list when no expense has it any more, until you delete it.
-- There are no totals, charts or shares by tag, and Insights, Compare and the total of the first screen cannot be filtered by one. The first screen, the trash and the list of recurring expenses do not show tags.
+- There are no totals, charts or shares by tag, and Insights, the total of the first screen and the views of Compare other than "By day" cannot be filtered by one. The first screen, the trash and the list of recurring expenses do not show tags.
 - Choosing a suggested title does not fill in the tags of the last time. It only puts them first among the suggestions.
 - An expense that the app has keeps its tags in every import and restore, even if it has none. Only a restore into an empty app brings back a tag that was deleted or merged.
 
@@ -111,7 +111,7 @@ Known limitations of version 15.0.0.
 - The automatic backup deletes only files that it remembers making. After you reinstall the app or choose another folder, the older files stay where they are until you delete them.
 - These are not in an encrypted backup: the app lock, the list of rows to fix, which years are open on the first screen, and of the automatic backup whether it is on, its folder, its password and whether it makes CSV files.
 - A restore only fills in settings that were never chosen on the phone. To get all of them, import the backup before you choose any.
-- CSV files have no settings, no saved searches, no tags of recurring expenses and no tags that no expense has.
+- CSV files have no settings, no saved searches, and no tags of recurring expenses.
 - If Android closes the app while it asks for the password of a new encrypted backup, an empty file can stay behind in the place you chose.
 - The trash relies on the clock of the phone. If the clock goes back by more than a day or forward by more than 30 days, also because you did not open the app for so long, everything in the trash is kept for 30 more days. A clock that is wrong by less than 30 days, or for several days, can shorten or extend the time.
 - What has left the trash can come back only from a backup or an exported file. CSV files do not contain the trash.
@@ -127,6 +127,7 @@ Known limitations of version 15.0.0.
 ## Updating
 
 - Versions before 15 are another app for Android. Kakei cannot be installed over them, and cannot see their data; it has to be moved with a file, see [MIGRATING.md](MIGRATING.md). The lock, the automatic backup and the widget have to be set up again.
+- Version 15 restores a backup from version 16, but without what is flexible spending; it does not say so.
 - The way back from Kakei to an earlier version is a CSV file, which has no photos, recurring expenses or settings. Earlier versions refuse its encrypted backups.
 - Android refuses to install an older version over a newer one. Going back means uninstalling the app, which deletes its data.
 - Version 7 refuses encrypted backups that contain currencies other than rupees, and versions before 7 cannot read any. Versions 7 to 10 restore a backup from version 13 or 14 without its settings, versions 7 to 11 without the links between the parts of a split, and versions 7 to 12 without tags and saved searches; they do not say so. Files exported by version 8 or later do not import cleanly into versions 4 and 5, and lose their currencies in 6 and 7; see [DATA_FORMAT.md](DATA_FORMAT.md#editing-a-file-by-hand).

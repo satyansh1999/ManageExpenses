@@ -410,9 +410,7 @@ public class ProcessDeathTest {
         }
         openSearch("lunch");
         Taps.editSavedSearches(mActivity);
-        row("Second").findViewById(R.id.more).performClick();
-        Screens.settle();
-        row("Second").findViewById(R.id.delete).performClick();
+        Taps.inMenu(row("Second").findViewById(R.id.more), "Delete");
         assertTrue(Taps.hasDialog(screen()));
         restart();
         assertEquals(2, savedSearches().size());

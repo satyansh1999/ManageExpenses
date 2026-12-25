@@ -2,6 +2,7 @@ package io.github.satyanshs.kakei.logic.insights;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -89,18 +90,21 @@ public final class Comparison {
      * all groups are months. This month ends today, or at its last expense if that is later, and a
      * future month at its last expense; so arrays differ in length and can be empty. The last value
      * is always the total: an expense dated before or after the month counts for its first or last
-     * day.
+     * day. Unlike everything else, this can be about a part of the expenses only.
      */
     @NonNull public final List<long[]> cumulative;
+    /** Whether there are any expenses in {@link #cumulative}. */
+    public final boolean hasExpensesByDay;
 
     private Comparison(List<ExpenseGroup> groups, long[] totals, int[] counts, List<Part> categories,
-                       List<Part> types, List<long[]> cumulative) {
+                       List<Part> types, List<long[]> cumulative, boolean hasExpensesByDay) {
         this.groups = Collections.unmodifiableList(groups);
         this.totals = totals;
         this.counts = counts;
         this.categories = Collections.unmodifiableList(categories);
         this.types = Collections.unmodifiableList(types);
         this.cumulative = Collections.unmodifiableList(cumulative);
+        this.hasExpensesByDay = hasExpensesByDay;
     }
 
     /** True if the view by day makes sense. */
@@ -158,15 +162,26 @@ public final class Comparison {
         return group.startDate != null ? group.startDate.atStartOfDay() : group.createdAt;
     }
 
-    /**
-     * @param chosen the groups to compare, in any order
-     * @param expenses the expenses of these groups; those of other groups are ignored
-     * @param today where the line of the current month ends
-     */
+    /** With all expenses in {@link #cumulative}. */
+    @VisibleForTesting
     @NonNull
     public static Comparison create(@NonNull Collection<ExpenseGroup> chosen,
                                     @NonNull List<Expense> expenses, @NonNull List<Category> categories,
                                     @NonNull List<SpendType> types, @NonNull LocalDate today) {
+        return create(chosen, expenses, expenses, categories, types, today);
+    }
+
+    /**
+     * @param chosen the groups to compare, in any order
+     * @param expenses the expenses of these groups; those of other groups are ignored
+     * @param byDay those of them that count in {@link #cumulative}
+     * @param today where the line of the current month ends
+     */
+    @NonNull
+    public static Comparison create(@NonNull Collection<ExpenseGroup> chosen,
+                                    @NonNull List<Expense> expenses, @NonNull List<Expense> byDay,
+                                    @NonNull List<Category> categories, @NonNull List<SpendType> types,
+                                    @NonNull LocalDate today) {
         List<ExpenseGroup> groups = new ArrayList<>(chosen);
         Collections.sort(groups, OLD_TO_NEW);
         Map<UUID, Integer> indexes = new HashMap<>();
@@ -181,25 +196,31 @@ public final class Comparison {
         // HashMap allows the key null, which stands for "Not set".
         Map<UUID, long[]> byCategory = new HashMap<>();
         Map<UUID, long[]> byType = new HashMap<>();
-        List<List<Expense>> byGroup = new ArrayList<>();
-        for (int i = 0; i < groups.size(); i++) byGroup.add(new ArrayList<>());
         for (Expense expense : expenses) {
             Integer i = indexes.get(expense.groupId);
             if (i == null) continue;
             totals[i] += expense.mainMinor;
             counts[i]++;
-            byGroup.get(i).add(expense);
             add(byCategory, expense.categoryId, i, expense.mainMinor, groups.size());
             add(byType, expense.typeId, i, expense.mainMinor, groups.size());
         }
 
+        List<List<Expense>> byGroup = new ArrayList<>();
+        for (int i = 0; i < groups.size(); i++) byGroup.add(new ArrayList<>());
+        boolean anyByDay = false;
+        for (Expense expense : byDay) {
+            Integer i = indexes.get(expense.groupId);
+            if (i == null) continue;
+            byGroup.get(i).add(expense);
+            anyByDay = true;
+        }
         List<long[]> cumulative = new ArrayList<>();
         for (int i = 0; allMonths && i < groups.size(); i++) {
             cumulative.add(cumulativeByDay(groups.get(i).month, byGroup.get(i), today));
         }
         return new Comparison(groups, totals, counts,
             categoryParts(byCategory, categories, groups.size()),
-            typeParts(byType, types, groups.size()), cumulative);
+            typeParts(byType, types, groups.size()), cumulative, anyByDay);
     }
 
     /**

@@ -47,6 +47,10 @@ public interface RecurringDao {
         + "WHERE o.expense_id = :expenseId ORDER BY r.created_at DESC, r.id LIMIT 1")
     RecurringRule findRuleOf(UUID expenseId);
 
+    /** Whether an expense has such a rule. */
+    @Query("SELECT EXISTS (SELECT 1 FROM recurring_occurrences WHERE expense_id = :expenseId)")
+    LiveData<Boolean> observeIsRecurring(UUID expenseId);
+
     @Insert
     void insertRule(RecurringRule rule);
 

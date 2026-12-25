@@ -6,6 +6,7 @@ import androidx.annotation.VisibleForTesting;
 
 import java.io.Serializable;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
@@ -291,6 +292,19 @@ public final class SearchFilter implements Serializable {
      */
     public boolean matches(@NonNull Expense expense) {
         return new Matcher(this, new SearchFacts(LocalDate.now(), Rates.NEW_APP)).matches(expense);
+    }
+
+    /**
+     * Those that it lets through, in their order. For filters without a text and amounts: those need
+     * the {@link SearchFacts} of the app; see {@link SearchResult}.
+     */
+    @NonNull
+    public List<ExpenseItem> among(@NonNull List<ExpenseItem> all) {
+        if (isEmpty()) return all;
+        Matcher matcher = new Matcher(this, new SearchFacts(LocalDate.now(), Rates.NEW_APP));
+        List<ExpenseItem> found = new ArrayList<>();
+        for (ExpenseItem item : all) if (matcher.matches(item)) found.add(item);
+        return found;
     }
 
     /** Prepares the text, the tags, the days and the amounts only once for a whole list. */

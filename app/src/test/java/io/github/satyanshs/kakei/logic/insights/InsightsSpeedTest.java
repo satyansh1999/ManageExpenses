@@ -69,7 +69,7 @@ public class InsightsSpeedTest {
         assertTrue(!CategoryChanges.of(history, BuiltInLabels.CATEGORIES, TODAY).isTooShort());
         CategoryWeekdays.of(history, BuiltInLabels.CATEGORIES, choice, TODAY);
         NoSpendDays.of(history, time, true);
-        FixedSpending.of(history, time);
+        FixedSpending.of(history, time, BuiltInLabels.CATEGORIES, BuiltInLabels.TYPES);
         CurrencyTotals.of(currencies, "INR", time);
     }
 

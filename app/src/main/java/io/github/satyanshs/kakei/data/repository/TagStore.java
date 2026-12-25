@@ -251,9 +251,17 @@ final class TagStore {
         if (mTags.find(id) == null) return new TagResult(TagResult.Status.GONE, null);
         Tag renamed = new Tag(id, TagNames.clean(name));
         Tag other = otherNamed(renamed);
-        if (other != null) return new TagResult(TagResult.Status.NAME_TAKEN, other);
+        if (other != null && isInUse(other.id)) {
+            return new TagResult(TagResult.Status.NAME_TAKEN, other);
+        }
+        // The user cannot see the other one, so there is nothing to ask.
+        if (other != null) merge(other.id, id);
         mTags.update(renamed);
         return new TagResult(TagResult.Status.SAVED, renamed);
+    }
+
+    private boolean isInUse(UUID id) {
+        return mTags.countActive(id) > 0 || mTags.countRules(id) > 0;
     }
 
     private static TagResult.Status statusFor(TagNames.Problem problem) {
@@ -302,6 +310,20 @@ final class TagStore {
         }
         return new TagUses(
             expenses, mTags.countExpenses(id) - expenses, mTags.countRules(id), searches);
+    }
+
+    /**
+     * Deletes the tags that nothing has any more. A tag that a saved search looks for stays, though
+     * the user does not see it: once an expense gets it again, the search finds it.
+     */
+    void deleteUnused() {
+        List<UUID> unused = mTags.withoutLinks();
+        if (unused.isEmpty()) return;
+        Set<UUID> searched = new HashSet<>();
+        for (SavedSearch search : mSearches.all()) {
+            searched.addAll(SearchContent.read(search.content).filter.tagIds());
+        }
+        for (UUID id : unused) if (!searched.contains(id)) mTags.delete(id);
     }
 
     /** See {@link ExpenseRepository#deleteTag}. */

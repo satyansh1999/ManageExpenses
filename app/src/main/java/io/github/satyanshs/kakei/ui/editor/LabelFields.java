@@ -137,7 +137,7 @@ public final class LabelFields {
     @Nullable
     private Category withKnownType(@Nullable Category c) {
         if (!mHidesData || c == null || type(c.usualTypeId) != null) return c;
-        return new Category(c.id, c.name, c.icon, c.colour, null, c.position);
+        return new Category(c.id, c.name, c.icon, c.colour, null, c.position, c.flexible);
     }
 
     private void onTypePicked(PickerSheet.Picked picked) {
@@ -155,7 +155,7 @@ public final class LabelFields {
     }
 
     @Nullable
-    private SpendType type(@Nullable UUID id) {
+    SpendType type(@Nullable UUID id) {
         for (SpendType type : mTypes) if (type.id.equals(id)) return type;
         return null;
     }

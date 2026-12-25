@@ -42,6 +42,7 @@ import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
 import io.github.satyanshs.kakei.logic.search.SearchFilter;
 import io.github.satyanshs.kakei.testing.ScreenScan;
 import io.github.satyanshs.kakei.testing.Screens;
+import io.github.satyanshs.kakei.testing.TagsData;
 import io.github.satyanshs.kakei.testing.Taps;
 import io.github.satyanshs.kakei.ui.common.Ui;
 import io.github.satyanshs.kakei.ui.groups.GroupsFragmentDirections;
@@ -95,7 +96,7 @@ public class TagFilterScreenTest {
         for (int i = 1; i <= count; i++) {
             tags.add(new Tag(UUID.randomUUID(), i == 1 ? "Café with a name of 30 letters" : "Tag " + i));
         }
-        mDatabase.tagDao().insert(tags);
+        TagsData.addInUse(mDatabase, tags);
     }
 
     // Where the chip is
@@ -107,7 +108,7 @@ public class TagFilterScreenTest {
         waitForTitles("Lunch");
         assertFalse(chip().isShown());
         assertEquals("Title, note or tag", String.valueOf(this.<TextView>view(R.id.text).getHint()));
-        mDatabase.tagDao().insert(List.of(mGoa));
+        TagsData.addInUse(mDatabase, List.of(mGoa));
         Screens.waitUntil(() -> chip().isShown());
         assertEquals("Tag", chip().getText().toString());
         mDatabase.tagDao().delete(mGoa.id);
@@ -232,7 +233,7 @@ public class TagFilterScreenTest {
         assertFalse("ten", inSheet(R.id.search_layout).isShown());
         Taps.dialogOf(screen()).dismiss();
         Screens.settle();
-        mDatabase.tagDao().insert(List.of(new Tag(UUID.randomUUID(), "Eleventh")));
+        TagsData.addInUse(mDatabase, List.of(new Tag(UUID.randomUUID(), "Eleventh")));
         openList();
         Screens.waitUntil(() -> inSheet(R.id.search_layout).isShown());
         assertEquals("Search tags",

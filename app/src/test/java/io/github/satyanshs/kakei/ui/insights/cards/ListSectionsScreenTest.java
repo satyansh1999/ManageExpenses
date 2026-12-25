@@ -294,6 +294,22 @@ public class ListSectionsScreenTest {
     }
 
     @Test
+    public void biggest_theirNumberCanBeChosen_andIsRemembered() {
+        for (int i = 1; i <= 12; i++) add("E" + i, "2026-02-03", i * 100, null);
+        open("biggest");
+        assertEquals("Top 10", text(R.id.biggest_count));
+        assertEquals(10, count(R.id.expenses));
+        Taps.choose(Screens.screen(mActivity), mActivity.findViewById(R.id.biggest_count), 0);
+        waitUntil(() -> count(R.id.expenses) == 5);
+        assertEquals("E12,E11,E10,E9,E8", titles());
+        mActivity = Screens.restart();
+        waitForCharts();
+        assertEquals("Top 5", text(R.id.biggest_count));
+        Taps.choose(Screens.screen(mActivity), mActivity.findViewById(R.id.biggest_count), 2);
+        waitUntil(() -> count(R.id.expenses) == 12);
+    }
+
+    @Test
     public void biggest_rowsSayWhatTheySayInEveryList() {
         add(new Expense(UUID.randomUUID(), mGroup, "Flight", at("2026-01-10"), 300_00, TRAVEL,
             BuiltInLabels.WANT).withCurrency("USD", "84.5", "INR"));

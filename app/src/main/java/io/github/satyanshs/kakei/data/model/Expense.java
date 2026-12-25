@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.UUID;
 
 import io.github.satyanshs.kakei.data.repository.ExpenseRepository;
+import io.github.satyanshs.kakei.logic.insights.FlexibleRule;
 import io.github.satyanshs.kakei.logic.money.Money;
 import io.github.satyanshs.kakei.logic.money.Rates;
 import io.github.satyanshs.kakei.logic.text.Texts;
@@ -124,14 +125,23 @@ public class Expense {
     public final UUID splitId;
 
     /**
+     * Whether this is flexible spending, set by hand; null if the {@link FlexibleRule} decides, which
+     * looks at the type and the category as they are now.
+     */
+    @Nullable
+    @ColumnInfo(name = "flexible")
+    public final Boolean flexible;
+
+    /**
      * For Room. Elsewhere use one of the shorter constructors, {@link #withNote}, {@link
-     * #withCurrency} and {@link #withSplit}.
+     * #withCurrency}, {@link #withSplit} and {@link #withFlexible}.
      */
     public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
                    @NonNull LocalDateTime date, long amountMinor, @Nullable UUID categoryId,
                    @Nullable UUID typeId, @Nullable LocalDateTime trashedAt,
                    @Nullable String note, @NonNull String currency, @Nullable String rate,
-                   @Nullable String rateCurrency, long mainMinor, @Nullable UUID splitId) {
+                   @Nullable String rateCurrency, long mainMinor, @Nullable UUID splitId,
+                   @Nullable Boolean flexible) {
         this.id = id;
         this.groupId = groupId;
         this.title = title;
@@ -146,11 +156,12 @@ public class Expense {
         this.rateCurrency = rateCurrency;
         this.mainMinor = mainMinor;
         this.splitId = splitId;
+        this.flexible = flexible;
     }
 
     /**
-     * An expense that is no part of a split, as are those of all shorter constructors. Whoever
-     * rebuilds a stored expense with this one drops its link.
+     * An expense that is no part of a split and does not say whether it is flexible, as are those of
+     * all shorter constructors. Whoever rebuilds a stored expense with this one drops both.
      */
     @Ignore
     public Expense(@NonNull UUID id, @NonNull UUID groupId, @NonNull String title,
@@ -159,7 +170,7 @@ public class Expense {
                    @Nullable String note, @NonNull String currency, @Nullable String rate,
                    @Nullable String rateCurrency, long mainMinor) {
         this(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note, currency,
-            rate, rateCurrency, mainMinor, null);
+            rate, rateCurrency, mainMinor, null, null);
     }
 
     /** An expense in rupees, as are those of all shorter constructors. */
@@ -197,13 +208,13 @@ public class Expense {
     @NonNull
     public Expense copy(@NonNull UUID newId, @NonNull LocalDateTime newDate) {
         return new Expense(newId, groupId, title, newDate, amountMinor, categoryId, typeId, null,
-            note, currency, rate, rateCurrency, mainMinor);
+            note, currency, rate, rateCurrency, mainMinor, null, flexible);
     }
 
     @NonNull
     public Expense withLabels(@Nullable UUID newCategoryId, @Nullable UUID newTypeId) {
         return new Expense(id, groupId, title, date, amountMinor, newCategoryId, newTypeId, trashedAt,
-            note, currency, rate, rateCurrency, mainMinor, splitId);
+            note, currency, rate, rateCurrency, mainMinor, splitId, flexible);
     }
 
     /**
@@ -222,7 +233,7 @@ public class Expense {
                           @Nullable String newRateCurrency, long newMainMinor) {
         return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note,
             newCurrency, newRate, newRate == null ? null : newRateCurrency, newMainMinor,
-            splitId);
+            splitId, flexible);
     }
 
     /**
@@ -259,7 +270,7 @@ public class Expense {
     @NonNull
     public Expense withNote(@Nullable String newNote) {
         return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
-            newNote, currency, rate, rateCurrency, mainMinor, splitId);
+            newNote, currency, rate, rateCurrency, mainMinor, splitId, flexible);
     }
 
     public boolean hasNote() {
@@ -270,14 +281,21 @@ public class Expense {
     @NonNull
     public Expense restoredTo(@NonNull UUID newGroupId) {
         return new Expense(id, newGroupId, title, date, amountMinor, categoryId, typeId, null, note,
-            currency, rate, rateCurrency, mainMinor, splitId);
+            currency, rate, rateCurrency, mainMinor, splitId, flexible);
     }
 
     /** The same expense with this {@link #splitId}. */
     @NonNull
     public Expense withSplit(@Nullable UUID newSplitId) {
         return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note,
-            currency, rate, rateCurrency, mainMinor, newSplitId);
+            currency, rate, rateCurrency, mainMinor, newSplitId, flexible);
+    }
+
+    /** The same expense with this {@link #flexible}. */
+    @NonNull
+    public Expense withFlexible(@Nullable Boolean newFlexible) {
+        return new Expense(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt, note,
+            currency, rate, rateCurrency, mainMinor, splitId, newFlexible);
     }
 
     @Override
@@ -290,13 +308,14 @@ public class Expense {
             && Objects.equals(trashedAt, other.trashedAt) && Objects.equals(note, other.note)
             && currency.equals(other.currency) && Objects.equals(rate, other.rate)
             && Objects.equals(rateCurrency, other.rateCurrency) && mainMinor == other.mainMinor
-            && Objects.equals(splitId, other.splitId);
+            && Objects.equals(splitId, other.splitId)
+            && Objects.equals(flexible, other.flexible);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(id, groupId, title, date, amountMinor, categoryId, typeId, trashedAt,
-            note, currency, rate, mainMinor, splitId);
+            note, currency, rate, mainMinor, splitId, flexible);
     }
 
     /** Without the content, so that no user data can end up in a log. */

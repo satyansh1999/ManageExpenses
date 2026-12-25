@@ -186,7 +186,7 @@ public class SplitRandomTest {
         Long worth = mRates.convert(e.amountMinor, e.currency, e.rate, e.rateCurrency);
         assertNotNull(worth);
         return new Expense(e.id, e.groupId, e.title, e.date, e.amountMinor, e.categoryId, e.typeId,
-            e.trashedAt, e.note, e.currency, e.rate, e.rateCurrency, worth, e.splitId);
+            e.trashedAt, e.note, e.currency, e.rate, e.rateCurrency, worth, e.splitId, null);
     }
 
     private List<UUID> newPhotos(int most, List<String> contents) {
@@ -352,7 +352,7 @@ public class SplitRandomTest {
     private Entry inTrash(Entry e) {
         Expense x = e.expense;
         return e.with(new Expense(x.id, x.groupId, x.title, x.date, x.amountMinor, x.categoryId,
-            x.typeId, data.now, x.note, x.currency, x.rate, x.rateCurrency, x.mainMinor, x.splitId));
+            x.typeId, data.now, x.note, x.currency, x.rate, x.rateCurrency, x.mainMinor, x.splitId, null));
     }
 
     private String delete(Entry e) {
