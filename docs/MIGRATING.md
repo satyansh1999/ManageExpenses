@@ -1,10 +1,10 @@
 # Moving to Kakei
 
-How to move from an earlier version of the app to version 15 without losing data.
+How to move from an earlier version of the app to version 16 without losing data.
 
-Since version 15 the app is called Kakei and is **a separate app for Android**. It is installed next to the earlier one, starts empty and cannot see its data. The earlier app stays as it is, with everything in it, until you uninstall it. So you can move, compare, and take your time.
+Kakei 16 is **a separate app for Android**, also for those who have Kakei 15, because it has a new application id. It is installed next to the earlier one, starts empty and cannot see its data. The earlier app stays as it is, with everything in it, until you uninstall it. So you can move, compare, and take your time.
 
-If you already have version 15 or later, there is nothing to do: install a newer version over it.
+If you already have version 16 or later, there is nothing to do: install a newer version over it.
 
 ## Step 1: make a file in the earlier app
 

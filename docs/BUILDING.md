@@ -70,7 +70,7 @@ Back up `~/.android/debug.keystore` if you use debug builds for your real data. 
 
 ## Data in an earlier version
 
-Since version 15, Kakei is installed next to an earlier version of the app instead of over it. [MIGRATING.md](MIGRATING.md) has the steps to move the data. From version 15 on, install a newer version over the older one, without uninstalling it.
+Kakei 16 has another application id than any earlier version, so it is installed next to them instead of over them. [MIGRATING.md](MIGRATING.md) has the steps to move the data. From version 16 on, install a newer version over the older one, without uninstalling it.
 
 ## Common problems
 

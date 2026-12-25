@@ -4,7 +4,9 @@ The newest version is at the top. Dates come from the git history. Versions 1 to
 
 ## 16.0.0 (version code 19) - 2026-12-25
 
-An update of 15.0.0, which keeps all data. Backups and CSV files from earlier versions can still be imported.
+Backups and CSV files from earlier versions can still be imported.
+
+- **Changed: a new application id**, `io.github.satyanshs.householdbook`, because Google Play Protect warned about Kakei. For Android it is a separate app again: it is installed next to version 15 and starts empty. If you have data in version 15, make an encrypted backup there and import it here; see [MIGRATING.md](docs/MIGRATING.md).
 
 Insights:
 

@@ -4,7 +4,7 @@
 
 Current version: **16.0.0**. Android 7.0 (API 24) or newer.
 
-> **Do you have data in an older version?** Since version 15 the app has its own name and is a separate app for Android: it is installed next to an earlier version and starts empty. Make an encrypted backup in the earlier app, import it in Kakei, compare, and only then uninstall the earlier app. [docs/MIGRATING.md](docs/MIGRATING.md) has the steps.
+> **Do you have data in an older version?** Version 16 has a new application id, so it is a separate app for Android, also next to version 15: it is installed next to an earlier version and starts empty. Make an encrypted backup in the earlier app, import it in Kakei, compare, and only then uninstall the earlier app. [docs/MIGRATING.md](docs/MIGRATING.md) has the steps.
 
 ## Features
 
@@ -39,7 +39,7 @@ You need JDK 17 and Android SDK platform 35. With a phone or emulator connected,
 
 ```sh
 ./gradlew installDebug
-adb shell am start -n io.github.satyanshs.kakeiexpensetracker/io.github.satyanshs.kakei.MainActivity
+adb shell am start -n io.github.satyanshs.householdbook/io.github.satyanshs.kakei.MainActivity
 ```
 
 Everything else about building is in [docs/BUILDING.md](docs/BUILDING.md). Do not run the device tests on a phone with real expenses: they delete all data of the app.
