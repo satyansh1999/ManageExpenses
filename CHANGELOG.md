@@ -6,7 +6,7 @@ The newest version is at the top. Dates come from the git history. Versions 1 to
 
 The app is now called **Kakei** (家計), Japanese for the money of a household.
 
-- **Changed: Kakei is a separate app for Android.** It has a new application id, `io.github.satyanshs.kakei`, so it is installed next to an earlier version and starts empty. The earlier app and its data stay as they are. An encrypted backup from there brings everything along; see [MIGRATING.md](docs/MIGRATING.md).
+- **Changed: Kakei is a separate app for Android.** It has a new application id, `io.github.satyanshs.kakeiexpensetracker`, so it is installed next to an earlier version and starts empty. The earlier app and its data stay as they are. An encrypted backup from there brings everything along; see [MIGRATING.md](docs/MIGRATING.md).
 - **Changed:** encrypted backups end in `.kakei` and name the app inside. Backups (`.mebackup`) and CSV files from earlier versions can still be imported. Earlier versions cannot open the new backups. The database and the CSV files have not changed.
 - **New:** a new icon, a house whose inside is a chart.
 - **New:** categories and types can be put in your own order: drag a row by its handle in the settings, under "Categories" or "Types". All lists to choose from follow it, also quick add. A new one still goes to the end. A backup brings the order along to a new phone.

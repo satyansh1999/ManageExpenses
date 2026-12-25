@@ -16,7 +16,9 @@ android {
 
   defaultConfig {
     // Must stay the same: Android treats another id as another app, without the user's data.
-    applicationId 'io.github.satyanshs.kakei'
+    // It differs from the namespace, because Play Protect blocked an app with the id
+    // io.github.satyanshs.kakei.
+    applicationId 'io.github.satyanshs.kakeiexpensetracker'
     minSdk 24
     targetSdk 35
     versionCode 18

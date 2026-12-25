@@ -848,7 +848,7 @@ Some names look out of place. They come from the origin of the project, a sample
 
 | Name | Why it stays |
 |---|---|
-| Application id `io.github.satyanshs.kakei` | It is how Android recognises the app. With another id, the update would be installed as a second, empty app |
+| Application id `io.github.satyanshs.kakeiexpensetracker` | It is how Android recognises the app. With another id, the update would be installed as a second, empty app. It is longer than the Java package, because Google Play Protect blocked test builds with the id `io.github.satyanshs.kakei` |
 | Database file `diary_table` | Installed apps have their data in a file with this name. With another name, the app would start empty |
 | `MainActivity`, `QuickAddActivity`, `AddWidget` and `Upkeep` in the top folder | Android remembers their full names for the icon and the widget on the first screen of the phone, for shortcuts and for the background work. After a move, an update would remove the icon or the widget, or stop the work. `StableNamesTest` checks them |
 | Java package `io.github.satyanshs.kakei` | It could be changed without losing data, but the change would touch every file and bring the user nothing. The four names above must stay in any case |

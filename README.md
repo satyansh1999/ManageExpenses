@@ -39,7 +39,7 @@ You need JDK 17 and Android SDK platform 35. With a phone or emulator connected,
 
 ```sh
 ./gradlew installDebug
-adb shell am start -n io.github.satyanshs.kakei/.MainActivity
+adb shell am start -n io.github.satyanshs.kakeiexpensetracker/io.github.satyanshs.kakei.MainActivity
 ```
 
 Everything else about building is in [docs/BUILDING.md](docs/BUILDING.md). Do not run the device tests on a phone with real expenses: they delete all data of the app.

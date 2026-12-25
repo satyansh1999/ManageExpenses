@@ -12,6 +12,6 @@
     <intent
         android:action="android.intent.action.VIEW"
         android:targetClass="io.github.satyanshs.kakei.QuickAddActivity"
-        android:targetPackage="io.github.satyanshs.kakei" />
+        android:targetPackage="io.github.satyanshs.kakeiexpensetracker" />
   </shortcut>
 </shortcuts>
